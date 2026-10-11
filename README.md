@@ -7,9 +7,11 @@ receive its complete file in the chat.
 
 - Public HTTP(S) direct-file links, up to **20 MB per file**.
 - Instagram videos and SoundCloud tracks through a bounded yt-dlp
-  adapter. Complete local downloads were verified for public samples.
-- YouTube extraction is implemented with a pinned Deno runtime; the first live
-  sample required authentication. It is not reported as verified support yet.
+  adapter. Complete downloads were verified locally and on the deployment host
+  for a reel, a three-video post and a full SoundCloud track.
+- YouTube extraction is implemented with a pinned Deno runtime. Two public
+  samples required login on the deployment host; support remains unverified.
+  Account cookies and PO-token handling have not been integrated or tested.
 - The bot uses the supplied butterfly artwork for welcome, download and history
   messages, with shorter Persian text.
 - Persian /start, /jobs and /usage commands with owner-checked cancellation.
