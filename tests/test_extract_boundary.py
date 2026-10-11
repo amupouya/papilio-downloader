@@ -1,0 +1,93 @@
+import asyncio
+import shutil
+import socket
+import sys
+import wave
+from uuid import uuid4
+
+import pytest
+
+from src.config.settings import Runtime
+from src.modules.sources.infra.extract import SourceTransfer
+from src.modules.sources.infra.extract_child import verify_media
+from src.modules.sources.infra.network import install_public_network
+
+
+def test_child_network_rejects_private_socket_and_mixed_dns(monkeypatch):
+    original_socket, original_resolve = socket.socket, socket.getaddrinfo
+    monkeypatch.setattr(socket, "socket", original_socket)
+    monkeypatch.setattr(socket, "getaddrinfo", original_resolve)
+    with monkeypatch.context() as local:
+        local.setattr(
+            socket,
+            "getaddrinfo",
+            lambda *a, **k: [
+                (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("8.8.8.8", 443)),
+                (
+                    socket.AF_INET,
+                    socket.SOCK_STREAM,
+                    6,
+                    "",
+                    ("127.0.0.1", 443),
+                ),
+            ],
+        )
+        try:
+            install_public_network()
+            with pytest.raises(OSError, match="unsafe_url"):
+                socket.getaddrinfo("mixed.example", 443)
+            with socket.socket() as client:
+                with pytest.raises(OSError, match="unsafe_url"):
+                    client.connect(("127.0.0.1", 80))
+                with pytest.raises(OSError, match="unsafe_url"):
+                    client.connect(("8.8.8.8", 3306))
+        finally:
+            socket.socket = original_socket
+            socket.getaddrinfo = original_resolve
+
+
+async def test_cancel_kills_extractor_and_does_not_forward_secrets(
+    tmp_path, monkeypatch
+):
+    spawn = asyncio.create_subprocess_exec
+    child = None
+
+    async def stalled(*args, **kwargs):
+        nonlocal child
+        assert "PD_BOT_TOKEN" not in kwargs["env"]
+        assert "PD_DATABASE_URL" not in kwargs["env"]
+        child = await spawn(
+            sys.executable, "-c", "import time; time.sleep(30)", **kwargs
+        )
+        return child
+
+    monkeypatch.setenv("PD_BOT_TOKEN", "private-test-value")
+    monkeypatch.setenv("PD_DATABASE_URL", "private-test-value")
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", stalled)
+    config = Runtime(service_key="x" * 32, artifact_root=tmp_path)
+
+    async def cancel(size):
+        return False
+
+    with pytest.raises(ValueError, match="cancelled"):
+        await SourceTransfer(config).download(
+            str(uuid4()),
+            str(uuid4()),
+            "https://www.youtube.com/watch?v=jNQXAC9IVRw",
+            cancel,
+        )
+    assert child is not None and child.returncode is not None
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.skipif(shutil.which("ffprobe") is None, reason="ffprobe required")
+def test_short_preview_cannot_pass_as_complete_track(tmp_path):
+    path = tmp_path / "sample.wav"
+    with wave.open(str(path), "wb") as audio:
+        audio.setnchannels(1)
+        audio.setsampwidth(2)
+        audio.setframerate(8000)
+        audio.writeframes(b"\x00\x00" * 16000)
+    verify_media(path, 2)
+    with pytest.raises(ValueError, match="incomplete_file"):
+        verify_media(path, 30)

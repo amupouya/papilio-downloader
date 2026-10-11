@@ -92,6 +92,10 @@ class Worker:
                 "too_many_redirects",
                 "cancelled",
                 "storage_full",
+                "login_required",
+                "unsupported_source",
+                "collection_unsupported",
+                "spotify_unavailable",
             }
             code = str(error) if str(error) in allowed else "transfer_failed"
             changed = await self._finish(

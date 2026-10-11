@@ -79,8 +79,8 @@ services:
 
   worker:
     <<: *backend
-    mem_limit: 256m
-    command: [taskiq, worker, src.apps.scheduler:broker, --workers, '1', --max-async-tasks, '2', --log-level, WARNING]
+    mem_limit: 384m
+    command: [taskiq, worker, src.apps.scheduler:broker, --workers, '1', --max-async-tasks, '1', --log-level, WARNING]
     depends_on:
       bots: {condition: service_healthy}
     restart: unless-stopped

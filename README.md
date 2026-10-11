@@ -6,6 +6,12 @@ receive its complete file in the chat.
 ## Current slice
 
 - Public HTTP(S) direct-file links, up to **20 MB per file**.
+- Instagram videos and SoundCloud tracks through a bounded yt-dlp
+  adapter. Complete local downloads were verified for public samples.
+- YouTube extraction is implemented with a pinned Deno runtime; the first live
+  sample required authentication. It is not reported as verified support yet.
+- The bot uses the supplied butterfly artwork for welcome, download and history
+  messages, with shorter Persian text.
 - Persian /start, /jobs and /usage commands with owner-checked cancellation.
 - Durable, idempotent admission and leased jobs in MySQL.
 - Free 5 GB per anchored 30-day period, with atomic reservation and receipt-based
@@ -15,7 +21,10 @@ receive its complete file in the chat.
 - Unknown Telegram sends retain their artifact and quota hold and are never
   automatically repeated. Administrative reconciliation is not implemented yet.
 
-This is the first test slice. Website extractors, playlists, resumable transfers,
+Multi-video posts are delivered as a complete ZIP, with at most 50 items and
+20 MB total. Larger collections fail explicitly rather than being truncated.
+
+This is a test slice. Spotify full-track download, photo-only collections, resumable transfers,
 paid subscriptions, automatic unknown-send reconciliation and source benchmarks
 are pending. An ordinary website page is not treated as a downloadable file.
 
@@ -65,10 +74,18 @@ PD_DATABASE_URL="$PD_TEST_DATABASE_URL" PYTHONPATH=api:packages/contracts \
   .venv/bin/python -m src.apps.initialize
 ```
 
-Verification: 25 policy and real MySQL/API tests passed; Ruff and Pyright passed.
+Verification: 28 policy and real MySQL/API tests passed; Ruff and Pyright passed.
 Tests cover duplicate admission, rollback, concurrent quota, ownership, stale
 workers, delivery uncertainty and private-address rejection. Controlled delivery
 ports in tests do not prove a live Telegram upload.
+
+Extractor children receive no bot/database secrets, validate public DNS and
+socket destinations, and use one HTTP handler. Network media fetching uses native
+Python downloaders; FFmpeg merges and probes local files with network protocols
+disabled. Downloads have byte/time/disk limits and cancellation kills the whole
+extractor process group. Duration checks reject truncated media when the source
+provides its full duration. Spotify has no extractor in the pinned yt-dlp release;
+previews or tracks from another source are not presented as Spotify originals.
 
 ## Test deployment
 
@@ -84,7 +101,7 @@ docker compose --env-file /path/to/private/runtime.env up -d --build
 
 The Telegram gateway uses long polling and takes over the configured token's
 webhook without discarding pending updates. This affects only that configured
-bot. The default test deployment allows two concurrent worker tasks and one
+bot. The default test deployment allows one worker task and one
 Telegram upload; these are limits, not measured production capacity.
 
 ## Repository policy

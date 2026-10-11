@@ -12,6 +12,7 @@ from aiogram.types import (
 
 from downloader_bot.infra.backend import Backend, BackendFailed
 from downloader_bot.presentation import STATUSES, error_text
+from downloader_bot.resources import artwork
 from downloader_contracts.api import Admission
 
 
@@ -29,13 +30,14 @@ class Updates:
         self.router.message.register(self.link, F.text)
 
     async def start(self, message: Message):
-        await message.answer(
-            "🦋 Papilio Downloader\n\n"
-            "🔗 لینک مستقیم فایل را بفرست؛ فایل کامل را همین‌جا بگیر.\n"
-            "📦 سقف آزمایشی هر فایل: ۲۰ مگابایت\n"
-            "✨ ۵ GB سهمیه رایگان در هر دوره ۳۰روزه\n\n"
-            "/jobs دانلودهای من · /usage مصرف من\n"
-            "ویدئوهای صفحه سایت، پلی‌لیست و خرید اشتراک هنوز آماده نیستند."
+        await message.answer_photo(
+            artwork("welcome"),
+            caption=(
+                "پاپیلیو 🦋\n\n"
+                "لینک ویدئو، موسیقی یا فایل را بفرست؛ همین‌جا دریافتش کن.\n\n"
+                "هر فایل تا ۲۰ مگابایت · ۵ گیگابایت رایگان در هر ۳۰ روز\n"
+                "/jobs — دانلودهای من\n/usage — سهمیهٔ من"
+            ),
         )
 
     async def link(self, message: Message):
@@ -43,9 +45,7 @@ class Updates:
             return
         urls = re.findall(r"https?://[^\s<>]+", message.text)
         if len(urls) != 1:
-            await message.answer(
-                "🔗 لطفاً در هر پیام یک لینک مستقیم فایل بفرست."
-            )
+            await message.answer("در هر پیام یک لینک بفرست.")
             return
         try:
             job = await self.backend.admit(
@@ -55,14 +55,14 @@ class Updates:
                     url=urls[0],
                 )
             )
-            await message.answer(
-                "📥 لینکت ثبت شد؛ نتیجه دریافت فایل را همین‌جا می‌فرستم.\n"
-                "وضعیت و حجم دریافت‌شده در /jobs دیده می‌شود.",
+            await message.answer_photo(
+                artwork("download"),
+                caption="لینکت رسید 🦋\nفایل را بعد از دانلود همین‌جا می‌فرستم.",
                 reply_markup=InlineKeyboardMarkup(
                     inline_keyboard=[
                         [
                             InlineKeyboardButton(
-                                text="✖️ لغو",
+                                text="لغو دانلود",
                                 style="danger",
                                 callback_data=f"cancel:{job.id}",
                             ),
@@ -84,9 +84,18 @@ class Updates:
                     f"{row.bytes / 1_000_000:.2f} MB"
                     for row in rows
                 )
-                or "📦 هنوز دانلودی نداری."
+                or "هنوز دانلودی نداری. برای شروع یک لینک بفرست."
             )
-            await message.answer(text)
+            image = (
+                "complete"
+                if rows and all(row.status == "completed" for row in rows)
+                else "download"
+                if rows
+                else "welcome"
+            )
+            await message.answer_photo(
+                artwork(image), caption="دانلودهای من\n\n" + text
+            )
         except BackendFailed as error:
             await message.answer(error_text(str(error)))
 
@@ -96,8 +105,9 @@ class Updates:
         try:
             quota = await self.backend.usage(message.from_user.id)
             await message.answer(
-                f"📦 مصرف: {quota['consumed'] / 1_000_000_000:.3f} از ۵ GB\n"
-                f"⏳ رزروشده: {quota['reserved'] / 1_000_000:.1f} MB"
+                "سهمیهٔ من\n\n"
+                f"دانلودشده: {quota['consumed'] / 1_000_000_000:.3f} از ۵ GB\n"
+                f"در حال دانلود: {quota['reserved'] / 1_000_000:.1f} مگابایت"
             )
         except BackendFailed as error:
             await message.answer(error_text(str(error)))
@@ -107,7 +117,7 @@ class Updates:
         try:
             id = str(UUID((callback.data or "").split(":", 1)[1]))
             await self.backend.cancel(callback.from_user.id, id)
-            text = "✖️ درخواست لغو ثبت شد."
+            text = "درخواست لغو ثبت شد. دانلود متوقف می‌شود."
         except (ValueError, IndexError, BackendFailed) as error:
             text = error_text(str(error))
         if isinstance(callback.message, Message):

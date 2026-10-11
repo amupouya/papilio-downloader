@@ -18,6 +18,8 @@ dependencies = [
   "aiohttp==3.14.3",
   "httpx==0.28.1",
   "python-dotenv==1.2.4",
+  "yt-dlp[default]==2026.8.19",
+  "deno==2.9.7",
 ]
 
 [project.optional-dependencies]

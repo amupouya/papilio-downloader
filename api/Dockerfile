@@ -14,6 +14,7 @@ ARG PD_RELEASE=development
 LABEL org.opencontainers.image.revision=$PD_RELEASE
 ENV PATH="/opt/venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PAPILIO_CONFIG=/app/config.yml.sample
 WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg=7:7.1.5-0+deb13u1 && rm -rf /var/lib/apt/lists/*
 RUN useradd --uid 10001 --create-home downloader && install -d -o 10001 -g 10001 /artifacts
 COPY --from=build /opt/venv /opt/venv
 COPY api/alembic.ini api/alembic.ini
