@@ -1,0 +1,42 @@
+app:
+  modules: [src.modules]
+  settings: src.config.settings.DownloaderSettings
+fastapi:
+  title: Papilio Downloader
+  description: Private downloader backend
+  version: 0.2.0
+run:
+  entrypoint: src.apps.api:app
+  mode: prod
+  host: 0.0.0.0
+  port: 8000
+  workers: 1
+db:
+  dsn: mysql+aiomysql://downloader:replace@mysql:3306/papilio_downloader
+  test_dsn: mysql+aiomysql://root:downloader-test-only@127.0.0.1:13376/downloader_test
+  pool_size: 2
+  max_overflow: 0
+  pool_timeout: 10
+  pool_recycle: 300
+logging:
+  level: WARNING
+  format: json
+  service: papilio-downloader
+storage:
+  path: /artifacts
+  temp_dir: /artifacts
+  max_file_size: 20000000
+  allowed_extensions: []
+downloader:
+  service_key: ''
+  gateway_url: http://bots:8080
+  artifact_root: /artifacts
+  max_bytes: 20000000
+  transfer_seconds: 180
+tasks:
+  url: redis://redis:6379/0
+  queue_name: pd:jobs
+  schedule_prefix: pd:schedules
+  consumer_group: pd-workers
+  result_prefix: pd:results
+  result_ttl: 300

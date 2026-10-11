@@ -1,0 +1,24 @@
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+from pydantic import BaseModel, Field, SecretStr
+
+
+class BotSettings(BaseModel):
+    token: SecretStr
+    service_key: SecretStr = Field(min_length=32)
+    backend_url: str = "http://api:8000"
+    artifact_root: Path = Path("/artifacts")
+    release: str = "development"
+
+    @classmethod
+    def environment(cls):
+        load_dotenv(os.getenv("PD_ENV_FILE", ".env"))
+        return cls(
+            token=SecretStr(os.environ["PD_BOT_TOKEN"]),
+            service_key=SecretStr(os.environ["PD_SERVICE_KEY"]),
+            backend_url=os.getenv("PD_BACKEND_URL", "http://api:8000"),
+            artifact_root=Path(os.getenv("PD_ARTIFACT_ROOT", "/artifacts")),
+            release=os.getenv("PD_RELEASE", "development"),
+        )

@@ -1,0 +1,102 @@
+name: papilio-downloader
+
+x-backend: &backend
+  image: papilio-downloader-api:${PD_RELEASE:-development}
+  build: {context: ., dockerfile: api/Dockerfile}
+  environment: &backend-environment
+    PD_DATABASE_URL: mysql+aiomysql://papilio_downloader:${PD_DATABASE_PASSWORD:?Set dedicated database password}@papilio-mysql-1:3306/papilio_downloader
+    PD_REDIS_URL: redis://redis:6379/0
+    PD_SERVICE_KEY: ${PD_SERVICE_KEY:?Set service key}
+    PD_GATEWAY_URL: http://bots:8080
+    PD_RELEASE: ${PD_RELEASE:-development}
+  networks: [default, shared-mysql]
+  volumes: [artifacts:/artifacts]
+  init: true
+  read_only: true
+  tmpfs: [/tmp:size=32m,mode=1777]
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  mem_limit: 128m
+  logging: &logs
+    driver: local
+    options: {max-size: 5m, max-file: '2'}
+
+services:
+  redis:
+    image: redis:8.2.1-alpine@sha256:987c376c727652f99625c7d205a1cba3cb2c53b92b0b62aade2bd48ee1593232
+    command: [redis-server, --appendonly, 'yes', --maxmemory, 32mb, --maxmemory-policy, noeviction]
+    volumes: [redis-data:/data]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    mem_limit: 64m
+    logging: *logs
+
+  initialize:
+    <<: *backend
+    command: [python, -m, src.apps.initialize]
+    depends_on:
+      redis: {condition: service_healthy}
+
+  api:
+    <<: *backend
+    depends_on:
+      initialize: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, python, -c, 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/ready", timeout=5)']
+      interval: 15s
+      timeout: 6s
+      retries: 10
+    restart: unless-stopped
+
+  bots:
+    image: papilio-downloader-bots:${PD_RELEASE:-development}
+    build: {context: ., dockerfile: bots/Dockerfile}
+    environment:
+      PD_BOT_TOKEN: ${PD_BOT_TOKEN:?Set downloader token}
+      PD_SERVICE_KEY: ${PD_SERVICE_KEY:?Set service key}
+      PD_BACKEND_URL: http://api:8000
+      PD_RELEASE: ${PD_RELEASE:-development}
+    volumes: [artifacts:/artifacts:ro]
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8080/health", timeout=5)']
+      interval: 15s
+      timeout: 6s
+      retries: 10
+    init: true
+    read_only: true
+    tmpfs: [/tmp:size=16m,mode=1777]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    restart: unless-stopped
+    mem_limit: 128m
+    logging: *logs
+
+  worker:
+    <<: *backend
+    command: [taskiq, worker, src.apps.scheduler:broker, --workers, '1', --max-async-tasks, '2', --log-level, WARNING]
+    depends_on:
+      bots: {condition: service_healthy}
+    restart: unless-stopped
+
+  scheduler:
+    <<: *backend
+    command: [taskiq, scheduler, src.apps.scheduler:scheduler, --log-level, WARNING]
+    depends_on:
+      worker: {condition: service_started}
+    restart: unless-stopped
+    mem_limit: 96m
+
+networks:
+  shared-mysql:
+    external: true
+    name: ${PD_MYSQL_NETWORK:-papilio_private}
+
+volumes:
+  artifacts:
+  redis-data:

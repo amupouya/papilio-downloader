@@ -13,9 +13,16 @@ include = ["api/src", "bots/downloader_bot", "packages/contracts/downloader_cont
 extraPaths = ["api", "bots", "packages/contracts"]
 pythonVersion = "3.13"
 typeCheckingMode = "standard"
+venvPath = "."
+venv = ".venv"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["api", "bots", "packages/contracts"]
 addopts = "--import-mode=importlib --strict-markers"
-markers = ["integration: isolated MySQL, Redis and network boundaries"]
+asyncio_mode = "auto"
+markers = [
+  "integration: isolated MySQL, Redis and network boundaries",
+  "unit: pure policy tests",
+  "api: HTTP boundary tests",
+]

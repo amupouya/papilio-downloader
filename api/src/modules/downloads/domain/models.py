@@ -1,0 +1,30 @@
+from datetime import datetime
+
+from papilio.infra.db.schema.entity import BaseEntity
+from papilio.infra.db.schema.fields import (
+    BigIntField,
+    BoolField,
+    CharField,
+    IntField,
+    TimestampField,
+)
+
+
+class AdmissionGuardModel(BaseEntity):
+    id: int = IntField(primary_key=True)
+
+
+class DownloadJobModel(BaseEntity):
+    id: str = CharField(36, primary_key=True)
+    owner_id: int = BigIntField()
+    request_key: str = CharField(100)
+    url: str = CharField(2048)
+    status: str = CharField(24, default="queued")
+    bytes: int = BigIntField(default=0)
+    filename: str = CharField(120, default="download.dat")
+    error: str | None = CharField(64, default=None, nullable=True)
+    token: str | None = CharField(36, default=None, nullable=True)
+    receipt: int | None = BigIntField(default=None, nullable=True)
+    cancel_requested: bool = BoolField(default=False)
+    lease_until: datetime | None = TimestampField(default=None, nullable=True)
+    created_at: datetime = TimestampField()

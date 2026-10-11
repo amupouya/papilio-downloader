@@ -1,0 +1,18 @@
+import secrets
+
+from dishka.integrations.fastapi import FromDishka, inject
+from fastapi import Header, HTTPException
+
+from src.config.settings import Runtime
+
+
+@inject
+async def authenticated(
+    settings: FromDishka[Runtime],
+    x_service_key: str = Header(default=""),
+) -> None:
+    if not secrets.compare_digest(
+        x_service_key,
+        settings.service_key.get_secret_value(),
+    ):
+        raise HTTPException(401, "unauthorized")

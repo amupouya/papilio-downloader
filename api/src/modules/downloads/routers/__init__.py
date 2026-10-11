@@ -1,0 +1,1 @@
+"""Authenticated HTTP download boundaries."""
