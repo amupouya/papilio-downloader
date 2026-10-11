@@ -13,7 +13,7 @@ x-backend: &backend
   volumes: [artifacts:/artifacts]
   init: true
   read_only: true
-  tmpfs: [/tmp:size=32m,mode=1777]
+  tmpfs: ['/tmp:size=32m,mode=1777']
   security_opt: [no-new-privileges:true]
   cap_drop: [ALL]
   mem_limit: 128m
@@ -70,7 +70,7 @@ services:
       retries: 10
     init: true
     read_only: true
-    tmpfs: [/tmp:size=16m,mode=1777]
+    tmpfs: ['/tmp:size=16m,mode=1777']
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
     restart: unless-stopped
