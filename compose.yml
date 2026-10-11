@@ -74,11 +74,12 @@ services:
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
     restart: unless-stopped
-    mem_limit: 128m
+    mem_limit: 192m
     logging: *logs
 
   worker:
     <<: *backend
+    mem_limit: 256m
     command: [taskiq, worker, src.apps.scheduler:broker, --workers, '1', --max-async-tasks, '2', --log-level, WARNING]
     depends_on:
       bots: {condition: service_healthy}
@@ -90,7 +91,7 @@ services:
     depends_on:
       worker: {condition: service_started}
     restart: unless-stopped
-    mem_limit: 96m
+    mem_limit: 128m
 
 networks:
   shared-mysql:
