@@ -78,8 +78,16 @@ class SpotifyCatalogue:
             track = self.track(url)
             return TrackCollection(track.title, (track,))
         endpoint = "https://open.spotify.com/playlist/" + match[2]
+        # Spotify's public server-rendered catalogue is served to this
+        # non-browser HTTP profile. Browser HTML omits the initial state.
+        # Import after the extraction process installs its network boundary.
+        from yt_dlp.networking.common import Request
+
+        request = Request(
+            endpoint, headers={"User-Agent": "Python-urllib/3.13"}
+        )
         with self.downloader() as client:
-            with client.urlopen(endpoint) as response:
+            with client.urlopen(request) as response:
                 html = response.read(2_000_001)
         if len(html) > 2_000_000:
             raise ValueError("collection_unsupported")
@@ -95,7 +103,9 @@ class SpotifyCatalogue:
             entity = state["entities"]["items"]["spotify:playlist:" + match[2]]
             content = entity["content"]
             count = content["totalCount"]
-            if not isinstance(count, int) or not 1 <= count <= 50:
+            if type(count) is not int or count <= 0:
+                raise ValueError("incomplete_catalogue")
+            if count > 50:
                 raise ValueError("collection_unsupported")
             rows = content["items"]
             if len(rows) != count:

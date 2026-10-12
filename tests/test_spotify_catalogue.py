@@ -67,7 +67,8 @@ class Response:
 
 class Client(Response):
     def urlopen(self, url):
-        assert url == "https://open.spotify.com/playlist/" + ID
+        assert url.url == "https://open.spotify.com/playlist/" + ID
+        assert url.headers["User-Agent"] == "Python-urllib/3.13"
         return self
 
 
