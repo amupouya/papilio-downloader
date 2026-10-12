@@ -29,6 +29,7 @@ class Jobs(Protocol):
         token: str,
         size: int,
         filename: str,
+        source_url: str | None = None,
     ) -> bool: ...
     async def finish(
         self,

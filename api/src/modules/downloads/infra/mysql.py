@@ -30,6 +30,7 @@ def record(row: DownloadJobModel) -> JobRecord:
         progress_basis=row.progress_basis,
         completed_items=row.completed_items,
         total_items=row.total_items,
+        source_url=row.source_url,
     )
 
 

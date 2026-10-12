@@ -1,0 +1,69 @@
+import pytest
+
+from src.modules.sources.app.spotify import SpotifyResolution
+from src.modules.sources.domain.catalogue import (
+    Candidate,
+    Track,
+    matching_tracks,
+)
+
+TRACK = Track("Never Gonna Give You Up", ("Rick Astley",), 213.573)
+FULL = Candidate(
+    "Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)",
+    "Rick Astley",
+    213.061,
+    "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+)
+
+
+def test_matching_full_recording_preserves_its_real_source():
+    assert matching_tracks(TRACK, [FULL]) == [FULL]
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"duration": 30},
+        {"duration": 180},
+        {"protected": True},
+        {"title": "Rick Astley - Never Gonna Give You Up (cover)"},
+        {"title": "Rick Astley - Never Gonna Give You Up (remix)"},
+        {"title": "Other title"},
+        {"title": "Never Gonna Give You Up", "artist": "Other performer"},
+    ],
+)
+def test_preview_wrong_version_and_wrong_artist_are_not_substituted(change):
+    from dataclasses import replace
+
+    assert matching_tracks(TRACK, [replace(FULL, **change)]) == []
+
+
+def test_no_match_fails_instead_of_picking_the_first_search_result():
+    class Catalogue:
+        def track(self, url):
+            return TRACK
+
+        def search(self, track, source):
+            return [Candidate("Wrong song", "Wrong artist", 213, FULL.url)]
+
+    with pytest.raises(ValueError, match="matching_track_unavailable"):
+        SpotifyResolution(Catalogue()).resolve(
+            "https://open.spotify.com/track/test"
+        )
+
+
+def test_matching_youtube_track_does_not_wait_for_soundcloud_search():
+    class Catalogue:
+        def track(self, url):
+            return TRACK
+
+        def search(self, track, source):
+            assert source == "youtube", (
+                "An unnecessary fallback delays transfer"
+            )
+            return [FULL]
+
+    resolution = SpotifyResolution(Catalogue()).resolve(
+        "https://open.spotify.com/track/test"
+    )
+    assert resolution.candidates == (FULL,)

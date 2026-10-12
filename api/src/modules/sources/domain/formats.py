@@ -9,6 +9,7 @@ class MediaFormat:
     video: bool
     audio: bool
     preference: int
+    video_ready: bool = False
 
 
 def choose_formats(
@@ -17,16 +18,22 @@ def choose_formats(
     all_videos = [f for f in formats if f.video]
     videos = [f for f in all_videos if f.height <= 480] or all_videos
     audio = [f for f in formats if f.audio and not f.video]
-    plans: list[tuple[tuple[str, ...], int | None, int, int]] = []
+    plans: list[tuple[tuple[str, ...], int | None, int, int, bool]] = []
     if videos:
         plans.extend(
-            ((f.id,), f.budget_bytes, f.height, f.preference)
+            ((f.id,), f.budget_bytes, f.height, f.preference, f.video_ready)
             for f in videos
             if f.audio
         )
         if not audio:
             plans.extend(
-                ((f.id,), f.budget_bytes, f.height, f.preference)
+                (
+                    (f.id,),
+                    f.budget_bytes,
+                    f.height,
+                    f.preference,
+                    f.video_ready,
+                )
                 for f in videos
                 if not f.audio
             )
@@ -39,19 +46,23 @@ def choose_formats(
                 else None,
                 video.height,
                 video.preference + sound.preference,
+                video.video_ready,
             )
             for video in videos
             if not video.audio
             for sound in audio
         )
     else:
-        plans.extend(((f.id,), f.budget_bytes, 0, f.preference) for f in audio)
+        plans.extend(
+            ((f.id,), f.budget_bytes, 0, f.preference, False) for f in audio
+        )
     feasible = [
         plan
         for plan in plans
         if plan[1] is not None and plan[1] <= limit * 0.95
     ]
     if feasible:
+        feasible = [plan for plan in feasible if plan[4]] or feasible
         return max(feasible, key=lambda plan: (plan[2], plan[3]))[0]
     unknown = [plan for plan in plans if plan[1] is None]
     if unknown:

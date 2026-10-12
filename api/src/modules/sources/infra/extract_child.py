@@ -1,20 +1,27 @@
 """Bounded extractor child. Receives one private JSON request on stdin."""
 
+import base64
 import hashlib
 import json
+import os
 import resource
+import shutil
 import subprocess
 import sys
 from itertools import islice
 from pathlib import Path
 from typing import Any, cast
 from urllib.parse import urlsplit
+from uuid import uuid4
 from zipfile import ZIP_STORED, ZipFile
 
+from src.modules.sources.app.spotify import SpotifyResolution
 from src.modules.sources.domain.urls import safe_filename, validate_url
 from src.modules.sources.infra.formats import BudgetFormats
+from src.modules.sources.infra.media import MEDIA_EXTENSIONS, normalize_media
 from src.modules.sources.infra.network import install_public_network
 from src.modules.sources.infra.progress import ExtractionProgress
+from src.modules.sources.infra.spotify import SpotifyCatalogue
 
 
 class QuietLog:
@@ -30,11 +37,27 @@ class QuietLog:
 
 def main() -> dict:
     request = json.load(sys.stdin)
-    url = validate_url(request["url"])
     root = Path(request["root"])
     limit = request["max_bytes"]
     resource.setrlimit(resource.RLIMIT_FSIZE, (limit, limit))
     resource.setrlimit(resource.RLIMIT_CPU, (150, 150))
+    if request.get("normalize_file"):
+        source = Path(request["normalize_file"])
+        path = root / "input.dat"
+        shutil.copyfile(source, path)
+        original = str(request["filename"])
+        path = normalize_media(
+            path,
+            limit,
+            required=Path(original).suffix.lower() in MEDIA_EXTENSIONS,
+        )
+        name = (
+            original
+            if path.suffix == ".dat"
+            else (Path(original).stem[:110] + path.suffix)
+        )
+        return artifact_result(path, limit, name)
+    url = validate_url(request["url"])
     install_public_network()
     # Import after installing the socket boundary. Only the stdlib HTTP handler
     # is enabled. External network downloaders are absent.
@@ -63,6 +86,7 @@ def main() -> dict:
         if info.get("is_live") or info.get("live_status") == "is_live":
             raise ValueError("unsupported_source")
         if info.get("availability") in {
+            "private",
             "premium_only",
             "subscriber_only",
             "needs_auth",
@@ -98,8 +122,90 @@ def main() -> dict:
         "js_runtimes": {"deno": {}},
         "remote_components": [],
     }
+    host = (urlsplit(url).hostname or "").lower()
+    if request.get("cookie_data") and host in {
+        "youtube.com",
+        "www.youtube.com",
+        "m.youtube.com",
+        "youtu.be",
+        "open.spotify.com",
+        "spotify.link",
+        "spotify.com",
+    }:
+        cookies = base64.b64decode(request["cookie_data"], validate=True)
+        if len(cookies) > 1_000_000:
+            raise ValueError("source_auth_unavailable")
+        private_copy = root / "youtube.cookies.txt"
+        fd = os.open(private_copy, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        with os.fdopen(fd, "wb") as output:
+            output.write(cookies)
+        options["cookiefile"] = str(private_copy)
+    spotify = (urlsplit(url).hostname or "").lower() in {
+        "open.spotify.com",
+        "spotify.link",
+        "spotify.com",
+    }
+    attribution = None
+    spotify_title = None
+    selected_info: dict[str, Any] | None = None
+    if spotify:
+
+        def catalogue_client():
+            catalogue_options = {
+                **options,
+                "extract_flat": "in_playlist",
+                "socket_timeout": 6,
+            }
+            if options.get("cookiefile"):
+                cookie_copy = root / (str(uuid4()) + ".cookies.txt")
+                shutil.copyfile(str(options["cookiefile"]), cookie_copy)
+                cookie_copy.chmod(0o600)
+                catalogue_options["cookiefile"] = str(cookie_copy)
+            return PublicDownloader(cast(Any, catalogue_options))
+
+        resolver = SpotifyResolution(SpotifyCatalogue(catalogue_client))
+        resolution = resolver.resolve(url)
+        options["format"] = "ba/b"
+        spotify_title = " - ".join(
+            [", ".join(resolution.track.artists), resolution.track.title]
+        )
+
+        def candidate_metadata(candidates):
+            for candidate in candidates:
+                try:
+                    with PublicDownloader(cast(Any, options)) as probe:
+                        candidate_info = probe.extract_info(
+                            candidate.url, download=False
+                        )
+                    if not candidate_info or candidate_info.get("is_drm"):
+                        continue
+                    if (
+                        abs(
+                            float(candidate_info.get("duration") or 0)
+                            - resolution.track.duration
+                        )
+                        > 3
+                    ):
+                        continue
+                    return cast(Any, candidate_info), candidate.url
+                except Exception:
+                    continue
+            return None, None
+
+        selected_info, attribution = candidate_metadata(resolution.candidates)
+        if selected_info is None and all(
+            "youtube.com" in (urlsplit(item.url).hostname or "")
+            for item in resolution.candidates
+        ):
+            selected_info, attribution = candidate_metadata(
+                resolver.alternatives(resolution.track)
+            )
+        if selected_info is None:
+            raise ValueError("matching_track_unavailable")
+        assert attribution is not None
+        url = attribution
     with PublicDownloader(cast(Any, options)) as downloader:
-        info: dict[str, Any] = cast(
+        info: dict[str, Any] = selected_info or cast(
             Any, downloader.extract_info(url, download=False)
         )
         if not info:
@@ -110,7 +216,9 @@ def main() -> dict:
         for index, entry in enumerate(entries):
             if entry.get("formats"):
                 selector = BudgetFormats(
-                    limit // len(entries), entry.get("duration")
+                    limit // len(entries),
+                    entry.get("duration"),
+                    audio_only=spotify,
                 )
                 cast(Any, downloader).format_selector = selector
                 entry.pop("requested_formats", None)
@@ -154,6 +262,9 @@ def main() -> dict:
             if len(files) != 1:
                 raise ValueError("incomplete_file")
             path = files[0]
+            path = normalize_media(
+                path, limit - total, required=True, audio_only=spotify
+            )
             total += path.stat().st_size
             if not path.stat().st_size or total > limit:
                 raise ValueError("too_large")
@@ -172,16 +283,23 @@ def main() -> dict:
                 entries
             ):
                 raise ValueError("incomplete_file")
+    filename = safe_filename(
+        "https://file.invalid/"
+        + str(spotify_title or info.get("title") or "download")[:110]
+        + path.suffix
+    )
+    result = artifact_result(path, limit, filename)
+    if attribution is not None:
+        result["source_url"] = attribution
+    return result
+
+
+def artifact_result(path: Path, limit: int, filename: str) -> dict:
     size = path.stat().st_size
     if size > limit:
         raise ValueError("too_large")
     with path.open("rb") as source:
         checksum = hashlib.file_digest(source, "sha256").hexdigest()
-    filename = safe_filename(
-        "https://file.invalid/"
-        + str(info.get("title") or "download")
-        + path.suffix
-    )
     return {
         "file": path.name,
         "bytes": size,
@@ -212,9 +330,7 @@ def verify_media(path: Path, expected: float | None) -> None:
     if not media.get("streams"):
         raise ValueError("incomplete_file")
     duration = float(media.get("format", {}).get("duration") or 0)
-    if expected and duration < float(expected) - max(
-        2, float(expected) * 0.02
-    ):
+    if expected and duration < float(expected) - 2:
         raise ValueError("incomplete_file")
 
 
@@ -231,11 +347,17 @@ if __name__ == "__main__":
             "collection_unsupported",
             "incomplete_file",
             "source_unavailable",
+            "matching_track_unavailable",
+            "source_auth_unavailable",
+            "spotify_unavailable",
+            "transfer_failed",
         }
         if code not in allowed:
             text = code.lower()
             code = (
-                "login_required"
+                "unsafe_url"
+                if "unsafe_url" in text
+                else "login_required"
                 if any(
                     v in text
                     for v in ("log in", "login", "sign in", "cookies")

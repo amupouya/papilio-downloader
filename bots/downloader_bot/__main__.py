@@ -17,6 +17,7 @@ from downloader_bot.infra.backend import Backend
 from downloader_bot.infra.telegram import TelegramClient
 from downloader_bot.presentation import (
     COMPLETE_CAPTION,
+    delivery_caption,
     error_text,
     job_screen,
 )
@@ -51,7 +52,10 @@ async def main() -> None:
             )
             gateway = Gateway(
                 DocumentDelivery(
-                    SharedArtifactReader(settings), telegram, COMPLETE_CAPTION
+                    SharedArtifactReader(settings),
+                    telegram,
+                    COMPLETE_CAPTION,
+                    delivery_caption,
                 ),
                 UserNotices(telegram, error_text),
                 settings,

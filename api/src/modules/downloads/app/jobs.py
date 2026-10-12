@@ -97,7 +97,12 @@ class JobService:
 
     @transactional
     async def delivering(
-        self, id: str, token: str, size: int, filename: str
+        self,
+        id: str,
+        token: str,
+        size: int,
+        filename: str,
+        source_url: str | None = None,
     ) -> bool:
         progressing = await self.progress(id, token, size)
         if not progressing:
@@ -106,7 +111,9 @@ class JobService:
         await self.repository.change(
             id,
             DeliveryPreparation(
-                filename=filename, lease_until=now + timedelta(seconds=180)
+                filename=filename,
+                lease_until=now + timedelta(seconds=180),
+                source_url=source_url,
             ),
         )
         return True

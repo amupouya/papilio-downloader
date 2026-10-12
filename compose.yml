@@ -9,6 +9,11 @@ x-backend: &backend
     PD_SERVICE_KEY: ${PD_SERVICE_KEY:?Set service key}
     PD_GATEWAY_URL: http://bots:8080
     PD_RELEASE: ${PD_RELEASE:-development}
+    PD_SOURCE_SESSION_KEY: ${PD_SOURCE_SESSION_KEY:-}
+    PD_SOURCE_SESSION_KEY_ID: ${PD_SOURCE_SESSION_KEY_ID:-primary}
+    PD_YOUTUBE_ACCOUNT: ${PD_YOUTUBE_ACCOUNT:-}
+    PD_SOURCE_SESSION_CHECK_SECONDS: ${PD_SOURCE_SESSION_CHECK_SECONDS:-3600}
+    PD_SOURCE_SESSION_RETRY_SECONDS: ${PD_SOURCE_SESSION_RETRY_SECONDS:-900}
   networks: [default, shared-mysql]
   volumes: [artifacts:/artifacts]
   init: true

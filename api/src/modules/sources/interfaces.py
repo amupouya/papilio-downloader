@@ -1,7 +1,11 @@
 from collections.abc import Awaitable, Callable
-from typing import Protocol
+from typing import Literal, Protocol
+
+from pydantic import SecretBytes
 
 from downloader_contracts.api import TransferProgress
+from src.modules.sources.domain.artifacts import SourceFile
+from src.modules.sources.domain.catalogue import Candidate, Track
 
 Progress = Callable[[TransferProgress], Awaitable[bool]]
 
@@ -11,16 +15,34 @@ class ISourceTransfers(Protocol):
 
     async def download(
         self, id: str, token: str, url: str, progress: Progress
-    ) -> tuple[int, str]: ...
+    ) -> SourceFile: ...
 
 
 class DirectFileEngine(Protocol):
     async def download(
         self, id: str, token: str, url: str, progress: Progress
-    ) -> tuple[int, str]: ...
+    ) -> SourceFile: ...
 
 
 class ExtractorEngine(Protocol):
     async def download(
-        self, id: str, token: str, url: str, progress: Progress
-    ) -> tuple[int, str]: ...
+        self,
+        id: str,
+        token: str,
+        url: str,
+        progress: Progress,
+        cookies: SecretBytes | None = None,
+    ) -> SourceFile: ...
+
+
+class MediaNormalizer(Protocol):
+    async def normalize(
+        self, id: str, token: str, file: SourceFile, progress: Progress
+    ) -> SourceFile: ...
+
+
+class TrackCatalogue(Protocol):
+    def track(self, url: str) -> Track: ...
+    def search(
+        self, track: Track, source: Literal["youtube", "soundcloud"]
+    ) -> list[Candidate]: ...

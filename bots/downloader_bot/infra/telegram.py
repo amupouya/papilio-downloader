@@ -40,12 +40,26 @@ class TelegramClient:
         self, owner: int, path: Path, filename: str, caption: str
     ) -> DeliveryResult:
         try:
-            message = await self.bot.send_document(
-                owner,
-                FSInputFile(path, filename=filename),
-                caption=caption,
-                request_timeout=110,
-            )
+            media = FSInputFile(path, filename=filename)
+            if filename.lower().endswith(".mp3"):
+                message = await self.bot.send_audio(
+                    owner, media, caption=caption, request_timeout=110
+                )
+            elif filename.lower().endswith(".mp4"):
+                message = await self.bot.send_video(
+                    owner,
+                    media,
+                    caption=caption,
+                    supports_streaming=True,
+                    request_timeout=110,
+                )
+            else:
+                message = await self.bot.send_document(
+                    owner,
+                    media,
+                    caption=caption,
+                    request_timeout=110,
+                )
             return DeliveryResult(
                 outcome="sent", message_id=message.message_id
             )

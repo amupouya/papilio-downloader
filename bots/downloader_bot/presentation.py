@@ -1,9 +1,21 @@
 from html import escape
 
 from downloader_bot.domain.screens import Button, Screen
-from downloader_contracts.api import JobPage, JobView
+from downloader_contracts.api import DeliveryRequest, JobPage, JobView
 
 COMPLETE_CAPTION = "فایل کامل · پاپیلیو 🦋"
+
+
+def delivery_caption(request: DeliveryRequest) -> str:
+    if request.source_url is not None:
+        return (
+            COMPLETE_CAPTION
+            + "\nنسخهٔ مرتبط با لینک Spotify"
+            + "\nمنبع فایل: "
+            + request.source_url
+        )
+    return COMPLETE_CAPTION
+
 
 ERRORS = {
     "single_link_required": "در هر پیام یک لینک بفرست.",
@@ -19,7 +31,11 @@ ERRORS = {
     "source_unavailable": "فایل حذف شده یا منبع اجازهٔ دریافت آن را نمی‌دهد.",
     "login_required": "این محتوا بدون ورود به حساب قابل دریافت نیست.",
     "collection_unsupported": "بیش از ۵۰ فایل است. لینک کوچک‌تری بفرست.",
-    "spotify_unavailable": "دریافت فایل کامل از Spotify هنوز آماده نیست.",
+    "spotify_unavailable": "فعلاً لینک مستقیم یک آهنگ Spotify را بفرست.",
+    "matching_track_unavailable": (
+        "نسخهٔ کامل و مطابق این آهنگ در منابع دیگر پیدا نشد."
+    ),
+    "source_auth_unavailable": "نشست دریافت از این منبع فعلاً در دسترس نیست.",
     "unsupported_source": "هنوز نمی‌توانم از این لینک دانلود کنم.",
     "transfer_failed": ("دانلود کامل نشد. کمی بعد دوباره لینک را بفرست."),
     "incomplete_file": "فایل کامل دریافت نشد؛ نسخهٔ ناقص را ارسال نکردم.",
@@ -144,6 +160,8 @@ def job_screen(job: JobView) -> Screen:
         lines += ["", escape(error_text(job.error))]
     if job.status == "completed":
         lines += ["", "فایل کامل را در همین چت دریافت کردی."]
+    if job.source_url is not None:
+        lines += ["", "منبع نسخهٔ مرتبط: " + escape(job.source_url)]
     buttons = []
     if job.status in {"queued", "downloading"} and not job.cancel_requested:
         buttons.append((Button("لغو دریافت", f"cancel:{job.id}", "danger"),))

@@ -47,6 +47,7 @@ def job_view(job: JobRecord) -> JobView:
             "bytes": job.bytes,
             "error": job.error,
             "filename": job.filename,
+            "source_url": job.source_url,
             "status_message_id": job.status_message_id,
             "cancel_requested": job.cancel_requested,
             "progress": TransferProgress.model_validate(

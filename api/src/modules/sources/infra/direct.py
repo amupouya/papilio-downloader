@@ -13,6 +13,7 @@ from papilio.infra.files.writer import FileWriter
 
 from downloader_contracts.api import TransferProgress
 from src.config.settings import Runtime
+from src.modules.sources.domain.artifacts import SourceFile
 from src.modules.sources.domain.errors import TransferFailed
 from src.modules.sources.domain.urls import (
     public_address,
@@ -66,7 +67,7 @@ class DirectTransfer:
         token: str,
         url: str,
         progress: Callable[[TransferProgress], Awaitable[bool]],
-    ) -> tuple[int, str]:
+    ) -> SourceFile:
         try:
             validate_url(url)
         except ValueError:
@@ -88,7 +89,7 @@ class DirectTransfer:
         token: str,
         url: str,
         progress: Callable[[TransferProgress], Awaitable[bool]],
-    ) -> tuple[int, str]:
+    ) -> SourceFile:
         root = self.config.artifact_root
         await asyncio.to_thread(root.mkdir, parents=True, exist_ok=True)
         disk = await asyncio.to_thread(shutil.disk_usage, root)
@@ -167,7 +168,7 @@ class DirectTransfer:
                 )
                 if not continuing:
                     raise TransferFailed("cancelled")
-                return size, safe_filename(str(response.url))
+                return SourceFile(size, safe_filename(str(response.url)))
 
 
 class BoundedMediaReader:

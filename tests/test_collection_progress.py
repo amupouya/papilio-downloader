@@ -67,3 +67,12 @@ def test_long_video_uses_a_complete_format_pair_that_fits_the_budget():
         MediaFormat("audio", 3_000_000, 0, False, True, 1),
     )
     assert choose_formats(formats, 20_000_000) == ("240", "audio")
+
+
+def test_compatible_video_is_preferred_to_expensive_reencoding():
+    formats = (
+        MediaFormat("av1", 8_000_000, 480, True, False, 5),
+        MediaFormat("h264", 10_000_000, 360, True, False, 3, True),
+        MediaFormat("audio", 3_000_000, 0, False, True, 1),
+    )
+    assert choose_formats(formats, 20_000_000) == ("h264", "audio")

@@ -3,6 +3,7 @@
 import asyncio
 import hashlib
 import os
+import secrets
 import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
@@ -15,6 +16,7 @@ from papilio.core.bootstrap import Bootstrapper
 from papilio.infra.db.connection import DBConnection
 from papilio.infra.db.tools.decorators import transactional
 from papilio.infra.db.uow import MySQLUnitOfWork
+from pydantic import SecretBytes, SecretStr
 from sqlalchemy import delete, select, update
 from sqlmodel import SQLModel, col
 
@@ -32,12 +34,17 @@ from src.modules.downloads.domain.records import Rejected
 from src.modules.downloads.infra.mysql import JobRepository
 from src.modules.downloads.infra.tables import DownloadJobTable
 from src.modules.downloads.interfaces import IDownloadQueries, Jobs
+from src.modules.source_auth.app.sessions import SourceSessions
+from src.modules.source_auth.domain.records import ProbeResult
+from src.modules.source_auth.interfaces import SessionCipher, SessionData
 from src.modules.sources.app.transfers import SourceTransfers
+from src.modules.sources.domain.artifacts import SourceFile
 from src.modules.sources.infra.direct import DirectTransfer
 from src.modules.sources.infra.extract import ExtractorProcess
 from src.modules.sources.interfaces import ISourceTransfers
 from src.modules.storage.app.cleanup import ArtifactCleanup
 from src.modules.storage.infra.files import LocalArtifacts
+from tests.test_source_auth import cookie_export
 
 pytestmark = pytest.mark.integration
 
@@ -58,6 +65,11 @@ async def container():
     settings = settings.model_copy(
         update={
             "db": settings.db.model_copy(update={"dsn": dsn}),
+            "downloader": settings.downloader.model_copy(
+                update={
+                    "source_session_key": SecretStr(secrets.token_urlsafe(32)),
+                }
+            ),
         }
     )
     Bootstrapper(settings.app.modules).boot_sqlmodels()
@@ -146,6 +158,166 @@ async def test_history_pages_keep_all_owned_jobs(container):
         assert len(first.items) == 10 and first.has_more
         assert len(second.items) == 2 and not second.has_more
         assert {str(item.id) for item in first.items + second.items} == ids
+
+
+async def test_alternative_source_survives_an_ambiguous_delivery(container):
+    job = await admit(container, key="source:receipt")
+    source = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    async with container() as request:
+        jobs = await request.get(Jobs)
+        assert await jobs.claim(job.id, "attempt")
+        assert await jobs.delivering(
+            job.id, "attempt", 100, "song.mp3", source
+        )
+        assert await jobs.finish(
+            job.id, "attempt", "delivery_unknown", "delivery_unknown"
+        )
+    async with container() as request:
+        record = await (await request.get(IDownloadQueries)).get(123, job.id)
+        assert record.source_url == source
+        assert job_view(record).source_url == source
+        assert record.status == "delivery_unknown"
+    assert (await usage(container))["consumed"] == 0
+    assert (await usage(container))["reserved"] == 20_000_000
+
+
+async def test_session_refresh_is_native_transactional_and_old_lease_is_fenced(
+    container,
+):
+    async with container() as request:
+        sessions = await request.get(SourceSessions)
+        original = await sessions.import_cookie(
+            "youtube", "test-account", SecretBytes(cookie_export())
+        )
+        lease = await sessions.checkout("youtube", "test-account")
+        assert lease is not None
+        assert "test-login-value" not in original.encrypted_cookies
+        replaced = await sessions.import_cookie(
+            "youtube", "test-account", SecretBytes(cookie_export("new-login"))
+        )
+        assert replaced.id == original.id and replaced.version > lease.version
+        assert not await sessions.renewed(
+            lease, SecretBytes(cookie_export("obsolete-login"))
+        )
+    async with container() as request:
+        current = await (await request.get(SourceSessions)).checkout(
+            "youtube", "test-account"
+        )
+        assert current is not None
+        assert b"new-login" in current.cookies.get_secret_value()
+        assert b"obsolete-login" not in current.cookies.get_secret_value()
+
+
+async def test_session_check_renews_outside_database_transaction(
+    container,
+):
+    class Probe:
+        async def verify(self, material):
+            assert not MySQLUnitOfWork.current().in_transaction
+            return ProbeResult(
+                "verified", SecretBytes(cookie_export("server-renewal"))
+            )
+
+    async with container() as request:
+        sessions = SourceSessions(
+            await request.get(SessionData),
+            await request.get(SessionCipher),
+            Probe(),
+            await request.get(Runtime),
+        )
+        record = await sessions.import_cookie(
+            "youtube", "test-account", SecretBytes(cookie_export())
+        )
+        assert await sessions.check(record.id)
+    async with container() as request:
+        sessions = await request.get(SourceSessions)
+        record = await sessions.status("youtube", "test-account")
+        assert record is not None and record.status == "active"
+        assert (
+            record.last_checked_at is not None
+            and record.last_verified_at is not None
+        )
+        lease = await sessions.checkout("youtube", "test-account")
+        assert (
+            lease is not None
+            and b"server-renewal" in lease.cookies.get_secret_value()
+        )
+
+
+async def test_revoked_session_requires_login_and_stops_scheduled_retries(
+    container,
+):
+    class Probe:
+        async def verify(self, material):
+            return ProbeResult("login_required")
+
+    async with container() as request:
+        sessions = SourceSessions(
+            await request.get(SessionData),
+            await request.get(SessionCipher),
+            Probe(),
+            await request.get(Runtime),
+        )
+        record = await sessions.import_cookie(
+            "youtube", "test-account", SecretBytes(cookie_export())
+        )
+        assert await sessions.check(record.id)
+        assert await sessions.checkout("youtube", "test-account") is None
+        assert record.id not in await sessions.due()
+
+
+async def test_in_flight_auth_probe_cannot_overwrite_a_reimported_session(
+    container,
+):
+    async with container() as request:
+        sessions = await request.get(SourceSessions)
+
+        class Probe:
+            async def verify(self, material):
+                await sessions.import_cookie(
+                    "youtube",
+                    "test-account",
+                    SecretBytes(cookie_export("new-import")),
+                )
+                return ProbeResult(
+                    "verified", SecretBytes(cookie_export("obsolete-probe"))
+                )
+
+        record = await sessions.import_cookie(
+            "youtube", "test-account", SecretBytes(cookie_export())
+        )
+        checker = SourceSessions(
+            await request.get(SessionData),
+            await request.get(SessionCipher),
+            Probe(),
+            await request.get(Runtime),
+        )
+        assert not await checker.check(record.id)
+    async with container() as request:
+        sessions = await request.get(SourceSessions)
+        lease = await sessions.checkout("youtube", "test-account")
+        assert (
+            lease is not None
+            and b"new-import" in lease.cookies.get_secret_value()
+        )
+        assert b"obsolete-probe" not in lease.cookies.get_secret_value()
+
+
+async def test_disabled_account_cannot_be_reactivated_by_old_renewal(
+    container,
+):
+    async with container() as request:
+        sessions = await request.get(SourceSessions)
+        await sessions.import_cookie(
+            "youtube", "test-account", SecretBytes(cookie_export())
+        )
+        lease = await sessions.checkout("youtube", "test-account")
+        assert lease is not None
+        assert await sessions.disable("youtube", "test-account")
+        assert await sessions.checkout("youtube", "test-account") is None
+        assert not await sessions.renewed(
+            lease, SecretBytes(cookie_export("old-transfer"))
+        )
 
 
 async def test_reservation_and_job_roll_back_together(container):
@@ -238,14 +410,14 @@ class ControlledTransfer:
 
     async def download(self, id, token, url, progress):
         assert not MySQLUnitOfWork.current().in_transaction
-        assert await progress(17)
+        assert await progress(TransferProgress(bytes=17))
         content = b"complete-file-17b"
         assert len(content) == 17
         (self.root / f"{id}-{token}.dat").write_bytes(content)
         (self.root / f"{id}-{token}.sha256").write_text(
             hashlib.sha256(content).hexdigest()
         )
-        return 17, "file.zip"
+        return SourceFile(17, "file.zip")
 
 
 class ControlledDelivery:
@@ -276,6 +448,7 @@ async def test_delivery_receipt_and_unknown_accounting(
     job = await admit(container)
     delivery = ControlledDelivery(outcome)
     transfer = ControlledTransfer(tmp_path)
+    config = Runtime(service_key="x" * 32, artifact_root=tmp_path)
     artifacts = ArtifactCleanup(
         LocalArtifacts(Runtime(service_key="x" * 32, artifact_root=tmp_path))
     )
@@ -283,7 +456,9 @@ async def test_delivery_receipt_and_unknown_accounting(
         worker = Worker(
             await request.get(Jobs),
             await request.get(Quotas),
-            SourceTransfers(transfer, transfer),
+            SourceTransfers(
+                transfer, transfer, ExtractorProcess(config), config
+            ),
             DeliveryCommands(delivery),
             artifacts,
         )
@@ -354,7 +529,12 @@ async def test_extractor_progress_uses_the_request_database_on_its_loop(
         worker = Worker(
             await request.get(Jobs),
             await request.get(Quotas),
-            SourceTransfers(DirectTransfer(config), ExtractorProcess(config)),
+            SourceTransfers(
+                DirectTransfer(config),
+                ExtractorProcess(config),
+                ExtractorProcess(config),
+                config,
+            ),
             DeliveryCommands(ControlledDelivery("sent")),
             ArtifactCleanup(LocalArtifacts(config)),
         )

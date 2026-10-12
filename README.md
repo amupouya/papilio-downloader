@@ -6,13 +6,24 @@ receive its complete file in the chat.
 ## Current slice
 
 - Public HTTP(S) direct-file links, up to **20 MB per file**.
-  A complete 10-minute-35-second public MP4 (11,854,670 bytes, video and audio)
-  was verified on the deployment host with the released image on 2026-10-12.
-  Its content length, SHA-256 and ffprobe duration matched the downloaded file;
-  this source-file test does not prove a live Telegram upload of that video.
+  A complete 10-minute-35-second public video was verified on the deployment
+  host on 2026-10-12: its 11,854,670-byte source became a verified
+  11,854,557-byte MP4 with H.264/AAC and a 634.713-second duration after
+  normalization. This source-file test does not prove a live Telegram upload.
 - Instagram videos and SoundCloud tracks through a bounded yt-dlp
   adapter. Complete downloads were verified locally and on the deployment host
   for a reel, a three-video post and a full SoundCloud track.
+- Audio files are normalized to **MP3**; videos to **MP4** with H.264/AAC when
+  audio exists. FFmpeg converts codecs when needed, verifies full duration, and
+  rejects oversized output. Media collections contain normalized members.
+  Telegram uses its native audio/video player; other files and ZIPs remain
+  documents. Compatible source formats are preferred to avoid reencoding video.
+- Single Spotify track links resolve public metadata and find a full recording
+  on YouTube, then SoundCloud when needed. Title, artist, duration and version
+  must match; previews, covers and arbitrary first search results are rejected.
+  One complete 213-second alternative recording was verified as MP3 on the
+  deployment host, with its actual YouTube source retained for the caption and
+  history. No Spotify Premium account or paid downloader API was used.
 - YouTube extraction uses a pinned Deno runtime. One complete 213-second video
   with video and audio was verified on the deployment host. Several other
   samples, including longer videos, required login. This is sample-specific
@@ -41,7 +52,7 @@ receive its complete file in the chat.
 Multi-video posts are delivered as a complete ZIP, with at most 50 items and
 20 MB total. Larger collections fail explicitly rather than being truncated.
 
-This is a test slice. Spotify full-track download, photo-only collections, resumable transfers,
+This is a test slice. Spotify originals and Spotify collections, photo-only collections, resumable transfers,
 paid subscriptions, automatic unknown-send reconciliation and source benchmarks
 are pending. An ordinary website page is not treated as a downloadable file.
 
@@ -92,12 +103,16 @@ PD_DATABASE_URL="$PD_TEST_DATABASE_URL" PYTHONPATH=api:packages/contracts \
   .venv/bin/python -m src.apps.initialize
 ```
 
-Verification: **54 tests passed**, including policy and real MySQL/API tests for the progress migration,
+Verification: **87 tests passed**, including policy and real MySQL/API tests for the progress migration,
 durable progress, pagination, owner checks and event-loop responsiveness in
 addition to admission, quota and delivery. Ruff, Pyright and dependency checks passed.
 Tests cover duplicate admission, rollback, concurrent quota, ownership, stale
 workers, delivery uncertainty and private-address rejection. Controlled delivery
 ports in tests do not prove a live Telegram upload.
+Tests also exercise real MP3/MP4 conversion, alternative-source matching,
+encrypted session storage, revocation and stale refresh fencing. Live cookie
+verification and renewal require a real privately imported account session and
+have not been claimed as verified with the controlled probe used in tests.
 
 Extractor children receive no bot/database secrets, validate public DNS and
 socket destinations, and use one HTTP handler. Network media fetching uses native
@@ -112,6 +127,41 @@ cleanup from their network/disk adapters. Download state transitions and
 admission policies belong to application code; repositories execute typed
 queries and mutations. Extractor process monitoring and disk hashing run off
 the event loop; database work and progress callbacks stay on their owning loop.
+
+## Source login sessions
+
+The independent `source_auth` capability owns imports, encrypted credentials,
+verification, renewal and login-required state in `tbl_source_accounts`.
+Its fields include provider/account alias, encrypted cookies, encryption-key ID,
+version, expiration, last check/verification/transfer, last error and check lease.
+`PD_SOURCE_SESSION_KEY` is a dedicated 32-byte URL-safe Base64 key stored privately
+outside MySQL; `PD_SOURCE_SESSION_KEY_ID` identifies it. Neither has a hardcoded
+secret default. The bot receives neither this key nor cookie data.
+
+Import only a privately exported YouTube Netscape cookie file through the
+operator CLI; it is an import input, not the runtime source of credentials:
+
+```bash
+PYTHONPATH=api:packages/contracts .venv/bin/python -m src.apps.source_sessions \
+  import --provider youtube --account your-configured-alias --file /private/youtube.cookies.txt
+PYTHONPATH=api:packages/contracts .venv/bin/python -m src.apps.source_sessions \
+  check --provider youtube --account your-configured-alias
+```
+
+The same CLI provides `status` and `disable`. Configure `PD_YOUTUBE_ACCOUNT`
+with the selected alias; unset it for guest extraction. Non-YouTube cookies are
+discarded at import. Decrypted material is leased to an extractor through private
+IPC and transient files with restricted permissions; it is excluded from logs,
+wire responses and artifacts. Updated cookie jars are encrypted and committed
+with version checks, so an old transfer or check cannot overwrite a reimport.
+
+The native scheduler enqueues durable checks; workers verify the session over
+bounded public HTTPS outside transactions and retain server-issued cookie
+updates. Check/retry intervals are configurable. Recognized expiry/revocation
+requires a fresh operator login/export and stops automatic retries. Expiration
+metadata can be unknown and is not proof that a session will remain valid.
+Cookies do not guarantee unrestricted downloads or eliminate IP/PO-token limits.
+No automatic Google password login, CAPTCHA solving or OAuth refresh is claimed.
 
 ## Test deployment
 

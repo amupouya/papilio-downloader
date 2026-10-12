@@ -15,6 +15,21 @@ class Runtime(BaseModel):
     max_bytes: int = Field(default=20_000_000, ge=1024, le=20_000_000)
     transfer_seconds: int = Field(default=180, ge=10, le=180)
     release: str = "development"
+    source_session_key: SecretStr | None = None
+    source_session_key_id: str = Field(
+        default="primary", min_length=1, max_length=64
+    )
+    youtube_account: str | None = Field(default=None, max_length=80)
+    source_session_check_seconds: int = Field(default=3600, ge=60, le=86400)
+    source_session_retry_seconds: int = Field(default=900, ge=60, le=14400)
+    source_session_probe_seconds: int = Field(default=20, ge=5, le=60)
+    source_session_refresh_grace_seconds: int = Field(
+        default=300, ge=0, le=3600
+    )
+    source_session_probe_url: str = "https://www.youtube.com/"
+    source_session_max_cookie_bytes: int = Field(
+        default=1_000_000, ge=1024, le=1_000_000
+    )
 
 
 class DownloaderSettings(Settings):
@@ -39,6 +54,17 @@ class DownloaderSettings(Settings):
             ("gateway_url", "PD_GATEWAY_URL"),
             ("artifact_root", "PD_ARTIFACT_ROOT"),
             ("release", "PD_RELEASE"),
+            ("source_session_key", "PD_SOURCE_SESSION_KEY"),
+            ("source_session_key_id", "PD_SOURCE_SESSION_KEY_ID"),
+            ("youtube_account", "PD_YOUTUBE_ACCOUNT"),
+            (
+                "source_session_check_seconds",
+                "PD_SOURCE_SESSION_CHECK_SECONDS",
+            ),
+            (
+                "source_session_retry_seconds",
+                "PD_SOURCE_SESSION_RETRY_SECONDS",
+            ),
         ):
             if value := os.getenv(key):
                 runtime[name] = value

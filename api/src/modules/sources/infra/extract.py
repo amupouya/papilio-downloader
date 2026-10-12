@@ -1,4 +1,5 @@
 import asyncio
+import base64
 import json
 import os
 import shutil
@@ -12,8 +13,11 @@ from concurrent.futures import TimeoutError as FutureTimeout
 from pathlib import Path
 from uuid import UUID
 
+from pydantic import SecretBytes
+
 from downloader_contracts.api import TransferProgress
 from src.config.settings import Runtime
+from src.modules.sources.domain.artifacts import SourceFile
 from src.modules.sources.domain.errors import TransferFailed
 from src.modules.sources.domain.urls import validate_url
 
@@ -28,8 +32,31 @@ class ExtractorProcess:
         token: str,
         url: str,
         progress: Callable[[TransferProgress], Awaitable[bool]],
-    ) -> tuple[int, str]:
+        cookies: SecretBytes | None = None,
+    ) -> SourceFile:
         validate_url(url)
+        result = await self._run(id, token, url, progress, cookies=cookies)
+        return result
+
+    async def normalize(
+        self,
+        id: str,
+        token: str,
+        file: SourceFile,
+        progress: Callable[[TransferProgress], Awaitable[bool]],
+    ) -> SourceFile:
+        result = await self._run(id, token, "", progress, file.filename)
+        return result
+
+    async def _run(
+        self,
+        id: str,
+        token: str,
+        url: str,
+        progress: Callable[[TransferProgress], Awaitable[bool]],
+        filename: str | None = None,
+        cookies: SecretBytes | None = None,
+    ) -> SourceFile:
         stem = f"{UUID(id)}-{UUID(token)}"
         stop = threading.Event()
         loop = asyncio.get_running_loop()
@@ -57,7 +84,9 @@ class ExtractorProcess:
                     future.cancel()
 
         pending = asyncio.create_task(
-            asyncio.to_thread(self._extract, stem, url, stop, checkpoint)
+            asyncio.to_thread(
+                self._extract, stem, url, stop, checkpoint, filename, cookies
+            )
         )
         try:
             result = await asyncio.shield(pending)
@@ -76,7 +105,9 @@ class ExtractorProcess:
         url: str,
         stop: threading.Event,
         checkpoint: Callable[[TransferProgress, float], bool],
-    ) -> tuple[int, str]:
+        filename: str | None = None,
+        cookies: SecretBytes | None = None,
+    ) -> SourceFile:
         root = self.config.artifact_root
         root.mkdir(parents=True, exist_ok=True)
         if (
@@ -85,7 +116,7 @@ class ExtractorProcess:
         ):
             raise TransferFailed("storage_full")
         scratch = root / (stem + ".work")
-        scratch.mkdir()
+        scratch.mkdir(mode=0o700)
         env = {
             key: os.environ[key]
             for key in ("PATH", "PYTHONPATH", "SSL_CERT_FILE")
@@ -103,6 +134,15 @@ class ExtractorProcess:
                 "url": url,
                 "root": str(scratch),
                 "max_bytes": self.config.max_bytes,
+                "normalize_file": str(root / (stem + ".dat"))
+                if filename is not None
+                else None,
+                "filename": filename,
+                "cookie_data": base64.b64encode(
+                    cookies.get_secret_value()
+                ).decode()
+                if cookies is not None
+                else None,
             }
         ).encode()
         try:
@@ -133,7 +173,11 @@ class ExtractorProcess:
                     finished = False
                 request = None
                 size = scratch_size(scratch)
-                if size > 2 * self.config.max_bytes:
+                if (
+                    size
+                    > 2 * self.config.max_bytes
+                    + 5 * self.config.source_session_max_cookie_bytes
+                ):
                     raise TransferFailed("too_large")
                 if shutil.disk_usage(root).free < 100_000_000:
                     raise TransferFailed("storage_full")
@@ -147,6 +191,13 @@ class ExtractorProcess:
                         bytes=min(size, self.config.max_bytes)
                     )
                 )
+                if filename is not None:
+                    snapshot = TransferProgress(
+                        bytes=(root / (stem + ".dat")).stat().st_size,
+                        percent=99,
+                        basis="bytes",
+                        total_items=1,
+                    )
                 if not checkpoint(snapshot, deadline):
                     raise TransferFailed("cancelled")
                 if finished:
@@ -172,7 +223,15 @@ class ExtractorProcess:
                 raise TransferFailed("incomplete_file")
             file.rename(root / (stem + ".dat"))
             (root / (stem + ".sha256")).write_text(result["sha256"])
-            return result["bytes"], result["filename"]
+            return SourceFile(
+                result["bytes"],
+                result["filename"],
+                result.get("source_url"),
+                SecretBytes((scratch / "youtube.cookies.txt").read_bytes())
+                if cookies is not None
+                and (scratch / "youtube.cookies.txt").is_file()
+                else None,
+            )
         finally:
             try:
                 if process is not None:

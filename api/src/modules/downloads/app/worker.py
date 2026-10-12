@@ -69,9 +69,14 @@ class Worker:
 
     @transactional
     async def _prepare(
-        self, id: str, token: str, size: int, filename: str
+        self,
+        id: str,
+        token: str,
+        size: int,
+        filename: str,
+        source_url: str | None = None,
     ) -> JobRecord | None:
-        if await self.jobs.delivering(id, token, size, filename):
+        if await self.jobs.delivering(id, token, size, filename, source_url):
             job = await self.jobs.get(id)
             return job
         if await self.jobs.finish(id, token, "cancelled", "cancelled"):
@@ -116,9 +121,7 @@ class Worker:
             return updated
 
         try:
-            size, filename = await self.transfer.download(
-                id, token, job.url, progress
-            )
+            file = await self.transfer.download(id, token, job.url, progress)
         except (ValueError, OSError) as error:
             allowed = {
                 "unsafe_url",
@@ -134,6 +137,8 @@ class Worker:
                 "unsupported_source",
                 "collection_unsupported",
                 "spotify_unavailable",
+                "matching_track_unavailable",
+                "source_auth_unavailable",
             }
             code = str(error) if str(error) in allowed else "transfer_failed"
             changed = await self._finish(
@@ -150,7 +155,10 @@ class Worker:
                     await self.delivery.notice(job.owner_id, code)
             return
 
-        prepared = await self._prepare(id, token, size, filename)
+        size, filename = file.bytes, file.filename
+        prepared = await self._prepare(
+            id, token, size, filename, file.source_url
+        )
         if not prepared:
             await self.artifacts.remove(id, token)
             return
@@ -164,6 +172,7 @@ class Worker:
                 owner_id=prepared.owner_id,
                 filename=prepared.filename,
                 bytes=prepared.bytes,
+                source_url=prepared.source_url,
             )
         )
         receipt = evidence.receipt

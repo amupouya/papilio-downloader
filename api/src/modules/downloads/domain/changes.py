@@ -13,6 +13,7 @@ class DownloadClaim(BaseModel):
     progress_basis: None = None
     completed_items: int = 0
     total_items: None = None
+    source_url: None = None
 
 
 class DownloadProgress(BaseModel):
@@ -33,6 +34,7 @@ class DeliveryPreparation(BaseModel):
     lease_until: datetime
     status: Literal["delivering"] = "delivering"
     progress_percent: int = 100
+    source_url: str | None = None
 
 
 class DownloadCompletion(BaseModel):

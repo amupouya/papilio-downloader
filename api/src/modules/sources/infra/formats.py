@@ -2,21 +2,31 @@ from src.modules.sources.domain.formats import MediaFormat, choose_formats
 
 
 class BudgetFormats:
-    def __init__(self, limit: int, duration: float | None):
+    def __init__(
+        self, limit: int, duration: float | None, *, audio_only: bool = False
+    ):
         self.limit, self.duration = limit, duration
+        self.audio_only = audio_only
 
     def __call__(self, context: dict):
         raw = [f for f in context["formats"] if not f.get("has_drm")]
+        if self.audio_only:
+            raw = [f for f in raw if f.get("acodec") != "none"]
+            raw = [f for f in raw if f.get("vcodec") == "none"] or raw
         models = tuple(
             MediaFormat(
                 id=str(f["format_id"]),
                 budget_bytes=self._size(f),
                 height=int(f.get("height") or 0),
-                video=f.get("vcodec") != "none"
+                video=not self.audio_only
+                and f.get("vcodec") != "none"
                 and (f.get("vcodec") is not None or bool(f.get("height"))),
                 audio=f.get("acodec") != "none"
                 and (f.get("acodec") is not None or f.get("vcodec") is None),
                 preference=index,
+                video_ready=str(f.get("vcodec") or "").startswith(
+                    ("avc1", "h264")
+                ),
             )
             for index, f in enumerate(raw)
         )

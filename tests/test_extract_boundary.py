@@ -57,6 +57,7 @@ async def test_cancel_kills_extractor_and_does_not_forward_secrets(
         nonlocal child
         assert "PD_BOT_TOKEN" not in kwargs["env"]
         assert "PD_DATABASE_URL" not in kwargs["env"]
+        assert "PD_SOURCE_SESSION_KEY" not in kwargs["env"]
         child = spawn(
             [sys.executable, "-c", "import time; time.sleep(30)"], **kwargs
         )
@@ -64,6 +65,7 @@ async def test_cancel_kills_extractor_and_does_not_forward_secrets(
 
     monkeypatch.setenv("PD_BOT_TOKEN", "private-test-value")
     monkeypatch.setenv("PD_DATABASE_URL", "private-test-value")
+    monkeypatch.setenv("PD_SOURCE_SESSION_KEY", "private-test-value")
     monkeypatch.setattr(subprocess, "Popen", stalled)
     config = Runtime(service_key="x" * 32, artifact_root=tmp_path)
     owner_loop = asyncio.get_running_loop()

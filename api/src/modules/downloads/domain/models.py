@@ -22,6 +22,7 @@ class DownloadJobModel(BaseEntity):
     status: str = CharField(24, default="queued")
     bytes: int = BigIntField(default=0)
     filename: str = CharField(120, default="download.dat")
+    source_url: str | None = CharField(2048, default=None, nullable=True)
     status_message_id: int | None = BigIntField(default=None, nullable=True)
     progress_percent: int | None = IntField(default=None, nullable=True)
     progress_basis: str | None = CharField(8, default=None, nullable=True)
