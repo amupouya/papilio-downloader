@@ -14,7 +14,9 @@ ARG PD_RELEASE=development
 LABEL org.opencontainers.image.revision=$PD_RELEASE
 ENV PATH="/opt/venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends libfribidi0=1.0.16-1 && rm -rf /var/lib/apt/lists/*
 RUN useradd --uid 10001 --create-home downloader
 COPY --from=build /opt/venv /opt/venv
+RUN /opt/venv/bin/python -c "from PIL import features; assert features.check_feature('raqm'), 'Persian shaping unavailable'"
 USER downloader
 CMD ["python", "-m", "downloader_bot"]
