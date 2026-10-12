@@ -415,3 +415,15 @@ were checked. Existing applications were preserved and runtime roles had zero
 restarts or OOM events. These results apply to the recorded public samples.
 YouTube continues to use the separately documented residential helper and
 requires that computer and its tunnel to remain online.
+
+Final running revision: `795e55d714e8c13db35c4f79c53cec44e41ab12d`. This follow-up
+prevents inaccessible Pinterest videos from becoming poster-image downloads and
+rejects unsupported multipart pins without truncation. The 34 relevant transfer,
+artifact, source and media tests passed after the change, with Ruff/Pyright and
+dependency checks passing. The same real Pinterest image completed again on
+the final server revision: 13,873 bytes in 13.35 seconds, with a new confirmed
+Telegram receipt. Native verification across both runs confirmed seven completed
+requests, **12 distinct receipts**, **52,242,957 charged bytes**, correct ordered
+members, no remaining tested reservations and no retained tested artifacts.
+Final API/gateway health and all four running revision labels matched this
+release, with zero runtime restarts/OOM events and no published container ports.
