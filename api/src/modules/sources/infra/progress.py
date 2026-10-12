@@ -32,6 +32,14 @@ class ExtractionProgress:
             int(event.get("downloaded_bytes") or 0),
             event.get("total_bytes"),
         )
+        index, count = event.get("fragment_index"), event.get("fragment_count")
+        if isinstance(index, int) and isinstance(count, int):
+            self.meter.observe_fragments(
+                self.current,
+                str(info.get("format_id") or "single"),
+                index,
+                count,
+            )
         self.publish()
 
     def verified(self, index: int):

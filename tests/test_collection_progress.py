@@ -76,3 +76,45 @@ def test_compatible_video_is_preferred_to_expensive_reencoding():
         MediaFormat("audio", 3_000_000, 0, False, True, 1),
     )
     assert choose_formats(formats, 20_000_000) == ("h264", "audio")
+
+
+def test_hls_without_content_length_reports_real_fragment_progress():
+    meter = CollectionMeter(((StreamBudget("audio", None),),))
+    meter.observe(0, "audio", 500, None)
+    meter.observe_fragments(0, "audio", 3, 10)
+    assert meter.snapshot().percent == 30
+    assert meter.snapshot().basis == "parts"
+    meter.observe_fragments(0, "audio", 10, 10)
+    assert meter.snapshot().percent == 99
+    meter.verify(0)
+    assert meter.snapshot().percent == 100
+
+
+def test_fragment_collection_reports_whole_collection_not_current_file():
+    meter = CollectionMeter(
+        tuple((StreamBudget("audio", None),) for _ in range(10))
+    )
+    meter.verify(0)
+    meter.observe_fragments(1, "audio", 5, 10)
+    assert meter.snapshot().percent == 15
+    assert meter.snapshot().basis == "items"
+
+
+def test_extractor_hook_captures_fragment_counts(tmp_path):
+    from downloader_contracts.api import TransferProgress
+    from src.modules.sources.infra.progress import ExtractionProgress
+
+    tracker = ExtractionProgress(tmp_path, [{"format_id": "hls"}], "track")
+    tracker.last_write = 0
+    tracker.hook(
+        {
+            "info_dict": {"format_id": "hls"},
+            "downloaded_bytes": 100,
+            "fragment_index": 2,
+            "fragment_count": 8,
+        }
+    )
+    report = TransferProgress.model_validate_json(
+        (tmp_path / "progress.json").read_bytes()
+    )
+    assert report.percent == 25 and report.basis == "parts"

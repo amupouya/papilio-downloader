@@ -14,6 +14,7 @@ class StreamBudget:
 class MediaProgress:
     totals: dict[str, int | None]
     received: dict[str, int] = field(default_factory=dict)
+    fragments: dict[str, tuple[int, int]] = field(default_factory=dict)
     verified: bool = False
 
 
@@ -42,6 +43,17 @@ class CollectionMeter:
         if total is not None and total > 0:
             state.totals[stream] = total
 
+    def observe_fragments(
+        self, item: int, stream: str, completed: int, total: int
+    ) -> None:
+        state = self.items[item]
+        if stream not in state.totals:
+            if len(state.totals) != 1:
+                return
+            stream = next(iter(state.totals))
+        if total > 0 and 0 <= completed <= total:
+            state.fragments[stream] = (completed, total)
+
     def verify(self, item: int):
         self.items[item].verified = True
 
@@ -61,7 +73,11 @@ class CollectionMeter:
         else:
             fractions = [self._fraction(item) for item in self.items]
             fraction = sum(fractions) / len(self.items)
-            basis = "items"
+            basis = (
+                "parts"
+                if len(self.items) == 1 and self.items[0].fragments
+                else "items"
+            )
         percent = (
             100
             if completed == len(self.items)
@@ -85,9 +101,14 @@ class CollectionMeter:
     def _fraction(self, item: MediaProgress) -> float:
         if item.verified:
             return 1
-        if not item.totals or any(
-            size is None or size <= 0 for size in item.totals.values()
-        ):
-            return 0
-        total = sum(size for size in item.totals.values() if size is not None)
-        return min(0.99, sum(item.received.values()) / total)
+        fractions = [
+            min(0.99, item.received.get(stream, 0) / size)
+            if size is not None and size > 0
+            else min(
+                0.99, item.fragments[stream][0] / item.fragments[stream][1]
+            )
+            if stream in item.fragments
+            else 0
+            for stream, size in item.totals.items()
+        ]
+        return sum(fractions) / len(fractions) if fractions else 0

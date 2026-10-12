@@ -18,7 +18,7 @@ class Admission(BaseModel):
 class TransferProgress(BaseModel):
     bytes: int = Field(default=0, ge=0)
     percent: int | None = Field(default=None, ge=0, le=100)
-    basis: Literal["bytes", "items"] | None = None
+    basis: Literal["bytes", "items", "parts"] | None = None
     completed_items: int = Field(default=0, ge=0, le=50)
     total_items: int | None = Field(default=None, ge=1, le=50)
     title: str | None = Field(default=None, max_length=120)

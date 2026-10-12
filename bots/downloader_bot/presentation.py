@@ -209,7 +209,12 @@ def job_screen(job: JobView) -> Screen:
     progress = job.progress
     if job.cancel_requested and job.status == "downloading":
         lines += ["", "✋ درخواست لغو ثبت شد؛ دریافت در حال توقف است."]
-    if job.status == "downloading":
+    if job.status in {
+        "downloading",
+        "delivering",
+        "completed",
+        "delivery_unknown",
+    }:
         if progress.percent is not None:
             filled = progress.percent // 10
             lines += [
@@ -222,9 +227,11 @@ def job_screen(job: JobView) -> Screen:
                 + "٪</b>",
                 "📦 پیشرفت فایل‌های مجموعه"
                 if progress.basis == "items"
+                else "🧩 پیشرفت بخش‌های فایل"
+                if progress.basis == "parts"
                 else "⬇️ پیشرفت کل دانلود",
             ]
-        else:
+        elif job.status == "downloading":
             lines += ["", "⏳ در حال دریافت؛ حجم کل هنوز مشخص نیست."]
     if progress.total_items is not None and progress.total_items > 1:
         lines.append(

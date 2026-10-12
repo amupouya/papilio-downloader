@@ -39,6 +39,10 @@ receive its complete file in the chat.
   byte-weighted collection percentage; otherwise collections use an explicitly
   labelled item-based percentage. A file with unknown length shows received
   bytes until its total becomes known. Completion requires file verification.
+  HLS streams with known fragment counts show explicitly labelled part progress
+  even when byte totals are unavailable. Changed cards refresh roughly every two
+  seconds while data arrives; throttled changes are retained and reread from the
+  backend. Verified 100% remains visible during sending and after completion.
   Progress edits are bounded and processed separately from transfer callbacks,
   so a slow Telegram edit does not hold up the download.
 - Format selection chooses a complete video/audio combination within the
