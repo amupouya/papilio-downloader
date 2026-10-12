@@ -6,10 +6,6 @@ from papilio.providers.db import MySQLProvider
 from papilio.providers.redis import RedisProvider
 
 from src.config.settings import DownloaderSettings, Runtime
-from src.modules.delivery.infra.gateway import Gateway
-from src.modules.downloads.interfaces import Artifacts, Delivery, Transfer
-from src.modules.sources.infra.extract import SourceTransfer
-from src.modules.storage.infra.files import LocalArtifacts
 
 
 class RuntimeProvider(Provider):
@@ -18,10 +14,6 @@ class RuntimeProvider(Provider):
     @provide(scope=Scope.APP)
     def runtime(self, settings: DownloaderSettings) -> Runtime:
         return settings.downloader
-
-    transfer = provide(SourceTransfer, provides=Transfer, scope=Scope.APP)
-    delivery = provide(Gateway, provides=Delivery, scope=Scope.APP)
-    artifacts = provide(LocalArtifacts, provides=Artifacts, scope=Scope.APP)
 
 
 def infrastructure_providers(settings: DownloaderSettings):

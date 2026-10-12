@@ -9,12 +9,21 @@ receive its complete file in the chat.
 - Instagram videos and SoundCloud tracks through a bounded yt-dlp
   adapter. Complete downloads were verified locally and on the deployment host
   for a reel, a three-video post and a full SoundCloud track.
-- YouTube extraction is implemented with a pinned Deno runtime. Two public
-  samples required login on the deployment host; support remains unverified.
-  Account cookies and PO-token handling have not been integrated or tested.
-- The bot uses the supplied butterfly artwork for welcome, download and history
-  messages, with shorter Persian text.
-- Persian /start, /jobs and /usage commands with owner-checked cancellation.
+- YouTube extraction uses a pinned Deno runtime. One complete 213-second video
+  with video and audio was verified on the deployment host. Several other
+  samples, including longer videos, required login. This is sample-specific
+  verification, not a promise that every public YouTube video works.
+- Each request has an editable status card with whole-download progress,
+  collection counts, refresh and cancellation. The Persian interface includes
+  a home menu, paginated download history and quota, using the supplied artwork.
+- Progress survives process restarts in MySQL. Known byte totals produce a
+  byte-weighted collection percentage; otherwise collections use an explicitly
+  labelled item-based percentage. A file with unknown length shows received
+  bytes until its total becomes known. Completion requires file verification.
+- Format selection chooses a complete video/audio combination within the
+  transfer budget when size estimates permit; actual byte limits still apply.
+  Videos are never shortened to fit. A download percentage is not an upload
+  percentage or proof of Telegram delivery.
 - Durable, idempotent admission and leased jobs in MySQL.
 - Free 5 GB per anchored 30-day period, with atomic reservation and receipt-based
   consumption. Reservations use the maximum file size until delivery settles.
@@ -48,6 +57,7 @@ api/src/apps/                Backend process composition
 api/src/config/              Validated Papilio settings and infrastructure DI
 api/src/modules/*/domain/    Models and pure policy
 api/src/modules/*/app/       Use cases and transaction boundaries
+api/src/modules/*/interfaces.py Capability-owned application/infrastructure ports
 api/src/modules/*/infra/     Papilio repositories and external adapters
 api/src/modules/*/routers/   Thin HTTP boundaries
 api/migrations/             Alembic revisions
@@ -76,7 +86,9 @@ PD_DATABASE_URL="$PD_TEST_DATABASE_URL" PYTHONPATH=api:packages/contracts \
   .venv/bin/python -m src.apps.initialize
 ```
 
-Verification: 28 policy and real MySQL/API tests passed; Ruff and Pyright passed.
+Verification: **54 tests passed**, including policy and real MySQL/API tests for the progress migration,
+durable progress, pagination, owner checks and event-loop responsiveness in
+addition to admission, quota and delivery. Ruff, Pyright and dependency checks passed.
 Tests cover duplicate admission, rollback, concurrent quota, ownership, stale
 workers, delivery uncertainty and private-address rejection. Controlled delivery
 ports in tests do not prove a live Telegram upload.
@@ -89,6 +101,12 @@ extractor process group. Duration checks reject truncated media when the source
 provides its full duration. Spotify has no extractor in the pinned yt-dlp release;
 previews or tracks from another source are not presented as Spotify originals.
 
+Application ports separate source routing, delivery outcomes and artifact
+cleanup from their network/disk adapters. Download state transitions and
+admission policies belong to application code; repositories execute typed
+queries and mutations. Extractor process monitoring and disk hashing run off
+the event loop; database work and progress callbacks stay on their owning loop.
+
 ## Test deployment
 
 The Compose project is `papilio-downloader`, with independent Redis/artifact
@@ -100,6 +118,15 @@ the shared MySQL network/account exist, then use:
 ```bash
 docker compose --env-file /path/to/private/runtime.env up -d --build
 ```
+
+For a source-only release with **unchanged dependency manifests**, the Dockerfiles
+under `deploy/` can reuse a verified previous runtime image through
+`PD_BASE_IMAGE`, with `PD_RELEASE` set to the new commit. Compare both lockfiles
+and all package manifests against the parent commit first. Build from committed
+source, run the Alembic initializer before starting the new processes, and check
+image revision labels and health. Retain the previous images for rollback. The
+progress migration preserves existing rows and supplies defaults for old writers;
+rolling back application images does not roll back database state.
 
 The Telegram gateway uses long polling and takes over the configured token's
 webhook without discarding pending updates. This affects only that configured

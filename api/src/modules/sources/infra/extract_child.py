@@ -8,10 +8,13 @@ import sys
 from itertools import islice
 from pathlib import Path
 from typing import Any, cast
+from urllib.parse import urlsplit
 from zipfile import ZIP_STORED, ZipFile
 
 from src.modules.sources.domain.urls import safe_filename, validate_url
+from src.modules.sources.infra.formats import BudgetFormats
 from src.modules.sources.infra.network import install_public_network
+from src.modules.sources.infra.progress import ExtractionProgress
 
 
 class QuietLog:
@@ -79,7 +82,7 @@ def main() -> dict:
         "retries": 1,
         "fragment_retries": 1,
         "extractor_retries": 1,
-        "noplaylist": True,
+        "noplaylist": urlsplit(url).path.rstrip("/") != "/playlist",
         "skip_download": True,
         "format": "bv*[height<=480]+ba/b[height<=480]/ba/b",
         "outtmpl": str(root / "media.%(ext)s"),
@@ -104,9 +107,30 @@ def main() -> dict:
         entries = list(islice(info.get("entries") or [info], 51))
         if not entries or len(entries) > 50:
             raise ValueError("collection_unsupported")
+        for index, entry in enumerate(entries):
+            if entry.get("formats"):
+                selector = BudgetFormats(
+                    limit // len(entries), entry.get("duration")
+                )
+                cast(Any, downloader).format_selector = selector
+                entry.pop("requested_formats", None)
+                entry.pop("requested_downloads", None)
+                entry.pop("filesize", None)
+                entry.pop("filesize_approx", None)
+                entries[index] = cast(
+                    Any,
+                    downloader.process_ie_result(
+                        cast(Any, entry), download=False
+                    ),
+                )
         outputs = []
+        progress = ExtractionProgress(
+            root, entries, str(info.get("title") or "دانلود شما")
+        )
+        cast(Any, downloader).add_progress_hook(progress.hook)
         total = 0
         for index, entry in enumerate(entries, 1):
+            progress.current = index - 1
             check(entry)
             for selected in entry.get("requested_formats") or [entry]:
                 if selected.get("protocol") not in {
@@ -134,6 +158,7 @@ def main() -> dict:
             if not path.stat().st_size or total > limit:
                 raise ValueError("too_large")
             verify_media(path, entry.get("duration"))
+            progress.verified(index - 1)
             outputs.append(path)
     if len(outputs) == 1:
         path = outputs[0]

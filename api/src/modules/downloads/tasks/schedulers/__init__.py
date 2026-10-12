@@ -1,10 +1,12 @@
+import asyncio
+
 from papilio_tasks.apps.schedulers.backends.redis import RedisScheduler
 
-from src.modules.downloads.app.worker import Worker
+from src.modules.downloads.interfaces import IDownloadWorker
 
 
 class Download(RedisScheduler):
-    def __init__(self, worker: Worker):
+    def __init__(self, worker: IDownloadWorker):
         self.worker = worker
 
     async def run(self, id: str) -> None:
@@ -18,9 +20,9 @@ class Download(RedisScheduler):
 class Recover(RedisScheduler):
     schedule = [{"interval": 10}]
 
-    def __init__(self, worker: Worker):
+    def __init__(self, worker: IDownloadWorker):
         self.worker = worker
 
     async def run(self) -> None:
-        for id in await self.worker.pending():
-            await Download.enqueue(id)
+        pending = await self.worker.pending()
+        await asyncio.gather(*(Download.enqueue(id) for id in pending))

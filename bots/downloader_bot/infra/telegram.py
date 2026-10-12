@@ -1,5 +1,4 @@
-import asyncio
-import hashlib
+from pathlib import Path
 
 from aiogram import Bot
 from aiogram.exceptions import (
@@ -7,49 +6,78 @@ from aiogram.exceptions import (
     TelegramForbiddenError,
     TelegramRetryAfter,
 )
-from aiogram.types import FSInputFile
+from aiogram.types import (
+    FSInputFile,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+)
 
-from downloader_bot.config.settings import BotSettings
-from downloader_contracts.api import DeliveryRequest, DeliveryResult
+from downloader_bot.domain.screens import Screen
+from downloader_contracts.api import DeliveryResult
 
 
-class TelegramDelivery:
-    def __init__(self, bot: Bot, settings: BotSettings):
-        self.bot, self.root = bot, settings.artifact_root
-        self.slots = asyncio.Semaphore(1)
+class TelegramClient:
+    def __init__(self, bot: Bot):
+        self.bot = bot
 
-    def valid(self, request: DeliveryRequest) -> bool:
-        path = self.root / f"{request.id}-{request.token}.dat"
-        checksum = path.with_suffix(".sha256")
-        if path.is_symlink() or checksum.is_symlink() or not path.is_file():
+    async def edit(self, owner: int, message_id: int, screen: Screen) -> bool:
+        try:
+            await self.bot.edit_message_text(
+                screen.text,
+                chat_id=owner,
+                message_id=message_id,
+                parse_mode="HTML",
+                reply_markup=keyboard(screen),
+                request_timeout=5,
+            )
+        except TelegramBadRequest as error:
+            return "message is not modified" in str(error).lower()
+        except Exception:
             return False
-        if path.stat().st_size != request.bytes or request.bytes > 20_000_000:
-            return False
-        with path.open("rb") as source:
-            digest = hashlib.file_digest(source, "sha256").hexdigest()
-        return digest == checksum.read_text().strip()
+        return True
 
-    async def send(self, request: DeliveryRequest) -> DeliveryResult:
-        async with self.slots:
-            try:
-                if not await asyncio.to_thread(self.valid, request):
-                    return DeliveryResult(outcome="rejected")
-                path = self.root / f"{request.id}-{request.token}.dat"
-                message = await self.bot.send_document(
-                    request.owner_id,
-                    FSInputFile(path, filename=request.filename),
-                    caption="🦋 فایل کامل دریافت‌شده از لینک شما",
-                    request_timeout=110,
+    async def send_file(
+        self, owner: int, path: Path, filename: str, caption: str
+    ) -> DeliveryResult:
+        try:
+            message = await self.bot.send_document(
+                owner,
+                FSInputFile(path, filename=filename),
+                caption=caption,
+                request_timeout=110,
+            )
+            return DeliveryResult(
+                outcome="sent", message_id=message.message_id
+            )
+        except (
+            TelegramBadRequest,
+            TelegramForbiddenError,
+            TelegramRetryAfter,
+            FileNotFoundError,
+        ):
+            return DeliveryResult(outcome="rejected")
+        except Exception:
+            return DeliveryResult(outcome="unknown")
+
+    async def notify(self, owner: int, text: str) -> bool:
+        try:
+            await self.bot.send_message(owner, text, request_timeout=10)
+        except Exception:
+            return False
+        return True
+
+
+def keyboard(screen: Screen) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=button.text,
+                    callback_data=button.action,
+                    style=button.style,
                 )
-                return DeliveryResult(
-                    outcome="sent", message_id=message.message_id
-                )
-            except (
-                TelegramBadRequest,
-                TelegramForbiddenError,
-                TelegramRetryAfter,
-                FileNotFoundError,
-            ):
-                return DeliveryResult(outcome="rejected")
-            except Exception:
-                return DeliveryResult(outcome="unknown")
+                for button in row
+            ]
+            for row in screen.buttons
+        ]
+    )

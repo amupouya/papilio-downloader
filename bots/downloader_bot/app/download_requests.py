@@ -1,0 +1,60 @@
+import re
+from uuid import UUID
+
+from downloader_bot.domain.errors import DownloadRequestFailed
+from downloader_bot.interfaces import RemoteDownloads
+from downloader_contracts.api import Admission, JobPage, JobView
+
+
+class DownloadRequests:
+    def __init__(self, remote: RemoteDownloads, bot_id: int):
+        self.remote, self.bot_id = remote, bot_id
+
+    async def submit(
+        self,
+        owner: int,
+        message_id: int,
+        text: str,
+        status_message_id: int | None = None,
+    ) -> JobView:
+        urls = re.findall(r"https?://[^\s<>]+", text)
+        if len(urls) != 1:
+            raise DownloadRequestFailed("single_link_required")
+        request = Admission(
+            owner_id=owner,
+            request_key=f"tg:{self.bot_id}:{message_id}",
+            url=urls[0],
+            status_message_id=status_message_id,
+        )
+        try:
+            job = await self.remote.admit(request)
+        except DownloadRequestFailed as error:
+            if str(error) != "backend_unavailable":
+                raise
+            job = await self.remote.admit(request)
+        return job
+
+    async def get(self, owner: int, id: str) -> JobView:
+        job = await self.remote.get(owner, str(UUID(id)))
+        return job
+
+    async def page(self, owner: int, offset: int) -> JobPage:
+        if not 0 <= offset <= 1_000_000:
+            raise DownloadRequestFailed("not_found")
+        page = await self.remote.page(owner, offset)
+        return page
+
+    async def jobs(self, owner: int) -> list[JobView]:
+        jobs = await self.remote.jobs(owner)
+        return jobs
+
+    async def usage(self, owner: int) -> dict[str, int]:
+        result = await self.remote.usage(owner)
+        return result
+
+    async def cancel(self, owner: int, id: str) -> None:
+        try:
+            job = str(UUID(id))
+        except ValueError:
+            raise DownloadRequestFailed("not_found") from None
+        await self.remote.cancel(owner, job)

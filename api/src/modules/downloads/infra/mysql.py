@@ -1,12 +1,13 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 from papilio.infra.db.repositories.backends.mysql import MySQLRepository
 from sqlalchemy import select, update
 from sqlalchemy.dialects.mysql import insert
 from sqlmodel import col
 
+from src.modules.downloads.domain.changes import JobChange, RecoveryChange
 from src.modules.downloads.domain.models import DownloadJobModel
-from src.modules.downloads.domain.records import JobRecord, Rejected
+from src.modules.downloads.domain.records import JobRecord
 from src.modules.downloads.infra.tables import (
     AdmissionGuardTable,
     DownloadJobTable,
@@ -24,6 +25,11 @@ def record(row: DownloadJobModel) -> JobRecord:
         error=row.error,
         token=row.token,
         cancel_requested=row.cancel_requested,
+        status_message_id=row.status_message_id,
+        progress_percent=row.progress_percent,
+        progress_basis=row.progress_basis,
+        completed_items=row.completed_items,
+        total_items=row.total_items,
     )
 
 
@@ -55,24 +61,13 @@ class JobRepository(MySQLRepository[DownloadJobModel]):
             .with_for_update()
         )
 
-    async def capacity(self, owner: int) -> None:
+    async def active_owners(self, statuses: tuple[str, ...]) -> list[int]:
         result = await self.uow.execute(
             select(col(self.table.owner_id))
-            .where(
-                col(self.table.status).in_(
-                    (
-                        "queued",
-                        "downloading",
-                        "delivering",
-                        "delivery_unknown",
-                    )
-                ),
-            )
+            .where(col(self.table.status).in_(statuses))
             .with_for_update()
         )
-        owners = list(result.scalars())
-        if len(owners) >= 20 or owners.count(owner) >= 2:
-            raise Rejected("busy")
+        return list(result.scalars())
 
     async def insert(self, job: JobRecord, key: str) -> None:
         await self.create(
@@ -81,6 +76,7 @@ class JobRepository(MySQLRepository[DownloadJobModel]):
                 owner_id=job.owner_id,
                 request_key=key,
                 url=job.url,
+                status_message_id=job.status_message_id,
                 created_at=datetime.now(timezone.utc).replace(tzinfo=None),
             )
         )
@@ -95,132 +91,46 @@ class JobRepository(MySQLRepository[DownloadJobModel]):
         row = result.scalar_one_or_none()
         return record(row) if row is not None else None
 
-    async def by_owner(self, owner: int) -> list[JobRecord]:
+    async def by_owner(
+        self, owner: int, offset: int = 0, limit: int = 10
+    ) -> list[JobRecord]:
         result = await self.uow.execute(
             select(self.table)
             .where(
                 col(self.table.owner_id) == owner,
             )
-            .order_by(col(self.table.created_at).desc())
-            .limit(10)
+            .order_by(col(self.table.created_at).desc(), col(self.table.id))
+            .offset(offset)
+            .limit(limit)
         )
         return [record(row) for row in result.scalars()]
 
-    async def _change(self, id: str, **changes: object) -> None:
+    async def change(self, id: str, change: JobChange) -> None:
         await self.uow.execute(
             update(self.table)
-            .where(
-                col(self.table.id) == id,
-            )
-            .values(**changes)
+            .where(col(self.table.id) == id)
+            .values(**change.model_dump())
             .execution_options(synchronize_session=False)
         )
 
-    async def claim(self, id: str, token: str) -> JobRecord | None:
-        job = await self.get(id, lock=True)
-        if not job or job.status != "queued":
-            return None
-        now = datetime.now(timezone.utc).replace(tzinfo=None)
-        await self._change(
-            id,
-            status="downloading",
-            token=token,
-            lease_until=now + timedelta(seconds=240),
-        )
-        return await self.get(id)
-
-    async def progress(self, id: str, token: str, size: int) -> bool:
-        job = await self.get(id, lock=True)
-        if (
-            not job
-            or job.token != token
-            or job.status != "downloading"
-            or job.cancel_requested
-        ):
-            return False
-        await self._change(id, bytes=size)
-        return True
-
-    async def delivering(
-        self, id: str, token: str, size: int, filename: str
-    ) -> bool:
-        if not await self.progress(id, token, size):
-            return False
-        now = datetime.now(timezone.utc).replace(tzinfo=None)
-        await self._change(
-            id,
-            status="delivering",
-            filename=filename,
-            lease_until=now + timedelta(seconds=180),
-        )
-        return True
-
-    async def finish(
-        self,
-        id: str,
-        token: str,
-        status: str,
-        error: str | None,
-        receipt: int | None = None,
-    ) -> bool:
-        job = await self.get(id, lock=True)
-        if (
-            not job
-            or job.token != token
-            or job.status not in ("downloading", "delivering")
-        ):
-            return False
-        if status == "completed" and (
-            job.status != "delivering" or receipt is None or receipt <= 0
-        ):
-            raise ValueError("Completion requires a delivery receipt")
-        await self._change(
-            id, status=status, error=error, receipt=receipt, lease_until=None
-        )
-        return True
-
-    async def cancel(self, id: str, owner: int) -> str:
-        job = await self.get(id, lock=True)
-        if not job or job.owner_id != owner:
-            raise Rejected("not_found")
-        if job.status == "queued":
-            await self._change(id, status="cancelled")
-            return "cancelled"
-        if job.status == "downloading":
-            await self._change(id, cancel_requested=True)
-            return "cancel_requested"
-        raise Rejected("cannot_cancel")
-
-    async def recover(self) -> list[str]:
-        now = datetime.now(timezone.utc).replace(tzinfo=None)
+    async def recover_expired(
+        self, before: datetime, status: str, change: RecoveryChange
+    ) -> None:
         await self.uow.execute(
             update(self.table)
             .where(
-                col(self.table.status) == "delivering",
-                col(self.table.lease_until) < now,
+                col(self.table.status) == status,
+                col(self.table.lease_until) < before,
             )
-            .values(
-                status="delivery_unknown",
-                error="delivery_unknown",
-                lease_until=None,
-            )
+            .values(**change.model_dump())
             .execution_options(synchronize_session=False)
         )
-        await self.uow.execute(
-            update(self.table)
-            .where(
-                col(self.table.status) == "downloading",
-                col(self.table.lease_until) < now,
-            )
-            .values(status="queued", token=None)
-            .execution_options(synchronize_session=False)
-        )
+
+    async def pending(self, status: str, limit: int) -> list[str]:
         result = await self.uow.execute(
             select(col(self.table.id))
-            .where(
-                col(self.table.status) == "queued",
-            )
+            .where(col(self.table.status) == status)
             .order_by(col(self.table.created_at))
-            .limit(20)
+            .limit(limit)
         )
         return list(result.scalars())

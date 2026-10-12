@@ -1,16 +1,20 @@
 import logging
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from papilio.infra.db.tools.decorators import transactional
 
-from src.modules.billing.interfaces import Quotas
-from src.modules.downloads.domain.records import JobRecord
-from src.modules.downloads.interfaces import (
-    Artifacts,
-    Delivery,
-    Jobs,
-    Transfer,
+from downloader_contracts.api import (
+    DeliveryRequest,
+    ProgressNotice,
+    TransferProgress,
 )
+from src.modules.billing.interfaces import Quotas
+from src.modules.delivery.interfaces import IDeliveryCommands
+from src.modules.downloads.app.queries import job_view
+from src.modules.downloads.domain.records import JobRecord
+from src.modules.downloads.interfaces import Jobs
+from src.modules.sources.interfaces import ISourceTransfers
+from src.modules.storage.interfaces import IArtifactCleanup
 
 logger = logging.getLogger(__name__)
 
@@ -20,9 +24,9 @@ class Worker:
         self,
         jobs: Jobs,
         quotas: Quotas,
-        transfer: Transfer,
-        delivery: Delivery,
-        artifacts: Artifacts,
+        transfer: ISourceTransfers,
+        delivery: IDeliveryCommands,
+        artifacts: IArtifactCleanup,
     ):
         self.jobs, self.quotas = jobs, quotas
         self.transfer, self.delivery, self.artifacts = (
@@ -33,18 +37,43 @@ class Worker:
 
     @transactional
     async def _claim(self, id: str, token: str) -> JobRecord | None:
-        return await self.jobs.claim(id, token)
+        job = await self.jobs.claim(id, token)
+        return job
 
     @transactional
-    async def _progress(self, id: str, token: str, size: int) -> bool:
-        return await self.jobs.progress(id, token, size)
+    async def _progress(
+        self,
+        id: str,
+        token: str,
+        size: int,
+        snapshot: TransferProgress | None = None,
+    ) -> bool:
+        updated = await self.jobs.progress(id, token, size, snapshot)
+        return updated
+
+    @transactional
+    async def _read(self, id: str) -> JobRecord | None:
+        job = await self.jobs.get(id)
+        return job
+
+    async def _report(self, id: str) -> None:
+        job = await self._read(id)
+        if job is not None and job.status_message_id is not None:
+            await self.delivery.progress(
+                ProgressNotice(
+                    owner_id=job.owner_id,
+                    message_id=job.status_message_id,
+                    job=job_view(job),
+                )
+            )
 
     @transactional
     async def _prepare(
         self, id: str, token: str, size: int, filename: str
     ) -> JobRecord | None:
         if await self.jobs.delivering(id, token, size, filename):
-            return await self.jobs.get(id)
+            job = await self.jobs.get(id)
+            return job
         if await self.jobs.finish(id, token, "cancelled", "cancelled"):
             await self.quotas.settle(id, 0)
         return None
@@ -66,7 +95,8 @@ class Worker:
 
     @transactional
     async def pending(self) -> list[str]:
-        return await self.jobs.recover()
+        pending = await self.jobs.recover()
+        return pending
 
     async def process(self, id: str) -> None:
         token = str(uuid4())
@@ -74,8 +104,16 @@ class Worker:
         if not job:
             return
 
-        async def progress(size: int) -> bool:
-            return await self._progress(id, token, size)
+        async def progress(snapshot: TransferProgress | int) -> bool:
+            report = (
+                snapshot
+                if isinstance(snapshot, TransferProgress)
+                else TransferProgress(bytes=snapshot)
+            )
+            updated = await self._progress(id, token, report.bytes, report)
+            if updated:
+                await self._report(id)
+            return updated
 
         try:
             size, filename = await self.transfer.download(
@@ -105,18 +143,32 @@ class Worker:
                 code,
                 consumed=0,
             )
-            self.artifacts.remove(id, token)
+            await self.artifacts.remove(id, token)
             if changed:
-                await self.delivery.notice(job.owner_id, code)
+                await self._report(id)
+                if job.status_message_id is None:
+                    await self.delivery.notice(job.owner_id, code)
             return
 
         prepared = await self._prepare(id, token, size, filename)
         if not prepared:
-            self.artifacts.remove(id, token)
+            await self.artifacts.remove(id, token)
             return
-        outcome, receipt = await self.delivery.send(prepared)
-        sent = outcome == "sent" and receipt is not None and receipt > 0
-        known_failure = outcome == "rejected"
+        if prepared.token is None:
+            raise ValueError("Missing delivery token")
+        await self._report(id)
+        evidence = await self.delivery.send(
+            DeliveryRequest(
+                id=UUID(prepared.id),
+                token=UUID(prepared.token),
+                owner_id=prepared.owner_id,
+                filename=prepared.filename,
+                bytes=prepared.bytes,
+            )
+        )
+        receipt = evidence.receipt
+        sent = evidence.outcome == "sent"
+        known_failure = evidence.outcome == "rejected"
         status = (
             "completed"
             if sent
@@ -136,7 +188,9 @@ class Worker:
             id, token, status, error_code, receipt if sent else None, consumed
         )
         if changed and (sent or known_failure):
-            self.artifacts.remove(id, token)
-        if changed and error_code:
-            await self.delivery.notice(prepared.owner_id, error_code)
+            await self.artifacts.remove(id, token)
+        if changed:
+            await self._report(id)
+            if error_code and prepared.status_message_id is None:
+                await self.delivery.notice(prepared.owner_id, error_code)
         logger.info("job=%s status=%s bytes=%d", id, status, size)

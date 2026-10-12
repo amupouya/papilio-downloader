@@ -2,21 +2,33 @@ from uuid import uuid4
 
 from papilio.infra.db.tools.decorators import transactional
 
-from src.modules.billing.domain.errors import QuotaExceeded
-from src.modules.billing.interfaces import Quotas
+from src.modules.billing.interfaces import QuotaExceeded, Quotas
 from src.modules.downloads.domain.records import JobRecord, Rejected
 from src.modules.downloads.interfaces import Jobs
-from src.modules.sources.public import validate_url
+from src.modules.sources.interfaces import ISourceTransfers
 
 
 class Commands:
-    def __init__(self, jobs: Jobs, quotas: Quotas, max_bytes: int):
+    def __init__(
+        self,
+        jobs: Jobs,
+        quotas: Quotas,
+        max_bytes: int,
+        sources: ISourceTransfers,
+    ):
         self.repository, self.quotas, self.max_bytes = jobs, quotas, max_bytes
+        self.sources = sources
 
     @transactional
-    async def admit(self, owner: int, key: str, url: str) -> JobRecord:
+    async def admit(
+        self,
+        owner: int,
+        key: str,
+        url: str,
+        status_message_id: int | None = None,
+    ) -> JobRecord:
         try:
-            validate_url(url)
+            self.sources.validate(url)
         except ValueError:
             raise Rejected("unsafe_url") from None
         await self.repository.gate()
@@ -31,17 +43,11 @@ class Commands:
             await self.quotas.reserve(id, owner, self.max_bytes)
         except QuotaExceeded:
             raise Rejected("quota_exceeded") from None
-        job = JobRecord(id, owner, url, "queued")
+        job = JobRecord(
+            id, owner, url, "queued", status_message_id=status_message_id
+        )
         await self.repository.insert(job, key)
         return job
-
-    @transactional
-    async def jobs(self, owner: int) -> list[JobRecord]:
-        return await self.repository.by_owner(owner)
-
-    @transactional
-    async def usage(self, owner: int) -> dict[str, int]:
-        return await self.quotas.usage(owner)
 
     @transactional
     async def cancel(self, owner: int, id: str) -> str:

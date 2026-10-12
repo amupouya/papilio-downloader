@@ -12,6 +12,7 @@ class DependencyStatus(MySQLReader):
     async def ready(self) -> bool:
         try:
             await self.uow.execute(select(1))
-            return await self.redis.ping()
+            ready = await self.redis.ping()
+            return ready
         except Exception:
             return False

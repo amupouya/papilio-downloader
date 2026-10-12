@@ -1,0 +1,15 @@
+from dataclasses import dataclass
+from typing import Literal
+
+
+@dataclass(frozen=True)
+class Button:
+    text: str
+    action: str
+    style: Literal["primary", "success", "danger"] | None = None
+
+
+@dataclass(frozen=True)
+class Screen:
+    text: str
+    buttons: tuple[tuple[Button, ...], ...] = ()

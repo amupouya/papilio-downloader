@@ -1,20 +1,33 @@
+import asyncio
 import secrets
 
-from aiogram import Bot
 from aiohttp import web
 from pydantic import ValidationError
 
 from downloader_bot.config.settings import BotSettings
-from downloader_bot.infra.telegram import TelegramDelivery
-from downloader_bot.presentation import error_text
-from downloader_contracts.api import DeliveryRequest, Notice
+from downloader_bot.interfaces import (
+    IDocumentDelivery,
+    IProgressMessages,
+    IUserNotices,
+)
+from downloader_contracts.api import DeliveryRequest, Notice, ProgressNotice
 
 
 class Gateway:
     def __init__(
-        self, delivery: TelegramDelivery, bot: Bot, settings: BotSettings
+        self,
+        delivery: IDocumentDelivery,
+        notices: IUserNotices,
+        settings: BotSettings,
+        progress: IProgressMessages,
     ):
-        self.delivery, self.bot, self.settings = delivery, bot, settings
+        self.delivery, self.notices, self.settings = (
+            delivery,
+            notices,
+            settings,
+        )
+        self.progress = progress
+        self.progress_tasks: set[asyncio.Task[bool]] = set()
         self.ready = False
         self.app = web.Application(client_max_size=4096)
         self.app.add_routes(
@@ -22,8 +35,21 @@ class Gateway:
                 web.get("/health", self.health),
                 web.post("/internal/deliver", self.send),
                 web.post("/internal/notice", self.notice),
+                web.post("/internal/progress", self.update_progress),
             ]
         )
+        self.app.on_cleanup.append(self.close_progress)
+
+    def progress_done(self, task: asyncio.Task[bool]) -> None:
+        self.progress_tasks.discard(task)
+        if not task.cancelled():
+            task.exception()
+
+    async def close_progress(self, app: web.Application) -> None:
+        pending = tuple(self.progress_tasks)
+        for task in pending:
+            task.cancel()
+        await asyncio.gather(*pending, return_exceptions=True)
 
     def authenticate(self, request: web.Request) -> None:
         if not secrets.compare_digest(
@@ -51,9 +77,20 @@ class Gateway:
         self.authenticate(request)
         try:
             body = Notice.model_validate(await request.json())
-            await self.bot.send_message(
-                body.owner_id, error_text(body.error), request_timeout=10
-            )
+            notified = await self.notices.notice(body)
         except Exception:
             return web.json_response({"notified": False})
-        return web.json_response({"notified": True})
+        return web.json_response({"notified": notified})
+
+    async def update_progress(self, request: web.Request):
+        self.authenticate(request)
+        try:
+            body = ProgressNotice.model_validate(await request.json())
+        except ValueError:
+            raise web.HTTPBadRequest() from None
+        if len(self.progress_tasks) >= 16:
+            return web.json_response({"accepted": False}, status=202)
+        task = asyncio.create_task(self.progress.update(body))
+        self.progress_tasks.add(task)
+        task.add_done_callback(self.progress_done)
+        return web.json_response({"accepted": True}, status=202)

@@ -8,17 +8,17 @@ from urllib.parse import urljoin
 
 import aiohttp
 from aiohttp.abc import AbstractResolver, ResolveResult
+from papilio.infra.files.reader import FileReader
+from papilio.infra.files.writer import FileWriter
 
+from downloader_contracts.api import TransferProgress
 from src.config.settings import Runtime
+from src.modules.sources.domain.errors import TransferFailed
 from src.modules.sources.domain.urls import (
     public_address,
     safe_filename,
     validate_url,
 )
-
-
-class TransferFailed(ValueError):
-    pass
 
 
 class PublicResolver(AbstractResolver):
@@ -65,11 +65,18 @@ class DirectTransfer:
         id: str,
         token: str,
         url: str,
-        progress: Callable[[int], Awaitable[bool]],
+        progress: Callable[[TransferProgress], Awaitable[bool]],
     ) -> tuple[int, str]:
         try:
+            validate_url(url)
+        except ValueError:
+            raise TransferFailed("unsafe_url") from None
+        try:
             async with asyncio.timeout(self.config.transfer_seconds):
-                return await self._download(id, token, url, progress)
+                result = await self._download(id, token, url, progress)
+                return result
+        except aiohttp.TooManyRedirects:
+            raise TransferFailed("too_many_redirects") from None
         except TransferFailed:
             raise
         except (aiohttp.ClientError, TimeoutError, OSError, ValueError):
@@ -80,11 +87,12 @@ class DirectTransfer:
         id: str,
         token: str,
         url: str,
-        progress: Callable[[int], Awaitable[bool]],
+        progress: Callable[[TransferProgress], Awaitable[bool]],
     ) -> tuple[int, str]:
         root = self.config.artifact_root
-        root.mkdir(parents=True, exist_ok=True)
-        if shutil.disk_usage(root).free < self.config.max_bytes + 100_000_000:
+        await asyncio.to_thread(root.mkdir, parents=True, exist_ok=True)
+        disk = await asyncio.to_thread(shutil.disk_usage, root)
+        if disk.free < self.config.max_bytes + 100_000_000:
             raise TransferFailed("storage_full")
         path = root / f"{id}-{token}.part"
         connector = aiohttp.TCPConnector(
@@ -95,8 +103,11 @@ class DirectTransfer:
         timeout = aiohttp.ClientTimeout(
             total=None, sock_connect=10, sock_read=20
         )
+        trace = aiohttp.TraceConfig()
+        trace.on_request_redirect.append(validate_redirect)
         async with aiohttp.ClientSession(
             connector=connector,
+            trace_configs=[trace],
             timeout=timeout,
             trust_env=False,
             auto_decompress=False,
@@ -106,56 +117,115 @@ class DirectTransfer:
                 "User-Agent": "PapilioDownloader/0.2",
             },
         ) as client:
-            for _ in range(6):
-                validate_url(url)
-                async with client.get(url, allow_redirects=False) as response:
-                    if response.status in {301, 302, 303, 307, 308}:
-                        if not response.headers.get("Location"):
-                            raise TransferFailed("transfer_failed")
-                        url = urljoin(url, response.headers["Location"])
-                        continue
-                    if response.status != 200:
-                        raise TransferFailed("source_unavailable")
-                    if (
-                        response.content_type
-                        in {
-                            "text/html",
-                            "application/xhtml+xml",
-                            "application/json",
-                        }
-                        or response.headers.get("Content-Encoding", "identity")
-                        != "identity"
-                    ):
-                        raise TransferFailed("direct_link_required")
-                    expected = response.content_length
-                    if (
-                        expected is not None
-                        and expected > self.config.max_bytes
-                    ):
-                        raise TransferFailed("too_large")
-                    size, checkpoint = 0, 0.0
-                    digest = hashlib.sha256()
-                    with path.open("xb") as output:
-                        async for chunk in response.content.iter_chunked(
-                            65536
-                        ):
-                            size += len(chunk)
-                            if size > self.config.max_bytes:
-                                raise TransferFailed("too_large")
-                            if time.monotonic() - checkpoint >= 1:
-                                if shutil.disk_usage(root).free < 100_000_000:
-                                    raise TransferFailed("storage_full")
-                                if not await progress(size):
-                                    raise TransferFailed("cancelled")
-                                checkpoint = time.monotonic()
-                            output.write(chunk)
-                            digest.update(chunk)
-                    if not size or (expected is not None and size != expected):
-                        raise TransferFailed("incomplete_file")
-                    path.rename(root / f"{id}-{token}.dat")
-                    # Keep the integrity fingerprint beside the artifact.
-                    (root / f"{id}-{token}.sha256").write_text(
-                        digest.hexdigest()
+            validate_url(url)
+            async with client.get(
+                url, allow_redirects=True, max_redirects=6
+            ) as response:
+                if response.status != 200:
+                    raise TransferFailed("source_unavailable")
+                if (
+                    response.content_type
+                    in {
+                        "text/html",
+                        "application/xhtml+xml",
+                        "application/json",
+                    }
+                    or response.headers.get("Content-Encoding", "identity")
+                    != "identity"
+                ):
+                    raise TransferFailed("direct_link_required")
+                expected = response.content_length
+                if expected is not None and expected > self.config.max_bytes:
+                    raise TransferFailed("too_large")
+                source = BoundedMediaReader(
+                    response.content,
+                    self.config,
+                    progress,
+                    expected,
+                    safe_filename(str(response.url)),
+                )
+                size = await FileWriter().write_stream(
+                    path, FileReader().chunks(source), mode="xb"
+                )
+                if not size or (expected is not None and size != expected):
+                    raise TransferFailed("incomplete_file")
+                checksum = await asyncio.to_thread(fingerprint, path)
+                await asyncio.to_thread(
+                    path.rename, root / f"{id}-{token}.dat"
+                )
+                await FileWriter().write_text(
+                    root / f"{id}-{token}.sha256", checksum
+                )
+                continuing = await progress(
+                    TransferProgress(
+                        bytes=size,
+                        percent=100,
+                        basis="bytes",
+                        completed_items=1,
+                        total_items=1,
                     )
-                    return size, safe_filename(url)
-            raise TransferFailed("too_many_redirects")
+                )
+                if not continuing:
+                    raise TransferFailed("cancelled")
+                return size, safe_filename(str(response.url))
+
+
+class BoundedMediaReader:
+    def __init__(
+        self,
+        content: aiohttp.StreamReader,
+        config: Runtime,
+        progress: Callable[[TransferProgress], Awaitable[bool]],
+        total: int | None,
+        title: str,
+    ):
+        self.content, self.config, self.progress = content, config, progress
+        self.size = 0
+        self.checkpoint = 0.0
+        self.total = total
+        self.title = title
+
+    async def read(self, size: int = -1) -> bytes:
+        chunk = await self.content.read(size)
+        self.size += len(chunk)
+        if self.size > self.config.max_bytes:
+            raise TransferFailed("too_large")
+        if chunk and time.monotonic() - self.checkpoint >= 1:
+            disk = await asyncio.to_thread(
+                shutil.disk_usage, self.config.artifact_root
+            )
+            if disk.free < 100_000_000:
+                raise TransferFailed("storage_full")
+            continuing = await self.progress(
+                TransferProgress(
+                    bytes=self.size,
+                    percent=min(99, int(100 * self.size / self.total))
+                    if self.total
+                    else None,
+                    basis="bytes" if self.total else None,
+                    total_items=1,
+                    title=self.title,
+                )
+            )
+            if not continuing:
+                raise TransferFailed("cancelled")
+            self.checkpoint = time.monotonic()
+        return chunk
+
+
+async def validate_redirect(
+    client, context, params: aiohttp.TraceRequestRedirectParams
+):
+    location = params.response.headers.get("Location")
+    if not location:
+        raise TransferFailed("transfer_failed")
+    try:
+        validate_url(urljoin(str(params.url), location))
+    except ValueError:
+        raise TransferFailed("unsafe_url") from None
+
+
+def fingerprint(path) -> str:
+    with path.open("rb") as source:
+        digest = hashlib.file_digest(source, "sha256").hexdigest()
+    return digest

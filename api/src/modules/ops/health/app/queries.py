@@ -6,4 +6,5 @@ class HealthQueries:
         self.dependencies = dependencies
 
     async def ready(self) -> bool:
-        return await self.dependencies.ready()
+        ready = await self.dependencies.ready()
+        return ready

@@ -1,55 +1,78 @@
 from uuid import UUID
 
 from dishka.integrations.fastapi import FromDishka, inject
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 
-from downloader_contracts.api import Admission, JobView
+from downloader_contracts.api import Admission, JobPage, JobView
 from src.config.security import authenticated
-from src.modules.downloads.app.commands import Commands
+from src.modules.downloads.app.queries import job_view
 from src.modules.downloads.domain.records import Rejected
+from src.modules.downloads.interfaces import (
+    IDownloadCommands,
+    IDownloadQueries,
+)
 
 router = APIRouter(prefix="/internal", dependencies=[Depends(authenticated)])
 
 
+@router.get("/history/{owner}", response_model=JobPage)
+@inject
+async def history(
+    owner: int,
+    queries: FromDishka[IDownloadQueries],
+    offset: int = Query(default=0, ge=0, le=1_000_000),
+):
+    if owner <= 0:
+        raise HTTPException(422, "invalid_owner")
+    page = await queries.page(owner, offset)
+    return page
+
+
 @router.post("/jobs", response_model=JobView)
 @inject
-async def admit(body: Admission, commands: FromDishka[Commands]):
+async def admit(body: Admission, commands: FromDishka[IDownloadCommands]):
     try:
-        job = await commands.admit(body.owner_id, body.request_key, body.url)
+        job = await commands.admit(
+            body.owner_id, body.request_key, body.url, body.status_message_id
+        )
     except Rejected as error:
         raise HTTPException(409, str(error)) from None
-    return JobView.model_validate({"id": job.id, "status": job.status})
+    return job_view(job)
 
 
 @router.get("/jobs/{owner}", response_model=list[JobView])
 @inject
-async def jobs(owner: int, commands: FromDishka[Commands]):
+async def jobs(owner: int, queries: FromDishka[IDownloadQueries]):
     if owner <= 0:
         raise HTTPException(422, "invalid_owner")
-    return [
-        JobView.model_validate(
-            {
-                "id": job.id,
-                "status": job.status,
-                "bytes": job.bytes,
-                "error": job.error,
-            }
-        )
-        for job in await commands.jobs(owner)
-    ]
+    records = await queries.jobs(owner)
+    return [job_view(job) for job in records]
+
+
+@router.get("/jobs/{owner}/{id}", response_model=JobView)
+@inject
+async def get_job(owner: int, id: UUID, queries: FromDishka[IDownloadQueries]):
+    try:
+        job = await queries.get(owner, str(id))
+    except Rejected:
+        raise HTTPException(404, "not_found") from None
+    return job_view(job)
 
 
 @router.get("/usage/{owner}")
 @inject
-async def usage(owner: int, commands: FromDishka[Commands]):
+async def usage(owner: int, queries: FromDishka[IDownloadQueries]):
     if owner <= 0:
         raise HTTPException(422, "invalid_owner")
-    return await commands.usage(owner)
+    result = await queries.usage(owner)
+    return result
 
 
 @router.post("/jobs/{owner}/{id}/cancel")
 @inject
-async def cancel(owner: int, id: UUID, commands: FromDishka[Commands]):
+async def cancel(
+    owner: int, id: UUID, commands: FromDishka[IDownloadCommands]
+):
     try:
         return {"status": await commands.cancel(owner, str(id))}
     except Rejected as error:

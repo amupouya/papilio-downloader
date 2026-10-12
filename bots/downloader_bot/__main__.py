@@ -6,10 +6,20 @@ from aiogram import Bot, Dispatcher
 from aiogram.types import BotCommand
 from aiohttp import web
 
+from downloader_bot.app.delivery import DocumentDelivery
+from downloader_bot.app.download_requests import DownloadRequests
+from downloader_bot.app.notices import UserNotices
+from downloader_bot.app.progress_messages import ProgressMessages
 from downloader_bot.config.settings import BotSettings
 from downloader_bot.gateway import Gateway
+from downloader_bot.infra.artifacts import SharedArtifactReader
 from downloader_bot.infra.backend import Backend
-from downloader_bot.infra.telegram import TelegramDelivery
+from downloader_bot.infra.telegram import TelegramClient
+from downloader_bot.presentation import (
+    COMPLETE_CAPTION,
+    error_text,
+    job_screen,
+)
 from downloader_bot.routers.downloads import Updates
 
 
@@ -34,8 +44,19 @@ async def main() -> None:
                 ]
             )
             dispatcher = Dispatcher()
-            dispatcher.include_router(Updates(backend, me.id).router)
-            gateway = Gateway(TelegramDelivery(bot, settings), bot, settings)
+            telegram = TelegramClient(bot)
+            progress = ProgressMessages(backend, telegram, job_screen)
+            dispatcher.include_router(
+                Updates(DownloadRequests(backend, me.id), progress).router
+            )
+            gateway = Gateway(
+                DocumentDelivery(
+                    SharedArtifactReader(settings), telegram, COMPLETE_CAPTION
+                ),
+                UserNotices(telegram, error_text),
+                settings,
+                progress,
+            )
             runner = web.AppRunner(gateway.app, access_log=None)
             await runner.setup()
             try:
@@ -44,7 +65,8 @@ async def main() -> None:
                 gateway.ready = True
                 await dispatcher.start_polling(
                     bot,
-                    handle_as_tasks=False,
+                    handle_as_tasks=True,
+                    tasks_concurrency_limit=16,
                     allowed_updates=["message", "callback_query"],
                     close_bot_session=False,
                 )

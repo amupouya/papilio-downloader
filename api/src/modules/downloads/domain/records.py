@@ -12,6 +12,11 @@ class JobRecord:
     error: str | None = None
     token: str | None = None
     cancel_requested: bool = False
+    status_message_id: int | None = None
+    progress_percent: int | None = None
+    progress_basis: str | None = None
+    completed_items: int = 0
+    total_items: int | None = None
 
 
 class Rejected(ValueError):

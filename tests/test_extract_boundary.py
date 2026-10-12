@@ -1,6 +1,7 @@
 import asyncio
 import shutil
 import socket
+import subprocess
 import sys
 import wave
 from uuid import uuid4
@@ -8,7 +9,7 @@ from uuid import uuid4
 import pytest
 
 from src.config.settings import Runtime
-from src.modules.sources.infra.extract import SourceTransfer
+from src.modules.sources.infra.extract import ExtractorProcess
 from src.modules.sources.infra.extract_child import verify_media
 from src.modules.sources.infra.network import install_public_network
 
@@ -49,28 +50,30 @@ def test_child_network_rejects_private_socket_and_mixed_dns(monkeypatch):
 async def test_cancel_kills_extractor_and_does_not_forward_secrets(
     tmp_path, monkeypatch
 ):
-    spawn = asyncio.create_subprocess_exec
+    spawn = subprocess.Popen
     child = None
 
-    async def stalled(*args, **kwargs):
+    def stalled(args, **kwargs):
         nonlocal child
         assert "PD_BOT_TOKEN" not in kwargs["env"]
         assert "PD_DATABASE_URL" not in kwargs["env"]
-        child = await spawn(
-            sys.executable, "-c", "import time; time.sleep(30)", **kwargs
+        child = spawn(
+            [sys.executable, "-c", "import time; time.sleep(30)"], **kwargs
         )
         return child
 
     monkeypatch.setenv("PD_BOT_TOKEN", "private-test-value")
     monkeypatch.setenv("PD_DATABASE_URL", "private-test-value")
-    monkeypatch.setattr(asyncio, "create_subprocess_exec", stalled)
+    monkeypatch.setattr(subprocess, "Popen", stalled)
     config = Runtime(service_key="x" * 32, artifact_root=tmp_path)
+    owner_loop = asyncio.get_running_loop()
 
     async def cancel(size):
+        assert asyncio.get_running_loop() is owner_loop
         return False
 
     with pytest.raises(ValueError, match="cancelled"):
-        await SourceTransfer(config).download(
+        await ExtractorProcess(config).download(
             str(uuid4()),
             str(uuid4()),
             "https://www.youtube.com/watch?v=jNQXAC9IVRw",

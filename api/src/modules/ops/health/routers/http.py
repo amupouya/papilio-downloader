@@ -2,7 +2,7 @@ from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter, HTTPException
 
 from src.config.settings import Runtime
-from src.modules.ops.health.app.queries import HealthQueries
+from src.modules.ops.health.interfaces import IHealthQueries
 
 router = APIRouter()
 
@@ -16,7 +16,7 @@ async def live(settings: FromDishka[Runtime]):
 @router.get("/ready")
 @inject
 async def ready(
-    status: FromDishka[HealthQueries], settings: FromDishka[Runtime]
+    status: FromDishka[IHealthQueries], settings: FromDishka[Runtime]
 ):
     if not await status.ready():
         raise HTTPException(503, "dependencies_unavailable")

@@ -1,7 +1,10 @@
 """Real MySQL verification of Papilio scopes and transaction boundaries."""
 
 import asyncio
+import hashlib
 import os
+import subprocess
+import sys
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
@@ -15,16 +18,26 @@ from papilio.infra.db.uow import MySQLUnitOfWork
 from sqlalchemy import delete, select, update
 from sqlmodel import SQLModel, col
 
+from downloader_contracts.api import DeliveryResult, TransferProgress
 from src.config.providers import task_providers
-from src.config.settings import load_settings
+from src.config.settings import Runtime, load_settings
 from src.modules.billing.domain.errors import QuotaExceeded
 from src.modules.billing.infra.tables import QuotaBucketTable
 from src.modules.billing.interfaces import Quotas
+from src.modules.delivery.app.commands import DeliveryCommands
 from src.modules.downloads.app.commands import Commands
+from src.modules.downloads.app.queries import job_view
 from src.modules.downloads.app.worker import Worker
 from src.modules.downloads.domain.records import Rejected
+from src.modules.downloads.infra.mysql import JobRepository
 from src.modules.downloads.infra.tables import DownloadJobTable
-from src.modules.downloads.interfaces import Jobs
+from src.modules.downloads.interfaces import IDownloadQueries, Jobs
+from src.modules.sources.app.transfers import SourceTransfers
+from src.modules.sources.infra.direct import DirectTransfer
+from src.modules.sources.infra.extract import ExtractorProcess
+from src.modules.sources.interfaces import ISourceTransfers
+from src.modules.storage.app.cleanup import ArtifactCleanup
+from src.modules.storage.infra.files import LocalArtifacts
 
 pytestmark = pytest.mark.integration
 
@@ -78,8 +91,61 @@ async def test_duplicate_concurrent_admission_reserves_once(container):
     async with container() as request:
         jobs = await request.get(Jobs)
         unit = await request.get(MySQLUnitOfWork)
-        assert jobs.uow is unit
+        repository = await request.get(JobRepository)
+        assert repository.uow is unit
         assert len(await jobs.by_owner(123)) == 1
+
+
+async def test_progress_survives_new_scope_and_cannot_cross_owners(container):
+    async with container() as request:
+        commands = await request.get(Commands)
+        job = await commands.admit(
+            123, "update:progress", "https://example.com/movie.mp4", 321
+        )
+        duplicate = await commands.admit(
+            123, "update:progress", "https://example.com/movie.mp4", 999
+        )
+        assert duplicate.status_message_id == 321
+        jobs = await request.get(Jobs)
+        assert await jobs.claim(job.id, "current")
+        snapshot = TransferProgress(
+            bytes=150,
+            percent=15,
+            basis="bytes",
+            completed_items=1,
+            total_items=10,
+            title="Ten videos",
+        )
+        assert await jobs.progress(job.id, "current", 150, snapshot)
+        assert not await jobs.progress(job.id, "obsolete", 1)
+    async with container() as request:
+        queries = await request.get(IDownloadQueries)
+        restored = job_view(await queries.get(123, job.id))
+        assert restored.status_message_id == 321
+        assert restored.filename == "Ten videos"
+        assert restored.progress.percent == 15
+        assert restored.progress.completed_items == 1
+        assert restored.progress.total_items == 10
+        with pytest.raises(Rejected, match="not_found"):
+            await queries.get(456, job.id)
+    assert (await usage(container))["consumed"] == 0
+
+
+async def test_history_pages_keep_all_owned_jobs(container):
+    ids = set()
+    for index in range(12):
+        job = await admit(container, key=f"page:{index}")
+        ids.add(job.id)
+        async with container() as request:
+            await (await request.get(Commands)).cancel(123, job.id)
+    await admit(container, key="other-owner", owner=456)
+    async with container() as request:
+        queries = await request.get(IDownloadQueries)
+        first = await queries.page(123, 0)
+        second = await queries.page(123, 10)
+        assert len(first.items) == 10 and first.has_more
+        assert len(second.items) == 2 and not second.has_more
+        assert {str(item.id) for item in first.items + second.items} == ids
 
 
 async def test_reservation_and_job_roll_back_together(container):
@@ -94,6 +160,7 @@ async def test_reservation_and_job_roll_back_together(container):
             await request.get(Jobs),
             await request.get(Quotas),
             20_000_000,
+            await request.get(ISourceTransfers),
         )
         with pytest.raises(RuntimeError):
             await commands.admit(
@@ -166,9 +233,18 @@ async def test_stale_worker_is_fenced_after_recovery(container):
 
 
 class ControlledTransfer:
+    def __init__(self, root):
+        self.root = root
+
     async def download(self, id, token, url, progress):
         assert not MySQLUnitOfWork.current().in_transaction
         assert await progress(17)
+        content = b"complete-file-17b"
+        assert len(content) == 17
+        (self.root / f"{id}-{token}.dat").write_bytes(content)
+        (self.root / f"{id}-{token}.sha256").write_text(
+            hashlib.sha256(content).hexdigest()
+        )
         return 17, "file.zip"
 
 
@@ -180,40 +256,58 @@ class ControlledDelivery:
     async def send(self, job):
         assert not MySQLUnitOfWork.current().in_transaction
         self.calls += 1
-        return self.outcome, 42 if self.outcome == "sent" else None
+        return DeliveryResult(
+            outcome="sent"
+            if self.outcome == "sent_without_receipt"
+            else self.outcome,
+            message_id=42 if self.outcome == "sent" else None,
+        )
 
-    async def notice(self, owner, error):
+    async def notice(self, request):
         assert not MySQLUnitOfWork.current().in_transaction
 
 
-class ControlledArtifacts:
-    def __init__(self):
-        self.removed = []
-
-    def remove(self, id, token):
-        self.removed.append((id, token))
-
-
-@pytest.mark.parametrize("outcome", ["sent", "unknown"])
-async def test_delivery_receipt_and_unknown_accounting(container, outcome):
+@pytest.mark.parametrize(
+    "outcome", ["sent", "unknown", "rejected", "sent_without_receipt"]
+)
+async def test_delivery_receipt_and_unknown_accounting(
+    container, outcome, tmp_path
+):
     job = await admit(container)
-    delivery, artifacts = ControlledDelivery(outcome), ControlledArtifacts()
+    delivery = ControlledDelivery(outcome)
+    transfer = ControlledTransfer(tmp_path)
+    artifacts = ArtifactCleanup(
+        LocalArtifacts(Runtime(service_key="x" * 32, artifact_root=tmp_path))
+    )
     async with container() as request:
         worker = Worker(
             await request.get(Jobs),
             await request.get(Quotas),
-            ControlledTransfer(),
-            delivery,
+            SourceTransfers(transfer, transfer),
+            DeliveryCommands(delivery),
             artifacts,
         )
         await worker.process(job.id)
         await worker.process(job.id)
     assert delivery.calls == 1
     consumed = 17 if outcome == "sent" else 0
-    held = 0 if outcome == "sent" else 20_000_000
+    ambiguous = outcome in {"unknown", "sent_without_receipt"}
+    held = 20_000_000 if ambiguous else 0
     assert (await usage(container))["consumed"] == consumed
     assert (await usage(container))["reserved"] == held
-    assert bool(artifacts.removed) == (outcome == "sent")
+    assert bool(list(tmp_path.iterdir())) == ambiguous
+    async with container() as request:
+        jobs = await request.get(Jobs)
+        persisted = await jobs.get(job.id)
+        assert persisted is not None
+        expected = (
+            "delivery_unknown"
+            if ambiguous
+            else "completed"
+            if outcome == "sent"
+            else "failed"
+        )
+        assert persisted.status == expected
 
 
 async def test_nested_quota_failure_rolls_back_admission(container):
@@ -230,3 +324,47 @@ async def test_nested_quota_failure_rolls_back_admission(container):
         unit = await request.get(MySQLUnitOfWork)
         bucket = (await unit.execute(select(QuotaBucketTable))).scalar_one()
         assert bucket.reserved == 0
+
+
+async def test_extractor_progress_uses_the_request_database_on_its_loop(
+    container, tmp_path, monkeypatch
+):
+    spawn = subprocess.Popen
+
+    def unavailable(args, **kwargs):
+        assert "PD_DATABASE_URL" not in kwargs["env"]
+        return spawn(
+            [
+                sys.executable,
+                "-c",
+                'print(\'{"error":"source_unavailable"}\')',
+            ],
+            **kwargs,
+        )
+
+    monkeypatch.setattr(subprocess, "Popen", unavailable)
+    config = Runtime(service_key="x" * 32, artifact_root=tmp_path)
+    async with container() as request:
+        commands = await request.get(Commands)
+        job = await commands.admit(
+            123,
+            "extractor:failure",
+            "https://www.youtube.com/watch?v=jNQXAC9IVRw",
+        )
+        worker = Worker(
+            await request.get(Jobs),
+            await request.get(Quotas),
+            SourceTransfers(DirectTransfer(config), ExtractorProcess(config)),
+            DeliveryCommands(ControlledDelivery("sent")),
+            ArtifactCleanup(LocalArtifacts(config)),
+        )
+        await worker.process(job.id)
+    async with container() as request:
+        jobs = await request.get(Jobs)
+        persisted = await jobs.get(job.id)
+        assert persisted is not None
+        assert persisted.status == "failed"
+        assert persisted.error == "source_unavailable"
+    quota = await usage(container)
+    assert quota["reserved"] == quota["consumed"] == 0
+    assert not list(tmp_path.iterdir())

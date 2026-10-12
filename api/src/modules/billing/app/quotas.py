@@ -26,12 +26,13 @@ class QuotaCommands:
         now = datetime.now(timezone.utc).replace(tzinfo=None)
         anchor = await self.subscribers.anchor(owner, now)
         period = max(0, (now - anchor).days // 30)
-        return await self.buckets.current(
+        bucket = await self.buckets.current(
             owner,
             period,
             quota_bytes(PlanCode.FREE),
             anchor + timedelta(days=30 * (period + 1)),
         )
+        return bucket
 
     @transactional
     async def reserve(self, job_id: str, owner_id: int, amount: int) -> None:

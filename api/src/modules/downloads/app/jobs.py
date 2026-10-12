@@ -1,0 +1,162 @@
+from datetime import datetime, timedelta, timezone
+
+from papilio.infra.db.tools.decorators import transactional
+
+from downloader_contracts.api import TransferProgress
+from src.modules.downloads.domain.changes import (
+    AmbiguousDelivery,
+    CollectionProgress,
+    DeliveryPreparation,
+    DownloadClaim,
+    DownloadCompletion,
+    DownloadProgress,
+    InterruptedTransfer,
+    QueuedCancellation,
+    TransferCancellation,
+)
+from src.modules.downloads.domain.records import JobRecord, Rejected
+from src.modules.downloads.interfaces import JobData
+
+
+class JobService:
+    def __init__(self, repository: JobData):
+        self.repository = repository
+
+    async def gate(self) -> None:
+        await self.repository.gate()
+
+    async def by_key(self, owner: int, key: str) -> JobRecord | None:
+        job = await self.repository.by_key(owner, key)
+        return job
+
+    async def capacity(self, owner: int) -> None:
+        owners = await self.repository.active_owners(
+            ("queued", "downloading", "delivering", "delivery_unknown")
+        )
+        if len(owners) >= 20 or owners.count(owner) >= 2:
+            raise Rejected("busy")
+
+    async def insert(self, job: JobRecord, key: str) -> None:
+        await self.repository.insert(job, key)
+
+    async def get(self, id: str, lock: bool = False) -> JobRecord | None:
+        job = await self.repository.get(id, lock)
+        return job
+
+    async def by_owner(
+        self, owner: int, offset: int = 0, limit: int = 10
+    ) -> list[JobRecord]:
+        jobs = await self.repository.by_owner(owner, offset, limit)
+        return jobs
+
+    @transactional
+    async def claim(self, id: str, token: str) -> JobRecord | None:
+        job = await self.repository.get(id, lock=True)
+        if not job or job.status != "queued":
+            return None
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        await self.repository.change(
+            id,
+            DownloadClaim(
+                token=token, lease_until=now + timedelta(seconds=240)
+            ),
+        )
+        claimed = await self.repository.get(id)
+        return claimed
+
+    @transactional
+    async def progress(
+        self,
+        id: str,
+        token: str,
+        size: int,
+        snapshot: TransferProgress | None = None,
+    ) -> bool:
+        job = await self.repository.get(id, lock=True)
+        if (
+            not job
+            or job.token != token
+            or job.status != "downloading"
+            or job.cancel_requested
+        ):
+            return False
+        change = (
+            CollectionProgress(
+                bytes=size,
+                progress_percent=snapshot.percent,
+                progress_basis=snapshot.basis,
+                completed_items=snapshot.completed_items,
+                total_items=snapshot.total_items,
+                filename=snapshot.title or job.filename,
+            )
+            if snapshot is not None
+            else DownloadProgress(bytes=size)
+        )
+        await self.repository.change(id, change)
+        return True
+
+    @transactional
+    async def delivering(
+        self, id: str, token: str, size: int, filename: str
+    ) -> bool:
+        progressing = await self.progress(id, token, size)
+        if not progressing:
+            return False
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        await self.repository.change(
+            id,
+            DeliveryPreparation(
+                filename=filename, lease_until=now + timedelta(seconds=180)
+            ),
+        )
+        return True
+
+    @transactional
+    async def finish(
+        self,
+        id: str,
+        token: str,
+        status: str,
+        error: str | None,
+        receipt: int | None = None,
+    ) -> bool:
+        job = await self.repository.get(id, lock=True)
+        if (
+            not job
+            or job.token != token
+            or job.status not in ("downloading", "delivering")
+        ):
+            return False
+        if status == "completed" and (
+            job.status != "delivering" or receipt is None or receipt <= 0
+        ):
+            raise ValueError("Completion requires a delivery receipt")
+        await self.repository.change(
+            id, DownloadCompletion(status=status, error=error, receipt=receipt)
+        )
+        return True
+
+    @transactional
+    async def cancel(self, id: str, owner: int) -> str:
+        job = await self.repository.get(id, lock=True)
+        if not job or job.owner_id != owner:
+            raise Rejected("not_found")
+        if job.status == "queued":
+            await self.repository.change(id, QueuedCancellation())
+            return "cancelled"
+        if job.status == "downloading":
+            await self.repository.change(id, TransferCancellation())
+            return "cancel_requested"
+        raise Rejected("cannot_cancel")
+
+    @transactional
+    async def recover(self) -> list[str]:
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        await self.repository.recover_expired(
+            now, "delivering", AmbiguousDelivery()
+        )
+        await self.repository.recover_expired(
+            now, "downloading", InterruptedTransfer()
+        )
+        pending = await self.repository.pending("queued", 20)
+        return pending
