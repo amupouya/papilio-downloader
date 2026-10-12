@@ -22,7 +22,7 @@ receive complete files in the chat.
   rejects oversized output. Media collections contain normalized members.
   Telegram uses its native audio/video player. Collections send separate files
   in source order; other directly linked files remain documents. Compatible source formats are preferred to avoid reencoding video.
-- Spotify track and public playlist links resolve complete metadata and find
+- Spotify track, album and public playlist links resolve complete metadata and find
   full recordings. SoundCloud is the default source on the server. YouTube
   fallback is opt-in after that network has passed live verification. Title, artist, duration and version
   must match; previews, covers and arbitrary first search results are rejected.
@@ -437,3 +437,11 @@ Home, help, history and quota use a compact wide header based on the supplied bu
 New rendering dependency: Pillow **12.3.0**, with Debian `libfribidi0=1.0.16-1` for Persian shaping. Docker builds assert Raqm support before releasing the image ([Pillow installation](https://pillow.readthedocs.io/en/stable/installation/building-from-source.html)). Service marks come from [Simple Icons](https://github.com/simple-icons/simple-icons) (CC0); the RadioJavan logo comes from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Radio_Javan_Logo.png) (CC0). [Vazirmatn](https://github.com/rastikerdar/vazirmatn) is bundled under OFL, with its license alongside the font. The home header was generated with the built-in image tool from the supplied mascot.
 
 UI verification: **150 tests passed**, including native MySQL ownership, all-time receipt aggregation, partial collections, unknown sends, exact percentage allocation and event-loop responsiveness. Ruff and Pyright checks pass. Deployed release: `23098abd882faefd155e83f09e8dd285628b77d0`. Live server preview verified three photo sends, two in-place media edits, the animated video sticker and the `/stats` command. The authorized user’s real report contained 29 confirmed files; no sample counts were substituted. API health/readiness, gateway readiness and Telegram `getMe` passed. All four process images have the release label, zero restarts/OOM events and no published ports. No schema changes were required.
+
+## Current download regression check (2026-10-12)
+
+Fresh queued tests on release `23098ab` reached confirmed completion for the Instagram carousel, SoundCloud MP3, Spotify single track, X mixed collection, Pinterest photo, TikTok MP4 and RadioJavan audio/video samples. The test Spotify playlist failed with `matching_track_unavailable`; the ten-minute YouTube sample failed with `source_unavailable`. These failures prevent declaring the downloader complete. The subsequent direct-server YouTube diagnosis was interrupted by a shared-database outage and is inconclusive.
+
+Two overlapping diagnostic containers exhausted host memory and the shared MySQL service automatically restarted. Database/API readiness recovered; subsequent diagnostics and live tests are serialized. No complete live playlist success is claimed.
+
+Album catalogue support now validates full counts, paging and unique disc/track positions before resolving recordings. Relevant source, format, navigation and matching checks: **47 tests passed**, Ruff/Pyright/formatting and dependency checks passed. The supplied Farshad album URL contains one track, **Romane Moztareb (232.62 seconds)**; its full server download and Telegram delivery are pending. Preview URLs are never used as delivered recordings.

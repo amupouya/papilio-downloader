@@ -2,6 +2,7 @@
 
 import base64
 import json
+import math
 import re
 from collections.abc import Callable
 from typing import Literal
@@ -69,7 +70,7 @@ class SpotifyCatalogue:
         if (parts.hostname or "").lower() != "open.spotify.com":
             raise ValueError("spotify_unavailable")
         match = re.fullmatch(
-            r"/(?:intl-[a-z]+/)?(track|playlist)/([A-Za-z0-9]{22})",
+            r"/(?:intl-[a-z]+/)?(track|playlist|album)/([A-Za-z0-9]{22})",
             parts.path,
         )
         if not match:
@@ -77,7 +78,8 @@ class SpotifyCatalogue:
         if match[1] == "track":
             track = self.track(url)
             return TrackCollection(track.title, (track,))
-        endpoint = "https://open.spotify.com/playlist/" + match[2]
+        kind = match[1]
+        endpoint = "https://open.spotify.com/" + kind + "/" + match[2]
         # Spotify's public server-rendered catalogue is served to this
         # non-browser HTTP profile. Browser HTML omits the initial state.
         # Import after the extraction process installs its network boundary.
@@ -100,20 +102,59 @@ class SpotifyCatalogue:
             raise ValueError("spotify_unavailable")
         try:
             state = json.loads(base64.b64decode(block[1], validate=True))
-            entity = state["entities"]["items"]["spotify:playlist:" + match[2]]
-            content = entity["content"]
+            entity = state["entities"]["items"][
+                "spotify:" + kind + ":" + match[2]
+            ]
+            content = entity["tracksV2" if kind == "album" else "content"]
             count = content["totalCount"]
             if type(count) is not int or count <= 0:
                 raise ValueError("incomplete_catalogue")
             if count > 50:
                 raise ValueError("collection_unsupported")
             rows = content["items"]
+            if kind == "album" and (
+                content["pagingInfo"]["offset"] != 0
+                or content["pagingInfo"]["nextOffset"] is not None
+            ):
+                raise ValueError("incomplete_catalogue")
             if len(rows) != count:
                 raise ValueError("incomplete_catalogue")
-            tracks = tuple(self.playlist_track(row) for row in rows)
+            tracks = (
+                self.album_tracks(rows)
+                if kind == "album"
+                else tuple(self.playlist_track(row) for row in rows)
+            )
             return TrackCollection(str(entity["name"])[:200], tracks)
         except (KeyError, TypeError, json.JSONDecodeError):
             raise ValueError("spotify_unavailable") from None
+
+    @classmethod
+    def album_tracks(cls, rows: list[dict]) -> tuple[Track, ...]:
+        ordered = []
+        positions: dict[int, set[int]] = {}
+        for row in rows:
+            item = row["track"]
+            disc, number = item["discNumber"], item["trackNumber"]
+            if (
+                type(disc) is not int
+                or type(number) is not int
+                or min(disc, number) < 1
+            ):
+                raise ValueError("incomplete_catalogue")
+            seen = positions.setdefault(disc, set())
+            if number in seen:
+                raise ValueError("incomplete_catalogue")
+            seen.add(number)
+            track = cls.playlist_track({"itemV2": {"data": item}})
+            ordered.append((disc, number, track))
+        if any(
+            numbers != set(range(1, len(numbers) + 1))
+            for numbers in positions.values()
+        ):
+            raise ValueError("incomplete_catalogue")
+        return tuple(
+            track for _, _, track in sorted(ordered, key=lambda row: row[:2])
+        )
 
     @staticmethod
     def playlist_track(row: dict) -> Track:
@@ -129,7 +170,12 @@ class SpotifyCatalogue:
                 for a in item["artists"]["items"]
             )
             title = str(item["name"])[:200]
-            if not title or not artists or duration <= 0:
+            if (
+                not title
+                or not artists
+                or not math.isfinite(duration)
+                or duration <= 0
+            ):
                 raise ValueError("incomplete_catalogue")
             return Track(title, artists, duration)
         except (KeyError, TypeError):

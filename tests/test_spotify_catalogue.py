@@ -148,3 +148,90 @@ def test_spotify_delivery_does_not_add_explanatory_source_text():
         )
     )
     assert source not in screen.text and "مرتبط" not in screen.text
+
+
+def album_page(positions, total=None, next_offset=None):
+    rows = [
+        {
+            "track": {
+                "__typename": "Track",
+                "uri": "spotify:track:" + "b" * 22,
+                "name": name,
+                "duration": {"totalMilliseconds": 232620},
+                "artists": {"items": [{"profile": {"name": "Farshad"}}]},
+                "discNumber": disc,
+                "trackNumber": number,
+                "previews": {
+                    "audioPreviews": {
+                        "items": [{"url": "https://example.com/preview.mp3"}]
+                    }
+                },
+            }
+        }
+        for disc, number, name in positions
+    ]
+    state = {
+        "entities": {
+            "items": {
+                "spotify:album:" + ID: {
+                    "name": "Album",
+                    "tracksV2": {
+                        "items": rows,
+                        "totalCount": len(rows) if total is None else total,
+                        "pagingInfo": {"offset": 0, "nextOffset": next_offset},
+                    },
+                }
+            }
+        }
+    }
+    return (
+        b'<script id="initialState">'
+        + base64.b64encode(json.dumps(state).encode())
+        + b"</script>"
+    )
+
+
+class AlbumClient(Response):
+    def urlopen(self, url):
+        assert url.url == "https://open.spotify.com/album/" + ID
+        return self
+
+
+def test_album_catalogue_uses_full_metadata_in_disc_and_track_order():
+    cat = SpotifyCatalogue(
+        lambda: AlbumClient(
+            album_page(
+                [
+                    (2, 1, "Third"),
+                    (1, 2, "Second"),
+                    (1, 1, "First"),
+                ]
+            )
+        )
+    )
+    result = cat.collection("https://open.spotify.com/intl-fa/album/" + ID)
+    assert [t.title for t in result.tracks] == ["First", "Second", "Third"]
+    assert all(
+        t.duration == 232.62 and t.artists == ("Farshad",)
+        for t in result.tracks
+    )
+
+
+@pytest.mark.parametrize(
+    "positions,total,next_offset,code",
+    [
+        ([(1, 1, "A")], 2, None, "incomplete_catalogue"),
+        ([(1, 1, "A")], 51, None, "collection_unsupported"),
+        ([(1, 1, "A")], 1, 1, "incomplete_catalogue"),
+        ([(1, 1, "A"), (1, 1, "B")], 2, None, "incomplete_catalogue"),
+        ([(1, 2, "A")], 1, None, "incomplete_catalogue"),
+    ],
+)
+def test_album_rejects_incomplete_and_duplicate_positions(
+    positions, total, next_offset, code
+):
+    cat = SpotifyCatalogue(
+        lambda: AlbumClient(album_page(positions, total, next_offset))
+    )
+    with pytest.raises(ValueError, match=code):
+        cat.collection("https://open.spotify.com/album/" + ID)
