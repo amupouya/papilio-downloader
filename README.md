@@ -230,3 +230,8 @@ The full suite passed **108 tests**, including real MySQL checks for partial cha
 interrupted intents, ownership fencing and atomic receipt rollback, plus bounded
 artifact expansion tests. Application rollback must retain additive schema and
 support partially consumed held reservations; do not downgrade collection state.
+
+A live public three-video Instagram collection was delivered to an authorized
+test chat as three separate MP4 files in source order in 21.5 seconds. All three
+Telegram receipts were confirmed and the sent-item count reached 3/3. An earlier
+attempt failed upstream before delivery; provider availability is not guaranteed.
