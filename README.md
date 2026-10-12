@@ -344,3 +344,12 @@ server. Extra source explanations were absent from captions/cards. No Premium
 account, paid download API or desktop extraction was used for these jobs. The
 complete suite passed **125 tests**, including native per-member provenance and
 receipt/quota checks; formatting, lint, types and dependency checks passed.
+
+The live two-track playlist test (Blinding Lights / Shape of You) parsed its full
+catalogue after the HTTP-profile correction, but could not obtain a usable full
+recording for its first track. With the unverified YouTube fallback disabled,
+that request failed explicitly in 14.43 seconds instead of waiting 188.7 seconds.
+No playlist members were sent and no complete live Spotify playlist delivery is
+claimed. Individual track verification does not establish universal source
+availability. Final checks passed for runtime release
+`bcbb6a3a2c7d6a962fb2918f188eca2ba3738641`; the full suite passed **126 tests**.
