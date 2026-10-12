@@ -119,3 +119,32 @@ async def test_new_navigation_sends_photo_and_text_card_stays_text():
         message, job_screen(JobView(id=uuid4(), status="queued"))
     )
     message.edit_text.assert_awaited_once()
+
+
+async def test_matching_identity_does_not_repeat_rate_limited_profile_writes():
+    from aiogram.types import MenuButtonCommands
+
+    from downloader_bot.infra.branding import (
+        COMMANDS,
+        DESCRIPTION,
+        NAME,
+        SHORT_DESCRIPTION,
+        BotBranding,
+    )
+
+    bot = SimpleNamespace(
+        get_my_name=AsyncMock(return_value=SimpleNamespace(name=NAME)),
+        get_my_description=AsyncMock(
+            return_value=SimpleNamespace(description=DESCRIPTION)
+        ),
+        get_my_short_description=AsyncMock(
+            return_value=SimpleNamespace(short_description=SHORT_DESCRIPTION)
+        ),
+        get_my_commands=AsyncMock(return_value=COMMANDS),
+        get_chat_menu_button=AsyncMock(return_value=MenuButtonCommands()),
+        set_my_name=AsyncMock(
+            side_effect=AssertionError("Rate-limited write")
+        ),
+    )
+    await BotBranding(bot).configure()
+    bot.set_my_name.assert_not_awaited()

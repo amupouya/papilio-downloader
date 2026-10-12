@@ -13,7 +13,6 @@ from downloader_bot.config.settings import BotSettings
 from downloader_bot.gateway import Gateway
 from downloader_bot.infra.artifacts import SharedArtifactReader
 from downloader_bot.infra.backend import Backend
-from downloader_bot.infra.branding import BotBranding
 from downloader_bot.infra.telegram import TelegramClient
 from downloader_bot.presentation import (
     COMPLETE_CAPTION,
@@ -34,7 +33,6 @@ async def main() -> None:
         ) as client:
             backend = Backend(client, settings)
             me = await bot.get_me()
-            await BotBranding(bot).configure()
             dispatcher = Dispatcher()
             telegram = TelegramClient(bot)
             progress = ProgressMessages(backend, telegram, job_screen)

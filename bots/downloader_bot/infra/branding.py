@@ -36,18 +36,55 @@ class BotBranding:
         self.bot = bot
 
     async def configure(self) -> None:
-        await asyncio.gather(
-            self.bot.set_my_name(NAME),
-            self.bot.set_my_description(DESCRIPTION),
-            self.bot.set_my_description(DESCRIPTION, language_code="fa"),
-            self.bot.set_my_short_description(SHORT_DESCRIPTION),
-            self.bot.set_my_short_description(
-                SHORT_DESCRIPTION, language_code="fa"
-            ),
-            self.bot.set_my_commands(COMMANDS),
-            self.bot.set_my_commands(COMMANDS, language_code="fa"),
-            self.bot.set_chat_menu_button(menu_button=MenuButtonCommands()),
+        (
+            name,
+            description,
+            fa_description,
+            short,
+            fa_short,
+        ) = await asyncio.gather(
+            self.bot.get_my_name(),
+            self.bot.get_my_description(),
+            self.bot.get_my_description(language_code="fa"),
+            self.bot.get_my_short_description(),
+            self.bot.get_my_short_description(language_code="fa"),
         )
+        commands, fa_commands, menu = await asyncio.gather(
+            self.bot.get_my_commands(),
+            self.bot.get_my_commands(language_code="fa"),
+            self.bot.get_chat_menu_button(),
+        )
+        changes = []
+        if name.name != NAME:
+            changes.append(self.bot.set_my_name(NAME))
+        if description.description != DESCRIPTION:
+            changes.append(self.bot.set_my_description(DESCRIPTION))
+        if fa_description.description != DESCRIPTION:
+            changes.append(
+                self.bot.set_my_description(DESCRIPTION, language_code="fa")
+            )
+        if short.short_description != SHORT_DESCRIPTION:
+            changes.append(
+                self.bot.set_my_short_description(SHORT_DESCRIPTION)
+            )
+        if fa_short.short_description != SHORT_DESCRIPTION:
+            changes.append(
+                self.bot.set_my_short_description(
+                    SHORT_DESCRIPTION, language_code="fa"
+                )
+            )
+        if commands != COMMANDS:
+            changes.append(self.bot.set_my_commands(COMMANDS))
+        if fa_commands != COMMANDS:
+            changes.append(
+                self.bot.set_my_commands(COMMANDS, language_code="fa")
+            )
+        if not isinstance(menu, MenuButtonCommands):
+            changes.append(
+                self.bot.set_chat_menu_button(menu_button=MenuButtonCommands())
+            )
+        if changes:
+            await asyncio.gather(*changes)
 
     async def profile_photo(self) -> None:
         # Upload only on operator invocation, rather than every restart.

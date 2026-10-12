@@ -111,7 +111,7 @@ Verification: the preceding backend release passed **87 tests**, including
 policy and real MySQL/API tests for the progress migration,
 durable progress, pagination, owner checks and event-loop responsiveness in
 addition to admission, quota and delivery. The current Telegram redesign passed
-**18 relevant tests** for navigation, progress, delivery and media output.
+**19 relevant tests** for navigation, progress, delivery and media output.
 Ruff, Pyright and dependency checks passed.
 Tests cover duplicate admission, rollback, concurrent quota, ownership, stale
 workers, delivery uncertainty and private-address rejection. Controlled delivery
@@ -204,7 +204,9 @@ local and are excluded from Git and Docker build contexts. Application source,
 tests and runtime infrastructure are published here.
 
 The operator command `python -m downloader_bot.configure_profile` applies the
-supplied profile picture once. Startup updates the name, default/Persian
-introduction and command menu; it does not repeatedly upload profile pictures.
+supplied profile picture, name, default/Persian introduction and command menu.
+Bot startup performs no cosmetic configuration writes; Telegram profile rate
+limits therefore do not prevent startup. Existing matching identity settings
+are left in place by the operator command.
 The animated mascot is available from About on demand. These profile changes
 persist in Telegram independently of application image rollback.
