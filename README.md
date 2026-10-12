@@ -376,8 +376,7 @@ Images retain their original format
 and are sent as documents to preserve their bytes. TikTok videos and short links
 use the native extractor. RadioJavan uses public catalogue records for songs,
 videos, podcasts and complete ordered MP3 playlists; it does not guess CDN
-filenames. Unsupported catalogue types return an error. Spotify album/artist
-catalogues and RadioJavan album/artist catalogues are not yet implemented.
+filenames. Unsupported catalogue types return an error. Spotify artist catalogues and RadioJavan album/artist catalogues are not yet implemented; Spotify albums are now supported as described below.
 
 All adapters retain the 50-file, aggregate 50 MB, process/time/disk and public
 network restrictions. Audio/video output remains MP3/MP4. Collection files are
@@ -444,4 +443,8 @@ Fresh queued tests on release `23098ab` reached confirmed completion for the Ins
 
 Two overlapping diagnostic containers exhausted host memory and the shared MySQL service automatically restarted. Database/API readiness recovered; subsequent diagnostics and live tests are serialized. No complete live playlist success is claimed.
 
-Album catalogue support now validates full counts, paging and unique disc/track positions before resolving recordings. Relevant source, format, navigation and matching checks: **47 tests passed**, Ruff/Pyright/formatting and dependency checks passed. The supplied Farshad album URL contains one track, **Romane Moztareb (232.62 seconds)**; its full server download and Telegram delivery are pending. Preview URLs are never used as delivered recordings.
+Album catalogue support now validates full counts, paging and unique disc/track positions before resolving recordings. Relevant source, format, navigation and matching checks: **47 tests passed**, Ruff/Pyright/formatting and dependency checks passed. The supplied Farshad album URL contains one track, **Romane Moztareb (232.62 seconds)**. Full server download and Telegram delivery passed on release `65c2346f223021d705f850286113855ddce7a846`: MP3, **232.724898 seconds**, **5,586,067 bytes**, **26.75 seconds** end to end. Preview URLs are never used as delivered recordings.
+
+A second real Farshad collection, [Siah Chaaleh](https://open.spotify.com/album/1TxugxG4Kf7ooZM8BcV9gq), also passed on the deployment server: **all four MP3 files**, **26,033,802 bytes total**, **66.28 seconds** end to end. Delivery order was Jahesh → Ofoghe Rouydad → Enteghal → Siah Chaale. Probed durations were 270.132245, 257.097143, 240.352653 and 317.048163 seconds, consistent with the full Spotify catalogue. Four distinct positive Telegram receipts, exact quota charges, ordered member positions and artifact cleanup were verified against native MySQL records. No ZIP was sent. Spotify extraction ran on the server; the desktop helper remains restricted to YouTube.
+
+Across the fresh regression matrix and these two Farshad albums, **10 requests succeeded with 17 confirmed file deliveries**. Both earlier failures remain recorded: the test Spotify playlist and the ten-minute YouTube video. These album successes do not prove every Spotify playlist or YouTube link works. The project is not declared complete.
