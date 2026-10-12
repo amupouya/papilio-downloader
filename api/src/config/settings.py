@@ -13,6 +13,7 @@ class Runtime(BaseModel):
     gateway_url: str = "http://bots:8080"
     artifact_root: Path = Path("/artifacts")
     max_bytes: int = Field(default=50_000_000, ge=1024, le=50_000_000)
+    source_js_jitless: bool = True
     transfer_seconds: int = Field(default=180, ge=10, le=180)
     release: str = "development"
     source_session_key: SecretStr | None = None
@@ -62,6 +63,7 @@ class DownloaderSettings(Settings):
             ("artifact_root", "PD_ARTIFACT_ROOT"),
             ("release", "PD_RELEASE"),
             ("max_bytes", "PD_MAX_BYTES"),
+            ("source_js_jitless", "PD_SOURCE_JS_JITLESS"),
             ("source_engine_socket", "PD_SOURCE_ENGINE_SOCKET"),
             ("spotify_primary_source", "PD_SPOTIFY_PRIMARY_SOURCE"),
             ("spotify_youtube_fallback", "PD_SPOTIFY_YOUTUBE_FALLBACK"),

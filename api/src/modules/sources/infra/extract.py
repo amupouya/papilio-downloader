@@ -134,6 +134,7 @@ class ExtractorProcess:
                 "url": url,
                 "root": str(scratch),
                 "max_bytes": self.config.max_bytes,
+                "js_jitless": self.config.source_js_jitless,
                 "spotify_primary_source": self.config.spotify_primary_source,
                 "spotify_youtube_fallback": (
                     self.config.spotify_youtube_fallback

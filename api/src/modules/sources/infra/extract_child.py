@@ -124,6 +124,14 @@ def main() -> dict:
         },
         "overwrites": False,
         "js_runtimes": {"deno": {}},
+        # Verified pinned Deno provider setting: reduce executable/JIT memory.
+        "extractor_args": {
+            "youtube-ejs": {
+                "jitless": [
+                    "true" if request.get("js_jitless", True) else "false"
+                ]
+            }
+        },
         "remote_components": [],
     }
     host = (urlsplit(url).hostname or "").lower()
