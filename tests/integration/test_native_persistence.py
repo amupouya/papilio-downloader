@@ -762,3 +762,58 @@ async def test_collection_receipt_and_partial_quota_roll_back_atomically(
         assert (await data.by_job(job.id))[0].status == "sending"
         assert (await quotas.usage(123))["consumed"] == 0
         assert (await quotas.usage(123))["reserved"] == 50_000_000
+
+
+async def test_source_report_counts_owned_receipts_beyond_history_page(
+    container,
+):
+    async with container() as scope:
+        unit = await scope.get(MySQLUnitOfWork)
+        async with unit.transaction():
+            for i in range(12):
+                unit.session.add(
+                    DownloadJobTable(
+                        id=str(uuid4()),
+                        created_at=datetime.now(timezone.utc).replace(
+                            tzinfo=None
+                        ),
+                        owner_id=123,
+                        request_key=f"report:{i}",
+                        url="https://www.youtube.com/watch?v=test",
+                        status="completed",
+                        receipt=i + 1,
+                    )
+                )
+            for status, sent, receipt, owner, total in (
+                ("partial", 2, None, 123, 5),
+                ("delivery_unknown", 1, None, 123, 5),
+                ("delivery_unknown", 0, None, 123, 1),
+                ("failed", 0, None, 123, 1),
+                ("completed", 5, 100, 123, 5),
+                ("completed", 0, 200, 999, 1),
+            ):
+                unit.session.add(
+                    DownloadJobTable(
+                        id=str(uuid4()),
+                        created_at=datetime.now(timezone.utc).replace(
+                            tzinfo=None
+                        ),
+                        owner_id=owner,
+                        request_key=str(uuid4()),
+                        url="https://open.spotify.com/track/test",
+                        status=status,
+                        sent_items=sent,
+                        receipt=receipt,
+                        total_items=total,
+                        source_url="https://soundcloud.com/test/related",
+                    )
+                )
+        queries = await scope.get(IDownloadQueries)
+        result = await queries.source_report(123)
+        counts = {row.source: row.files for row in result.sources}
+        assert result.total_files == 20
+        assert counts["youtube"] == 12
+        assert counts["spotify"] == 8
+        assert counts["soundcloud"] == 0
+        assert sum(row.percent_tenths for row in result.sources) == 1000
+        assert (await queries.source_report(456)).total_files == 0

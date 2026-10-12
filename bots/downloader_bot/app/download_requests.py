@@ -3,10 +3,13 @@ from uuid import UUID
 
 from downloader_bot.domain.errors import DownloadRequestFailed
 from downloader_bot.interfaces import RemoteDownloads
-from downloader_contracts.api import Admission, JobPage, JobView
+from downloader_contracts.api import Admission, JobPage, JobView, SourceReport
 
 
 class DownloadRequests:
+    async def source_report(self, owner: int) -> SourceReport:
+        return await self.remote.source_report(owner)
+
     def __init__(self, remote: RemoteDownloads, bot_id: int):
         self.remote, self.bot_id = remote, bot_id
 

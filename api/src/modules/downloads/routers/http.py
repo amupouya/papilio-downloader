@@ -3,7 +3,7 @@ from uuid import UUID
 from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from downloader_contracts.api import Admission, JobPage, JobView
+from downloader_contracts.api import Admission, JobPage, JobView, SourceReport
 from src.config.security import authenticated
 from src.modules.downloads.app.queries import job_view
 from src.modules.downloads.domain.records import Rejected
@@ -13,6 +13,14 @@ from src.modules.downloads.interfaces import (
 )
 
 router = APIRouter(prefix="/internal", dependencies=[Depends(authenticated)])
+
+
+@router.get("/reports/sources/{owner}", response_model=SourceReport)
+@inject
+async def source_report(owner: int, queries: FromDishka[IDownloadQueries]):
+    if owner <= 0:
+        raise HTTPException(422, "invalid_owner")
+    return await queries.source_report(owner)
 
 
 @router.get("/history/{owner}", response_model=JobPage)

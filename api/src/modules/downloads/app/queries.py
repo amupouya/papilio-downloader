@@ -1,14 +1,64 @@
 from papilio.infra.db.tools.decorators import transactional
 
-from downloader_contracts.api import JobPage, JobView, TransferProgress
+from downloader_contracts.api import (
+    JobPage,
+    JobView,
+    SourceReport,
+    SourceUsage,
+    TransferProgress,
+)
 from src.modules.billing.interfaces import Quotas
 from src.modules.downloads.domain.records import JobRecord, Rejected
-from src.modules.downloads.interfaces import Jobs
+from src.modules.downloads.domain.reports import percentages
+from src.modules.downloads.interfaces import JobData, Jobs
+from src.modules.sources.interfaces import ISourceTransfers
 
 
 class DownloadQueries:
-    def __init__(self, jobs: Jobs, quotas: Quotas):
+    def __init__(
+        self,
+        jobs: Jobs,
+        quotas: Quotas,
+        data: JobData | None = None,
+        sources: ISourceTransfers | None = None,
+    ):
         self.repository, self.quotas = jobs, quotas
+        self.data, self.sources = data, sources
+
+    @transactional
+    async def source_report(self, owner: int) -> SourceReport:
+        if owner <= 0:
+            raise Rejected("not_found")
+        if self.data is None or self.sources is None:
+            raise RuntimeError("Report ports are not configured")
+        rows = await self.data.delivered_sources(owner)
+        names = (
+            "youtube",
+            "instagram",
+            "twitter",
+            "pinterest",
+            "soundcloud",
+            "spotify",
+            "tiktok",
+            "radiojavan",
+            "direct",
+        )
+        counts: dict[str, int] = dict.fromkeys(names, 0)
+        for row in rows:
+            counts[self.sources.source(row.url)] += row.files
+        values = tuple(counts.values())
+        shares = percentages(values)
+        return SourceReport(
+            total_files=sum(values),
+            sources=[
+                SourceUsage.model_validate(
+                    {"source": name, "files": count, "percent_tenths": share}
+                )
+                for name, count, share in zip(
+                    names, values, shares, strict=True
+                )
+            ],
+        )
 
     @transactional
     async def get(self, owner: int, id: str) -> JobRecord:

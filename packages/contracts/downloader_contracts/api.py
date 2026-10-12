@@ -43,6 +43,28 @@ class JobPage(BaseModel):
     has_more: bool
 
 
+class SourceUsage(BaseModel):
+    source: Literal[
+        "youtube",
+        "instagram",
+        "twitter",
+        "pinterest",
+        "soundcloud",
+        "spotify",
+        "tiktok",
+        "radiojavan",
+        "direct",
+    ]
+    files: int = Field(ge=0)
+    percent_tenths: int = Field(ge=0, le=1000)
+
+
+class SourceReport(BaseModel):
+    total_files: int = Field(ge=0)
+    sources: list[SourceUsage] = Field(max_length=9)
+    period: Literal["all_time"] = "all_time"
+
+
 class ProgressNotice(BaseModel):
     owner_id: int = Field(gt=0)
     message_id: int = Field(gt=0)

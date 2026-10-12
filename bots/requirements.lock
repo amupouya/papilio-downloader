@@ -1,4 +1,5 @@
 # Resolved from the verified Python 3.13 environment.
+pillow==12.3.0
 aiofiles==25.1.0
 aiogram==3.31.0
 aiohappyeyeballs==2.7.1

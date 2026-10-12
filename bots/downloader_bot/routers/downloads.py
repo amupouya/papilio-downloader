@@ -16,6 +16,7 @@ from downloader_bot.presentation import (
     home_screen,
     job_screen,
     new_download_screen,
+    source_report_screen,
     usage_screen,
 )
 from downloader_bot.resources import mascot
@@ -36,6 +37,7 @@ class Updates:
         self.router.message.register(self.about, Command("about"))
         self.router.message.register(self.jobs, Command("jobs"))
         self.router.message.register(self.usage, Command("usage"))
+        self.router.message.register(self.stats, Command("stats"))
         self.router.callback_query.register(
             self.menu, F.data.startswith("menu:")
         )
@@ -112,6 +114,15 @@ class Updates:
         except DownloadRequestFailed as error:
             await answer_screen(message, error_screen(str(error)))
 
+    async def stats(self, message: Message):
+        if not message.from_user:
+            return
+        try:
+            report = await self.requests.source_report(message.from_user.id)
+            await answer_screen(message, source_report_screen(report))
+        except DownloadRequestFailed as error:
+            await answer_screen(message, error_screen(str(error)))
+
     async def menu(self, callback: CallbackQuery):
         await callback.answer()
         if not isinstance(callback.message, Message):
@@ -129,6 +140,11 @@ class Updates:
             elif action == "usage":
                 quota = await self.requests.usage(callback.from_user.id)
                 screen = usage_screen(quota)
+            elif action == "stats":
+                report = await self.requests.source_report(
+                    callback.from_user.id
+                )
+                screen = source_report_screen(report)
             elif action == "help":
                 screen = help_screen()
             elif action == "about":

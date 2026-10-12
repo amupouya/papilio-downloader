@@ -33,6 +33,9 @@ class SourceTransfers:
     def validate(self, url: str) -> str:
         return validate_url(url)
 
+    def source(self, url: str) -> str:
+        return source_platform(url) or "direct"
+
     async def download(
         self, id: str, token: str, url: str, progress: Progress
     ) -> SourceFile:

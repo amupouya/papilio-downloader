@@ -14,17 +14,18 @@ from downloader_bot.resources import artwork
 NAME = "Papilio 🦋 | پاپیلیو"
 SHORT_DESCRIPTION = "🦋 لینک بده، فایل بگیر • ویدیو MP4 و موسیقی MP3"
 DESCRIPTION = (
-    "🦋 به پاپیلیو خوش آمدی\n"
-    "لینک بده، فایل بگیر ✨\n\n"
-    "🎬 ویدیو MP4 • 🎧 موسیقی MP3\n"
-    "📂 فایل‌های مجموعه، جدا و به ترتیب\n"
-    "📊 کارت پیشرفت، تاریخچه و سهمیه\n\n"
+    "🦋 پاپیلیو\n"
+    "هر لینک، یک فایل آماده\n\n"
+    "🎧 آهنگ MP3 · 🎬 ویدیو MP4\n"
+    "📂 فایل‌های پلی‌لیست، جدا و به ترتیب\n"
+    "📊 پیشرفت زنده و گزارش منابع دانلود\n\n"
     "یک لینک عمومی بفرست تا شروع کنیم.\n"
-    "هر فایل یا بسته تا ۵۰ مگابایت؛ دسترسی به محتوا به منبع بستگی دارد."
+    "تا ۵۰ مگابایت؛ دریافت هر لینک به دسترسی منبع بستگی دارد."
 )
 COMMANDS = [
     BotCommand(command="start", description="🦋 خانهٔ پاپیلیو"),
     BotCommand(command="jobs", description="📂 دانلودهای من"),
+    BotCommand(command="stats", description="📊 گزارش منابع دانلود"),
     BotCommand(command="usage", description="💎 سهمیهٔ من"),
     BotCommand(command="help", description="💡 راهنمای دانلود"),
     BotCommand(command="about", description="✨ دربارهٔ پاپیلیو"),

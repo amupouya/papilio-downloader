@@ -1,7 +1,12 @@
 from html import escape
 
 from downloader_bot.domain.screens import Button, Screen
-from downloader_contracts.api import DeliveryRequest, JobPage, JobView
+from downloader_contracts.api import (
+    DeliveryRequest,
+    JobPage,
+    JobView,
+    SourceReport,
+)
 
 COMPLETE_CAPTION = "🦋 پاپیلیو · فایل شما آماده است ✨"
 
@@ -91,12 +96,13 @@ HOME_BUTTONS = (
     (Button("🔗 دانلود جدید", "menu:new", "primary"),),
     (
         Button("📂 دانلودهای من", "menu:jobs"),
-        Button("💎 سهمیهٔ من", "menu:usage"),
+        Button("📊 گزارش من", "menu:stats"),
     ),
     (
+        Button("◉ سهمیه", "menu:usage"),
         Button("💡 راهنما", "menu:help"),
-        Button("🦋 دربارهٔ پاپیلیو", "menu:about"),
     ),
+    (Button("🦋 دربارهٔ پاپیلیو", "menu:about"),),
 )
 BACK_HOME = (Button("🦋 خانه", "menu:home"),)
 
@@ -127,78 +133,72 @@ def error_screen(code: str) -> Screen:
 
 def home_screen() -> Screen:
     return Screen(
-        "🦋 <b>پاپیلیو | Papilio</b>\n"
-        "لینک بده، فایل بگیر ✨\n\n"
-        "🎬 ویدیو با فرمت <b>MP4</b>\n"
-        "🎧 موسیقی با فرمت <b>MP3</b>\n"
-        "📂 چند فایل؟ جدا و به ترتیب\n\n"
-        "<blockquote>لینکت را همین‌جا بفرست؛ پیشرفت "
-        "دانلود را در همان کارت ببین.</blockquote>\n"
-        "<i>یک لینک در هر پیام · تا ۵۰ مگابایت</i>",
+        "<b>هر لینک، یک فایل آماده</b>\n\n"
+        "لینک آهنگ، ویدیو یا پست را همین‌جا بفرست.\n"
+        "🎧 MP3  ·  🎬 MP4\n\n"
+        "<blockquote>پیشرفت زنده · ارسال به ترتیب\n"
+        "بدون ZIP · تا ۵۰ مگابایت</blockquote>",
         HOME_BUTTONS,
-        "welcome",
+        "header",
     )
 
 
 def new_download_screen() -> Screen:
     return Screen(
-        "🔗 <b>لینک آماده است؟</b>\n\n"
-        "لینک ویدیو، آهنگ یا پست را همین‌جا بفرست.\n"
-        "من وضعیت دریافت را در یک کارت جدا نشان می‌دهم.\n\n"
-        "<blockquote>هر پیام یک لینک عمومی\nهر فایل یا "
-        "بسته تا ۵۰ مگابایت</blockquote>",
+        "🔗 <b>لینکت را بفرست</b>\n\n"
+        "یک لینک عمومی در هر پیام کافی است.\n"
+        "پیشرفت دانلود را در کارت همان درخواست می‌بینی.\n\n"
+        "<i>مجموعه‌ها: حداکثر ۵۰ فایل، جدا و به ترتیب.</i>",
         (BACK_HOME,),
-        "download",
+        "header",
     )
 
 
 def about_screen() -> Screen:
     return Screen(
-        "🦋 <b>با پاپیلیو آشنا شو</b>\n"
-        "یک پروانه، برای جمع‌کردن چیزهایی که دوست داری ✨\n\n"
-        "🎬 ویدیوهایت را با MP4 بگیر.\n"
-        "🎧 آهنگ‌هایت را با MP3 گوش کن.\n"
-        "📂 دانلودها و سهمیه‌ات همیشه در دسترس‌اند.\n\n"
-        "<blockquote>Instagram · SoundCloud · لینک مستقیم\n"
-        "YouTube بسته به دسترسی منبع\n"
-        "Spotify با خروجی MP3</blockquote>\n"
-        "<i>فقط فایل کامل؛ بدون کوتاه‌کردن برای جا شدن در سقف حجم.</i>",
+        "🦋 <b>پاپیلیو</b>\n\n"
+        "آهنگ‌ها، ویدیوها و پست‌هایت، در همین چت.\n"
+        "فایل کامل، با فرمت آمادهٔ پخش.\n\n"
+        "<blockquote>YouTube · Instagram · X · Pinterest\n"
+        "SoundCloud · Spotify · TikTok · RadioJavan</blockquote>\n"
+        "<i>دسترسی هر لینک به شرایط منبع بستگی دارد.</i>",
         (
             (Button("✨ پروانهٔ متحرک", "menu:mascot"),),
-            (
-                Button("🔗 دانلود جدید", "menu:new", "primary"),
-                Button("🦋 خانه", "menu:home"),
-            ),
+            BACK_HOME,
         ),
-        "welcome",
+        "header",
     )
 
 
 def help_screen() -> Screen:
     return Screen(
-        "💡 <b>سه قدم تا فایل</b>\n\n"
-        "<b>۱.</b> یک لینک عمومی بفرست.\n"
-        "<b>۲.</b> درصد کل دانلود را در کارت ببین.\n"
-        "<b>۳.</b> فایل کامل را در همین چت بگیر ✨\n\n"
-        "🎬 ویدیو → <b>MP4</b>   🎧 آهنگ → <b>MP3</b>\n"
-        "📂 مجموعه → <b>فایل‌های جدا، به ترتیب</b>\n\n"
-        "🌐 <b>منابع</b>\n"
-        "YouTube · Instagram · X · Pinterest\n"
-        "SoundCloud · Spotify · TikTok · RadioJavan\n\n"
-        "<b>قبل از شروع</b>\n"
-        "• سقف هر فایل یا بسته: ۵۰ مگابایت\n"
-        "• هر مجموعه: حداکثر ۵۰ فایل\n"
-        "• محتوای خصوصی یا نیازمند ورود ممکن است قابل دریافت نباشد.\n"
-        "• Spotify: آهنگ با خروجی MP3.\n\n"
-        "<blockquote>اگر حجم کل معلوم نباشد، به‌جای درصد "
-        "ساختگی، حجم دریافت‌شده یا تعداد فایل‌های آماده را می‌بینی.</blockquote>",
-        (
-            (
-                Button("🔗 دانلود جدید", "menu:new", "primary"),
-                Button("🦋 خانه", "menu:home"),
-            ),
-        ),
-        "download",
+        "💡 <b>از لینک تا فایل</b>\n\n"
+        "۱. لینک عمومی را بفرست.\n"
+        "۲. پیشرفت را در کارت دانلود دنبال کن.\n"
+        "۳. فایل را در همین چت تحویل بگیر.\n\n"
+        "🎧 آهنگ MP3  ·  🎬 ویدیو MP4\n"
+        "📂 پلی‌لیست: فایل‌های جدا، به ترتیب\n\n"
+        "<blockquote>هر فایل یا مجموعه تا ۵۰ مگابایت\n"
+        "هر مجموعه تا ۵۰ فایل</blockquote>\n"
+        "محتوای خصوصی یا نیازمند ورود ممکن است در دسترس نباشد.\n"
+        "<i>تا وقتی اندازهٔ کل مشخص نباشد، حجم دریافت‌شده را می‌بینی.</i>",
+        ((Button("🔗 دانلود جدید", "menu:new", "primary"),), BACK_HOME),
+        "header",
+    )
+
+
+def source_report_screen(report: SourceReport) -> Screen:
+    detail = (
+        "هنوز فایلی تحویل نگرفته‌ای؛ اولین لینک را بفرست."
+        if not report.total_files
+        else "<b>" + digits(report.total_files) + " فایل</b> تحویل گرفته‌ای."
+    )
+    return Screen(
+        "📊 <b>گزارش دانلودهای من</b>\n\n" + detail + "\n\n"
+        "سهم هر منبع از تعداد فایل‌های ارسال‌شده، از شروع فعالیتت.\n"
+        "<i>هر فایل پلی‌لیست جدا حساب می‌شود؛ فقط ارسال تأییدشده.</i>",
+        ((Button("↻ تازه‌سازی گزارش", "menu:stats"),), BACK_HOME),
+        report=report,
     )
 
 
@@ -351,7 +351,7 @@ def history_screen(page: JobPage) -> Screen:
         ),
         BACK_HOME,
     )
-    return Screen(text, rows, "complete")
+    return Screen(text, rows, "header")
 
 
 def usage_screen(quota: dict[str, int]) -> Screen:
@@ -367,16 +367,14 @@ def usage_screen(quota: dict[str, int]) -> Screen:
         else "سهمیهٔ قابل استفاده تمام شده است."
     )
     return Screen(
-        "💎 <b>سهمیهٔ من</b>\n"
-        "<i>پلن رایگان · دورهٔ ۳۰ روزه</i>\n\n"
-        "<b>" + size_text(remaining) + "</b>\n"
-        "سهمیهٔ باقی‌مانده ✨\n\n"
+        "◉ <b>سهمیهٔ من</b>\n"
+        "<i>رایگان · دورهٔ ۳۰ روزه</i>\n\n"
+        "<b>" + size_text(remaining) + "</b> باقی‌مانده\n\n"
         "<code>" + bar + "</code>  <b>" + digits(percent) + "٪ مصرف‌شده</b>\n\n"
-        "<blockquote>🎧 مصرف قطعی: " + size_text(consumed) + "\n"
-        "⏳ برای دانلودهای جاری: " + size_text(reserved) + "\n"
-        "🎁 کل سهمیه: " + size_text(limit) + "</blockquote>\n" + hint + "\n\n"
-        "<i>سهمیهٔ دانلود جاری موقتاً کنار گذاشته "
-        "می‌شود؛ مصرف با تأیید ارسال ثبت می‌شود.</i>",
+        "<blockquote>مصرف قطعی: " + size_text(consumed) + "\n"
+        "دانلودهای جاری: " + size_text(reserved) + "\n"
+        "کل سهمیه: " + size_text(limit) + "</blockquote>\n" + hint + "\n\n"
+        "<i>مصرف پس از تأیید ارسال ثبت می‌شود.</i>",
         (
             (
                 Button("🔗 دانلود جدید", "menu:new", "primary"),
@@ -384,5 +382,5 @@ def usage_screen(quota: dict[str, int]) -> Screen:
             ),
             BACK_HOME,
         ),
-        "complete",
+        "header",
     )

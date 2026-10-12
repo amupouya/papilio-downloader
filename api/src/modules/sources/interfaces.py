@@ -15,6 +15,7 @@ Progress = Callable[[TransferProgress], Awaitable[bool]]
 
 
 class ISourceTransfers(Protocol):
+    def source(self, url: str) -> str: ...
     def validate(self, url: str) -> str: ...
 
     async def download(

@@ -30,7 +30,19 @@ class DownloadProvider(Provider):
     jobs = provide(JobService, provides=Jobs)
     worker_contract = alias(Worker, provides=IDownloadWorker)
     commands_contract = alias(Commands, provides=IDownloadCommands)
-    queries = provide(DownloadQueries, provides=IDownloadQueries)
+
+    @provide
+    def queries(
+        self,
+        jobs: Jobs,
+        quotas: Quotas,
+        data: JobData,
+        sources: ISourceTransfers,
+    ) -> DownloadQueries:
+        return DownloadQueries(jobs, quotas, data, sources)
+
+    queries_contract = alias(DownloadQueries, provides=IDownloadQueries)
+
     download = provide(Download)
     recover = provide(Recover)
 

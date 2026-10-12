@@ -427,3 +427,13 @@ requests, **12 distinct receipts**, **52,242,957 charged bytes**, correct ordere
 members, no remaining tested reservations and no retained tested artifacts.
 Final API/gateway health and all four running revision labels matched this
 release, with zero runtime restarts/OOM events and no published container ports.
+
+## Telegram source report and navigation
+
+`/stats` (or **گزارش من**) displays a branded chart with service logos, file counts and percentages for all confirmed deliveries owned by the user. Collection members count individually; acknowledged partial deliveries are included, while failed and unacknowledged sends are excluded. Reports cover all time and classify Spotify by its original request link. Display percentages use tenths and sum to 100.0% for nonempty reports. Empty reports show zero without an invented distribution.
+
+Home, help, history and quota use a compact wide header based on the supplied butterfly artwork. Report images render in a bounded background thread, without blocking Telegram updates. The standard animated butterfly sticker remains available in About. Custom animated emoji are disabled because the bot owner does not have Premium; Telegram restricts their use ([Bot API](https://core.telegram.org/bots/api)).
+
+New rendering dependency: Pillow **12.3.0**. Service marks come from [Simple Icons](https://github.com/simple-icons/simple-icons) (CC0); the RadioJavan logo comes from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Radio_Javan_Logo.png) (CC0). [Vazirmatn](https://github.com/rastikerdar/vazirmatn) is bundled under OFL, with its license alongside the font. The home header was generated with the built-in image tool from the supplied mascot.
+
+UI verification: **150 tests passed**, including native MySQL ownership, all-time receipt aggregation, partial collections, unknown sends, exact percentage allocation and event-loop responsiveness. Ruff and Pyright checks pass. Server rollout and live Telegram preview are pending.

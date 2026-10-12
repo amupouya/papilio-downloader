@@ -2,10 +2,15 @@ import httpx
 
 from downloader_bot.config.settings import BotSettings
 from downloader_bot.domain.errors import DownloadRequestFailed
-from downloader_contracts.api import Admission, JobPage, JobView
+from downloader_contracts.api import Admission, JobPage, JobView, SourceReport
 
 
 class Backend:
+    async def source_report(self, owner: int) -> SourceReport:
+        return SourceReport.model_validate(
+            await self.request("GET", f"/internal/reports/sources/{owner}")
+        )
+
     def __init__(self, client: httpx.AsyncClient, settings: BotSettings):
         self.client, self.settings = client, settings
 

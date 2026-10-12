@@ -1,9 +1,10 @@
 from datetime import datetime
 from typing import Protocol
 
-from downloader_contracts.api import JobPage, TransferProgress
+from downloader_contracts.api import JobPage, SourceReport, TransferProgress
 from src.modules.downloads.domain.changes import JobChange, RecoveryChange
 from src.modules.downloads.domain.records import JobRecord
+from src.modules.downloads.domain.reports import DeliveredSource
 
 
 class Jobs(Protocol):
@@ -48,6 +49,9 @@ class Jobs(Protocol):
 
 
 class JobData(Protocol):
+    async def delivered_sources(
+        self, owner: int
+    ) -> tuple[DeliveredSource, ...]: ...
     async def gate(self) -> None: ...
     async def by_key(self, owner: int, key: str) -> JobRecord | None: ...
     async def active_owners(self, statuses: tuple[str, ...]) -> list[int]: ...
@@ -75,6 +79,7 @@ class IDownloadCommands(Protocol):
 
 
 class IDownloadQueries(Protocol):
+    async def source_report(self, owner: int) -> SourceReport: ...
     async def page(self, owner: int, offset: int) -> JobPage: ...
     async def get(self, owner: int, id: str) -> JobRecord: ...
     async def jobs(self, owner: int) -> list[JobRecord]: ...

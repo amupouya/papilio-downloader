@@ -1,13 +1,14 @@
 from datetime import datetime, timezone
 
 from papilio.infra.db.repositories.backends.mysql import MySQLRepository
-from sqlalchemy import select, update
+from sqlalchemy import case, func, select, update
 from sqlalchemy.dialects.mysql import insert
 from sqlmodel import col
 
 from src.modules.downloads.domain.changes import JobChange, RecoveryChange
 from src.modules.downloads.domain.models import DownloadJobModel
 from src.modules.downloads.domain.records import JobRecord
+from src.modules.downloads.domain.reports import DeliveredSource
 from src.modules.downloads.infra.tables import (
     AdmissionGuardTable,
     DownloadJobTable,
@@ -37,6 +38,35 @@ def record(row: DownloadJobModel) -> JobRecord:
 
 class JobRepository(MySQLRepository[DownloadJobModel]):
     table = DownloadJobTable
+
+    async def delivered_sources(
+        self, owner: int
+    ) -> tuple[DeliveredSource, ...]:
+        # sent_items is advanced in the same transaction as the item receipt
+        # and its quota evidence, including known portions of partial sends.
+        count = case(
+            (col(self.table.sent_items) > 0, col(self.table.sent_items)),
+            (
+                (col(self.table.status) == "completed")
+                & (col(self.table.receipt) > 0)
+                & (
+                    (col(self.table.total_items) <= 1)
+                    | col(self.table.total_items).is_(None)
+                ),
+                1,
+            ),
+            else_=0,
+        )
+        authority = func.lower(func.substring_index(self.table.url, "/", 3))
+        result = await self.uow.execute(
+            select(authority, func.sum(count))
+            .where(col(self.table.owner_id) == owner)
+            .group_by(authority)
+            .having(func.sum(count) > 0)
+        )
+        return tuple(
+            DeliveredSource(url, int(files)) for url, files in result.all()
+        )
 
     async def by_key(self, owner: int, key: str) -> JobRecord | None:
         result = await self.uow.execute(

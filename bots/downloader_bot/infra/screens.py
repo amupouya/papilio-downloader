@@ -4,14 +4,17 @@ from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import InputMediaPhoto, Message
 
 from downloader_bot.domain.screens import Screen
+from downloader_bot.infra.reports import report_photo
 from downloader_bot.infra.telegram import keyboard
 from downloader_bot.resources import artwork
 
 
 async def answer_screen(message: Message, screen: Screen) -> None:
-    if screen.artwork is not None:
+    if screen.report is not None or screen.artwork is not None:
         await message.answer_photo(
-            artwork(screen.artwork),
+            await report_photo(screen.report)
+            if screen.report is not None
+            else artwork(screen.artwork or "header"),
             caption=screen.text,
             parse_mode="HTML",
             reply_markup=keyboard(screen),
@@ -25,10 +28,12 @@ async def answer_screen(message: Message, screen: Screen) -> None:
 async def edit_screen(message: Message, screen: Screen) -> None:
     try:
         if message.photo:
-            if screen.artwork is not None:
+            if screen.report is not None or screen.artwork is not None:
                 await message.edit_media(
                     InputMediaPhoto(
-                        media=artwork(screen.artwork),
+                        media=await report_photo(screen.report)
+                        if screen.report is not None
+                        else artwork(screen.artwork or "header"),
                         caption=screen.text,
                         parse_mode="HTML",
                     ),
