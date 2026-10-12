@@ -140,7 +140,12 @@ async def test_matching_identity_does_not_repeat_rate_limited_profile_writes():
         get_my_short_description=AsyncMock(
             return_value=SimpleNamespace(short_description=SHORT_DESCRIPTION)
         ),
-        get_my_commands=AsyncMock(return_value=COMMANDS),
+        get_my_commands=AsyncMock(
+            return_value=[
+                command.model_copy(update={"is_ephemeral": False})
+                for command in COMMANDS
+            ]
+        ),
         get_chat_menu_button=AsyncMock(return_value=MenuButtonCommands()),
         set_my_name=AsyncMock(
             side_effect=AssertionError("Rate-limited write")

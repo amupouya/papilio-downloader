@@ -73,9 +73,10 @@ class BotBranding:
                     SHORT_DESCRIPTION, language_code="fa"
                 )
             )
-        if commands != COMMANDS:
+        expected_menu = [(c.command, c.description) for c in COMMANDS]
+        if [(c.command, c.description) for c in commands] != expected_menu:
             changes.append(self.bot.set_my_commands(COMMANDS))
-        if fa_commands != COMMANDS:
+        if [(c.command, c.description) for c in fa_commands] != expected_menu:
             changes.append(
                 self.bot.set_my_commands(COMMANDS, language_code="fa")
             )
