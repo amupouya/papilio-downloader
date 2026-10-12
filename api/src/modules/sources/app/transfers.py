@@ -1,11 +1,11 @@
 import asyncio
-from urllib.parse import urlsplit
 
 from downloader_contracts.api import TransferProgress
 from src.config.settings import Runtime
 from src.modules.source_auth.interfaces import ISourceSessions
 from src.modules.sources.domain.artifacts import SourceFile
 from src.modules.sources.domain.errors import TransferFailed
+from src.modules.sources.domain.platforms import source_platform
 from src.modules.sources.domain.urls import validate_url
 from src.modules.sources.interfaces import (
     DirectFileEngine,
@@ -47,22 +47,8 @@ class SourceTransfers:
         self, id: str, token: str, url: str, progress: Progress
     ) -> SourceFile:
         self.validate(url)
-        host = (urlsplit(url).hostname or "").lower().rstrip(".")
-        platforms = (
-            "youtube.com",
-            "youtu.be",
-            "instagram.com",
-            "soundcloud.com",
-            "spotify.com",
-            "spotify.link",
-        )
-        engine = (
-            self.extractor
-            if any(
-                host == name or host.endswith("." + name) for name in platforms
-            )
-            else self.direct
-        )
+        platform = source_platform(url)
+        engine = self.extractor if platform is not None else self.direct
 
         async def downloading(snapshot: TransferProgress) -> bool:
             held = snapshot.model_copy(
@@ -77,15 +63,7 @@ class SourceTransfers:
             return continuing
 
         credential = None
-        needs_youtube = any(
-            host == platform or host.endswith("." + platform)
-            for platform in (
-                "youtube.com",
-                "youtu.be",
-                "spotify.com",
-                "spotify.link",
-            )
-        )
+        needs_youtube = platform in {"youtube", "spotify"}
         if (
             engine is self.extractor
             and needs_youtube
@@ -104,16 +82,10 @@ class SourceTransfers:
         else:
             try:
                 selected = self.extractor
-                provider = (
-                    "spotify"
-                    if host
-                    in {"open.spotify.com", "spotify.com", "spotify.link"}
-                    else "youtube"
-                )
                 if (
                     needs_youtube
                     and self.config.source_engine_socket
-                    and provider in self.config.source_engine_sources
+                    and platform in self.config.source_engine_sources
                 ):
                     if self.remote is None:
                         raise TransferFailed("source_engine_unavailable")

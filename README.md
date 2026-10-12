@@ -353,3 +353,29 @@ No playlist members were sent and no complete live Spotify playlist delivery is
 claimed. Individual track verification does not establish universal source
 availability. Final checks passed for runtime release
 `bcbb6a3a2c7d6a962fb2918f188eca2ba3738641`; the full suite passed **126 tests**.
+
+## Additional source adapters
+
+The eight providers listed by MSC72m/media_downloader are routed through the
+bounded source process: YouTube, Instagram, SoundCloud, Spotify, Twitter/X,
+Pinterest, TikTok and RadioJavan. Provider identity checks domain boundaries;
+a lookalike hostname cannot select an extractor. This project uses its own
+adapters and the existing pinned yt-dlp package rather than copying the desktop
+application or introducing its GUI/runtime dependencies.
+
+Twitter/X handles tweet videos and original photos in source order; replayable
+Spaces use the native extractor. Active live streams remain unsupported.
+Pinterest pins use the source's original image record or its video extractor,
+never a video thumbnail as a replacement. Images retain their original format
+and are sent as documents to preserve their bytes. TikTok videos and short links
+use the native extractor. RadioJavan uses public catalogue records for songs,
+videos, podcasts and complete ordered MP3 playlists; it does not guess CDN
+filenames. Unsupported catalogue types return an error. Spotify album/artist
+catalogues and RadioJavan album/artist catalogues are not yet implemented.
+
+All adapters retain the 50-file, aggregate 50 MB, process/time/disk and public
+network restrictions. Audio/video output remains MP3/MP4. Collection files are
+sent separately with confirmed ordered receipts; internal transport archives
+are never sent to users. An HTTP response, detected link or parsed catalogue is
+not proof of a successful live download. Deployment-host verification for these
+additional providers is recorded separately after full-file tests.

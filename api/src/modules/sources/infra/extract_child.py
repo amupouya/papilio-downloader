@@ -16,12 +16,16 @@ from uuid import uuid4
 from zipfile import ZIP_STORED, ZipFile
 
 from src.modules.sources.app.spotify import SpotifyResolution
+from src.modules.sources.domain.platforms import source_platform
 from src.modules.sources.domain.urls import safe_filename, validate_url
 from src.modules.sources.infra.formats import BudgetFormats
 from src.modules.sources.infra.media import MEDIA_EXTENSIONS, normalize_media
 from src.modules.sources.infra.network import install_public_network
+from src.modules.sources.infra.pinterest import pinterest
 from src.modules.sources.infra.progress import ExtractionProgress
+from src.modules.sources.infra.radiojavan import radiojavan
 from src.modules.sources.infra.spotify import SpotifyCatalogue
+from src.modules.sources.infra.twitter import twitter
 
 
 class QuietLog:
@@ -231,9 +235,37 @@ def main() -> dict:
             attribution = spotify_entries[0]["papilio_source_url"]
             spotify_title = spotify_entries[0]["title"]
     with PublicDownloader(cast(Any, options)) as downloader:
+        social_info = None
+        platform = source_platform(url)
+        if platform == "pinterest":
+            social_info = pinterest(downloader, url)
+        elif platform == "twitter":
+            social_info = twitter(downloader, url)
+        elif platform == "radiojavan":
+            social_info = radiojavan(downloader, url)
+        if social_info is not None:
+            raw_entries = social_info.get("entries") or [social_info]
+            social_entries = []
+            for entry in islice(raw_entries, 51):
+                social_entries.append(
+                    entry
+                    if entry.get("papilio_image")
+                    else cast(
+                        Any,
+                        downloader.process_ie_result(
+                            cast(Any, entry), download=False
+                        ),
+                    )
+                )
+            social_info = {
+                "title": social_info.get("title"),
+                "entries": social_entries,
+            }
         info: dict[str, Any] = (
             {"title": spotify_title, "entries": spotify_entries}
             if spotify_entries is not None
+            else social_info
+            if social_info is not None
             else cast(Any, downloader.extract_info(url, download=False))
         )
         if not info:
@@ -242,6 +274,8 @@ def main() -> dict:
         if not entries or len(entries) > 50:
             raise ValueError("collection_unsupported")
         for index, entry in enumerate(entries):
+            if entry.get("papilio_image"):
+                continue
             if entry.get("formats"):
                 selector = BudgetFormats(
                     limit // len(entries),
@@ -269,31 +303,15 @@ def main() -> dict:
         for index, entry in enumerate(entries, 1):
             progress.current = index - 1
             check(entry)
-            for selected in entry.get("requested_formats") or [entry]:
-                if selected.get("protocol") not in {
-                    "http",
-                    "https",
-                    "m3u8_native",
-                    "http_dash_segments",
-                }:
-                    raise ValueError("unsupported_source")
-                if source_url := selected.get("url"):
-                    validate_url(source_url)
-            template = str(root / f"media-{index}.%(ext)s")
-            cast(Any, downloader.params)["outtmpl"] = {"default": template}
-            cast(Any, downloader.params)["skip_download"] = False
-            downloader.process_info(cast(Any, entry))
-            files = [
-                p
-                for p in root.glob(f"media-{index}.*")
-                if p.is_file() and p.suffix not in {".part", ".ytdl"}
-            ]
-            if len(files) != 1:
-                raise ValueError("incomplete_file")
-            path = files[0]
-            path = normalize_media(
-                path, limit - total, required=True, audio_only=spotify
-            )
+            if entry.get("papilio_image"):
+                path = root / f"media-{index}.{entry['ext']}"
+                download_image(
+                    downloader, entry, path, limit - total, progress
+                )
+            else:
+                path = download_media(
+                    downloader, entry, root, index, limit - total, spotify
+                )
             total += path.stat().st_size
             if not path.stat().st_size or total > limit:
                 raise ValueError("too_large")
@@ -341,6 +359,70 @@ def main() -> dict:
     if attribution is not None:
         result["source_url"] = attribution
     return result
+
+
+def download_image(
+    downloader, entry: dict, path: Path, limit: int, progress
+) -> None:
+    size = 0
+    with (
+        downloader.urlopen(validate_url(entry["url"])) as response,
+        path.open("xb") as target,
+    ):
+        length = response.headers.get("Content-Length")
+        expected = int(length) if length and length.isdigit() else None
+        if expected is not None and expected > limit:
+            raise ValueError("too_large")
+        while chunk := response.read(65536):
+            size += len(chunk)
+            if size > limit:
+                raise ValueError("too_large")
+            target.write(chunk)
+            progress.hook({"downloaded_bytes": size, "total_bytes": expected})
+    if not size or (expected is not None and size != expected):
+        raise ValueError("incomplete_file")
+    with path.open("rb") as image:
+        header = image.read(16)
+    if not (
+        header.startswith(b"\xff\xd8\xff")
+        or header.startswith(b"\x89PNG\r\n\x1a\n")
+        or (header.startswith(b"RIFF") and header[8:12] == b"WEBP")
+    ):
+        raise ValueError("incomplete_file")
+
+
+def download_media(
+    downloader,
+    entry: dict,
+    root: Path,
+    index: int,
+    limit: int,
+    audio_only: bool,
+) -> Path:
+    for selected in entry.get("requested_formats") or [entry]:
+        if selected.get("protocol") not in {
+            "http",
+            "https",
+            "m3u8_native",
+            "http_dash_segments",
+        }:
+            raise ValueError("unsupported_source")
+        if source_url := selected.get("url"):
+            validate_url(source_url)
+    template = str(root / f"media-{index}.%(ext)s")
+    cast(Any, downloader.params)["outtmpl"] = {"default": template}
+    cast(Any, downloader.params)["skip_download"] = False
+    cast(Any, downloader.params)["max_filesize"] = limit
+    downloader.process_info(cast(Any, entry))
+    files = [
+        p
+        for p in root.glob(f"media-{index}.*")
+        if p.is_file() and p.suffix not in {".part", ".ytdl"}
+    ]
+    if len(files) != 1:
+        raise ValueError("incomplete_file")
+    path = files[0]
+    return normalize_media(path, limit, required=True, audio_only=audio_only)
 
 
 def artifact_result(path: Path, limit: int, filename: str) -> dict:
