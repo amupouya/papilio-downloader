@@ -6,6 +6,10 @@ receive its complete file in the chat.
 ## Current slice
 
 - Public HTTP(S) direct-file links, up to **20 MB per file**.
+  A complete 10-minute-35-second public MP4 (11,854,670 bytes, video and audio)
+  was verified on the deployment host with the released image on 2026-10-12.
+  Its content length, SHA-256 and ffprobe duration matched the downloaded file;
+  this source-file test does not prove a live Telegram upload of that video.
 - Instagram videos and SoundCloud tracks through a bounded yt-dlp
   adapter. Complete downloads were verified locally and on the deployment host
   for a reel, a three-video post and a full SoundCloud track.
@@ -20,6 +24,8 @@ receive its complete file in the chat.
   byte-weighted collection percentage; otherwise collections use an explicitly
   labelled item-based percentage. A file with unknown length shows received
   bytes until its total becomes known. Completion requires file verification.
+  Progress edits are bounded and processed separately from transfer callbacks,
+  so a slow Telegram edit does not hold up the download.
 - Format selection chooses a complete video/audio combination within the
   transfer budget when size estimates permit; actual byte limits still apply.
   Videos are never shortened to fit. A download percentage is not an upload
