@@ -13,3 +13,4 @@ class Button:
 class Screen:
     text: str
     buttons: tuple[tuple[Button, ...], ...] = ()
+    artwork: Literal["welcome", "download", "complete"] | None = None

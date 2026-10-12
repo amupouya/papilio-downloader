@@ -30,7 +30,11 @@ receive its complete file in the chat.
   verification, not a promise that every public YouTube video works.
 - Each request has an editable status card with whole-download progress,
   collection counts, refresh and cancellation. The Persian interface includes
-  a home menu, paginated download history and quota, using the supplied artwork.
+  photo-based home/about/help/history screens, a quota meter, consistent Persian
+  labels and the supplied artwork. Photo menus navigate in place; live download
+  cards remain separate. An optional 2.5-second video sticker uses the supplied
+  mascot artwork. Profile photo, short introduction and command menu are managed
+  through the dedicated bot’s native Telegram API.
 - Progress survives process restarts in MySQL. Known byte totals produce a
   byte-weighted collection percentage; otherwise collections use an explicitly
   labelled item-based percentage. A file with unknown length shows received
@@ -103,9 +107,12 @@ PD_DATABASE_URL="$PD_TEST_DATABASE_URL" PYTHONPATH=api:packages/contracts \
   .venv/bin/python -m src.apps.initialize
 ```
 
-Verification: **87 tests passed**, including policy and real MySQL/API tests for the progress migration,
+Verification: the preceding backend release passed **87 tests**, including
+policy and real MySQL/API tests for the progress migration,
 durable progress, pagination, owner checks and event-loop responsiveness in
-addition to admission, quota and delivery. Ruff, Pyright and dependency checks passed.
+addition to admission, quota and delivery. The current Telegram redesign passed
+**18 relevant tests** for navigation, progress, delivery and media output.
+Ruff, Pyright and dependency checks passed.
 Tests cover duplicate admission, rollback, concurrent quota, ownership, stale
 workers, delivery uncertainty and private-address rejection. Controlled delivery
 ports in tests do not prove a live Telegram upload.
@@ -195,3 +202,9 @@ README is the only published documentation. Other design documents, contributor
 instructions, agent working files, private settings and downloaded media remain
 local and are excluded from Git and Docker build contexts. Application source,
 tests and runtime infrastructure are published here.
+
+The operator command `python -m downloader_bot.configure_profile` applies the
+supplied profile picture once. Startup updates the name, default/Persian
+introduction and command menu; it does not repeatedly upload profile pictures.
+The animated mascot is available from About on demand. These profile changes
+persist in Telegram independently of application image rollback.

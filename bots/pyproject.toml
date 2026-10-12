@@ -16,4 +16,4 @@ dependencies = [
 include = ["downloader_bot*"]
 
 [tool.setuptools.package-data]
-"downloader_bot.resources" = ["*.png"]
+"downloader_bot.resources" = ["*.png", "*.webm"]

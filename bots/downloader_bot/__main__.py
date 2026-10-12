@@ -3,7 +3,6 @@ import logging
 
 import httpx
 from aiogram import Bot, Dispatcher
-from aiogram.types import BotCommand
 from aiohttp import web
 
 from downloader_bot.app.delivery import DocumentDelivery
@@ -14,6 +13,7 @@ from downloader_bot.config.settings import BotSettings
 from downloader_bot.gateway import Gateway
 from downloader_bot.infra.artifacts import SharedArtifactReader
 from downloader_bot.infra.backend import Backend
+from downloader_bot.infra.branding import BotBranding
 from downloader_bot.infra.telegram import TelegramClient
 from downloader_bot.presentation import (
     COMPLETE_CAPTION,
@@ -34,16 +34,7 @@ async def main() -> None:
         ) as client:
             backend = Backend(client, settings)
             me = await bot.get_me()
-            await bot.set_my_name("Papilio Downloader")
-            await bot.set_my_commands(
-                [
-                    BotCommand(
-                        command="start", description="🦋 خانه و راهنما"
-                    ),
-                    BotCommand(command="jobs", description="📦 دانلودهای من"),
-                    BotCommand(command="usage", description="📊 مصرف من"),
-                ]
-            )
+            await BotBranding(bot).configure()
             dispatcher = Dispatcher()
             telegram = TelegramClient(bot)
             progress = ProgressMessages(backend, telegram, job_screen)

@@ -1,0 +1,49 @@
+"""Telegram photo/text rendering for navigation screens."""
+
+from aiogram.exceptions import TelegramBadRequest
+from aiogram.types import InputMediaPhoto, Message
+
+from downloader_bot.domain.screens import Screen
+from downloader_bot.infra.telegram import keyboard
+from downloader_bot.resources import artwork
+
+
+async def answer_screen(message: Message, screen: Screen) -> None:
+    if screen.artwork is not None:
+        await message.answer_photo(
+            artwork(screen.artwork),
+            caption=screen.text,
+            parse_mode="HTML",
+            reply_markup=keyboard(screen),
+        )
+    else:
+        await message.answer(
+            screen.text, parse_mode="HTML", reply_markup=keyboard(screen)
+        )
+
+
+async def edit_screen(message: Message, screen: Screen) -> None:
+    try:
+        if message.photo:
+            if screen.artwork is not None:
+                await message.edit_media(
+                    InputMediaPhoto(
+                        media=artwork(screen.artwork),
+                        caption=screen.text,
+                        parse_mode="HTML",
+                    ),
+                    reply_markup=keyboard(screen),
+                )
+            else:
+                await message.edit_caption(
+                    caption=screen.text,
+                    parse_mode="HTML",
+                    reply_markup=keyboard(screen),
+                )
+        else:
+            await message.edit_text(
+                screen.text, parse_mode="HTML", reply_markup=keyboard(screen)
+            )
+    except TelegramBadRequest as error:
+        if "message is not modified" not in str(error).lower():
+            raise
