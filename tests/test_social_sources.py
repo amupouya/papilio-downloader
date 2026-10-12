@@ -135,6 +135,16 @@ def test_pinterest_downloads_original_and_never_a_video_thumbnail(monkeypatch):
     )
     result = pinterest(Client(b""), "https://www.pinterest.com/pin/123/")
     assert result["url"].endswith("originals/real.jpg")
+    for field, value, error in (
+        ("videos", {"video_list": {}}, "source_unavailable"),
+        ("is_video", True, "source_unavailable"),
+        ("carousel_data", {"carousel_slots": [{}, {}]}, "unsupported_source"),
+        ("story_pin_data", {"pages": [{}, {}]}, "unsupported_source"),
+    ):
+        data[field] = value
+        with pytest.raises(ValueError, match=error):
+            pinterest(Client(b""), "https://www.pinterest.com/pin/123/")
+        del data[field]
     del data["images"]["orig"]
     with pytest.raises(ValueError, match="source_unavailable"):
         pinterest(Client(b""), "https://www.pinterest.com/pin/123/")

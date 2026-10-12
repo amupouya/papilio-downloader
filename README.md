@@ -370,7 +370,9 @@ application or introducing its GUI/runtime dependencies.
 Twitter/X handles tweet videos and original photos in source order; replayable
 Spaces use the native extractor. Active live streams remain unsupported.
 Pinterest pins use the source's original image record or its video extractor,
-never a video thumbnail as a replacement. Images retain their original format
+never a video thumbnail as a replacement. A video without usable formats fails;
+multipart story/carousel pins fail explicitly instead of returning one cover.
+Images retain their original format
 and are sent as documents to preserve their bytes. TikTok videos and short links
 use the native extractor. RadioJavan uses public catalogue records for songs,
 videos, podcasts and complete ordered MP3 playlists; it does not guess CDN
@@ -385,7 +387,7 @@ not proof of a successful live download.
 
 ### Deployment-host verification, 2026-10-12
 
-Running application revision: `19a6be70f6b002b4a68f4b76787680e5c02d84c3`.
+Verification application revision: `19a6be70f6b002b4a68f4b76787680e5c02d84c3`.
 All six requests used normal authenticated admission, durable MySQL jobs,
 the production source worker and the Telegram gateway, with no desktop
 extraction for these additional sources.
