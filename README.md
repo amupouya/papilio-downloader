@@ -19,12 +19,12 @@ receive complete files in the chat.
   Telegram uses its native audio/video player. Collections send separate files
   in source order; other directly linked files remain documents. Compatible source formats are preferred to avoid reencoding video.
 - Spotify track and public playlist links resolve complete metadata and find
-  full recordings. SoundCloud is the default first source on the server, followed
-  by YouTube when needed. Title, artist, duration and version
+  full recordings. SoundCloud is the default source on the server. YouTube
+  fallback is opt-in after that network has passed live verification. Title, artist, duration and version
   must match; previews, covers and arbitrary first search results are rejected.
   One complete 213-second alternative recording was verified as MP3 on the
-  deployment host, with its actual YouTube source retained for the caption and
-  history. No Spotify Premium account or paid downloader API was used.
+  deployment host, with its actual source retained internally. No Spotify Premium
+  account or paid downloader API was used.
 - YouTube extraction uses a pinned Deno runtime. One complete 213-second video
   with video and audio was verified on the deployment host. Several other
   samples, including longer videos, required login. This is sample-specific
@@ -306,8 +306,10 @@ configured upload limits. Ruff, Pyright and dependency checks passed.
 
 Spotify runs through the server's bounded source process by default, even when a
 YouTube residential helper is configured. `PD_SPOTIFY_PRIMARY_SOURCE` selects the
-first matching catalogue (`soundcloud` by default); only needed fallback work is
-performed. Searches and metadata checks are bounded. Protected and preview-only
+first matching catalogue (`soundcloud` by default). `PD_SPOTIFY_YOUTUBE_FALLBACK`
+is false by default: an unavailable server YouTube path does not delay a failed
+match or consume its JavaScript worker memory. Enable it only after live network
+verification. Searches and metadata checks are bounded. Protected and preview-only
 formats are excluded, and full duration and artifact integrity remain required.
 Public source availability varies by track; metadata alone is not a download.
 
@@ -325,3 +327,20 @@ extra source explanations. Source provenance remains stored internally and this
 README describes the actual retrieval mechanism; files are not claimed to be
 Spotify's original encrypted media. Server-only live verification is recorded
 after deployment.
+
+Server-only live verification on 2026-10-12 completed normal admission, download
+and Telegram delivery for these Spotify track links:
+
+| Track | Full MP3 size | Download and send |
+| --- | --- | --- |
+| Kevin MacLeod — Monkeys Spinning Monkeys | 3,010,603 bytes | 23.74 seconds |
+| Scott Buckley — Permafrost | 10,763,954 bytes | 37.43 seconds |
+| Scott Buckley — Cirrus | 10,044,229 bytes | 37.22 seconds |
+
+All three had positive distinct Telegram receipts, exact committed quota charges
+and cleaned artifacts. The worker's running configuration enabled residential
+execution only for YouTube; Spotify used public SoundCloud audio directly on the
+server. Extra source explanations were absent from captions/cards. No Premium
+account, paid download API or desktop extraction was used for these jobs. The
+complete suite passed **125 tests**, including native per-member provenance and
+receipt/quota checks; formatting, lint, types and dependency checks passed.

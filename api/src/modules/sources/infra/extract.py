@@ -135,6 +135,9 @@ class ExtractorProcess:
                 "root": str(scratch),
                 "max_bytes": self.config.max_bytes,
                 "spotify_primary_source": self.config.spotify_primary_source,
+                "spotify_youtube_fallback": (
+                    self.config.spotify_youtube_fallback
+                ),
                 "normalize_file": str(root / (stem + ".dat"))
                 if filename is not None
                 else None,

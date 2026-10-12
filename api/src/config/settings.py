@@ -23,6 +23,7 @@ class Runtime(BaseModel):
         default_factory=lambda: ["youtube"]
     )
     spotify_primary_source: Literal["soundcloud", "youtube"] = "soundcloud"
+    spotify_youtube_fallback: bool = False
     source_engine_socket: Path | None = None
     source_engine_key: SecretStr | None = Field(default=None, min_length=32)
     youtube_account: str | None = Field(default=None, max_length=80)
@@ -63,6 +64,7 @@ class DownloaderSettings(Settings):
             ("max_bytes", "PD_MAX_BYTES"),
             ("source_engine_socket", "PD_SOURCE_ENGINE_SOCKET"),
             ("spotify_primary_source", "PD_SPOTIFY_PRIMARY_SOURCE"),
+            ("spotify_youtube_fallback", "PD_SPOTIFY_YOUTUBE_FALLBACK"),
             ("source_engine_key", "PD_SOURCE_ENGINE_KEY"),
             ("source_session_key", "PD_SOURCE_SESSION_KEY"),
             ("source_session_key_id", "PD_SOURCE_SESSION_KEY_ID"),

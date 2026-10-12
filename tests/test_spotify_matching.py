@@ -92,3 +92,20 @@ def test_no_primary_match_does_not_schedule_repeating_the_same_search():
     ).resolve_track(TRACK)
     assert resolution.candidates == (FULL,)
     assert resolution.fallback_source is None
+
+
+def test_unavailable_youtube_path_is_not_probed_when_fallback_is_disabled():
+    class Catalogue:
+        calls = []
+
+        def search(self, track, source):
+            self.calls.append(source)
+            return []
+
+    catalogue = Catalogue()
+    resolver = SpotifyResolution(
+        catalogue, primary="soundcloud", allow_fallback=False
+    )
+    with pytest.raises(ValueError, match="matching_track_unavailable"):
+        resolver.resolve_track(TRACK)
+    assert catalogue.calls == ["soundcloud"]

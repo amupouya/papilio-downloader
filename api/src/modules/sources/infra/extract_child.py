@@ -168,6 +168,11 @@ def main() -> dict:
         resolver = SpotifyResolution(
             catalogue,
             primary=request.get("spotify_primary_source", "soundcloud"),
+            allow_fallback=(
+                request.get("spotify_primary_source", "soundcloud")
+                == "youtube"
+                or bool(request.get("spotify_youtube_fallback", False))
+            ),
         )
         options["format"] = "ba/b"
         spotify_entries = []

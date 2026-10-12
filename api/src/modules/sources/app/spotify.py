@@ -21,8 +21,10 @@ class SpotifyResolution:
         self,
         catalogue: TrackCatalogue,
         primary: Literal["youtube", "soundcloud"] = "youtube",
+        allow_fallback: bool = True,
     ):
         self.catalogue = catalogue
+        self.allow_fallback = allow_fallback
         self.primary: Literal["youtube", "soundcloud"] = primary
         self.secondary: Literal["youtube", "soundcloud"] = (
             "soundcloud" if primary == "youtube" else "youtube"
@@ -35,8 +37,8 @@ class SpotifyResolution:
         candidates = matching_tracks(
             track, self.catalogue.search(track, self.primary)
         )
-        fallback = self.secondary
-        if not candidates:
+        fallback = self.secondary if self.allow_fallback else None
+        if not candidates and self.allow_fallback:
             candidates = list(self.alternatives(track))
             fallback = None
         if not candidates:
