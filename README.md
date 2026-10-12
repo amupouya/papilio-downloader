@@ -29,10 +29,13 @@ receive complete files in the chat.
   One complete 213-second alternative recording was verified as MP3 on the
   deployment host, with its actual source retained internally. No Spotify Premium
   account or paid downloader API was used.
-- YouTube extraction uses a pinned Deno runtime. One complete 213-second video
-  with video and audio was verified on the deployment host. Several other
-  samples, including longer videos, required login. This is sample-specific
-  verification, not a promise that every public YouTube video works.
+- YouTube extraction uses a pinned Deno runtime with its supported jitless
+  mode and a serial 512 MB transfer worker. Authenticated downloads run directly
+  on the deployment server; the desktop helper is disabled in the current
+  deployment. Cookie material remains encrypted in the independent source_auth
+  capability. The short and ten-minute server samples below passed full
+  download and Telegram delivery; this does not promise every public link works
+  or that a login session never expires.
 - Each request has an editable status card with whole-download progress,
   collection counts, refresh and cancellation. The Persian interface includes
   photo-based home/about/help/history screens, a quota meter, consistent Persian
@@ -285,7 +288,7 @@ provisioned Local Bot API server and Telegram application credentials; that mode
 is not configured by this release. Transfer time, scratch disk, concurrency and
 quota limits remain enforced.
 
-Live verification on 2026-10-12 used the private residential engine with the
+Earlier verification on 2026-10-12 used the private residential engine with the
 server's normal admission, quota and Telegram delivery path:
 
 | Input | Verified full output | Download and send |
@@ -299,7 +302,8 @@ exceeded the retired 20 MB limit and reported changing download percentages
 before sending. This verifies these samples with this execution location and
 cookie session, not every link or perpetual cookie validity. The direct
 deployment-host network failed the YouTube sample despite a successful login
-probe; the residential helper is required for the verified path.
+probe; that earlier verified path used the residential helper. The later
+server-side remediation below supersedes that deployment configuration.
 
 The complete suite passed **118 tests**, including native MySQL checks, private
 Unix-socket transport authentication, integrity, interrupted stream cleanup and
@@ -412,8 +416,9 @@ Ruff, format checking, Pyright and dependency consistency also passed. API
 health/readiness, gateway health/getMe and all four running revision labels
 were checked. Existing applications were preserved and runtime roles had zero
 restarts or OOM events. These results apply to the recorded public samples.
-YouTube continues to use the separately documented residential helper and
-requires that computer and its tunnel to remain online.
+That release used the separately documented residential helper and required
+its computer and tunnel to remain online; the current server-side path below
+supersedes this configuration.
 
 Final running revision: `795e55d714e8c13db35c4f79c53cec44e41ab12d`. This follow-up
 prevents inaccessible Pinterest videos from becoming poster-image downloads and
@@ -439,12 +444,29 @@ UI verification: **150 tests passed**, including native MySQL ownership, all-tim
 
 ## Current download regression check (2026-10-12)
 
-Fresh queued tests on release `23098ab` reached confirmed completion for the Instagram carousel, SoundCloud MP3, Spotify single track, X mixed collection, Pinterest photo, TikTok MP4 and RadioJavan audio/video samples. The test Spotify playlist failed with `matching_track_unavailable`; the ten-minute YouTube sample failed with `source_unavailable`. These failures prevent declaring the downloader complete. The subsequent direct-server YouTube diagnosis was interrupted by a shared-database outage and is inconclusive.
+Fresh queued tests on release `23098ab` reached confirmed completion for the Instagram carousel, SoundCloud MP3, Spotify single track, X mixed collection, Pinterest photo, TikTok MP4 and RadioJavan audio/video samples. The test Spotify playlist failed with `matching_track_unavailable`; the ten-minute YouTube sample failed with `source_unavailable`. These failures prevent declaring the downloader complete. The first direct-server YouTube diagnosis was interrupted by a shared-database outage; the later serialized diagnosis and remediation are recorded below.
 
 Two overlapping diagnostic containers exhausted host memory and the shared MySQL service automatically restarted. Database/API readiness recovered; subsequent diagnostics and live tests are serialized. No complete live playlist success is claimed.
 
 Album catalogue support now validates full counts, paging and unique disc/track positions before resolving recordings. Relevant source, format, navigation and matching checks: **47 tests passed**, Ruff/Pyright/formatting and dependency checks passed. The supplied Farshad album URL contains one track, **Romane Moztareb (232.62 seconds)**. Full server download and Telegram delivery passed on release `65c2346f223021d705f850286113855ddce7a846`: MP3, **232.724898 seconds**, **5,586,067 bytes**, **26.75 seconds** end to end. Preview URLs are never used as delivered recordings.
 
-A second real Farshad collection, [Siah Chaaleh](https://open.spotify.com/album/1TxugxG4Kf7ooZM8BcV9gq), also passed on the deployment server: **all four MP3 files**, **26,033,802 bytes total**, **66.28 seconds** end to end. Delivery order was Jahesh → Ofoghe Rouydad → Enteghal → Siah Chaale. Probed durations were 270.132245, 257.097143, 240.352653 and 317.048163 seconds, consistent with the full Spotify catalogue. Four distinct positive Telegram receipts, exact quota charges, ordered member positions and artifact cleanup were verified against native MySQL records. No ZIP was sent. Spotify extraction ran on the server; the desktop helper remains restricted to YouTube.
+A second real Farshad collection, [Siah Chaaleh](https://open.spotify.com/album/1TxugxG4Kf7ooZM8BcV9gq), also passed on the deployment server: **all four MP3 files**, **26,033,802 bytes total**, **66.28 seconds** end to end. Delivery order was Jahesh → Ofoghe Rouydad → Enteghal → Siah Chaale. Probed durations were 270.132245, 257.097143, 240.352653 and 317.048163 seconds, consistent with the full Spotify catalogue. Four distinct positive Telegram receipts, exact quota charges, ordered member positions and artifact cleanup were verified against native MySQL records. No ZIP was sent. Spotify extraction ran on the server; at that release the desktop helper was restricted to YouTube.
 
-Across the fresh regression matrix and these two Farshad albums, **10 requests succeeded with 17 confirmed file deliveries**. Both earlier failures remain recorded: the test Spotify playlist and the ten-minute YouTube video. These album successes do not prove every Spotify playlist or YouTube link works. The project is not declared complete.
+Across the fresh regression matrix and these two Farshad albums, **10 requests succeeded with 17 confirmed file deliveries**. The earlier Spotify playlist and YouTube failures remain recorded. The YouTube sample subsequently passed after the server-side remediation below. These album successes do not prove every Spotify playlist or YouTube link works. The project is not declared complete.
+
+## Current server-side YouTube verification (2026-10-12)
+
+The local network returns private/poisoned YouTube DNS answers, which the public-address boundary rejects. The deployment server can reach the source, but guest clients required login and the earlier 384 MB worker could not reliably fit the Deno challenge process. No DNS exceptions, public proxy, paid API or dependency upgrades were introduced.
+
+The existing yt-dlp **2026.8.19** Deno provider now uses its supported `youtube-ejs:jitless=true` setting. `PD_SOURCE_JS_JITLESS` is a validated boolean, enabled by default; the serial worker is bounded to **512 MB**, one process worker and one asynchronous task. Cookies remain encrypted in MySQL through `source_auth`; returned jars use the existing version-fenced renewal path. The current deployment has a blank helper socket/key, and both desktop helper/tunnel services were stopped during the final long-video test.
+
+Final deployed runtime release: `51ff5e633eedb98e5b1c1118837128cb1fa04ce5`.
+
+| YouTube input | Probed full MP4 | Admission through Telegram delivery |
+| --- | --- | --- |
+| [Me at the zoo](https://www.youtube.com/watch?v=jNQXAC9IVRw) | H.264/AAC, 19.021 seconds, 745,418 bytes | 26.67 seconds |
+| [Big Buck Bunny](https://www.youtube.com/watch?v=aqz-KE-bpKQ) | H.264/AAC, 634.601 seconds, 38,914,328 bytes | 57.64 seconds |
+
+Both final-release jobs reached verified 100% and confirmed completion. Native MySQL checks across both the initial repaired run and the final-release repeat verified **four distinct positive Telegram receipts**, exact consumed bytes, no held tested reservations and no remaining tested artifacts. The session recorded returned-cookie renewal and transfer time. The final worker recorded zero cgroup memory-limit/OOM events; API health/readiness and gateway readiness passed, all four revision labels matched, and no container ports were published. Existing application health was checked after these serialized tests.
+
+Relevant extraction, source policy/authentication, Spotify catalogue and output-format checks: **40 tests passed**; Ruff and Pyright passed. This verifies two complete public videos with the supplied session on the server, including a file above the retired 20 MB ceiling. It does not guarantee every video, unrestricted collections or permanent cookie validity. Source sessions can expire or be revoked. The previously recorded Spotify playlist matching failure remains unresolved; these YouTube results do not declare the entire project complete.
