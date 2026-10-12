@@ -89,7 +89,7 @@ services:
 
   worker:
     <<: *backend
-    mem_limit: 384m
+    mem_limit: 512m
     environment:
       <<: *backend-environment
       PD_SOURCE_ENGINE_SOURCES: ${PD_SOURCE_ENGINE_SOURCES:-youtube}
