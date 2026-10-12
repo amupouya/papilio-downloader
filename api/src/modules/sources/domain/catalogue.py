@@ -11,6 +11,12 @@ class Track:
 
 
 @dataclass(frozen=True)
+class TrackCollection:
+    title: str
+    tracks: tuple[Track, ...]
+
+
+@dataclass(frozen=True)
 class Candidate:
     title: str
     artist: str

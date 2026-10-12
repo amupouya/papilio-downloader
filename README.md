@@ -18,8 +18,9 @@ receive complete files in the chat.
   rejects oversized output. Media collections contain normalized members.
   Telegram uses its native audio/video player. Collections send separate files
   in source order; other directly linked files remain documents. Compatible source formats are preferred to avoid reencoding video.
-- Single Spotify track links resolve public metadata and find a full recording
-  on YouTube, then SoundCloud when needed. Title, artist, duration and version
+- Spotify track and public playlist links resolve complete metadata and find
+  full recordings. SoundCloud is the default first source on the server, followed
+  by YouTube when needed. Title, artist, duration and version
   must match; previews, covers and arbitrary first search results are rejected.
   One complete 213-second alternative recording was verified as MP3 on the
   deployment host, with its actual YouTube source retained for the caption and
@@ -69,7 +70,7 @@ The card separately reports downloaded members and confirmed sent members.
 An extractor-owned archive can be used privately for staging; it is not sent for
 collections. Direct links to ZIP documents are ordinary file downloads.
 
-This is a test slice. Spotify originals and Spotify collections, photo-only collections, resumable transfers,
+This is a test slice. Spotify originals and photo-only collections, resumable transfers,
 paid subscriptions, automatic unknown-send reconciliation and source benchmarks
 are pending. An ordinary website page is not treated as a downloadable file.
 
@@ -244,9 +245,11 @@ computer whose network can access YouTube. It receives no database, Redis or bot
 credentials and cannot accept jobs, bill users or send Telegram media. Papilio
 DI composes its extraction use case and bounded adapters independently.
 
-The worker's source application selects this engine for YouTube and Spotify
-when `PD_SOURCE_ENGINE_SOCKET` is configured. Other sources keep their ordinary
-adapters. If the computer or tunnel is offline, the job returns an explicit
+The worker's source application selects this engine for configured providers
+when `PD_SOURCE_ENGINE_SOCKET` is set. `PD_SOURCE_ENGINE_SOURCES` defaults to
+`youtube`; Spotify downloads run on the deployment server. Explicitly setting
+`youtube,spotify` enables residential Spotify execution for an operator who
+chooses that mode. Other sources keep their ordinary adapters. If the computer or tunnel is offline, the job returns an explicit
 `source_engine_unavailable` failure; availability requires that computer to stay
 online. This is an optional free execution location, not a permanent guarantee
 of provider access.
@@ -297,3 +300,28 @@ probe; the residential helper is required for the verified path.
 The complete suite passed **118 tests**, including native MySQL checks, private
 Unix-socket transport authentication, integrity, interrupted stream cleanup and
 configured upload limits. Ruff, Pyright and dependency checks passed.
+
+
+## Spotify server execution and playlists
+
+Spotify runs through the server's bounded source process by default, even when a
+YouTube residential helper is configured. `PD_SPOTIFY_PRIMARY_SOURCE` selects the
+first matching catalogue (`soundcloud` by default); only needed fallback work is
+performed. Searches and metadata checks are bounded. Protected and preview-only
+formats are excluded, and full duration and artifact integrity remain required.
+Public source availability varies by track; metadata alone is not a download.
+
+Public playlist parsing checks the authoritative declared `totalCount` against
+the returned rows before planning the complete collection. Missing rows, deleted
+entries and collections above 50 tracks fail explicitly. Original order and
+duplicate positions are preserved. All members must download and verify within
+the existing total 50 MB/time budget before individual ordered sends start; no
+ZIP or silently shortened playlist is delivered. Each member's source URL is
+retained internally with its durable delivery intent. Migration b731d24e906a adds
+that nullable provenance field without changing receipts or quota ownership.
+
+Spotify captions and job cards now show the ordinary file presentation without
+extra source explanations. Source provenance remains stored internally and this
+README describes the actual retrieval mechanism; files are not claimed to be
+Spotify's original encrypted media. Server-only live verification is recorded
+after deployment.

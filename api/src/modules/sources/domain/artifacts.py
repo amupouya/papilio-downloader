@@ -8,6 +8,7 @@ class SourceMember:
     archive_name: str
     filename: str
     bytes: int
+    source_url: str | None = None
 
 
 @dataclass(frozen=True)

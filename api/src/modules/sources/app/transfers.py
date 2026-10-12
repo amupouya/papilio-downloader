@@ -104,7 +104,17 @@ class SourceTransfers:
         else:
             try:
                 selected = self.extractor
-                if needs_youtube and self.config.source_engine_socket:
+                provider = (
+                    "spotify"
+                    if host
+                    in {"open.spotify.com", "spotify.com", "spotify.link"}
+                    else "youtube"
+                )
+                if (
+                    needs_youtube
+                    and self.config.source_engine_socket
+                    and provider in self.config.source_engine_sources
+                ):
                     if self.remote is None:
                         raise TransferFailed("source_engine_unavailable")
                     selected = self.remote

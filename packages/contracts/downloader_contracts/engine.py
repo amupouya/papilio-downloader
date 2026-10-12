@@ -20,6 +20,7 @@ class ExtractedMember(BaseModel):
     archive_name: str = Field(min_length=1, max_length=200)
     filename: str = Field(min_length=1, max_length=120)
     bytes: int = Field(gt=0)
+    source_url: str | None = Field(default=None, max_length=2048)
 
 
 class ExtractedArtifact(BaseModel):

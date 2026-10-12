@@ -134,6 +134,7 @@ class ExtractorProcess:
                 "url": url,
                 "root": str(scratch),
                 "max_bytes": self.config.max_bytes,
+                "spotify_primary_source": self.config.spotify_primary_source,
                 "normalize_file": str(root / (stem + ".dat"))
                 if filename is not None
                 else None,

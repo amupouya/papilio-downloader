@@ -88,6 +88,7 @@ class EdgeGateway:
                                 archive_name=m.archive_name,
                                 filename=m.filename,
                                 bytes=m.bytes,
+                                source_url=m.source_url,
                             )
                             for m in file.members
                         ],
@@ -117,6 +118,7 @@ class EdgeGateway:
                             "login_required",
                             "source_unavailable",
                             "matching_track_unavailable",
+                            "incomplete_catalogue",
                             "spotify_unavailable",
                             "unsupported_source",
                             "collection_unsupported",

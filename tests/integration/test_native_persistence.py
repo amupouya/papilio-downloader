@@ -590,7 +590,12 @@ async def test_collection_sends_in_order_and_charges_only_confirmed_members(
                 path.stat().st_size,
                 "collection",
                 members=tuple(
-                    SourceMember(name, name, len(content))
+                    SourceMember(
+                        name,
+                        name,
+                        len(content),
+                        "https://soundcloud.com/artist/" + name,
+                    )
                     for name, content in zip(names, contents, strict=True)
                 ),
             )
@@ -613,6 +618,9 @@ async def test_collection_sends_in_order_and_charges_only_confirmed_members(
                 == contents[request.item_index]
             )
             assert request.filename != "collection.zip"
+            assert request.source_url == (
+                "https://soundcloud.com/artist/" + names[request.item_index]
+            )
             self.calls.append(request.item_index)
             outcome = second if request.item_index == 1 else "sent"
             return DeliveryResult(
@@ -654,6 +662,9 @@ async def test_collection_sends_in_order_and_charges_only_confirmed_members(
         50_000_000 - confirmed if second == "unknown" else 0
     )
     assert rows[0].receipt == 100
+    assert [row.source_url for row in rows] == [
+        "https://soundcloud.com/artist/" + name for name in names
+    ]
     assert rows[1].status == second
     assert rows[2].status == ("sent" if second == "sent" else "pending")
     assert bool(list(tmp_path.glob("*.items"))) == (second == "unknown")

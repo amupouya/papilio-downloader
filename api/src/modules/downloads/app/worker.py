@@ -176,6 +176,8 @@ class Worker:
                 "spotify_unavailable",
                 "matching_track_unavailable",
                 "source_auth_unavailable",
+                "source_engine_unavailable",
+                "incomplete_catalogue",
             }
             code = str(error) if str(error) in allowed else "transfer_failed"
             changed = await self._finish(
@@ -222,7 +224,10 @@ class Worker:
                     bytes=member.bytes,
                     item_index=member.index,
                     total_items=len(members),
-                    source_url=file.source_url,
+                    source_url=(
+                        file.members[member.index].source_url
+                        or file.source_url
+                    ),
                 )
                 for member in members
             )

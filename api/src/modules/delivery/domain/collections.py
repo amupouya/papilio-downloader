@@ -15,6 +15,7 @@ class ItemPlan(BaseModel):
     filename: str
     bytes: int
     created_at: datetime
+    source_url: str | None = None
     status: Literal["pending"] = "pending"
 
 
@@ -35,6 +36,7 @@ class ItemRecord:
     bytes: int
     status: str
     receipt: int | None
+    source_url: str | None = None
 
 
 @dataclass(frozen=True)

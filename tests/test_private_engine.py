@@ -176,6 +176,7 @@ async def test_source_app_selects_configured_private_engine(
             service_key="x" * 32,
             artifact_root=tmp_path,
             source_engine_socket=tmp_path / "engine.sock",
+            source_engine_sources=["youtube", "spotify"],
         ),
         remote=remote,
     )

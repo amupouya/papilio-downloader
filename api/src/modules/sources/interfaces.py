@@ -5,7 +5,11 @@ from pydantic import SecretBytes
 
 from downloader_contracts.api import TransferProgress
 from src.modules.sources.domain.artifacts import SourceFile
-from src.modules.sources.domain.catalogue import Candidate, Track
+from src.modules.sources.domain.catalogue import (
+    Candidate,
+    Track,
+    TrackCollection,
+)
 
 Progress = Callable[[TransferProgress], Awaitable[bool]]
 
@@ -46,6 +50,7 @@ class MediaNormalizer(Protocol):
 
 
 class TrackCatalogue(Protocol):
+    def collection(self, url: str) -> TrackCollection: ...
     def track(self, url: str) -> Track: ...
     def search(
         self, track: Track, source: Literal["youtube", "soundcloud"]

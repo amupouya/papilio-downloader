@@ -17,6 +17,7 @@ class DeliveryItemModel(BaseEntity):
     item_index: int = IntField()
     total_items: int = IntField()
     filename: str = CharField(120)
+    source_url: str | None = CharField(2048, default=None, nullable=True)
     bytes: int = BigIntField()
     status: str = CharField(16, default="pending")
     receipt: int | None = BigIntField(default=None, nullable=True)

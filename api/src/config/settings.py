@@ -1,6 +1,6 @@
 import os
 from pathlib import Path
-from typing import Any, Self
+from typing import Any, Literal, Self
 
 from dotenv import load_dotenv
 from papilio.core.config import Settings, get_settings
@@ -19,6 +19,10 @@ class Runtime(BaseModel):
     source_session_key_id: str = Field(
         default="primary", min_length=1, max_length=64
     )
+    source_engine_sources: list[Literal["youtube", "spotify"]] = Field(
+        default_factory=lambda: ["youtube"]
+    )
+    spotify_primary_source: Literal["soundcloud", "youtube"] = "soundcloud"
     source_engine_socket: Path | None = None
     source_engine_key: SecretStr | None = Field(default=None, min_length=32)
     youtube_account: str | None = Field(default=None, max_length=80)
@@ -58,6 +62,7 @@ class DownloaderSettings(Settings):
             ("release", "PD_RELEASE"),
             ("max_bytes", "PD_MAX_BYTES"),
             ("source_engine_socket", "PD_SOURCE_ENGINE_SOCKET"),
+            ("spotify_primary_source", "PD_SPOTIFY_PRIMARY_SOURCE"),
             ("source_engine_key", "PD_SOURCE_ENGINE_KEY"),
             ("source_session_key", "PD_SOURCE_SESSION_KEY"),
             ("source_session_key_id", "PD_SOURCE_SESSION_KEY_ID"),
@@ -73,6 +78,8 @@ class DownloaderSettings(Settings):
         ):
             if value := os.getenv(key):
                 runtime[name] = value
+        if sources := os.getenv("PD_SOURCE_ENGINE_SOURCES"):
+            runtime["source_engine_sources"] = sources.split(",")
         data["downloader"] = runtime
         return data
 

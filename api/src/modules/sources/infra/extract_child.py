@@ -39,7 +39,7 @@ def main() -> dict:
     request = json.load(sys.stdin)
     root = Path(request["root"])
     limit = request["max_bytes"]
-    resource.setrlimit(resource.RLIMIT_FSIZE, (limit, limit))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (limit, limit + 65536))
     resource.setrlimit(resource.RLIMIT_CPU, (150, 150))
     if request.get("normalize_file"):
         source = Path(request["normalize_file"])
@@ -147,7 +147,7 @@ def main() -> dict:
     }
     attribution = None
     spotify_title = None
-    selected_info: dict[str, Any] | None = None
+    spotify_entries: list[dict[str, Any]] | None = None
     if spotify:
 
         def catalogue_client():
@@ -163,14 +163,17 @@ def main() -> dict:
                 catalogue_options["cookiefile"] = str(cookie_copy)
             return PublicDownloader(cast(Any, catalogue_options))
 
-        resolver = SpotifyResolution(SpotifyCatalogue(catalogue_client))
-        resolution = resolver.resolve(url)
-        options["format"] = "ba/b"
-        spotify_title = " - ".join(
-            [", ".join(resolution.track.artists), resolution.track.title]
+        catalogue = SpotifyCatalogue(catalogue_client)
+        collection = catalogue.collection(url)
+        resolver = SpotifyResolution(
+            catalogue,
+            primary=request.get("spotify_primary_source", "soundcloud"),
         )
+        options["format"] = "ba/b"
+        spotify_entries = []
+        spotify_title = collection.title
 
-        def candidate_metadata(candidates):
+        def candidate_metadata(candidates, expected):
             for candidate in candidates:
                 try:
                     with PublicDownloader(cast(Any, options)) as probe:
@@ -182,31 +185,51 @@ def main() -> dict:
                     if (
                         abs(
                             float(candidate_info.get("duration") or 0)
-                            - resolution.track.duration
+                            - expected
                         )
                         > 3
                     ):
                         continue
+                    formats = [
+                        f
+                        for f in (candidate_info.get("formats") or [])
+                        if not f.get("has_drm")
+                        and "preview"
+                        not in str(f.get("format_id", "")).lower()
+                    ]
+                    if not formats:
+                        continue
+                    candidate_info["formats"] = formats
                     return cast(Any, candidate_info), candidate.url
                 except Exception:
                     continue
             return None, None
 
-        selected_info, attribution = candidate_metadata(resolution.candidates)
-        if selected_info is None and all(
-            "youtube.com" in (urlsplit(item.url).hostname or "")
-            for item in resolution.candidates
-        ):
-            selected_info, attribution = candidate_metadata(
-                resolver.alternatives(resolution.track)
+        for track in collection.tracks:
+            resolution = resolver.resolve_track(track)
+            entry, source = candidate_metadata(
+                resolution.candidates, track.duration
             )
-        if selected_info is None:
-            raise ValueError("matching_track_unavailable")
-        assert attribution is not None
-        url = attribution
+            if entry is None and resolution.fallback_source is not None:
+                entry, source = candidate_metadata(
+                    resolver.alternatives(track, resolution.fallback_source),
+                    track.duration,
+                )
+            if entry is None or source is None:
+                raise ValueError("matching_track_unavailable")
+            entry["title"] = " - ".join(
+                [", ".join(track.artists), track.title]
+            )
+            entry["papilio_source_url"] = source
+            spotify_entries.append(entry)
+        if len(spotify_entries) == 1:
+            attribution = spotify_entries[0]["papilio_source_url"]
+            spotify_title = spotify_entries[0]["title"]
     with PublicDownloader(cast(Any, options)) as downloader:
-        info: dict[str, Any] = selected_info or cast(
-            Any, downloader.extract_info(url, download=False)
+        info: dict[str, Any] = (
+            {"title": spotify_title, "entries": spotify_entries}
+            if spotify_entries is not None
+            else cast(Any, downloader.extract_info(url, download=False))
         )
         if not info:
             raise ValueError("source_unavailable")
@@ -281,12 +304,16 @@ def main() -> dict:
                         + path.suffix
                     ),
                     "bytes": path.stat().st_size,
+                    "source_url": entry.get("papilio_source_url"),
                 }
             )
     if len(outputs) == 1:
         path = outputs[0]
     else:
         path = root / "collection.zip"
+        resource.setrlimit(
+            resource.RLIMIT_FSIZE, (limit + 65536, limit + 65536)
+        )
         with ZipFile(path, "x", compression=ZIP_STORED) as archive:
             for item in outputs:
                 archive.write(item, arcname=item.name)
@@ -368,6 +395,7 @@ if __name__ == "__main__":
             "source_auth_unavailable",
             "spotify_unavailable",
             "transfer_failed",
+            "incomplete_catalogue",
         }
         if code not in allowed:
             text = code.lower()

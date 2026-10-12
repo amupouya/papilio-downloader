@@ -67,3 +67,28 @@ def test_matching_youtube_track_does_not_wait_for_soundcloud_search():
         "https://open.spotify.com/track/test"
     )
     assert resolution.candidates == (FULL,)
+
+
+def test_server_primary_source_avoids_unnecessary_youtube_requests():
+    class Catalogue:
+        def search(self, track, source):
+            assert source == "soundcloud"
+            return [FULL]
+
+    resolution = SpotifyResolution(
+        Catalogue(), primary="soundcloud"
+    ).resolve_track(TRACK)
+    assert resolution.candidates == (FULL,)
+    assert resolution.fallback_source == "youtube"
+
+
+def test_no_primary_match_does_not_schedule_repeating_the_same_search():
+    class Catalogue:
+        def search(self, track, source):
+            return [] if source == "soundcloud" else [FULL]
+
+    resolution = SpotifyResolution(
+        Catalogue(), primary="soundcloud"
+    ).resolve_track(TRACK)
+    assert resolution.candidates == (FULL,)
+    assert resolution.fallback_source is None

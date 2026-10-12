@@ -1,5 +1,4 @@
 from html import escape
-from urllib.parse import urlsplit
 
 from downloader_bot.domain.screens import Button, Screen
 from downloader_contracts.api import DeliveryRequest, JobPage, JobView
@@ -15,20 +14,6 @@ def delivery_caption(request: DeliveryRequest) -> str:
             + digits(request.item_index + 1)
             + " از "
             + digits(request.total_items)
-        )
-    if request.source_url is not None:
-        source = request.source_url
-        # Leave room for Telegram's 1024-character media caption limit.
-        attribution = (
-            source
-            if len(source) <= 700
-            else (urlsplit(source).hostname or "منبع مرتبط")
-        )
-        return (
-            prefix
-            + "\n🎵 نسخهٔ مرتبط با آهنگ Spotify"
-            + "\n🔗 منبع فایل: "
-            + attribution
         )
     return prefix
 
@@ -52,11 +37,14 @@ ERRORS = {
         "این مجموعه بیش از ۵۰ فایل دارد؛ لینک کوچک‌تری بفرست."
     ),
     "spotify_unavailable": (
-        "برای Spotify لینک یک آهنگ بفرست؛ آلبوم و "
-        "پلی‌لیست هنوز پشتیبانی نمی‌شوند."
+        "لینک آهنگ یا پلی‌لیست عمومی Spotify را بفرست؛ "
+        "آلبوم هنوز پشتیبانی نمی‌شود."
     ),
     "matching_track_unavailable": (
         "نسخهٔ کامل و مطابق این آهنگ در منابع دیگر پیدا نشد."
+    ),
+    "incomplete_catalogue": (
+        "فهرست کامل آهنگ‌ها از منبع دریافت نشد؛ مجموعهٔ ناقص را ارسال نکردم."
     ),
     "source_engine_unavailable": (
         "مسیر دریافت این منبع فعلاً در دسترس نیست؛ کمی بعد امتحان کن."
@@ -173,7 +161,7 @@ def about_screen() -> Screen:
         "📂 دانلودها و سهمیه‌ات همیشه در دسترس‌اند.\n\n"
         "<blockquote>Instagram · SoundCloud · لینک مستقیم\n"
         "YouTube بسته به دسترسی منبع\n"
-        "Spotify با نسخهٔ مرتبط و نمایش منبع</blockquote>\n"
+        "Spotify با خروجی MP3</blockquote>\n"
         "<i>فقط فایل کامل؛ بدون کوتاه‌کردن برای جا شدن در سقف حجم.</i>",
         (
             (Button("✨ پروانهٔ متحرک", "menu:mascot"),),
@@ -198,7 +186,7 @@ def help_screen() -> Screen:
         "• سقف هر فایل یا بسته: ۵۰ مگابایت\n"
         "• هر مجموعه: حداکثر ۵۰ فایل\n"
         "• محتوای خصوصی یا نیازمند ورود ممکن است قابل دریافت نباشد.\n"
-        "• Spotify: یک آهنگ، از منبع مرتبط با نام منبع.\n\n"
+        "• Spotify: آهنگ با خروجی MP3.\n\n"
         "<blockquote>اگر حجم کل معلوم نباشد، به‌جای درصد "
         "ساختگی، حجم دریافت‌شده یا تعداد فایل‌های آماده را می‌بینی.</blockquote>",
         (
@@ -287,13 +275,6 @@ def job_screen(job: JobView) -> Screen:
         lines += ["", escape(error_text(job.error))]
     if job.status == "completed":
         lines += ["", "فایل کامل در همین چت است؛ از آن لذت ببر 💜"]
-    if job.source_url is not None:
-        lines += [
-            "",
-            '🔗 <a href="'
-            + escape(job.source_url, quote=True)
-            + '">منبع نسخهٔ مرتبط</a>',
-        ]
     buttons = []
     if active:
         buttons.append((Button("↻ بررسی وضعیت", f"job:{job.id}"),))

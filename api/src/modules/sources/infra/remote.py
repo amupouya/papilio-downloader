@@ -98,6 +98,7 @@ class RemoteExtractor:
                     "login_required",
                     "source_unavailable",
                     "matching_track_unavailable",
+                    "incomplete_catalogue",
                     "spotify_unavailable",
                     "unsupported_source",
                     "collection_unsupported",
@@ -130,6 +131,9 @@ class RemoteExtractor:
             raise TransferFailed("too_large")
         if artifact.source_url is not None:
             validate_url(artifact.source_url)
+        for member in artifact.members:
+            if member.source_url is not None:
+                validate_url(member.source_url)
         renewed = None
         if artifact.cookies is not None:
             try:
@@ -170,7 +174,9 @@ class RemoteExtractor:
                 artifact.source_url,
                 renewed,
                 tuple(
-                    SourceMember(m.archive_name, m.filename, m.bytes)
+                    SourceMember(
+                        m.archive_name, m.filename, m.bytes, m.source_url
+                    )
                     for m in artifact.members
                 ),
             )
