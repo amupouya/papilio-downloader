@@ -277,3 +277,23 @@ remain bounded in total size. Larger Telegram uploads require a separately
 provisioned Local Bot API server and Telegram application credentials; that mode
 is not configured by this release. Transfer time, scratch disk, concurrency and
 quota limits remain enforced.
+
+Live verification on 2026-10-12 used the private residential engine with the
+server's normal admission, quota and Telegram delivery path:
+
+| Input | Verified full output | Download and send |
+| --- | --- | --- |
+| YouTube: Me at the zoo | MP4, 745,418 bytes | 19.47 seconds |
+| YouTube: official Big Buck Bunny short | MP4, H.264/AAC, 634.601 seconds, 38,914,328 bytes | 69.37 seconds |
+| Spotify: Never Gonna Give You Up | Related full MP3 from YouTube, 213.072 seconds, 5,114,348 bytes | 33.64 seconds |
+
+All three jobs completed with confirmed Telegram receipts. The long-video sample
+exceeded the retired 20 MB limit and reported changing download percentages
+before sending. This verifies these samples with this execution location and
+cookie session, not every link or perpetual cookie validity. The direct
+deployment-host network failed the YouTube sample despite a successful login
+probe; the residential helper is required for the verified path.
+
+The complete suite passed **118 tests**, including native MySQL checks, private
+Unix-socket transport authentication, integrity, interrupted stream cleanup and
+configured upload limits. Ruff, Pyright and dependency checks passed.
