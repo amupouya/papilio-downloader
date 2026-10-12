@@ -55,7 +55,7 @@ async def test_native_router_authentication_and_idempotency():
             assert first.status_code == second.status_code == 200
             assert first.json()["id"] == second.json()["id"]
             quota = await client.get("/internal/usage/8765", headers=headers)
-            assert quota.json()["reserved"] == 20_000_000
+            assert quota.json()["reserved"] == 50_000_000
             id = first.json()["id"]
             denied = await client.post(
                 f"/internal/jobs/456/{id}/cancel", headers=headers

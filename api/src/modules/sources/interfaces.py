@@ -35,6 +35,10 @@ class ExtractorEngine(Protocol):
     ) -> SourceFile: ...
 
 
+class RemoteExtractorEngine(ExtractorEngine, Protocol):
+    pass
+
+
 class MediaNormalizer(Protocol):
     async def normalize(
         self, id: str, token: str, file: SourceFile, progress: Progress

@@ -12,6 +12,7 @@ from src.modules.sources.interfaces import (
     ExtractorEngine,
     MediaNormalizer,
     Progress,
+    RemoteExtractorEngine,
 )
 
 
@@ -23,10 +24,11 @@ class SourceTransfers:
         normalizer: MediaNormalizer,
         config: Runtime,
         sessions: ISourceSessions | None = None,
+        remote: RemoteExtractorEngine | None = None,
     ):
         self.direct, self.extractor = direct, extractor
         self.normalizer, self.config = normalizer, config
-        self.sessions = sessions
+        self.sessions, self.remote = sessions, remote
 
     def validate(self, url: str) -> str:
         return validate_url(url)
@@ -101,7 +103,12 @@ class SourceTransfers:
             result = await self.direct.download(id, token, url, downloading)
         else:
             try:
-                result = await self.extractor.download(
+                selected = self.extractor
+                if needs_youtube and self.config.source_engine_socket:
+                    if self.remote is None:
+                        raise TransferFailed("source_engine_unavailable")
+                    selected = self.remote
+                result = await selected.download(
                     id,
                     token,
                     url,

@@ -99,7 +99,7 @@ async def usage(container, owner=123):
 async def test_duplicate_concurrent_admission_reserves_once(container):
     first, second = await asyncio.gather(admit(container), admit(container))
     assert first.id == second.id
-    assert (await usage(container))["reserved"] == 20_000_000
+    assert (await usage(container))["reserved"] == 50_000_000
     async with container() as request:
         jobs = await request.get(Jobs)
         unit = await request.get(MySQLUnitOfWork)
@@ -178,7 +178,7 @@ async def test_alternative_source_survives_an_ambiguous_delivery(container):
         assert job_view(record).source_url == source
         assert record.status == "delivery_unknown"
     assert (await usage(container))["consumed"] == 0
-    assert (await usage(container))["reserved"] == 20_000_000
+    assert (await usage(container))["reserved"] == 50_000_000
 
 
 async def test_session_refresh_is_native_transactional_and_old_lease_is_fenced(
@@ -331,7 +331,7 @@ async def test_reservation_and_job_roll_back_together(container):
         commands = InterruptedAdmission(
             await request.get(Jobs),
             await request.get(Quotas),
-            20_000_000,
+            50_000_000,
             await request.get(ISourceTransfers),
         )
         with pytest.raises(RuntimeError):
@@ -371,7 +371,7 @@ async def test_cancel_is_owner_checked_and_releases_once(container):
     async with container() as request:
         with pytest.raises(Rejected, match="not_found"):
             await (await request.get(Commands)).cancel(456, job.id)
-    assert (await usage(container))["reserved"] == 20_000_000
+    assert (await usage(container))["reserved"] == 50_000_000
     async with container() as request:
         await (await request.get(Commands)).cancel(123, job.id)
     assert (await usage(container))["reserved"] == 0
@@ -467,7 +467,7 @@ async def test_delivery_receipt_and_unknown_accounting(
     assert delivery.calls == 1
     consumed = 17 if outcome == "sent" else 0
     ambiguous = outcome in {"unknown", "sent_without_receipt"}
-    held = 20_000_000 if ambiguous else 0
+    held = 50_000_000 if ambiguous else 0
     assert (await usage(container))["consumed"] == consumed
     assert (await usage(container))["reserved"] == held
     assert bool(list(tmp_path.iterdir())) == ambiguous
@@ -651,7 +651,7 @@ async def test_collection_sends_in_order_and_charges_only_confirmed_members(
     assert actual.sent_items == (3 if second == "sent" else 1)
     assert (await usage(container))["consumed"] == confirmed
     assert (await usage(container))["reserved"] == (
-        20_000_000 - confirmed if second == "unknown" else 0
+        50_000_000 - confirmed if second == "unknown" else 0
     )
     assert rows[0].receipt == 100
     assert rows[1].status == second
@@ -750,4 +750,4 @@ async def test_collection_receipt_and_partial_quota_roll_back_atomically(
             await interrupted_ack()
         assert (await data.by_job(job.id))[0].status == "sending"
         assert (await quotas.usage(123))["consumed"] == 0
-        assert (await quotas.usage(123))["reserved"] == 20_000_000
+        assert (await quotas.usage(123))["reserved"] == 50_000_000

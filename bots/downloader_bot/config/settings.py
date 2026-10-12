@@ -11,6 +11,7 @@ class BotSettings(BaseModel):
     backend_url: str = "http://api:8000"
     artifact_root: Path = Path("/artifacts")
     release: str = "development"
+    max_bytes: int = Field(default=50_000_000, ge=1024, le=50_000_000)
 
     @classmethod
     def environment(cls):
@@ -21,4 +22,5 @@ class BotSettings(BaseModel):
             backend_url=os.getenv("PD_BACKEND_URL", "http://api:8000"),
             artifact_root=Path(os.getenv("PD_ARTIFACT_ROOT", "/artifacts")),
             release=os.getenv("PD_RELEASE", "development"),
+            max_bytes=int(os.getenv("PD_MAX_BYTES", "50000000")),
         )

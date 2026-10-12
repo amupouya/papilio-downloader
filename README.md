@@ -5,7 +5,7 @@ receive complete files in the chat.
 
 ## Current slice
 
-- Public HTTP(S) direct-file links, up to **20 MB per file**.
+- Public HTTP(S) direct-file links, up to **50 MB per file**.
   A complete 10-minute-35-second public video was verified on the deployment
   host on 2026-10-12: its 11,854,670-byte source became a verified
   11,854,557-byte MP4 with H.264/AAC and a 634.713-second duration after
@@ -58,7 +58,7 @@ receive complete files in the chat.
   automatically repeated. Administrative reconciliation is not implemented yet.
 
 Supported multi-item sources are delivered as separate files in extractor order,
-with at most 50 items and 20 MB total. Delivery begins after the bounded collection
+with at most 50 items and 50 MB total. Delivery begins after the bounded collection
 has finished downloading and verifying. No artificial delay is added between
 member sends. Larger collections fail explicitly rather than being truncated.
 Each member has a durable intent and an independent Telegram receipt. Confirmed
@@ -132,9 +132,9 @@ ports in tests do not prove a live Telegram media-download upload. Live UI
 verification includes a real quota photo, four native photo-menu edits and a
 video-sticker delivery to an explicitly authorized test chat.
 Tests also exercise real MP3/MP4 conversion, alternative-source matching,
-encrypted session storage, revocation and stale refresh fencing. Live cookie
-verification and renewal require a real privately imported account session and
-have not been claimed as verified with the controlled probe used in tests.
+encrypted session storage, revocation and stale refresh fencing. A real privately imported cookie export passed the server-side login probe.
+That login check alone did not make the deployment host able to download the
+YouTube sample. Live download/renewal verification is reported separately below.
 
 Extractor children receive no bot/database secrets, validate public DNS and
 socket destinations, and use one HTTP handler. Network media fetching uses native
@@ -174,7 +174,7 @@ The same CLI provides `status` and `disable`. Configure `PD_YOUTUBE_ACCOUNT`
 with the selected alias; unset it for guest extraction. Non-YouTube cookies are
 discarded at import. Decrypted material is leased to an extractor through private
 IPC and transient files with restricted permissions; it is excluded from logs,
-wire responses and artifacts. Updated cookie jars are encrypted and committed
+user-facing responses and artifacts. Updated cookie jars are encrypted and committed
 with version checks, so an old transfer or check cannot overwrite a reimport.
 
 The native scheduler enqueues durable checks; workers verify the session over
@@ -235,3 +235,45 @@ A live public three-video Instagram collection was delivered to an authorized
 test chat as three separate MP4 files in source order in 21.5 seconds. All three
 Telegram receipts were confirmed and the sent-item count reached 3/3. An earlier
 attempt failed upstream before delivery; provider availability is not guaranteed.
+
+
+## Optional private source engine
+
+`python -m src.apps.source_engine` runs a separate, loopback-only extractor on a
+computer whose network can access YouTube. It receives no database, Redis or bot
+credentials and cannot accept jobs, bill users or send Telegram media. Papilio
+DI composes its extraction use case and bounded adapters independently.
+
+The worker's source application selects this engine for YouTube and Spotify
+when `PD_SOURCE_ENGINE_SOCKET` is configured. Other sources keep their ordinary
+adapters. If the computer or tunnel is offline, the job returns an explicit
+`source_engine_unavailable` failure; availability requires that computer to stay
+online. This is an optional free execution location, not a permanent guarantee
+of provider access.
+
+Use `deploy/source-engine.env.sample` as a private local configuration template.
+Both ends must use the same `PD_MAX_BYTES` and a dedicated `PD_SOURCE_ENGINE_KEY`.
+An authenticated private stream carries download progress, verified metadata and
+the artifact. The worker independently checks length, SHA-256, collection budget
+and available disk before making the artifact deliverable. Truncated, altered or
+interrupted streams are discarded. Encrypted database sessions remain owned by
+`source_auth`; transient cookies travel only over this authenticated SSH channel
+and returned jars use the existing fenced renewal path.
+
+The operator script `deploy/provision-source-tunnel.sh` provisions a dedicated
+forwarding-only SSH user from a public key. Its SSH policy disables sessions and
+TCP forwarding and allows remote Unix-socket forwarding. Forward
+`/opt/papilio-downloader/source-engine/socket/engine.sock` to the helper's
+`127.0.0.1:8091`, using the verified host key. Configure the worker's
+`PD_SOURCE_ENGINE_SOCKET=/run/source-engine/engine.sock`, socket directory and
+`PD_SOURCE_ENGINE_GID` from the provisioned user. Only the worker mounts that
+directory and receives the engine key. No public listener or shared application
+credentials are needed. Keep private keys, runtime files and operator units out
+of Git and deployment archives.
+
+The 20 MB application ceiling has been replaced by the cloud Telegram upload
+capacity of 50 MB; `PD_MAX_BYTES` is configurable up to that capacity. Collections
+remain bounded in total size. Larger Telegram uploads require a separately
+provisioned Local Bot API server and Telegram application credentials; that mode
+is not configured by this release. Transfer time, scratch disk, concurrency and
+quota limits remain enforced.

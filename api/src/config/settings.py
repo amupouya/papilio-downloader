@@ -12,13 +12,15 @@ class Runtime(BaseModel):
     service_key: SecretStr = Field(min_length=32)
     gateway_url: str = "http://bots:8080"
     artifact_root: Path = Path("/artifacts")
-    max_bytes: int = Field(default=20_000_000, ge=1024, le=20_000_000)
+    max_bytes: int = Field(default=50_000_000, ge=1024, le=50_000_000)
     transfer_seconds: int = Field(default=180, ge=10, le=180)
     release: str = "development"
     source_session_key: SecretStr | None = None
     source_session_key_id: str = Field(
         default="primary", min_length=1, max_length=64
     )
+    source_engine_socket: Path | None = None
+    source_engine_key: SecretStr | None = Field(default=None, min_length=32)
     youtube_account: str | None = Field(default=None, max_length=80)
     source_session_check_seconds: int = Field(default=3600, ge=60, le=86400)
     source_session_retry_seconds: int = Field(default=900, ge=60, le=14400)
@@ -54,6 +56,9 @@ class DownloaderSettings(Settings):
             ("gateway_url", "PD_GATEWAY_URL"),
             ("artifact_root", "PD_ARTIFACT_ROOT"),
             ("release", "PD_RELEASE"),
+            ("max_bytes", "PD_MAX_BYTES"),
+            ("source_engine_socket", "PD_SOURCE_ENGINE_SOCKET"),
+            ("source_engine_key", "PD_SOURCE_ENGINE_KEY"),
             ("source_session_key", "PD_SOURCE_SESSION_KEY"),
             ("source_session_key_id", "PD_SOURCE_SESSION_KEY_ID"),
             ("youtube_account", "PD_YOUTUBE_ACCOUNT"),

@@ -9,6 +9,7 @@ x-backend: &backend
     PD_SERVICE_KEY: ${PD_SERVICE_KEY:?Set service key}
     PD_GATEWAY_URL: http://bots:8080
     PD_RELEASE: ${PD_RELEASE:-development}
+    PD_MAX_BYTES: ${PD_MAX_BYTES:-50000000}
     PD_SOURCE_SESSION_KEY: ${PD_SOURCE_SESSION_KEY:-}
     PD_SOURCE_SESSION_KEY_ID: ${PD_SOURCE_SESSION_KEY_ID:-primary}
     PD_YOUTUBE_ACCOUNT: ${PD_YOUTUBE_ACCOUNT:-}
@@ -65,6 +66,7 @@ services:
       PD_SERVICE_KEY: ${PD_SERVICE_KEY:?Set service key}
       PD_BACKEND_URL: http://api:8000
       PD_RELEASE: ${PD_RELEASE:-development}
+      PD_MAX_BYTES: ${PD_MAX_BYTES:-50000000}
     volumes: [artifacts:/artifacts:ro]
     depends_on:
       api: {condition: service_healthy}
@@ -85,6 +87,18 @@ services:
   worker:
     <<: *backend
     mem_limit: 384m
+    environment:
+      <<: *backend-environment
+      PD_SOURCE_ENGINE_SOCKET: ${PD_SOURCE_ENGINE_SOCKET:-}
+      PD_SOURCE_ENGINE_KEY: ${PD_SOURCE_ENGINE_KEY:-}
+    volumes:
+      - artifacts:/artifacts
+      - type: bind
+        source: ${PD_SOURCE_ENGINE_DIRECTORY:-/opt/papilio-downloader/source-engine/socket}
+        target: /run/source-engine
+        read_only: true
+        bind: {create_host_path: true}
+    group_add: ["${PD_SOURCE_ENGINE_GID:-10001}"]
     command: [taskiq, worker, src.apps.scheduler:broker, --workers, '1', --max-async-tasks, '1', --log-level, WARNING]
     depends_on:
       bots: {condition: service_healthy}

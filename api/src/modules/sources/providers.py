@@ -5,17 +5,20 @@ from src.modules.source_auth.interfaces import ISourceSessions
 from src.modules.sources.app.transfers import SourceTransfers
 from src.modules.sources.infra.direct import DirectTransfer
 from src.modules.sources.infra.extract import ExtractorProcess
+from src.modules.sources.infra.remote import RemoteExtractor
 from src.modules.sources.interfaces import (
     DirectFileEngine,
     ExtractorEngine,
     ISourceTransfers,
     MediaNormalizer,
+    RemoteExtractorEngine,
 )
 
 
 class SourceProvider(Provider):
     scope = Scope.APP
     direct = provide(DirectTransfer, provides=DirectFileEngine)
+    remote = provide(RemoteExtractor, provides=RemoteExtractorEngine)
     process = provide(ExtractorProcess)
     extractor = alias(ExtractorProcess, provides=ExtractorEngine)
     normalizer = alias(ExtractorProcess, provides=MediaNormalizer)
@@ -28,5 +31,8 @@ class SourceProvider(Provider):
         normalizer: MediaNormalizer,
         config: Runtime,
         sessions: ISourceSessions,
+        remote: RemoteExtractorEngine,
     ) -> ISourceTransfers:
-        return SourceTransfers(direct, extractor, normalizer, config, sessions)
+        return SourceTransfers(
+            direct, extractor, normalizer, config, sessions, remote
+        )
