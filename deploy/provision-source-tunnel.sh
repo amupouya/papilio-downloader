@@ -33,7 +33,10 @@ cat > "$config" <<'EOF'
 Match User papilio-source-engine
     PasswordAuthentication no
     PubkeyAuthentication yes
-    AllowTcpForwarding no
+    # OpenSSH needs the remote permission bit for Unix forwarding too.
+    # PermitListen denies every TCP listener while Unix sockets stay allowed.
+    AllowTcpForwarding remote
+    PermitListen none
     AllowStreamLocalForwarding remote
     StreamLocalBindMask 0117
     StreamLocalBindUnlink yes
