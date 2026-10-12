@@ -119,7 +119,12 @@ class SourceTransfers:
                 await self.sessions.renewed(credential, result.renewed_cookies)
             except (ValueError, OSError):
                 await self.sessions.request_check(credential)
-        result = SourceFile(result.bytes, result.filename, result.source_url)
+        result = SourceFile(
+            result.bytes,
+            result.filename,
+            result.source_url,
+            members=result.members,
+        )
         if engine is self.direct:
             result = await self.normalizer.normalize(
                 id, token, result, progress

@@ -6,6 +6,7 @@ from downloader_contracts.api import TransferProgress
 from src.modules.downloads.domain.changes import (
     AmbiguousDelivery,
     CollectionProgress,
+    DeliveryCount,
     DeliveryPreparation,
     DownloadClaim,
     DownloadCompletion,
@@ -117,6 +118,31 @@ class JobService:
             ),
         )
         return True
+
+    @transactional
+    async def delivery_progress(
+        self, id: str, token: str, sent_items: int
+    ) -> bool:
+        job = await self.repository.get(id, lock=True)
+        if (
+            not job
+            or job.token != token
+            or job.status not in {"delivering", "delivery_unknown"}
+        ):
+            raise ValueError("collection_delivery_conflict")
+        if not job.sent_items <= sent_items <= (job.total_items or 50):
+            raise ValueError("Invalid delivery count")
+        active = job.status == "delivering"
+        lease = (
+            datetime.now(timezone.utc).replace(tzinfo=None)
+            + timedelta(seconds=180)
+            if active
+            else None
+        )
+        await self.repository.change(
+            id, DeliveryCount(sent_items=sent_items, lease_until=lease)
+        )
+        return active
 
     @transactional
     async def finish(

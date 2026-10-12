@@ -4,6 +4,13 @@ from pydantic import SecretBytes
 
 
 @dataclass(frozen=True)
+class SourceMember:
+    archive_name: str
+    filename: str
+    bytes: int
+
+
+@dataclass(frozen=True)
 class SourceFile:
     bytes: int
     filename: str
@@ -11,3 +18,4 @@ class SourceFile:
     renewed_cookies: SecretBytes | None = field(
         default=None, repr=False, compare=False
     )
+    members: tuple[SourceMember, ...] = ()

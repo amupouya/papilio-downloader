@@ -11,6 +11,7 @@ class DownloadClaim(BaseModel):
     bytes: int = 0
     progress_percent: None = None
     progress_basis: None = None
+    sent_items: int = 0
     completed_items: int = 0
     total_items: None = None
     source_url: None = None
@@ -35,6 +36,11 @@ class DeliveryPreparation(BaseModel):
     status: Literal["delivering"] = "delivering"
     progress_percent: int = 100
     source_url: str | None = None
+
+
+class DeliveryCount(BaseModel):
+    sent_items: int
+    lease_until: datetime | None
 
 
 class DownloadCompletion(BaseModel):
@@ -71,6 +77,7 @@ JobChange = (
     | QueuedCancellation
     | TransferCancellation
     | CollectionProgress
+    | DeliveryCount
 )
 
 RecoveryChange = InterruptedTransfer | AmbiguousDelivery

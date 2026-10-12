@@ -1,3 +1,4 @@
+import shutil
 from uuid import UUID
 
 from src.config.settings import Runtime
@@ -11,3 +12,8 @@ class LocalArtifacts:
         stem = f"{UUID(id)}-{UUID(token)}"
         for suffix in ("part", "dat", "sha256"):
             (self.root / f"{stem}.{suffix}").unlink(missing_ok=True)
+        directory = self.root / f"{stem}.items"
+        if directory.is_symlink():
+            directory.unlink()
+        else:
+            shutil.rmtree(directory, ignore_errors=True)

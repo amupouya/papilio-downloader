@@ -27,6 +27,7 @@ class DownloadJobModel(BaseEntity):
     progress_percent: int | None = IntField(default=None, nullable=True)
     progress_basis: str | None = CharField(8, default=None, nullable=True)
     completed_items: int = IntField(default=0, server_default="0")
+    sent_items: int = IntField(default=0, server_default="0")
     total_items: int | None = IntField(default=None, nullable=True)
     error: str | None = CharField(64, default=None, nullable=True)
     token: str | None = CharField(36, default=None, nullable=True)

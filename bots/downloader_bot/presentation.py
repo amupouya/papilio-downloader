@@ -8,6 +8,14 @@ COMPLETE_CAPTION = "🦋 پاپیلیو · فایل شما آماده است ✨
 
 
 def delivery_caption(request: DeliveryRequest) -> str:
+    prefix = COMPLETE_CAPTION
+    if request.item_index is not None and request.total_items is not None:
+        prefix += (
+            "\n📂 فایل "
+            + digits(request.item_index + 1)
+            + " از "
+            + digits(request.total_items)
+        )
     if request.source_url is not None:
         source = request.source_url
         # Leave room for Telegram's 1024-character media caption limit.
@@ -17,12 +25,12 @@ def delivery_caption(request: DeliveryRequest) -> str:
             else (urlsplit(source).hostname or "منبع مرتبط")
         )
         return (
-            COMPLETE_CAPTION
+            prefix
             + "\n🎵 نسخهٔ مرتبط با آهنگ Spotify"
             + "\n🔗 منبع فایل: "
             + attribution
         )
-    return COMPLETE_CAPTION
+    return prefix
 
 
 ERRORS = {
@@ -58,6 +66,13 @@ ERRORS = {
     "incomplete_file": "فایل کامل دریافت نشد؛ نسخهٔ ناقص را ارسال نکردم.",
     "too_many_redirects": "این لینک به فایل نمی‌رسد؛ لینک اصلی را بفرست.",
     "cancelled": "دانلود لغو شد؛ می‌توانی لینک تازه‌ای بفرستی.",
+    "collection_delivery_failed": (
+        "ارسال مجموعه کامل نشد؛ فایل‌های ارسال‌شده در چت هستند."
+    ),
+    "collection_delivery_unknown": (
+        "تأیید ارسال یک فایل نرسید؛ چت را بررسی کن. "
+        "ادامهٔ مجموعه متوقف شد تا فایل تکراری نفرستیم."
+    ),
     "delivery_failed": "فایل دریافت شد، اما ارسال آن در تلگرام انجام نشد.",
     "delivery_unknown": (
         "تأیید ارسال را دریافت نکردم. ممکن است فایل به چت رسیده باشد؛ "
@@ -125,7 +140,7 @@ def home_screen() -> Screen:
         "لینک بده، فایل بگیر ✨\n\n"
         "🎬 ویدیو با فرمت <b>MP4</b>\n"
         "🎧 موسیقی با فرمت <b>MP3</b>\n"
-        "📦 چند فایل؟ همه در یک بسته\n\n"
+        "📂 چند فایل؟ جدا و به ترتیب\n\n"
         "<blockquote>لینکت را همین‌جا بفرست؛ پیشرفت "
         "دانلود را در همان کارت ببین.</blockquote>\n"
         "<i>یک لینک در هر پیام · تا ۲۰ مگابایت</i>",
@@ -175,7 +190,7 @@ def help_screen() -> Screen:
         "<b>۲.</b> درصد کل دانلود را در کارت ببین.\n"
         "<b>۳.</b> فایل کامل را در همین چت بگیر ✨\n\n"
         "🎬 ویدیو → <b>MP4</b>   🎧 آهنگ → <b>MP3</b>\n"
-        "📦 مجموعه → <b>ZIP</b> با فایل‌های آماده\n\n"
+        "📂 مجموعه → <b>فایل‌های جدا، به ترتیب</b>\n\n"
         "<b>قبل از شروع</b>\n"
         "• سقف هر فایل یا بسته: ۲۰ مگابایت\n"
         "• هر مجموعه: حداکثر ۵۰ فایل\n"
@@ -245,6 +260,19 @@ def job_screen(job: JobView) -> Screen:
             + " از "
             + digits(progress.total_items)
             + " فایل آماده"
+        )
+    if (
+        (progress.total_items or 0) > 1
+        and (job.sent_items or job.status != "completed")
+        and job.status
+        in {"delivering", "completed", "partial", "delivery_unknown"}
+    ):
+        lines.append(
+            "📤 "
+            + digits(job.sent_items)
+            + " از "
+            + digits(progress.total_items)
+            + " فایل ارسال شد"
         )
     if job.bytes:
         lines.append("💾 دریافت‌شده: <b>" + size_text(job.bytes) + "</b>")

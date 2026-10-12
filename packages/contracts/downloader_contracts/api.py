@@ -33,6 +33,7 @@ class JobView(BaseModel):
     status_message_id: int | None = None
     progress: TransferProgress = Field(default_factory=TransferProgress)
     cancel_requested: bool = False
+    sent_items: int = Field(default=0, ge=0, le=50)
     source_url: str | None = Field(default=None, max_length=2048)
 
 
@@ -54,6 +55,8 @@ class DeliveryRequest(BaseModel):
     owner_id: int = Field(gt=0)
     filename: str = Field(min_length=1, max_length=120)
     bytes: int = Field(gt=0)
+    item_index: int | None = Field(default=None, ge=0, le=49)
+    total_items: int | None = Field(default=None, ge=2, le=50)
     source_url: str | None = Field(default=None, max_length=2048)
 
 

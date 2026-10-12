@@ -16,6 +16,7 @@ class JobRecord:
     progress_percent: int | None = None
     progress_basis: str | None = None
     completed_items: int = 0
+    sent_items: int = 0
     total_items: int | None = None
     source_url: str | None = None
 

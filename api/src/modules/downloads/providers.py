@@ -2,6 +2,7 @@ from dishka import Provider, Scope, alias, provide
 
 from src.config.settings import Runtime
 from src.modules.billing.interfaces import Quotas
+from src.modules.delivery.interfaces import IDeliveryCommands, IOrderedDelivery
 from src.modules.downloads.app.commands import Commands
 from src.modules.downloads.app.jobs import JobService
 from src.modules.downloads.app.queries import DownloadQueries
@@ -16,6 +17,10 @@ from src.modules.downloads.interfaces import (
 )
 from src.modules.downloads.tasks.schedulers import Download, Recover
 from src.modules.sources.interfaces import ISourceTransfers
+from src.modules.storage.interfaces import (
+    IArtifactCleanup,
+    ICollectionArtifacts,
+)
 
 
 class DownloadProvider(Provider):
@@ -23,7 +28,6 @@ class DownloadProvider(Provider):
     repository = provide(JobRepository)
     data_contract = alias(JobRepository, provides=JobData)
     jobs = provide(JobService, provides=Jobs)
-    worker = provide(Worker)
     worker_contract = alias(Worker, provides=IDownloadWorker)
     commands_contract = alias(Commands, provides=IDownloadCommands)
     queries = provide(DownloadQueries, provides=IDownloadQueries)
@@ -39,3 +43,18 @@ class DownloadProvider(Provider):
         sources: ISourceTransfers,
     ) -> Commands:
         return Commands(jobs, quotas, settings.max_bytes, sources)
+
+    @provide
+    def worker(
+        self,
+        jobs: Jobs,
+        quotas: Quotas,
+        sources: ISourceTransfers,
+        delivery: IDeliveryCommands,
+        artifacts: IArtifactCleanup,
+        collections: ICollectionArtifacts,
+        ordered: IOrderedDelivery,
+    ) -> Worker:
+        return Worker(
+            jobs, quotas, sources, delivery, artifacts, collections, ordered
+        )

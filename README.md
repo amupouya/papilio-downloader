@@ -1,7 +1,7 @@
 # Papilio Downloader
 
 An independent Telegram media downloader: send one supported public link and
-receive its complete file in the chat.
+receive complete files in the chat.
 
 ## Current slice
 
@@ -16,8 +16,8 @@ receive its complete file in the chat.
 - Audio files are normalized to **MP3**; videos to **MP4** with H.264/AAC when
   audio exists. FFmpeg converts codecs when needed, verifies full duration, and
   rejects oversized output. Media collections contain normalized members.
-  Telegram uses its native audio/video player; other files and ZIPs remain
-  documents. Compatible source formats are preferred to avoid reencoding video.
+  Telegram uses its native audio/video player. Collections send separate files
+  in source order; other directly linked files remain documents. Compatible source formats are preferred to avoid reencoding video.
 - Single Spotify track links resolve public metadata and find a full recording
   on YouTube, then SoundCloud when needed. Title, artist, duration and version
   must match; previews, covers and arbitrary first search results are rejected.
@@ -57,8 +57,17 @@ receive its complete file in the chat.
 - Unknown Telegram sends retain their artifact and quota hold and are never
   automatically repeated. Administrative reconciliation is not implemented yet.
 
-Multi-video posts are delivered as a complete ZIP, with at most 50 items and
-20 MB total. Larger collections fail explicitly rather than being truncated.
+Supported multi-item sources are delivered as separate files in extractor order,
+with at most 50 items and 20 MB total. Delivery begins after the bounded collection
+has finished downloading and verifying. No artificial delay is added between
+member sends. Larger collections fail explicitly rather than being truncated.
+Each member has a durable intent and an independent Telegram receipt. Confirmed
+bytes are charged atomically with that receipt; a known partial failure releases
+unused reservation, while an uncertain send holds the unconfirmed remainder and
+stops subsequent members. Interrupted sending intents are never resent automatically.
+The card separately reports downloaded members and confirmed sent members.
+An extractor-owned archive can be used privately for staging; it is not sent for
+collections. Direct links to ZIP documents are ordinary file downloads.
 
 This is a test slice. Spotify originals and Spotify collections, photo-only collections, resumable transfers,
 paid subscriptions, automatic unknown-send reconciliation and source benchmarks
@@ -111,7 +120,7 @@ PD_DATABASE_URL="$PD_TEST_DATABASE_URL" PYTHONPATH=api:packages/contracts \
   .venv/bin/python -m src.apps.initialize
 ```
 
-Verification: the preceding backend release passed **87 tests**, including
+Verification: the baseline backend release passed **87 tests**, including
 policy and real MySQL/API tests for the progress migration,
 durable progress, pagination, owner checks and event-loop responsiveness in
 addition to admission, quota and delivery. The current Telegram redesign passed
@@ -216,3 +225,8 @@ limits therefore do not prevent startup. Existing matching identity settings
 are left in place by the operator command.
 The animated mascot is available from About on demand. These profile changes
 persist in Telegram independently of application image rollback.
+
+The full suite passed **108 tests**, including real MySQL checks for partial charges,
+interrupted intents, ownership fencing and atomic receipt rollback, plus bounded
+artifact expansion tests. Application rollback must retain additive schema and
+support partially consumed held reservations; do not downgrade collection state.

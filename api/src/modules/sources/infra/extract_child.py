@@ -232,6 +232,7 @@ def main() -> dict:
                     ),
                 )
         outputs = []
+        members = []
         progress = ExtractionProgress(
             root, entries, str(info.get("title") or "دانلود شما")
         )
@@ -271,6 +272,17 @@ def main() -> dict:
             verify_media(path, entry.get("duration"))
             progress.verified(index - 1)
             outputs.append(path)
+            members.append(
+                {
+                    "archive_name": path.name,
+                    "filename": safe_filename(
+                        "https://file.invalid/"
+                        + str(entry.get("title") or f"download-{index}")[:110]
+                        + path.suffix
+                    ),
+                    "bytes": path.stat().st_size,
+                }
+            )
     if len(outputs) == 1:
         path = outputs[0]
     else:
@@ -288,7 +300,12 @@ def main() -> dict:
         + str(spotify_title or info.get("title") or "download")[:110]
         + path.suffix
     )
-    result = artifact_result(path, limit, filename)
+    result = artifact_result(
+        path, limit + 65536 if len(outputs) > 1 else limit, filename
+    )
+    if len(outputs) > 1:
+        result["members"] = members
+        result["filename"] = "collection"
     if attribution is not None:
         result["source_url"] = attribution
     return result

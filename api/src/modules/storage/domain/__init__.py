@@ -1,0 +1,1 @@
+"""Owned collection artifact descriptions."""

@@ -50,6 +50,7 @@ def job_view(job: JobRecord) -> JobView:
             "source_url": job.source_url,
             "status_message_id": job.status_message_id,
             "cancel_requested": job.cancel_requested,
+            "sent_items": job.sent_items,
             "progress": TransferProgress.model_validate(
                 {
                     "bytes": job.bytes,

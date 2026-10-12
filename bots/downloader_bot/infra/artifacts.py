@@ -10,7 +10,15 @@ class SharedArtifactReader:
         self.root = settings.artifact_root
 
     def verified_path(self, request: DeliveryRequest) -> Path | None:
-        path = self.root / f"{request.id}-{request.token}.dat"
+        stem = f"{request.id}-{request.token}"
+        directory = self.root / f"{stem}.items"
+        if request.item_index is not None and directory.is_symlink():
+            return None
+        path = (
+            directory / f"{request.item_index}.dat"
+            if request.item_index is not None
+            else self.root / f"{stem}.dat"
+        )
         checksum = path.with_suffix(".sha256")
         if path.is_symlink() or checksum.is_symlink() or not path.is_file():
             return None

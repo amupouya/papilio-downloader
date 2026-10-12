@@ -51,21 +51,34 @@ class QuotaCommands:
         await self.buckets.adjust(bucket.id, reserved=amount, consumed=0)
 
     @transactional
+    async def record_delivery(self, job_id: str, consumed: int) -> None:
+        reservation = await self.reservations.get(job_id)
+        if not reservation.consumed <= consumed <= reservation.amount:
+            raise ValueError("Invalid quota evidence")
+        if reservation.state != "held":
+            if consumed != reservation.consumed:
+                raise ValueError("Reservation is closed")
+            return
+        delta = consumed - reservation.consumed
+        await self.buckets.adjust(
+            reservation.bucket_id, reserved=-delta, consumed=delta
+        )
+        await self.reservations.change(job_id, "held", consumed)
+
+    @transactional
     async def settle(self, job_id: str, consumed: int) -> None:
         reservation = await self.reservations.get(job_id)
         if reservation.state != "held":
             return
-        if not 0 <= consumed <= reservation.amount:
+        if not reservation.consumed <= consumed <= reservation.amount:
             raise ValueError("Invalid quota settlement")
         await self.buckets.adjust(
             reservation.bucket_id,
-            reserved=-reservation.amount,
-            consumed=consumed,
+            reserved=-(reservation.amount - reservation.consumed),
+            consumed=consumed - reservation.consumed,
         )
         await self.reservations.change(
-            job_id,
-            "committed" if consumed else "released",
-            consumed,
+            job_id, "committed" if consumed else "released", consumed
         )
 
     @transactional

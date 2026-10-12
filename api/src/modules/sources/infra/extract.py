@@ -17,7 +17,7 @@ from pydantic import SecretBytes
 
 from downloader_contracts.api import TransferProgress
 from src.config.settings import Runtime
-from src.modules.sources.domain.artifacts import SourceFile
+from src.modules.sources.domain.artifacts import SourceFile, SourceMember
 from src.modules.sources.domain.errors import TransferFailed
 from src.modules.sources.domain.urls import validate_url
 
@@ -231,6 +231,10 @@ class ExtractorProcess:
                 if cookies is not None
                 and (scratch / "youtube.cookies.txt").is_file()
                 else None,
+                tuple(
+                    SourceMember(**member)
+                    for member in result.get("members", [])
+                ),
             )
         finally:
             try:

@@ -1,3 +1,4 @@
+from collections.abc import Awaitable, Callable
 from typing import Protocol
 
 from downloader_contracts.api import (
@@ -5,6 +6,13 @@ from downloader_contracts.api import (
     DeliveryResult,
     Notice,
     ProgressNotice,
+)
+from src.modules.delivery.domain.collections import (
+    CollectionEvidence,
+    CollectionReceipts,
+    ItemChange,
+    ItemPlan,
+    ItemRecord,
 )
 from src.modules.delivery.domain.evidence import DeliveryEvidence
 
@@ -19,3 +27,28 @@ class TelegramGateway(Protocol):
     async def progress(self, request: ProgressNotice) -> None: ...
     async def send(self, request: DeliveryRequest) -> DeliveryResult: ...
     async def notice(self, request: Notice) -> None: ...
+
+
+ReceiptObserver = Callable[
+    [DeliveryRequest, DeliveryEvidence], Awaitable[bool]
+]
+
+
+class IOrderedDelivery(Protocol):
+    async def send_collection(
+        self,
+        requests: tuple[DeliveryRequest, ...],
+        observe: ReceiptObserver,
+    ) -> CollectionEvidence: ...
+    async def record(
+        self, request: DeliveryRequest, evidence: DeliveryEvidence
+    ) -> None: ...
+    async def confirmed(self, job: str) -> CollectionReceipts: ...
+
+
+class ItemData(Protocol):
+    async def prepare(self, plans: tuple[ItemPlan, ...]) -> None: ...
+    async def by_job(
+        self, job: str, lock: bool = False
+    ) -> tuple[ItemRecord, ...]: ...
+    async def change(self, id: str, change: ItemChange) -> None: ...

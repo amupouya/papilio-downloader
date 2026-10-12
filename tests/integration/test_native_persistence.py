@@ -548,3 +548,206 @@ async def test_extractor_progress_uses_the_request_database_on_its_loop(
     quota = await usage(container)
     assert quota["reserved"] == quota["consumed"] == 0
     assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("second", ["sent", "rejected", "unknown"])
+async def test_collection_sends_in_order_and_charges_only_confirmed_members(
+    container, tmp_path, second
+):
+    from zipfile import ZipFile
+
+    from downloader_bot.config.settings import BotSettings
+    from downloader_bot.infra.artifacts import SharedArtifactReader
+    from src.modules.delivery.app.collections import OrderedDelivery
+    from src.modules.delivery.interfaces import ItemData
+    from src.modules.sources.domain.artifacts import SourceMember
+    from src.modules.storage.app.collections import CollectionArtifacts
+    from src.modules.storage.infra.collections import LocalCollections
+
+    job = await admit(container, key="collection:" + second)
+    config = Runtime(service_key="x" * 32, artifact_root=tmp_path)
+    names = ("media-1.mp4", "media-2.mp3", "media-3.mp4")
+    contents = (b"first", b"second", b"third")
+
+    class CollectionSource:
+        async def download(self, id, token, url, progress):
+            path = tmp_path / f"{id}-{token}.dat"
+            with ZipFile(path, "w") as archive:
+                for name, content in zip(names, contents, strict=True):
+                    archive.writestr(name, content)
+            path.with_suffix(".sha256").write_text(
+                hashlib.sha256(path.read_bytes()).hexdigest()
+            )
+            await progress(
+                TransferProgress(
+                    bytes=sum(map(len, contents)),
+                    percent=100,
+                    completed_items=3,
+                    total_items=3,
+                )
+            )
+            return SourceFile(
+                path.stat().st_size,
+                "collection",
+                members=tuple(
+                    SourceMember(name, name, len(content))
+                    for name, content in zip(names, contents, strict=True)
+                ),
+            )
+
+    reader = SharedArtifactReader(
+        BotSettings(
+            token=SecretStr("test"),
+            service_key=SecretStr("x" * 32),
+            artifact_root=tmp_path,
+        )
+    )
+
+    class Gateway:
+        calls = []
+
+        async def send(self, request):
+            assert not MySQLUnitOfWork.current().in_transaction
+            assert (
+                reader.verified_path(request).read_bytes()
+                == contents[request.item_index]
+            )
+            assert request.filename != "collection.zip"
+            self.calls.append(request.item_index)
+            outcome = second if request.item_index == 1 else "sent"
+            return DeliveryResult(
+                outcome=outcome,
+                message_id=100 + request.item_index
+                if outcome == "sent"
+                else None,
+            )
+
+    gateway = Gateway()
+    async with container() as request:
+        data = await request.get(ItemData)
+        ordered = OrderedDelivery(data, gateway)
+        worker = Worker(
+            await request.get(Jobs),
+            await request.get(Quotas),
+            CollectionSource(),
+            DeliveryCommands(gateway),
+            ArtifactCleanup(LocalArtifacts(config)),
+            CollectionArtifacts(LocalCollections(config)),
+            ordered,
+        )
+        await worker.process(job.id)
+        await worker.process(job.id)
+        actual = await (await request.get(Jobs)).get(job.id)
+        rows = await data.by_job(job.id)
+    assert gateway.calls == ([0, 1, 2] if second == "sent" else [0, 1])
+    confirmed = 16 if second == "sent" else 5
+    assert actual.status == (
+        "completed"
+        if second == "sent"
+        else "partial"
+        if second == "rejected"
+        else "delivery_unknown"
+    )
+    assert actual.sent_items == (3 if second == "sent" else 1)
+    assert (await usage(container))["consumed"] == confirmed
+    assert (await usage(container))["reserved"] == (
+        20_000_000 - confirmed if second == "unknown" else 0
+    )
+    assert rows[0].receipt == 100
+    assert rows[1].status == second
+    assert rows[2].status == ("sent" if second == "sent" else "pending")
+    assert bool(list(tmp_path.glob("*.items"))) == (second == "unknown")
+
+
+async def test_collection_unknown_intent_is_not_resent_and_is_owner_fenced(
+    container,
+):
+    from uuid import UUID
+
+    from downloader_contracts.api import DeliveryRequest
+    from src.modules.delivery.app.collections import OrderedDelivery
+    from src.modules.delivery.domain.evidence import DeliveryEvidence
+    from src.modules.delivery.interfaces import ItemData
+
+    job = await admit(container, key="intent-fencing")
+    token = uuid4()
+    requests = tuple(
+        DeliveryRequest(
+            id=UUID(job.id),
+            token=token,
+            owner_id=123,
+            filename=f"{i}.mp4",
+            bytes=5,
+            item_index=i,
+            total_items=2,
+        )
+        for i in range(2)
+    )
+
+    class Gateway:
+        async def send(self, request):
+            raise AssertionError(
+                "An interrupted sending intent must not resend"
+            )
+
+    async with container() as scope:
+        ordered = OrderedDelivery(await scope.get(ItemData), Gateway())
+        await ordered.prepare(requests)
+        row, claimed = await ordered.claim(requests[0])
+        assert claimed and row.status == "pending"
+        foreign = requests[0].model_copy(update={"owner_id": 999})
+        with pytest.raises(ValueError, match="collection_delivery_conflict"):
+            await ordered.record(foreign, DeliveryEvidence("sent", 100))
+        calls = []
+
+        async def observe(*args):
+            calls.append(args)
+            return True
+
+        result = await ordered.send_collection(requests, observe)
+        assert result.outcome == "unknown" and not calls
+        assert result.confirmed.sent_items == 0
+
+
+async def test_collection_receipt_and_partial_quota_roll_back_atomically(
+    container,
+):
+    from uuid import UUID
+
+    from downloader_contracts.api import DeliveryRequest
+    from src.modules.delivery.app.collections import OrderedDelivery
+    from src.modules.delivery.domain.evidence import DeliveryEvidence
+    from src.modules.delivery.interfaces import ItemData
+
+    job = await admit(container, key="receipt-rollback")
+    token = uuid4()
+    requests = tuple(
+        DeliveryRequest(
+            id=UUID(job.id),
+            token=token,
+            owner_id=123,
+            filename=f"{i}.mp4",
+            bytes=5,
+            item_index=i,
+            total_items=2,
+        )
+        for i in range(2)
+    )
+    async with container() as scope:
+        data = await scope.get(ItemData)
+        ordered = OrderedDelivery(data, None)
+        await ordered.prepare(requests)
+        await ordered.claim(requests[0])
+        quotas = await scope.get(Quotas)
+
+        @transactional
+        async def interrupted_ack():
+            await ordered.record(requests[0], DeliveryEvidence("sent", 100))
+            await quotas.record_delivery(job.id, 5)
+            raise RuntimeError("interrupted before commit")
+
+        with pytest.raises(RuntimeError):
+            await interrupted_ack()
+        assert (await data.by_job(job.id))[0].status == "sending"
+        assert (await quotas.usage(123))["consumed"] == 0
+        assert (await quotas.usage(123))["reserved"] == 20_000_000

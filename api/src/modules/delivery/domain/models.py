@@ -1,0 +1,23 @@
+from datetime import datetime
+
+from papilio.infra.db.schema.entity import BaseEntity
+from papilio.infra.db.schema.fields import (
+    BigIntField,
+    CharField,
+    IntField,
+    TimestampField,
+)
+
+
+class DeliveryItemModel(BaseEntity):
+    id: str = CharField(36, primary_key=True)
+    job_id: str = CharField(36)
+    owner_id: int = BigIntField()
+    artifact_token: str = CharField(36)
+    item_index: int = IntField()
+    total_items: int = IntField()
+    filename: str = CharField(120)
+    bytes: int = BigIntField()
+    status: str = CharField(16, default="pending")
+    receipt: int | None = BigIntField(default=None, nullable=True)
+    created_at: datetime = TimestampField()

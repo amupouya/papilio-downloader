@@ -31,6 +31,10 @@ class Jobs(Protocol):
         filename: str,
         source_url: str | None = None,
     ) -> bool: ...
+    async def delivery_progress(
+        self, id: str, token: str, sent_items: int
+    ) -> bool: ...
+
     async def finish(
         self,
         id: str,

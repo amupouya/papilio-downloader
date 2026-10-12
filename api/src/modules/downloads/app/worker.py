@@ -9,12 +9,20 @@ from downloader_contracts.api import (
     TransferProgress,
 )
 from src.modules.billing.interfaces import Quotas
-from src.modules.delivery.interfaces import IDeliveryCommands
+from src.modules.delivery.interfaces import (
+    DeliveryEvidence,
+    IDeliveryCommands,
+    IOrderedDelivery,
+)
 from src.modules.downloads.app.queries import job_view
 from src.modules.downloads.domain.records import JobRecord
 from src.modules.downloads.interfaces import Jobs
 from src.modules.sources.interfaces import ISourceTransfers
-from src.modules.storage.interfaces import IArtifactCleanup
+from src.modules.storage.interfaces import (
+    CollectionMember,
+    IArtifactCleanup,
+    ICollectionArtifacts,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -27,7 +35,10 @@ class Worker:
         transfer: ISourceTransfers,
         delivery: IDeliveryCommands,
         artifacts: IArtifactCleanup,
+        collections: ICollectionArtifacts | None = None,
+        ordered: IOrderedDelivery | None = None,
     ):
+        self.collections, self.ordered = collections, ordered
         self.jobs, self.quotas = jobs, quotas
         self.transfer, self.delivery, self.artifacts = (
             transfer,
@@ -84,6 +95,19 @@ class Worker:
         return None
 
     @transactional
+    async def _ack_collection(
+        self, request: DeliveryRequest, evidence: DeliveryEvidence
+    ) -> bool:
+        assert self.ordered is not None
+        await self.ordered.record(request, evidence)
+        confirmed = await self.ordered.confirmed(str(request.id))
+        await self.quotas.record_delivery(str(request.id), confirmed.bytes)
+        active = await self.jobs.delivery_progress(
+            str(request.id), str(request.token), confirmed.sent_items
+        )
+        return active
+
+    @transactional
     async def _finish(
         self,
         id: str,
@@ -122,6 +146,19 @@ class Worker:
 
         try:
             file = await self.transfer.download(id, token, job.url, progress)
+            members = ()
+            if file.members:
+                if self.collections is None or self.ordered is None:
+                    raise ValueError("transfer_failed")
+                members = await self.collections.materialize(
+                    id,
+                    token,
+                    file.bytes,
+                    tuple(
+                        CollectionMember(m.archive_name, m.filename, m.bytes)
+                        for m in file.members
+                    ),
+                )
         except (ValueError, OSError) as error:
             allowed = {
                 "unsafe_url",
@@ -155,7 +192,8 @@ class Worker:
                     await self.delivery.notice(job.owner_id, code)
             return
 
-        size, filename = file.bytes, file.filename
+        size = sum(m.bytes for m in members) if members else file.bytes
+        filename = f"مجموعهٔ {len(members)} فایل" if members else file.filename
         prepared = await self._prepare(
             id, token, size, filename, file.source_url
         )
@@ -165,6 +203,64 @@ class Worker:
         if prepared.token is None:
             raise ValueError("Missing delivery token")
         await self._report(id)
+        if members:
+            assert self.ordered is not None
+
+            async def acknowledge_item(
+                request: DeliveryRequest, evidence: DeliveryEvidence
+            ) -> bool:
+                active = await self._ack_collection(request, evidence)
+                await self._report(id)
+                return active
+
+            requests = tuple(
+                DeliveryRequest(
+                    id=UUID(prepared.id),
+                    token=UUID(prepared.token),
+                    owner_id=prepared.owner_id,
+                    filename=member.filename,
+                    bytes=member.bytes,
+                    item_index=member.index,
+                    total_items=len(members),
+                    source_url=file.source_url,
+                )
+                for member in members
+            )
+            evidence = await self.ordered.send_collection(
+                requests, acknowledge_item
+            )
+            sent = evidence.outcome == "sent"
+            rejected = evidence.outcome == "rejected"
+            status = (
+                "completed"
+                if sent
+                else "partial"
+                if rejected and evidence.confirmed.sent_items
+                else "failed"
+                if rejected
+                else "delivery_unknown"
+            )
+            error = (
+                None
+                if sent
+                else "collection_delivery_failed"
+                if rejected
+                else "collection_delivery_unknown"
+            )
+            changed = await self._finish(
+                id,
+                token,
+                status,
+                error,
+                evidence.confirmed.last_receipt,
+                evidence.confirmed.bytes if sent or rejected else None,
+            )
+            if changed and (sent or rejected):
+                await self.artifacts.remove(id, token)
+            if changed:
+                await self._report(id)
+            return
+
         evidence = await self.delivery.send(
             DeliveryRequest(
                 id=UUID(prepared.id),
