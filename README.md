@@ -13,6 +13,10 @@ receive complete files in the chat.
 - Instagram videos and SoundCloud tracks through a bounded yt-dlp
   adapter. Complete downloads were verified locally and on the deployment host
   for a reel, a three-video post and a full SoundCloud track.
+- Twitter/X images and videos, Pinterest original images, TikTok videos and
+  RadioJavan audio/video have also completed normal downloads and Telegram
+  delivery on the deployment server. The verification table below records
+  individual files and ordered image/video collections.
 - Audio files are normalized to **MP3**; videos to **MP4** with H.264/AAC when
   audio exists. FFmpeg converts codecs when needed, verifies full duration, and
   rejects oversized output. Media collections contain normalized members.
@@ -70,7 +74,7 @@ The card separately reports downloaded members and confirmed sent members.
 An extractor-owned archive can be used privately for staging; it is not sent for
 collections. Direct links to ZIP documents are ordinary file downloads.
 
-This is a test slice. Spotify originals and photo-only collections, resumable transfers,
+This is a test slice. Spotify originals and Instagram photo-only collections, resumable transfers,
 paid subscriptions, automatic unknown-send reconciliation and source benchmarks
 are pending. An ordinary website page is not treated as a downloadable file.
 
@@ -377,5 +381,35 @@ All adapters retain the 50-file, aggregate 50 MB, process/time/disk and public
 network restrictions. Audio/video output remains MP3/MP4. Collection files are
 sent separately with confirmed ordered receipts; internal transport archives
 are never sent to users. An HTTP response, detected link or parsed catalogue is
-not proof of a successful live download. Deployment-host verification for these
-additional providers is recorded separately after full-file tests.
+not proof of a successful live download.
+
+### Deployment-host verification, 2026-10-12
+
+Running application revision: `19a6be70f6b002b4a68f4b76787680e5c02d84c3`.
+All six requests used normal authenticated admission, durable MySQL jobs,
+the production source worker and the Telegram gateway, with no desktop
+extraction for these additional sources.
+
+| Public sample | Delivered output | Verified bytes | Observed completion |
+| --- | --- | ---: | ---: |
+| [RadioJavan: Omid Hajili — Boro Boro](https://play.radiojavan.com/song/omid-hajili-boro-boro) | Complete MP3 | 9,432,484 | 17.47 s |
+| [Pinterest: NASA logo pin](https://www.pinterest.com/pin/340584790566261812/) | Original JPG document | 13,873 | 13.27 s |
+| [X: NASA four-photo post](https://x.com/NASA/status/2041557036274475228) | Four original JPG documents, in order | 5,373,477 total | 21.52 s |
+| [TikTok: public video](https://www.tiktok.com/share/video/7668090902816017671/) | Complete MP4 | 2,972,910 | 14.43 s |
+| [RadioJavan: Arash — Boro Boro](https://play.radiojavan.com/video/arash-boro-boro) | Complete MP4 | 25,499,000 | 18.46 s |
+| [X: SpaceX mixed post](https://x.com/SpaceX/status/2082186658162626898) | Original JPG and two complete MP4 files, in order | 8,937,340 total | 30.13 s |
+
+Native database verification confirmed **11 distinct positive Telegram receipts**,
+seven ordered collection members, exact charges of **52,229,084 bytes**, released
+unused reservations and removal of the tested artifacts. The live four-photo
+card advanced through 1%, 25%, 26%, 39%, 50%, 76% and 100%; the mixed three-file
+card advanced through 0%, 33%, 54%, 66%, 81%, 98% and 100%. Sent counts continued
+to update independently during delivery. No collection archive was sent.
+
+The full suite passed **146 tests**, including isolated native MySQL checks;
+Ruff, format checking, Pyright and dependency consistency also passed. API
+health/readiness, gateway health/getMe and all four running revision labels
+were checked. Existing applications were preserved and runtime roles had zero
+restarts or OOM events. These results apply to the recorded public samples.
+YouTube continues to use the separately documented residential helper and
+requires that computer and its tunnel to remain online.
