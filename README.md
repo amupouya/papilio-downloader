@@ -115,7 +115,9 @@ addition to admission, quota and delivery. The current Telegram redesign passed
 Ruff, Pyright and dependency checks passed.
 Tests cover duplicate admission, rollback, concurrent quota, ownership, stale
 workers, delivery uncertainty and private-address rejection. Controlled delivery
-ports in tests do not prove a live Telegram upload.
+ports in tests do not prove a live Telegram media-download upload. Live UI
+verification includes a real quota photo, four native photo-menu edits and a
+video-sticker delivery to an explicitly authorized test chat.
 Tests also exercise real MP3/MP4 conversion, alternative-source matching,
 encrypted session storage, revocation and stale refresh fencing. Live cookie
 verification and renewal require a real privately imported account session and
