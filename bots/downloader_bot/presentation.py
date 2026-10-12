@@ -232,7 +232,12 @@ def job_screen(job: JobView) -> Screen:
                 else "⬇️ پیشرفت کل دانلود",
             ]
         elif job.status == "downloading":
-            lines += ["", "⏳ در حال دریافت؛ حجم کل هنوز مشخص نیست."]
+            lines += [
+                "",
+                "⏳ در حال دریافت؛ حجم کل هنوز مشخص نیست."
+                if job.bytes
+                else "🔎 آماده‌سازی لینک و پیدا کردن فایل…",
+            ]
     if progress.total_items is not None and progress.total_items > 1:
         lines.append(
             "📦 "
