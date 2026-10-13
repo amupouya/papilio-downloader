@@ -560,7 +560,7 @@ This change requires no database migration. Verification: 37 native MySQL tests
 (including a lifecycle sweep protecting an active attempt) and 14 filesystem,
 transport and media tests passed. Scoped Ruff and Pyright checks passed.
 
-Running server release: `b8ab7bff1c5d86aa0f8f555d71a23012f6f8d0aa`.
+Local Bot API rollout verified at source release: `b8ab7bff1c5d86aa0f8f555d71a23012f6f8d0aa`.
 The local Bot API successfully authenticated this bot. The complete Big Buck
 Bunny sample from Archive.org downloaded, normalized to MP4 and was sent to the
 authorized test chat: **61,878,646 bytes**, completed in **27.31 seconds** from
@@ -577,3 +577,40 @@ containers each caused one restart; the successful media test ran in a separate
 256 MB container. The final application release remained running afterward;
 worker and local Bot API had zero restarts. The five-minute sweep applies to
 application artifacts, not the Bot API's session/protocol database.
+
+
+## Verified media naming and delivery paths
+
+Metadata titles are sanitized as text rather than parsed as URLs. Characters
+such as `#`, `?`, `/`, percent sequences and long titles preserve the verified
+container extension within the 120-character filename budget. This applies to
+single extractor outputs, collection members, direct-file normalization and
+progress titles. YouTube video requests require an available video stream;
+audio-only fallback is rejected with a typed source error. Music outputs retain
+MP3 normalization.
+
+Current running source release: `2fe05444010fbd44844cdd6fb303f7c61f13c9bf`.
+Scoped verification: **104 tests passed**, plus Ruff and Pyright. Live server
+checks confirmed YouTube/Instagram/direct-link MP4 and SoundCloud/Spotify MP3.
+The user's YouTube example, `xXKL9YBWgCY`, now sends as
+`Bitwise Operations tutorial _1 _ XOR_ Shift_ Subsets.mp4` (23,292,424 bytes).
+A mixed personal playlist delivered MP3 then MP4 in order. The requested Farshad
+album contains one track; its MP3 was delivered. A separate Spotify playlist
+containing Blinding Lights and Shape of You delivered two ordered MP3 files,
+10,444,855 bytes combined, in 46.74 seconds.
+
+That Spotify playlist initially failed with `matching_track_unavailable` while
+only SoundCloud resolution was enabled. The server worker now enables
+`PD_SPOTIFY_YOUTUBE_FALLBACK=true` while retaining SoundCloud as primary. YouTube
+is queried only when primary matching or full-file availability fails; title,
+artist, version and duration checks remain unchanged. This does not establish
+availability for every track or provider.
+
+Nine successful live requests were independently verified against positive
+MySQL receipts. All four collection member receipts were ordered, retained the
+expected MP3/MP4 extensions, and no collection ZIP was sent to the user. Their
+artifacts were absent after completion. The earlier matching failure remains
+recorded without a delivery receipt. Final API readiness/health and gateway
+health passed; all application images had the running release label, no public
+ports, and zero restarts/OOMs during these checks. This change requires no schema
+migration and preserves the private local Bot API and scheduled artifact sweep.
