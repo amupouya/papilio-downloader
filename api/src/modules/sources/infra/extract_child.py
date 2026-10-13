@@ -17,7 +17,7 @@ from zipfile import ZIP_STORED, ZipFile
 
 from src.modules.sources.app.spotify import SpotifyResolution
 from src.modules.sources.domain.platforms import source_platform
-from src.modules.sources.domain.urls import safe_filename, validate_url
+from src.modules.sources.domain.urls import safe_media_filename, validate_url
 from src.modules.sources.infra.formats import BudgetFormats
 from src.modules.sources.infra.media import MEDIA_EXTENSIONS, normalize_media
 from src.modules.sources.infra.network import install_public_network
@@ -58,7 +58,7 @@ def main() -> dict:
         name = (
             original
             if path.suffix == ".dat"
-            else (Path(original).stem[:110] + path.suffix)
+            else safe_media_filename(Path(original).stem, path.suffix)
         )
         return artifact_result(path, limit, name)
     url = validate_url(request["url"])
@@ -329,10 +329,9 @@ def main() -> dict:
             members.append(
                 {
                     "archive_name": path.name,
-                    "filename": safe_filename(
-                        "https://file.invalid/"
-                        + str(entry.get("title") or f"download-{index}")[:110]
-                        + path.suffix
+                    "filename": safe_media_filename(
+                        str(entry.get("title") or f"download-{index}"),
+                        path.suffix,
                     ),
                     "bytes": path.stat().st_size,
                     "source_url": entry.get("papilio_source_url"),
@@ -353,10 +352,8 @@ def main() -> dict:
                 entries
             ):
                 raise ValueError("incomplete_file")
-    filename = safe_filename(
-        "https://file.invalid/"
-        + str(spotify_title or info.get("title") or "download")[:110]
-        + path.suffix
+    filename = safe_media_filename(
+        str(spotify_title or info.get("title") or "download"), path.suffix
     )
     result = artifact_result(
         path, limit + 65536 if len(outputs) > 1 else limit, filename

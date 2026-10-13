@@ -2,7 +2,7 @@ import time
 from pathlib import Path
 
 from src.modules.sources.domain.progress import CollectionMeter, StreamBudget
-from src.modules.sources.domain.urls import safe_filename
+from src.modules.sources.domain.urls import safe_title
 
 
 class ExtractionProgress:
@@ -10,7 +10,7 @@ class ExtractionProgress:
         self.root = root
         self.current = 0
         self.last_write = 0.0
-        self.title = safe_filename("https://file.invalid/" + title)
+        self.title = safe_title(title) or "دانلود شما"
         budgets = tuple(
             tuple(
                 StreamBudget(

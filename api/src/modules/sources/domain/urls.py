@@ -41,5 +41,18 @@ def validate_url(value: str) -> str:
 
 def safe_filename(url: str) -> str:
     name = unquote(urlsplit(url).path).rsplit("/", 1)[-1]
-    name = re.sub(r"[^\w.() -]", "_", name, flags=re.UNICODE)
-    return name.strip(" .")[:120] or "download.dat"
+    return safe_title(name) or "download.dat"
+
+
+def safe_title(value: str) -> str:
+    """Sanitize metadata text without interpreting it as a URL."""
+    name = re.sub(r"[^\w.() -]", "_", value, flags=re.UNICODE)
+    return name.strip(" .")[:120]
+
+
+def safe_media_filename(title: str, suffix: str) -> str:
+    """Preserve the verified container extension within the filename budget."""
+    if not re.fullmatch(r"\.[A-Za-z0-9]{1,10}", suffix):
+        raise ValueError("incomplete_file")
+    name = safe_title(title)[: 120 - len(suffix)].rstrip(" .") or "download"
+    return name + suffix.lower()
