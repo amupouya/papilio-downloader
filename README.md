@@ -10,7 +10,7 @@ receive complete files in the chat.
   host on 2026-10-12: its 11,854,670-byte source became a verified
   11,854,557-byte MP4 with H.264/AAC and a 634.713-second duration after
   normalization. This source-file test does not prove a live Telegram upload.
-- Instagram videos and SoundCloud tracks through a bounded yt-dlp
+- Instagram public photos, videos and carousels, and SoundCloud tracks through a bounded yt-dlp
   adapter. Complete downloads were verified locally and on the deployment host
   for a reel, a three-video post and a full SoundCloud track.
 - Twitter/X images and videos, Pinterest original images, TikTok videos and
@@ -710,3 +710,45 @@ Relevant local verification passed: 47 real MySQL persistence/transaction tests,
 and its relevant source/loop regression checks, Ruff and Pyright. The local
 knowledge graph was refreshed to include grouped messaging; agent graphs and
 working documents remain excluded from Git and deployment archives.
+
+
+### Instagram photos and carousels — 2026-10-13
+
+Source release `9bfc42f863ba770ffb76cfae4e8963a9be96ce8c` adds a bounded
+Instagram metadata adapter using the existing pinned yt-dlp extractor.
+It preserves photo nodes and carousel order rather than treating every member
+as video. When candidate dimensions exist, it selects the largest version.
+For current logged-out responses containing dimensionless candidates, it uses
+the canonical image belonging to that photo. A missing video is never replaced
+with its cover image. Image bytes remain in their original delivered JPEG/PNG/
+WebP format and are sent as separate Telegram documents to preserve the file;
+videos remain MP4. No ZIP is sent to the user.
+
+Normal server admissions and real Telegram delivery completed for:
+
+| Public post | Result | Bytes | Total observed time |
+| --- | --- | ---: | ---: |
+| `BqvsDleB3lV` | One JPEG | 101,782 | 6.073 s |
+| `BoHk1haB5tM` | Five ordered JPEGs | 341,593 | 9.380 s |
+| `BQ0eAlwhDrw` | Three ordered MP4s | 3,526,792 | 10.519 s |
+
+The first two sample links came from the
+[gallery-dl Instagram test fixtures](https://github.com/mikf/gallery-dl/blob/master/test/results/instagram.py).
+The mixed carousel linked in [yt-dlp issue 7569](https://github.com/yt-dlp/yt-dlp/issues/7569)
+(`CtXtwOop1W5`) returned `login_required` on this server. Mixed-member ordering
+and preventing cover substitution passed offline tests; **real mixed-carousel
+Telegram delivery remains unverified**. Private/login-gated posts are not
+represented as successful downloads.
+
+Fifty relevant adapter, image safety, collection, delivery and subprocess
+boundary tests passed, together with Ruff and Pyright. Runtime dependencies
+and database schema were unchanged. Deployment used a committed-source delta
+on the verified previous release, then matched every resulting tracked file
+against the new commit's SHA-256 manifest before building images.
+
+Independent MySQL checks confirmed positive receipts for all nine delivered
+files, increasing member receipts in original order, completed inbox receipts,
+acknowledged outbox messages and deleted temporary artifacts. API/gateway health
+and readiness passed on the running source release; all roles matched its
+revision, with zero restarts and zero OOM events. Worker peak was 364 MB during
+this limited verification.
