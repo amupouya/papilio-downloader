@@ -8,6 +8,7 @@ from downloader_bot.config.settings import BotSettings
 from downloader_bot.interfaces import (
     IDocumentDelivery,
     IProgressMessages,
+    IStarRecovery,
     IUserNotices,
 )
 from downloader_contracts.api import DeliveryRequest, Notice, ProgressNotice
@@ -20,6 +21,7 @@ class Gateway:
         notices: IUserNotices,
         settings: BotSettings,
         progress: IProgressMessages,
+        stars: IStarRecovery | None = None,
     ):
         self.delivery, self.notices, self.settings = (
             delivery,
@@ -27,12 +29,14 @@ class Gateway:
             settings,
         )
         self.progress = progress
+        self.stars = stars
         self.progress_tasks: set[asyncio.Task[bool]] = set()
         self.ready = False
         self.app = web.Application(client_max_size=4096)
         self.app.add_routes(
             [
                 web.get("/health", self.health),
+                web.post("/internal/stars/reconcile", self.reconcile_stars),
                 web.post("/internal/deliver", self.send),
                 web.post("/internal/notice", self.notice),
                 web.post("/internal/progress", self.update_progress),
@@ -94,3 +98,14 @@ class Gateway:
         self.progress_tasks.add(task)
         task.add_done_callback(self.progress_done)
         return web.json_response({"accepted": True}, status=202)
+
+    async def reconcile_stars(self, request: web.Request):
+        self.authenticate(request)
+        if self.stars is None:
+            raise web.HTTPServiceUnavailable()
+        try:
+            async with asyncio.timeout(23):
+                await self.stars.recover_once()
+        except Exception:
+            return web.json_response({"reconciled": False}, status=503)
+        return web.json_response({"reconciled": True})

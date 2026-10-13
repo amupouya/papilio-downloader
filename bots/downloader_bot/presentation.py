@@ -121,7 +121,10 @@ HOME_BUTTONS = (
         Button("◉ سهمیه", "menu:usage"),
         Button("💡 راهنما", "menu:help"),
     ),
-    (Button("🦋 دربارهٔ پاپیلیو", "menu:about"),),
+    (
+        Button("⭐ حمایت از پاپیلیو", "menu:support"),
+        Button("🦋 دربارهٔ ما", "menu:about"),
+    ),
 )
 BACK_HOME = (Button("🦋 خانه", "menu:home"),)
 

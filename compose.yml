@@ -66,6 +66,7 @@ services:
     build: {context: ., dockerfile: bots/Dockerfile}
     environment:
       PD_BOT_TOKEN: ${PD_BOT_TOKEN:?Set downloader token}
+      PD_STARS_ENABLED: ${PD_STARS_ENABLED:-false}
       PD_SERVICE_KEY: ${PD_SERVICE_KEY:?Set service key}
       PD_BACKEND_URL: http://api:8000
       PD_RELEASE: ${PD_RELEASE:-development}

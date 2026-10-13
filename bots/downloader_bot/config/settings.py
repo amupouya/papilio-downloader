@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field, SecretStr
 
 
 class BotSettings(BaseModel):
+    stars_enabled: bool = False
     token: SecretStr
     service_key: SecretStr = Field(min_length=32)
     backend_url: str = "http://api:8000"
@@ -17,6 +18,8 @@ class BotSettings(BaseModel):
     def environment(cls):
         load_dotenv(os.getenv("PD_ENV_FILE", ".env"))
         return cls(
+            stars_enabled=os.getenv("PD_STARS_ENABLED", "false").lower()
+            == "true",
             token=SecretStr(os.environ["PD_BOT_TOKEN"]),
             service_key=SecretStr(os.environ["PD_SERVICE_KEY"]),
             backend_url=os.getenv("PD_BACKEND_URL", "http://api:8000"),

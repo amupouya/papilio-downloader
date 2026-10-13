@@ -6,6 +6,12 @@ from src.modules.billing.domain.models import (
     QuotaReservationModel,
     SubscriberModel,
 )
+from src.modules.billing.domain.tips import (
+    PaymentSupportModel,
+    TipGuardModel,
+    TipModel,
+    TipRefundModel,
+)
 
 
 class SubscriberTable(SubscriberModel, BaseTable, table=True):
@@ -30,3 +36,25 @@ class QuotaReservationTable(QuotaReservationModel, BaseTable, table=True):
             name="ck_reservation_amount",
         ),
     )
+
+
+class TipGuardTable(TipGuardModel, BaseTable, table=True):
+    pass
+
+
+class TipTable(TipModel, BaseTable, table=True):
+    __table_args__ = (
+        UniqueConstraint("owner_id", "request_key", name="uq_tip_request"),
+        UniqueConstraint("charge_id", name="uq_tip_charge"),
+        CheckConstraint(
+            "amount >= 1 AND amount <= 10000", name="ck_tip_amount"
+        ),
+    )
+
+
+class PaymentSupportTable(PaymentSupportModel, BaseTable, table=True):
+    pass
+
+
+class TipRefundTable(TipRefundModel, BaseTable, table=True):
+    pass

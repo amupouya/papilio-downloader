@@ -14,13 +14,14 @@ from downloader_bot.resources import artwork
 NAME = "Papilio 🦋 | پاپیلیو"
 SHORT_DESCRIPTION = "🦋 موسیقی، ویدیو و پلی‌لیست‌های تو • پاپیلیو"
 DESCRIPTION = (
-    "🦋 پاپیلیو\n"
-    "موسیقی و ویدیو، مرتب در یک جا.\n\n"
-    "🎧 آهنگ‌ها با فرمت MP3\n"
-    "🎬 ویدیوها با فرمت MP4\n"
-    "🎶 پلی‌لیست خودت را بساز، بچین و یک‌جا بگیر\n"
-    "📊 پیشرفت دانلود و گزارش شخصی\n\n"
-    "لینکت را بفرست؛ از اینجا شروع می‌کنیم ✨"
+    "🦋 پاپیلیو | موسیقی و ویدیوهای تو\n"
+    "لینک را بفرست، فایل را همین‌جا بگیر.\n\n"
+    "🎧 موسیقی MP3 · 🎬 ویدیو MP4\n"
+    "🔗 YouTube، Instagram، SoundCloud، Spotify و بیشتر\n"
+    "🎶 پلی‌لیست بساز، ترتیبش را بچین و همه را یک‌جا بگیر\n"
+    "📊 درصد دانلود زنده، سهمیه و گزارش شخصی\n\n"
+    "فایل‌ها جدا و به‌ترتیب ارسال می‌شوند.\n"
+    "برای شروع، یک لینک عمومی بفرست ✨"
 )
 COMMANDS = [
     BotCommand(command="start", description="🦋 خانهٔ پاپیلیو"),
@@ -29,6 +30,9 @@ COMMANDS = [
     BotCommand(command="stats", description="📊 گزارش منابع دانلود"),
     BotCommand(command="usage", description="💎 سهمیهٔ من"),
     BotCommand(command="help", description="💡 راهنمای دانلود"),
+    BotCommand(command="support", description="⭐ حمایت داوطلبانه"),
+    BotCommand(command="terms", description="📜 شرایط حمایت"),
+    BotCommand(command="paysupport", description="💬 پشتیبانی پرداخت"),
     BotCommand(command="about", description="✨ دربارهٔ پاپیلیو"),
 ]
 

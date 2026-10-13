@@ -10,9 +10,57 @@ from downloader_contracts.playlists import (
     PlaylistDownload,
     PlaylistView,
 )
+from downloader_contracts.tips import (
+    TipCheckout,
+    TipCreate,
+    TipReceipt,
+    TipRefund,
+    TipView,
+)
 
 
 class Backend:
+    async def tip_scan_offset(self) -> int:
+        return (await self.request("GET", "/internal/tips/scan"))["offset"]
+
+    async def tip_scan_advance(self, expected: int, offset: int) -> None:
+        await self.request(
+            "POST",
+            "/internal/tips/scan",
+            json={"expected": expected, "offset": offset},
+        )
+
+    async def tip_refund(self, body: TipRefund) -> None:
+        await self.request(
+            "POST", "/internal/tips/refund", json=body.model_dump()
+        )
+
+    async def tip_create(self, owner: int, body: TipCreate) -> TipView:
+        return TipView.model_validate(
+            await self.request(
+                "POST",
+                f"/internal/tips/{owner}/orders",
+                json=body.model_dump(),
+            )
+        )
+
+    async def tip_check(self, body: TipCheckout) -> None:
+        await self.request(
+            "POST", "/internal/tips/check", json=body.model_dump()
+        )
+
+    async def tip_capture(self, body: TipReceipt) -> TipView:
+        return TipView.model_validate(
+            await self.request(
+                "POST", "/internal/tips/receipt", json=body.model_dump()
+            )
+        )
+
+    async def tip_support(self, owner: int, text: str) -> None:
+        await self.request(
+            "POST", f"/internal/tips/{owner}/support", json={"text": text}
+        )
+
     async def playlist_list(self, owner: int) -> list[PlaylistView]:
         return [
             PlaylistView.model_validate(row)

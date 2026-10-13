@@ -1068,3 +1068,199 @@ async def test_source_report_counts_owned_receipts_beyond_history_page(
         assert counts["soundcloud"] == 0
         assert sum(row.percent_tenths for row in result.sources) == 1000
         assert (await queries.source_report(456)).total_files == 0
+
+
+async def tip_call(container, method, *args):
+    from src.modules.billing.app.tips import TipCommands
+
+    async with container() as scope:
+        return await getattr(await scope.get(TipCommands), method)(*args)
+
+
+async def test_stars_concurrent_orders_checkout_and_capture_are_idempotent(
+    container,
+):
+    from downloader_contracts.tips import TipCheckout, TipCreate, TipReceipt
+    from src.modules.billing.domain.tips import TipRejected
+
+    body = TipCreate(request_key="support:1", amount=7, terms="voluntary-v1")
+    first, second = await asyncio.gather(
+        tip_call(container, "create", 123, body),
+        tip_call(container, "create", 123, body),
+    )
+    assert first.id == second.id
+    base = dict(
+        owner_id=123, payload=f"tip:v1:{first.id}", amount=7, currency="XTR"
+    )
+    results = await asyncio.gather(
+        *(
+            tip_call(container, "check", TipCheckout(**base, query_id=key))
+            for key in ["one", "two"]
+        ),
+        return_exceptions=True,
+    )
+    assert sum(isinstance(result, TipRejected) for result in results) == 1
+    winning = "one" if results[0] is None else "two"
+    await tip_call(container, "check", TipCheckout(**base, query_id=winning))
+    receipt = TipReceipt(**base, charge_id="native-charge-one")
+    first, second = await asyncio.gather(
+        tip_call(container, "capture", receipt),
+        tip_call(container, "capture", receipt),
+    )
+    assert first.state == second.state == "paid"
+    assert (await usage(container))["consumed"] == 0
+    assert (await usage(container))["reserved"] == 0
+    with pytest.raises(TipRejected, match="tip_charge_conflict"):
+        await tip_call(
+            container,
+            "capture",
+            receipt.model_copy(update={"charge_id": "different"}),
+        )
+
+
+async def test_stars_mismatches_rollback_and_refund_cannot_be_undone(
+    container,
+):
+    from downloader_contracts.tips import TipCheckout, TipCreate, TipReceipt
+    from src.modules.billing.domain.tips import TipRejected
+
+    order = await tip_call(
+        container,
+        "create",
+        123,
+        TipCreate(request_key="support:2", amount=5, terms="voluntary-v1"),
+    )
+    receipt = TipReceipt(
+        owner_id=123,
+        payload=f"tip:v1:{order.id}",
+        amount=5,
+        currency="XTR",
+        charge_id="native-charge-two",
+        refunded=True,
+    )
+    for changes, code in [
+        ({"owner_id": 456}, "tip_not_found"),
+        ({"amount": 6}, "tip_amount_mismatch"),
+    ]:
+        with pytest.raises(TipRejected, match=code):
+            await tip_call(
+                container, "capture", receipt.model_copy(update=changes)
+            )
+    await tip_call(
+        container,
+        "check",
+        TipCheckout(
+            owner_id=123,
+            payload=receipt.payload,
+            amount=5,
+            currency="XTR",
+            query_id="valid",
+        ),
+    )
+    assert (await tip_call(container, "capture", receipt)).state == "refunded"
+    # Recovery may encounter a refund before the original incoming transaction.
+    assert (
+        await tip_call(
+            container,
+            "capture",
+            receipt.model_copy(update={"refunded": False}),
+        )
+    ).state == "refunded"
+    other = await tip_call(
+        container,
+        "create",
+        123,
+        TipCreate(request_key="support:3", amount=5, terms="voluntary-v1"),
+    )
+    with pytest.raises(TipRejected, match="tip_charge_conflict"):
+        await tip_call(
+            container,
+            "capture",
+            receipt.model_copy(update={"payload": f"tip:v1:{other.id}"}),
+        )
+
+
+async def test_stars_recovery_captures_lost_update_and_support_is_durable(
+    container,
+):
+    from downloader_bot.app.tips import TipRequests
+    from downloader_bot.infra.stars import LedgerPage
+    from downloader_contracts.tips import TipCreate, TipReceipt
+    from src.modules.billing.infra.tables import PaymentSupportTable
+
+    order = await tip_call(
+        container,
+        "create",
+        123,
+        TipCreate(request_key="lost", amount=1, terms="voluntary-v1"),
+    )
+    receipt = TipReceipt(
+        owner_id=123,
+        payload=f"tip:v1:{order.id}",
+        amount=1,
+        currency="XTR",
+        charge_id="lost-update",
+    )
+
+    class Remote:
+        async def tip_capture(self, body):
+            return await tip_call(container, "capture", body)
+
+    class Ledger:
+        async def page(self, offset):
+            return LedgerPage(100 if offset == 0 else 1, (receipt,))
+
+    app = TipRequests(Remote(), Ledger())
+    assert await app.recover_page(0) == 100
+    assert await app.recover_page(100) == 0
+    assert (await tip_call(container, "capture", receipt)).state == "paid"
+    await tip_call(
+        container, "request_support", 123, "Please review my receipt"
+    )
+    async with container() as scope:
+        result = await (await scope.get(MySQLUnitOfWork)).execute(
+            select(PaymentSupportTable)
+        )
+        row = result.scalar_one()
+        assert row.owner_id == 123 and row.text == "Please review my receipt"
+
+
+async def test_stars_payloadless_refund_before_capture_and_conflict_rollback(
+    container,
+):
+    from downloader_contracts.tips import TipCreate, TipReceipt, TipRefund
+    from src.modules.billing.domain.tips import TipRejected
+
+    order = await tip_call(
+        container,
+        "create",
+        123,
+        TipCreate(request_key="payloadless", amount=9, terms="voluntary-v1"),
+    )
+    refund = TipRefund(owner_id=123, amount=9, charge_id="payloadless-refund")
+    await tip_call(container, "refund", refund)
+    receipt = TipReceipt(
+        owner_id=123,
+        payload=f"tip:v1:{order.id}",
+        amount=9,
+        currency="XTR",
+        charge_id=refund.charge_id,
+    )
+    assert (await tip_call(container, "capture", receipt)).state == "refunded"
+    with pytest.raises(TipRejected, match="tip_refund_conflict"):
+        await tip_call(
+            container, "refund", refund.model_copy(update={"owner_id": 456})
+        )
+    assert (await tip_call(container, "capture", receipt)).state == "refunded"
+
+
+async def test_stars_scan_cursor_is_durable_and_rejects_stale_advance(
+    container,
+):
+    assert await tip_call(container, "scan_offset") == 0
+    await tip_call(container, "advance_scan", 0, 100)
+    assert await tip_call(container, "scan_offset") == 100
+    await tip_call(container, "advance_scan", 0, 200)
+    assert await tip_call(container, "scan_offset") == 100
+    await tip_call(container, "advance_scan", 100, 0)
+    assert await tip_call(container, "scan_offset") == 0
