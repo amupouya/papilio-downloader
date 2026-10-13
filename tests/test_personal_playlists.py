@@ -2,10 +2,15 @@ import asyncio
 import hashlib
 import threading
 from html.parser import HTMLParser
+from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import httpx
 import pytest
+from aiogram.fsm.context import FSMContext
+from aiogram.fsm.storage.base import StorageKey
+from aiogram.fsm.storage.memory import MemoryStorage
+from aiogram.types import CallbackQuery
 from pydantic import SecretStr
 
 from downloader_bot.config.settings import BotSettings
@@ -17,6 +22,7 @@ from downloader_bot.presentation_playlists import (
     playlist_screen,
     playlists_screen,
 )
+from downloader_bot.routers.downloads import Updates
 from downloader_contracts.api import TransferProgress
 from downloader_contracts.playlists import PlaylistView
 from src.config.settings import Runtime
@@ -60,6 +66,36 @@ async def test_native_error_envelope_preserves_playlist_conflict():
         )
         with pytest.raises(DownloadRequestFailed, match="playlist_changed"):
             await backend.playlist_get(123, str(uuid4()))
+
+
+async def test_home_navigation_exits_unsubmitted_playlist_prompt(monkeypatch):
+    state = FSMContext(
+        MemoryStorage(), StorageKey(bot_id=123, chat_id=456, user_id=456)
+    )
+    await state.set_state("PlaylistInputState.title")
+    await state.set_data({"prompt_id": 99})
+    callback = CallbackQuery.model_validate(
+        {
+            "id": "callback",
+            "from": {"id": 456, "is_bot": False, "first_name": "User"},
+            "chat_instance": "private",
+            "data": "menu:home",
+            "message": {
+                "message_id": 1,
+                "date": 1,
+                "chat": {"id": 456, "type": "private"},
+                "text": "Home",
+            },
+        }
+    )
+    monkeypatch.setattr(CallbackQuery, "answer", AsyncMock())
+    render = AsyncMock()
+    monkeypatch.setattr(
+        "downloader_bot.routers.downloads.answer_screen", render
+    )
+    await Updates(AsyncMock(), AsyncMock()).menu(callback, state)
+    assert await state.get_state() is None and await state.get_data() == {}
+    assert render.await_count == 1
 
 
 def test_playlist_navigation_escapes_titles_and_fits_native_limits():

@@ -57,10 +57,12 @@ class Updates:
         await state.clear()
         await answer_screen(message, home_screen())
 
-    async def help(self, message: Message):
+    async def help(self, message: Message, state: FSMContext):
+        await state.clear()
         await answer_screen(message, help_screen())
 
-    async def about(self, message: Message):
+    async def about(self, message: Message, state: FSMContext):
+        await state.clear()
         await answer_screen(message, about_screen())
 
     async def link(self, message: Message):
@@ -96,7 +98,8 @@ class Updates:
             screen.text, parse_mode="HTML", reply_markup=keyboard(screen)
         )
 
-    async def jobs(self, message: Message):
+    async def jobs(self, message: Message, state: FSMContext):
+        await state.clear()
         if not message.from_user:
             return
         try:
@@ -106,7 +109,8 @@ class Updates:
         except DownloadRequestFailed as error:
             await answer_screen(message, error_screen(str(error)))
 
-    async def usage(self, message: Message):
+    async def usage(self, message: Message, state: FSMContext):
+        await state.clear()
         if not message.from_user:
             return
         try:
@@ -116,7 +120,8 @@ class Updates:
         except DownloadRequestFailed as error:
             await answer_screen(message, error_screen(str(error)))
 
-    async def stats(self, message: Message):
+    async def stats(self, message: Message, state: FSMContext):
+        await state.clear()
         if not message.from_user:
             return
         try:
@@ -125,7 +130,8 @@ class Updates:
         except DownloadRequestFailed as error:
             await answer_screen(message, error_screen(str(error)))
 
-    async def menu(self, callback: CallbackQuery):
+    async def menu(self, callback: CallbackQuery, state: FSMContext):
+        await state.clear()
         await callback.answer()
         if not isinstance(callback.message, Message):
             return
