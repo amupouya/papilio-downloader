@@ -5,7 +5,7 @@ receive complete files in the chat.
 
 ## Current slice
 
-- Public HTTP(S) direct-file links, up to **50 MB per file**.
+- Public HTTP(S) direct-file links, up to **2 GB** with the deployed local Telegram Bot API; cloud mode defaults to 50 MB.
   A complete 10-minute-35-second public video was verified on the deployment
   host on 2026-10-12: its 11,854,670-byte source became a verified
   11,854,557-byte MP4 with H.264/AAC and a 634.713-second duration after
@@ -556,6 +556,24 @@ attempts still clean up immediately; abandoned artifacts normally expire within
 five to ten minutes. Bot API protocol/session data in its separate volume is
 retained and must never be deleted by the artifact sweeper.
 
-This change requires no database migration. Local verification: 36 native MySQL
-tests and 14 filesystem/transport/media tests passed; deployment and large-file
-send evidence will be recorded after checking the running release.
+This change requires no database migration. Verification: 37 native MySQL tests
+(including a lifecycle sweep protecting an active attempt) and 14 filesystem,
+transport and media tests passed. Scoped Ruff and Pyright checks passed.
+
+Running server release: `b8ab7bff1c5d86aa0f8f555d71a23012f6f8d0aa`.
+The local Bot API successfully authenticated this bot. The complete Big Buck
+Bunny sample from Archive.org downloaded, normalized to MP4 and was sent to the
+authorized test chat: **61,878,646 bytes**, completed in **27.31 seconds** from
+admission to observation of completion. A positive Telegram receipt was verified
+independently in MySQL and its artifact was absent after sending. A separately
+created inactive/aged artifact was removed by the scheduled task without manual
+cleanup; it was present at 227 seconds and absent at 336 seconds of observation.
+This verifies the configured 300-second schedule, not an exact deletion deadline
+under a busy transfer queue. Uploads near 2 GB have not been tested.
+
+API health/readiness, gateway health, image revisions and lack of published
+ports were verified. Diagnostic imports inside the tight running API and bot
+containers each caused one restart; the successful media test ran in a separate
+256 MB container. The final application release remained running afterward;
+worker and local Bot API had zero restarts. The five-minute sweep applies to
+application artifacts, not the Bot API's session/protocol database.
