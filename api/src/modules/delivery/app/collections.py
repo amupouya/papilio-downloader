@@ -50,6 +50,7 @@ class OrderedDelivery:
                 total_items=len(requests),
                 filename=r.filename,
                 source_url=r.source_url,
+                origin_url=r.origin_url,
                 bytes=r.bytes,
                 created_at=now,
             )
@@ -65,6 +66,7 @@ class OrderedDelivery:
                 row.bytes,
                 row.item_index,
                 row.source_url,
+                row.origin_url,
             )
             != (
                 plan.owner_id,
@@ -73,6 +75,7 @@ class OrderedDelivery:
                 plan.bytes,
                 plan.item_index,
                 plan.source_url,
+                plan.origin_url,
             )
             for row, plan in zip(rows, plans, strict=True)
         ):

@@ -2,6 +2,14 @@ from dataclasses import dataclass
 
 
 @dataclass(frozen=True, slots=True)
+class PlaylistInput:
+    id: str
+    title: str
+    revision: int
+    urls: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class JobRecord:
     id: str
     owner_id: int
@@ -19,6 +27,7 @@ class JobRecord:
     sent_items: int = 0
     total_items: int | None = None
     source_url: str | None = None
+    playlist: PlaylistInput | None = None
 
 
 class Rejected(ValueError):

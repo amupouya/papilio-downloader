@@ -1,9 +1,10 @@
 from papilio.infra.db.repositories.backends.mysql import MySQLRepository
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.mysql import insert
 from sqlmodel import col
 
 from src.modules.delivery.domain.collections import (
+    DeliveredOrigin,
     ItemChange,
     ItemPlan,
     ItemRecord,
@@ -14,6 +15,24 @@ from src.modules.delivery.infra.tables import DeliveryItemTable
 
 class ItemRepository(MySQLRepository[DeliveryItemModel]):
     table = DeliveryItemTable
+
+    async def origins(self, owner: int) -> tuple[DeliveredOrigin, ...]:
+        authority = func.lower(
+            func.substring_index(self.table.origin_url, "/", 3)
+        )
+        result = await self.uow.execute(
+            select(authority, func.count())
+            .where(
+                col(self.table.owner_id) == owner,
+                col(self.table.status) == "sent",
+                col(self.table.receipt) > 0,
+                col(self.table.origin_url).is_not(None),
+            )
+            .group_by(authority)
+        )
+        return tuple(
+            DeliveredOrigin(url, int(count)) for url, count in result.all()
+        )
 
     async def prepare(self, plans: tuple[ItemPlan, ...]) -> None:
         statement = insert(self.table).values(

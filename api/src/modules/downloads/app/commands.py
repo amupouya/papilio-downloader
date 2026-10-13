@@ -3,7 +3,11 @@ from uuid import uuid4
 from papilio.infra.db.tools.decorators import transactional
 
 from src.modules.billing.interfaces import QuotaExceeded, Quotas
-from src.modules.downloads.domain.records import JobRecord, Rejected
+from src.modules.downloads.domain.records import (
+    JobRecord,
+    PlaylistInput,
+    Rejected,
+)
 from src.modules.downloads.interfaces import Jobs
 from src.modules.sources.interfaces import ISourceTransfers
 
@@ -20,12 +24,48 @@ class Commands:
         self.sources = sources
 
     @transactional
+    async def find_request(self, owner: int, key: str) -> JobRecord | None:
+        # Acquire the admission gate before establishing a repeatable-read
+        # snapshot, including nested playlist admissions.
+        await self.repository.gate()
+        return await self.repository.by_key(owner, key)
+
+    @transactional
+    async def admit_playlist(
+        self,
+        owner: int,
+        key: str,
+        playlist: PlaylistInput,
+        status_message_id: int | None = None,
+    ) -> JobRecord:
+        if not 1 <= len(playlist.urls) <= 50:
+            raise Rejected("playlist_empty")
+        for url in playlist.urls:
+            try:
+                self.sources.validate(url)
+            except ValueError:
+                raise Rejected("unsafe_url") from None
+        return await self._admit(
+            owner, key, playlist.urls[0], status_message_id, playlist
+        )
+
+    @transactional
     async def admit(
         self,
         owner: int,
         key: str,
         url: str,
         status_message_id: int | None = None,
+    ) -> JobRecord:
+        return await self._admit(owner, key, url, status_message_id)
+
+    async def _admit(
+        self,
+        owner: int,
+        key: str,
+        url: str,
+        status_message_id: int | None,
+        playlist: PlaylistInput | None = None,
     ) -> JobRecord:
         try:
             self.sources.validate(url)
@@ -34,7 +74,7 @@ class Commands:
         await self.repository.gate()
         previous = await self.repository.by_key(owner, key)
         if previous:
-            if previous.url != url:
+            if previous.url != url or previous.playlist != playlist:
                 raise Rejected("idempotency_conflict")
             return previous
         await self.repository.capacity(owner)
@@ -44,7 +84,12 @@ class Commands:
         except QuotaExceeded:
             raise Rejected("quota_exceeded") from None
         job = JobRecord(
-            id, owner, url, "queued", status_message_id=status_message_id
+            id,
+            owner,
+            url,
+            "queued",
+            status_message_id=status_message_id,
+            playlist=playlist,
         )
         await self.repository.insert(job, key)
         return job

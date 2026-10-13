@@ -8,11 +8,13 @@ from aiohttp import web
 from downloader_bot.app.delivery import DocumentDelivery
 from downloader_bot.app.download_requests import DownloadRequests
 from downloader_bot.app.notices import UserNotices
+from downloader_bot.app.playlists import PlaylistRequests
 from downloader_bot.app.progress_messages import ProgressMessages
 from downloader_bot.config.settings import BotSettings
 from downloader_bot.gateway import Gateway
 from downloader_bot.infra.artifacts import SharedArtifactReader
 from downloader_bot.infra.backend import Backend
+from downloader_bot.infra.branding import BotBranding
 from downloader_bot.infra.telegram import TelegramClient
 from downloader_bot.presentation import (
     COMPLETE_CAPTION,
@@ -21,6 +23,7 @@ from downloader_bot.presentation import (
     job_screen,
 )
 from downloader_bot.routers.downloads import Updates
+from downloader_bot.routers.playlists import PlaylistUpdates
 
 
 async def main() -> None:
@@ -33,9 +36,15 @@ async def main() -> None:
         ) as client:
             backend = Backend(client, settings)
             me = await bot.get_me()
+            await BotBranding(bot).configure()
             dispatcher = Dispatcher()
             telegram = TelegramClient(bot)
             progress = ProgressMessages(backend, telegram, job_screen)
+            dispatcher.include_router(
+                PlaylistUpdates(
+                    PlaylistRequests(backend, me.id), progress
+                ).router
+            )
             dispatcher.include_router(
                 Updates(DownloadRequests(backend, me.id), progress).router
             )

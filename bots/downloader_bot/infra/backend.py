@@ -1,11 +1,73 @@
+import re
+
 import httpx
 
 from downloader_bot.config.settings import BotSettings
 from downloader_bot.domain.errors import DownloadRequestFailed
 from downloader_contracts.api import Admission, JobPage, JobView, SourceReport
+from downloader_contracts.playlists import (
+    PlaylistCreate,
+    PlaylistDownload,
+    PlaylistView,
+)
 
 
 class Backend:
+    async def playlist_list(self, owner: int) -> list[PlaylistView]:
+        return [
+            PlaylistView.model_validate(row)
+            for row in await self.request(
+                "GET", f"/internal/playlists/{owner}"
+            )
+        ]
+
+    async def playlist_get(self, owner: int, id: str) -> PlaylistView:
+        return PlaylistView.model_validate(
+            await self.request("GET", f"/internal/playlists/{owner}/{id}")
+        )
+
+    async def playlist_create(
+        self, owner: int, body: PlaylistCreate
+    ) -> PlaylistView:
+        return PlaylistView.model_validate(
+            await self.request(
+                "POST", f"/internal/playlists/{owner}", json=body.model_dump()
+            )
+        )
+
+    async def playlist_change(
+        self, owner: int, id: str, action: str, data: dict
+    ) -> PlaylistView:
+        if action not in {"add", "rename", "move"} and not (
+            action.startswith("remove/") and action.partition("/")[2].isdigit()
+        ):
+            raise DownloadRequestFailed("playlist_not_found")
+        return PlaylistView.model_validate(
+            await self.request(
+                "POST", f"/internal/playlists/{owner}/{id}/{action}", json=data
+            )
+        )
+
+    async def playlist_delete(
+        self, owner: int, id: str, revision: int
+    ) -> None:
+        await self.request(
+            "POST",
+            f"/internal/playlists/{owner}/{id}/delete",
+            json={"revision": revision},
+        )
+
+    async def playlist_download(
+        self, owner: int, id: str, body: PlaylistDownload
+    ) -> JobView:
+        return JobView.model_validate(
+            await self.request(
+                "POST",
+                f"/internal/playlists/{owner}/{id}/download",
+                json=body.model_dump(),
+            )
+        )
+
     async def source_report(self, owner: int) -> SourceReport:
         return SourceReport.model_validate(
             await self.request("GET", f"/internal/reports/sources/{owner}")
@@ -24,8 +86,18 @@ class Backend:
                 **kwargs,
             )
             if response.status_code in {404, 409}:
+                payload = response.json()
+                envelope = payload.get("error")
+                code = payload.get("detail") or (
+                    envelope.get("message")
+                    if isinstance(envelope, dict)
+                    else None
+                )
                 raise DownloadRequestFailed(
-                    str(response.json().get("detail", "busy"))
+                    code
+                    if isinstance(code, str)
+                    and re.fullmatch(r"[a-z_]{1,64}", code)
+                    else "busy"
                 )
             response.raise_for_status()
             return response.json()

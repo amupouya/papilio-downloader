@@ -14,6 +14,7 @@ from src.modules.delivery.interfaces import (
     IDeliveryCommands,
     IOrderedDelivery,
 )
+from src.modules.downloads.app.playlist_transfer import PlaylistTransfer
 from src.modules.downloads.app.queries import job_view
 from src.modules.downloads.domain.records import JobRecord
 from src.modules.downloads.interfaces import Jobs
@@ -37,8 +38,10 @@ class Worker:
         artifacts: IArtifactCleanup,
         collections: ICollectionArtifacts | None = None,
         ordered: IOrderedDelivery | None = None,
+        playlist_transfer: PlaylistTransfer | None = None,
     ):
         self.collections, self.ordered = collections, ordered
+        self.playlist_transfer = playlist_transfer
         self.jobs, self.quotas = jobs, quotas
         self.transfer, self.delivery, self.artifacts = (
             transfer,
@@ -145,9 +148,18 @@ class Worker:
             return updated
 
         try:
-            file = await self.transfer.download(id, token, job.url, progress)
             members = ()
-            if file.members:
+            if job.playlist is not None:
+                if self.playlist_transfer is None:
+                    raise ValueError("transfer_failed")
+                file, members = await self.playlist_transfer.download(
+                    id, token, job.playlist, progress
+                )
+            else:
+                file = await self.transfer.download(
+                    id, token, job.url, progress
+                )
+            if file.members and not members:
                 if self.collections is None or self.ordered is None:
                     raise ValueError("transfer_failed")
                 members = await self.collections.materialize(
@@ -178,6 +190,8 @@ class Worker:
                 "source_auth_unavailable",
                 "source_engine_unavailable",
                 "incomplete_catalogue",
+                "nested_playlist_unsupported",
+                "playlist_media_required",
             }
             code = str(error) if str(error) in allowed else "transfer_failed"
             changed = await self._finish(
@@ -195,7 +209,15 @@ class Worker:
             return
 
         size = sum(m.bytes for m in members) if members else file.bytes
-        filename = f"مجموعهٔ {len(members)} فایل" if members else file.filename
+        filename = (
+            (
+                job.playlist.title
+                if job.playlist is not None
+                else f"مجموعهٔ {len(members)} فایل"
+            )
+            if members
+            else file.filename
+        )
         prepared = await self._prepare(
             id, token, size, filename, file.source_url
         )
@@ -224,6 +246,9 @@ class Worker:
                     bytes=member.bytes,
                     item_index=member.index,
                     total_items=len(members),
+                    origin_url=job.playlist.urls[member.index]
+                    if job.playlist is not None
+                    else None,
                     source_url=(
                         file.members[member.index].source_url
                         or file.source_url

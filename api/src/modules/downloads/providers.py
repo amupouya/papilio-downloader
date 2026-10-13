@@ -2,9 +2,14 @@ from dishka import Provider, Scope, alias, provide
 
 from src.config.settings import Runtime
 from src.modules.billing.interfaces import Quotas
-from src.modules.delivery.interfaces import IDeliveryCommands, IOrderedDelivery
+from src.modules.delivery.interfaces import (
+    IDeliveryCommands,
+    IOrderedDelivery,
+    IReceiptOrigins,
+)
 from src.modules.downloads.app.commands import Commands
 from src.modules.downloads.app.jobs import JobService
+from src.modules.downloads.app.playlist_transfer import PlaylistTransfer
 from src.modules.downloads.app.queries import DownloadQueries
 from src.modules.downloads.app.worker import Worker
 from src.modules.downloads.infra.mysql import JobRepository
@@ -30,6 +35,7 @@ class DownloadProvider(Provider):
     jobs = provide(JobService, provides=Jobs)
     worker_contract = alias(Worker, provides=IDownloadWorker)
     commands_contract = alias(Commands, provides=IDownloadCommands)
+    playlist_transfer = provide(PlaylistTransfer)
 
     @provide
     def queries(
@@ -38,8 +44,9 @@ class DownloadProvider(Provider):
         quotas: Quotas,
         data: JobData,
         sources: ISourceTransfers,
+        origins: IReceiptOrigins,
     ) -> DownloadQueries:
-        return DownloadQueries(jobs, quotas, data, sources)
+        return DownloadQueries(jobs, quotas, data, sources, origins)
 
     queries_contract = alias(DownloadQueries, provides=IDownloadQueries)
 
@@ -66,7 +73,15 @@ class DownloadProvider(Provider):
         artifacts: IArtifactCleanup,
         collections: ICollectionArtifacts,
         ordered: IOrderedDelivery,
+        playlist_transfer: PlaylistTransfer,
     ) -> Worker:
         return Worker(
-            jobs, quotas, sources, delivery, artifacts, collections, ordered
+            jobs,
+            quotas,
+            sources,
+            delivery,
+            artifacts,
+            collections,
+            ordered,
+            playlist_transfer,
         )

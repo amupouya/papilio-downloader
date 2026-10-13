@@ -3,7 +3,7 @@ from typing import Protocol
 
 from downloader_contracts.api import JobPage, SourceReport, TransferProgress
 from src.modules.downloads.domain.changes import JobChange, RecoveryChange
-from src.modules.downloads.domain.records import JobRecord
+from src.modules.downloads.domain.records import JobRecord, PlaylistInput
 from src.modules.downloads.domain.reports import DeliveredSource
 
 
@@ -68,6 +68,14 @@ class JobData(Protocol):
 
 
 class IDownloadCommands(Protocol):
+    async def find_request(self, owner: int, key: str) -> JobRecord | None: ...
+    async def admit_playlist(
+        self,
+        owner: int,
+        key: str,
+        playlist: PlaylistInput,
+        status_message_id: int | None = None,
+    ) -> JobRecord: ...
     async def admit(
         self,
         owner: int,

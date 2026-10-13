@@ -5,6 +5,7 @@ from pydantic import SecretBytes
 
 from downloader_contracts.api import TransferProgress
 from src.modules.sources.domain.artifacts import SourceFile
+from src.modules.sources.domain.artifacts import SourceMember as SourceMember
 from src.modules.sources.domain.catalogue import (
     Candidate,
     Track,

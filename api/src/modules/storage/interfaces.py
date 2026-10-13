@@ -6,6 +6,18 @@ from src.modules.storage.domain.collections import (
 )
 
 
+class PlaylistFiles(Protocol):
+    def stage(
+        self, id: str, token: str, index: int, filename: str, size: int
+    ) -> StoredMember: ...
+
+
+class IPlaylistArtifacts(Protocol):
+    async def stage(
+        self, id: str, token: str, index: int, filename: str, size: int
+    ) -> StoredMember: ...
+
+
 class IArtifactCleanup(Protocol):
     async def remove(self, id: str, token: str) -> None: ...
 

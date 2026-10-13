@@ -12,6 +12,51 @@ from downloader_contracts.api import (
     ProgressNotice,
     SourceReport,
 )
+from downloader_contracts.playlists import (
+    PlaylistCreate,
+    PlaylistDownload,
+    PlaylistView,
+)
+
+
+class RemotePlaylists(Protocol):
+    async def playlist_list(self, owner: int) -> list[PlaylistView]: ...
+    async def playlist_get(self, owner: int, id: str) -> PlaylistView: ...
+    async def playlist_create(
+        self, owner: int, body: PlaylistCreate
+    ) -> PlaylistView: ...
+    async def playlist_change(
+        self, owner: int, id: str, action: str, data: dict
+    ) -> PlaylistView: ...
+    async def playlist_delete(
+        self, owner: int, id: str, revision: int
+    ) -> None: ...
+    async def playlist_download(
+        self, owner: int, id: str, body: PlaylistDownload
+    ) -> JobView: ...
+
+
+class IPlaylistRequests(Protocol):
+    async def list(self, owner: int) -> list[PlaylistView]: ...
+    async def get(self, owner: int, id: str) -> PlaylistView: ...
+    async def create(
+        self, owner: int, message_id: int, title: str
+    ) -> PlaylistView: ...
+    async def add(
+        self, owner: int, id: str, revision: int, text: str
+    ) -> PlaylistView: ...
+    async def change(
+        self, owner: int, id: str, action: str, data: dict
+    ) -> PlaylistView: ...
+    async def delete(self, owner: int, id: str, revision: int) -> None: ...
+    async def download(
+        self,
+        owner: int,
+        id: str,
+        revision: int,
+        callback_id: str,
+        message_id: int,
+    ) -> JobView: ...
 
 
 class RemoteDownloads(Protocol):

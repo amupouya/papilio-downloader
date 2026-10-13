@@ -1,13 +1,14 @@
+from dataclasses import asdict
 from datetime import datetime, timezone
 
 from papilio.infra.db.repositories.backends.mysql import MySQLRepository
-from sqlalchemy import case, func, select, update
+from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.dialects.mysql import insert
 from sqlmodel import col
 
 from src.modules.downloads.domain.changes import JobChange, RecoveryChange
 from src.modules.downloads.domain.models import DownloadJobModel
-from src.modules.downloads.domain.records import JobRecord
+from src.modules.downloads.domain.records import JobRecord, PlaylistInput
 from src.modules.downloads.domain.reports import DeliveredSource
 from src.modules.downloads.infra.tables import (
     AdmissionGuardTable,
@@ -33,6 +34,11 @@ def record(row: DownloadJobModel) -> JobRecord:
         total_items=row.total_items,
         source_url=row.source_url,
         sent_items=row.sent_items,
+        playlist=PlaylistInput(
+            **{**row.playlist, "urls": tuple(row.playlist["urls"])}
+        )
+        if row.playlist
+        else None,
     )
 
 
@@ -61,6 +67,15 @@ class JobRepository(MySQLRepository[DownloadJobModel]):
         result = await self.uow.execute(
             select(authority, func.sum(count))
             .where(col(self.table.owner_id) == owner)
+            .where(
+                or_(
+                    col(self.table.playlist).is_(None),
+                    func.json_length(
+                        func.json_extract(self.table.playlist, "$.urls")
+                    )
+                    == 1,
+                )
+            )
             .group_by(authority)
             .having(func.sum(count) > 0)
         )
@@ -108,6 +123,9 @@ class JobRepository(MySQLRepository[DownloadJobModel]):
                 owner_id=job.owner_id,
                 request_key=key,
                 url=job.url,
+                playlist=asdict(job.playlist)
+                if job.playlist is not None
+                else None,
                 status_message_id=job.status_message_id,
                 created_at=datetime.now(timezone.utc).replace(tzinfo=None),
             )

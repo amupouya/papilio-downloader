@@ -80,6 +80,7 @@ class DeliveryRequest(BaseModel):
     item_index: int | None = Field(default=None, ge=0, le=49)
     total_items: int | None = Field(default=None, ge=2, le=50)
     source_url: str | None = Field(default=None, max_length=2048)
+    origin_url: str | None = Field(default=None, max_length=2048)
 
 
 class DeliveryResult(BaseModel):

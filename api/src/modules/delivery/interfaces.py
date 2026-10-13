@@ -10,6 +10,7 @@ from downloader_contracts.api import (
 from src.modules.delivery.domain.collections import (
     CollectionEvidence,
     CollectionReceipts,
+    DeliveredOrigin,
     ItemChange,
     ItemPlan,
     ItemRecord,
@@ -47,8 +48,13 @@ class IOrderedDelivery(Protocol):
 
 
 class ItemData(Protocol):
+    async def origins(self, owner: int) -> tuple[DeliveredOrigin, ...]: ...
     async def prepare(self, plans: tuple[ItemPlan, ...]) -> None: ...
     async def by_job(
         self, job: str, lock: bool = False
     ) -> tuple[ItemRecord, ...]: ...
     async def change(self, id: str, change: ItemChange) -> None: ...
+
+
+class IReceiptOrigins(Protocol):
+    async def origins(self, owner: int) -> tuple[DeliveredOrigin, ...]: ...

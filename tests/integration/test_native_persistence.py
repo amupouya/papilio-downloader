@@ -34,6 +34,8 @@ from src.modules.downloads.domain.records import Rejected
 from src.modules.downloads.infra.mysql import JobRepository
 from src.modules.downloads.infra.tables import DownloadJobTable
 from src.modules.downloads.interfaces import IDownloadQueries, Jobs
+from src.modules.playlists.domain.records import PlaylistRejected
+from src.modules.playlists.interfaces import IPlaylists
 from src.modules.source_auth.app.sessions import SourceSessions
 from src.modules.source_auth.domain.records import ProbeResult
 from src.modules.source_auth.interfaces import SessionCipher, SessionData
@@ -47,6 +49,255 @@ from src.modules.storage.infra.files import LocalArtifacts
 from tests.test_source_auth import cookie_export
 
 pytestmark = pytest.mark.integration
+
+
+async def playlist_call(container, method, *args):
+    async with container() as scope:
+        app = await scope.get(IPlaylists)
+        return await getattr(app, method)(*args)
+
+
+async def test_personal_playlist_creation_is_concurrent_idempotent_and_owned(
+    container,
+):
+    first, second = await asyncio.gather(
+        playlist_call(container, "create", 123, "same", "Music"),
+        playlist_call(container, "create", 123, "same", "Music"),
+    )
+    assert first.id == second.id
+    assert len(await playlist_call(container, "list", 123)) == 1
+    assert await playlist_call(container, "list", 456) == ()
+    with pytest.raises(PlaylistRejected, match="playlist_not_found"):
+        await playlist_call(container, "get", 456, first.id)
+    with pytest.raises(PlaylistRejected, match="idempotency_conflict"):
+        await playlist_call(container, "create", 123, "same", "Different")
+    await playlist_call(container, "rename", 123, first.id, 1, "Renamed")
+    assert (
+        await playlist_call(container, "create", 123, "same", "Music")
+    ).title == "Renamed"
+
+
+async def test_playlist_concurrent_edits_reject_overfill_and_stale_indices(
+    container,
+):
+    value = await playlist_call(container, "create", 123, "edits", "Mix")
+    value = await playlist_call(
+        container,
+        "add",
+        123,
+        value.id,
+        1,
+        tuple(f"https://example.com/{i}.mp3" for i in range(49)),
+    )
+    results = await asyncio.gather(
+        *(
+            playlist_call(
+                container,
+                "add",
+                123,
+                value.id,
+                value.revision,
+                (f"https://example.com/{i}.mp3",),
+            )
+            for i in [49, 50]
+        ),
+        return_exceptions=True,
+    )
+    assert sum(isinstance(r, PlaylistRejected) for r in results) == 1
+    current = await playlist_call(container, "get", 123, value.id)
+    assert len(current.urls) == 50
+    with pytest.raises(PlaylistRejected, match="playlist_full"):
+        await playlist_call(
+            container,
+            "add",
+            123,
+            value.id,
+            current.revision,
+            ("https://example.com/new.mp3",),
+        )
+    with pytest.raises(PlaylistRejected, match="playlist_changed"):
+        await playlist_call(
+            container, "remove", 123, value.id, value.revision, 0
+        )
+    with pytest.raises(PlaylistRejected, match="unsafe_url"):
+        await playlist_call(
+            container,
+            "add",
+            123,
+            value.id,
+            current.revision,
+            ("http://127.0.0.1/private",),
+        )
+    assert (
+        await playlist_call(container, "get", 123, value.id)
+    ).urls == current.urls
+
+
+async def test_playlist_snapshot_survives_edit_delete_and_replay(
+    container,
+):
+    value = await playlist_call(
+        container, "create", 123, "snapshot", "Original"
+    )
+    value = await playlist_call(
+        container,
+        "add",
+        123,
+        value.id,
+        1,
+        ("https://example.com/a.mp4", "https://example.com/b.mp3"),
+    )
+    first, second = await asyncio.gather(
+        *(
+            playlist_call(
+                container,
+                "download",
+                123,
+                value.id,
+                value.revision,
+                "playlist:snapshot",
+                321,
+            )
+            for _ in range(2)
+        )
+    )
+    assert first.id == second.id and first.playlist.urls == value.urls
+    assert (await usage(container))["reserved"] == 50_000_000
+    changed = await playlist_call(
+        container, "move", 123, value.id, value.revision, 0, 1
+    )
+    await playlist_call(container, "delete", 123, value.id, changed.revision)
+    assert not await playlist_call(container, "list", 123)
+    replay = await playlist_call(
+        container,
+        "download",
+        123,
+        value.id,
+        value.revision,
+        "playlist:snapshot",
+        999,
+    )
+    assert (
+        replay.id == first.id
+        and replay.status_message_id == 321
+        and replay.playlist.urls == value.urls
+    )
+    async with container() as scope:
+        unit = await scope.get(MySQLUnitOfWork)
+        async with unit.transaction():
+            await unit.execute(
+                update(DownloadJobTable)
+                .where(col(DownloadJobTable.id) == first.id)
+                .values(
+                    status="downloading",
+                    lease_until=datetime.now(timezone.utc).replace(tzinfo=None)
+                    - timedelta(seconds=1),
+                )
+            )
+        jobs = await scope.get(Jobs)
+        await jobs.recover()
+        recovered = await jobs.get(first.id)
+        assert recovered.playlist == first.playlist
+
+
+@pytest.mark.parametrize("last", ["sent", "rejected", "unknown"])
+async def test_playlist_receipts_order_and_member_source_report(
+    container, tmp_path, last
+):
+    from src.modules.delivery.app.collections import OrderedDelivery
+    from src.modules.delivery.interfaces import ItemData
+    from src.modules.downloads.app.playlist_transfer import PlaylistTransfer
+    from src.modules.storage.app.playlists import PlaylistArtifacts
+    from src.modules.storage.infra.playlists import LocalPlaylistFiles
+
+    urls = (
+        "https://www.youtube.com/watch?v=sample",
+        "https://open.spotify.com/track/sample",
+    )
+    value = await playlist_call(container, "create", 123, "delivery", "Mix")
+    value = await playlist_call(container, "add", 123, value.id, 1, urls)
+    job = await playlist_call(
+        container,
+        "download",
+        123,
+        value.id,
+        value.revision,
+        "playlist:delivery",
+        321,
+    )
+    config = Runtime(service_key="x" * 32, artifact_root=tmp_path)
+
+    class Source:
+        async def download(self, id, token, url, progress):
+            assert not MySQLUnitOfWork.current().in_transaction
+            path = tmp_path / f"{id}-{token}.dat"
+            path.write_bytes(b"media")
+            path.with_suffix(".sha256").write_text(
+                hashlib.sha256(b"media").hexdigest()
+            )
+            await progress(TransferProgress(bytes=5, percent=100))
+            return SourceFile(
+                5,
+                "video.mp4" if url == urls[0] else "song.mp3",
+                "https://soundcloud.com/artist/alternative",
+            )
+
+    class Gateway:
+        calls = []
+
+        async def send(self, request):
+            assert not MySQLUnitOfWork.current().in_transaction
+            assert request.origin_url == urls[request.item_index]
+            self.calls.append(request.item_index)
+            outcome = "sent" if request.item_index == 0 else last
+            return DeliveryResult(
+                outcome=outcome,
+                message_id=1000 + request.item_index
+                if outcome == "sent"
+                else None,
+            )
+
+        async def progress(self, request):
+            pass
+
+    gateway = Gateway()
+    source = Source()
+    async with container() as scope:
+        data = await scope.get(ItemData)
+        worker = Worker(
+            await scope.get(Jobs),
+            await scope.get(Quotas),
+            source,
+            DeliveryCommands(gateway),
+            ArtifactCleanup(LocalArtifacts(config)),
+            ordered=OrderedDelivery(data, gateway),
+            playlist_transfer=PlaylistTransfer(
+                source, PlaylistArtifacts(LocalPlaylistFiles(config)), config
+            ),
+        )
+        await worker.process(job.id)
+        await worker.process(job.id)
+        actual = await (await scope.get(Jobs)).get(job.id)
+        report = await (await scope.get(IDownloadQueries)).source_report(123)
+    assert gateway.calls == [0, 1]
+    assert (
+        actual.status
+        == {
+            "sent": "completed",
+            "rejected": "partial",
+            "unknown": "delivery_unknown",
+        }[last]
+    )
+    quota = await usage(container)
+    assert quota["consumed"] == (10 if last == "sent" else 5)
+    assert quota["reserved"] == (50_000_000 - 5 if last == "unknown" else 0)
+    counts = {r.source: r.files for r in report.sources}
+    assert (
+        counts["youtube"] == 1
+        and counts["spotify"] == (1 if last == "sent" else 0)
+        and counts["soundcloud"] == 0
+    )
+    assert bool(list(tmp_path.glob("*.items"))) == (last == "unknown")
 
 
 @pytest_asyncio.fixture

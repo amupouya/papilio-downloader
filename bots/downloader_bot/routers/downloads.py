@@ -2,6 +2,7 @@ from uuid import UUID
 
 from aiogram import F, Router
 from aiogram.filters import Command
+from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
 from downloader_bot.domain.errors import DownloadRequestFailed
@@ -52,7 +53,8 @@ class Updates:
         )
         self.router.message.register(self.link, F.text)
 
-    async def start(self, message: Message):
+    async def start(self, message: Message, state: FSMContext):
+        await state.clear()
         await answer_screen(message, home_screen())
 
     async def help(self, message: Message):

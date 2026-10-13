@@ -2,11 +2,13 @@ from dishka import Provider, Scope, provide
 
 from src.modules.delivery.app.collections import OrderedDelivery
 from src.modules.delivery.app.commands import DeliveryCommands
+from src.modules.delivery.app.origins import ReceiptOrigins
 from src.modules.delivery.infra.gateway import Gateway
 from src.modules.delivery.infra.items import ItemRepository
 from src.modules.delivery.interfaces import (
     IDeliveryCommands,
     IOrderedDelivery,
+    IReceiptOrigins,
     ItemData,
     TelegramGateway,
 )
@@ -17,6 +19,9 @@ class DeliveryProvider(Provider):
     gateway = provide(Gateway, provides=TelegramGateway)
     commands = provide(DeliveryCommands, provides=IDeliveryCommands)
     items = provide(ItemRepository, provides=ItemData, scope=Scope.REQUEST)
+    origins = provide(
+        ReceiptOrigins, provides=IReceiptOrigins, scope=Scope.REQUEST
+    )
     ordered = provide(
         OrderedDelivery, provides=IOrderedDelivery, scope=Scope.REQUEST
     )

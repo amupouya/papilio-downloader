@@ -12,18 +12,19 @@ from aiogram.types import (
 from downloader_bot.resources import artwork
 
 NAME = "Papilio 🦋 | پاپیلیو"
-SHORT_DESCRIPTION = "🦋 لینک بده، فایل بگیر • ویدیو MP4 و موسیقی MP3"
+SHORT_DESCRIPTION = "🦋 موسیقی، ویدیو و پلی‌لیست‌های تو • پاپیلیو"
 DESCRIPTION = (
     "🦋 پاپیلیو\n"
-    "هر لینک، یک فایل آماده\n\n"
-    "🎧 آهنگ MP3 · 🎬 ویدیو MP4\n"
-    "📂 فایل‌های پلی‌لیست، جدا و به ترتیب\n"
-    "📊 پیشرفت زنده و گزارش منابع دانلود\n\n"
-    "یک لینک عمومی بفرست تا شروع کنیم.\n"
-    "تا ۵۰ مگابایت؛ دریافت هر لینک به دسترسی منبع بستگی دارد."
+    "موسیقی و ویدیو، مرتب در یک جا.\n\n"
+    "🎧 آهنگ‌ها با فرمت MP3\n"
+    "🎬 ویدیوها با فرمت MP4\n"
+    "🎶 پلی‌لیست خودت را بساز، بچین و یک‌جا بگیر\n"
+    "📊 پیشرفت دانلود و گزارش شخصی\n\n"
+    "لینکت را بفرست؛ از اینجا شروع می‌کنیم ✨"
 )
 COMMANDS = [
     BotCommand(command="start", description="🦋 خانهٔ پاپیلیو"),
+    BotCommand(command="playlists", description="🎶 پلی‌لیست‌های من"),
     BotCommand(command="jobs", description="📂 دانلودهای من"),
     BotCommand(command="stats", description="📊 گزارش منابع دانلود"),
     BotCommand(command="usage", description="💎 سهمیهٔ من"),

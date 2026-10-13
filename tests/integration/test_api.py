@@ -65,3 +65,62 @@ async def test_native_router_authentication_and_idempotency():
                 f"/internal/jobs/8765/{id}/cancel", headers=headers
             )
             assert cancelled.status_code == 200
+            playlist_body = {
+                "request_key": f"api:playlist:{uuid4()}",
+                "title": "Music",
+            }
+            assert (
+                await client.post(
+                    "/internal/playlists/8765", json=playlist_body
+                )
+            ).status_code == 401
+            playlist = (
+                await client.post(
+                    "/internal/playlists/8765",
+                    json=playlist_body,
+                    headers=headers,
+                )
+            ).json()
+            id = playlist["id"]
+            assert (
+                await client.get(
+                    f"/internal/playlists/456/{id}", headers=headers
+                )
+            ).status_code == 404
+            added = await client.post(
+                f"/internal/playlists/8765/{id}/add",
+                json={
+                    "revision": playlist["revision"],
+                    "urls": ["https://example.com/song.mp3"],
+                },
+                headers=headers,
+            )
+            assert added.status_code == 200 and len(added.json()["urls"]) == 1
+            stale = await client.post(
+                f"/internal/playlists/8765/{id}/rename",
+                json={"revision": playlist["revision"], "title": "Stale"},
+                headers=headers,
+            )
+            assert (
+                stale.status_code == 409
+                and stale.json()["error"]["message"] == "playlist_changed"
+            )
+            accepted = await client.post(
+                f"/internal/playlists/8765/{id}/download",
+                json={
+                    "revision": added.json()["revision"],
+                    "request_key": f"api:playlist:download:{uuid4()}",
+                },
+                headers=headers,
+            )
+            assert (
+                accepted.status_code == 200
+                and accepted.json()["status"] == "queued"
+            )
+            await client.post(
+                f"/internal/jobs/8765/{accepted.json()['id']}/cancel",
+                headers=headers,
+            )
+            assert (
+                await client.get("/internal/usage/8765", headers=headers)
+            ).json()["reserved"] == 0

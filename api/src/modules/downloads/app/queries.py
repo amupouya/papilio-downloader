@@ -8,6 +8,7 @@ from downloader_contracts.api import (
     TransferProgress,
 )
 from src.modules.billing.interfaces import Quotas
+from src.modules.delivery.interfaces import IReceiptOrigins
 from src.modules.downloads.domain.records import JobRecord, Rejected
 from src.modules.downloads.domain.reports import percentages
 from src.modules.downloads.interfaces import JobData, Jobs
@@ -21,9 +22,11 @@ class DownloadQueries:
         quotas: Quotas,
         data: JobData | None = None,
         sources: ISourceTransfers | None = None,
+        origins: IReceiptOrigins | None = None,
     ):
         self.repository, self.quotas = jobs, quotas
         self.data, self.sources = data, sources
+        self.origins = origins
 
     @transactional
     async def source_report(self, owner: int) -> SourceReport:
@@ -46,6 +49,9 @@ class DownloadQueries:
         counts: dict[str, int] = dict.fromkeys(names, 0)
         for row in rows:
             counts[self.sources.source(row.url)] += row.files
+        if self.origins is not None:
+            for origin in await self.origins.origins(owner):
+                counts[self.sources.source(origin.url)] += origin.files
         values = tuple(counts.values())
         shares = percentages(values)
         return SourceReport(
