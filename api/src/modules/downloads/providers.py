@@ -13,6 +13,7 @@ from src.modules.downloads.app.playlist_transfer import PlaylistTransfer
 from src.modules.downloads.app.queries import DownloadQueries
 from src.modules.downloads.app.worker import Worker
 from src.modules.downloads.infra.mysql import JobRepository
+from src.modules.downloads.infra.task_publication import NativeTaskPublication
 from src.modules.downloads.interfaces import (
     IDownloadCommands,
     IDownloadQueries,
@@ -25,6 +26,8 @@ from src.modules.downloads.tasks.schedulers import (
     Download,
     Recover,
 )
+from src.modules.messaging.inbox.public import IInbox
+from src.modules.messaging.outbox.public import IOutbox, MessageTransport
 from src.modules.sources.interfaces import ISourceTransfers
 from src.modules.storage.interfaces import (
     IArtifactCleanup,
@@ -35,6 +38,7 @@ from src.modules.storage.interfaces import (
 class DownloadProvider(Provider):
     scope = Scope.REQUEST
     repository = provide(JobRepository)
+    publication = provide(NativeTaskPublication, provides=MessageTransport)
     data_contract = alias(JobRepository, provides=JobData)
 
     @provide(provides=Jobs)
@@ -69,8 +73,9 @@ class DownloadProvider(Provider):
         quotas: Quotas,
         settings: Runtime,
         sources: ISourceTransfers,
+        outbox: IOutbox,
     ) -> Commands:
-        return Commands(jobs, quotas, settings.max_bytes, sources)
+        return Commands(jobs, quotas, settings.max_bytes, sources, outbox)
 
     @provide
     def worker(
@@ -84,6 +89,8 @@ class DownloadProvider(Provider):
         ordered: IOrderedDelivery,
         playlist_transfer: PlaylistTransfer,
         data: JobData,
+        inbox: IInbox,
+        config: Runtime,
     ) -> Worker:
         return Worker(
             jobs,
@@ -95,4 +102,6 @@ class DownloadProvider(Provider):
             ordered,
             playlist_transfer,
             data,
+            inbox,
+            config.delivery_seconds,
         )

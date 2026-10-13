@@ -30,7 +30,7 @@ receive complete files in the chat.
   deployment host, with its actual source retained internally. No Spotify Premium
   account or paid downloader API was used.
 - YouTube extraction uses a pinned Deno runtime with its supported jitless
-  mode and a serial 512 MB transfer worker. Authenticated downloads run directly
+  mode. The worker uses bounded, configurable task concurrency. Authenticated downloads run directly
   on the deployment server; the desktop helper is disabled in the current
   deployment. Cookie material remains encrypted in the independent source_auth
   capability. The short and ten-minute server samples below passed full
@@ -216,8 +216,9 @@ rolling back application images does not roll back database state.
 
 The Telegram gateway uses long polling and takes over the configured token's
 webhook without discarding pending updates. This affects only that configured
-bot. The default test deployment allows one worker task and one
-Telegram upload; these are limits, not measured production capacity.
+bot. The Compose default allows two concurrent worker tasks and one Telegram
+upload. Set `PD_WORKER_CONCURRENCY` and `PD_WORKER_MEMORY` to fit the host;
+these are limits, not a production capacity benchmark.
 
 ## Repository policy
 
@@ -544,7 +545,7 @@ budget. Cloud mode retains the 50,000,000-byte default and rejects a larger bot
 setting without a local endpoint. The override defaults transfer/upload
 budgets to 600 seconds and backend delivery timeout to 620 seconds; job leases
 include a margin over their corresponding deadline. Disk checks, quota and
-single-worker concurrency remain enforced. Actual throughput remains dependent
+bounded worker concurrency remain enforced. Actual throughput remains dependent
 on the source and network.
 
 Papilio Tasks queues artifact cleanup every 300 seconds. It removes recognized
@@ -614,3 +615,41 @@ recorded without a delivery receipt. Final API readiness/health and gateway
 health passed; all application images had the running release label, no public
 ports, and zero restarts/OOMs during these checks. This change requires no schema
 migration and preserves the private local Bot API and scheduled artifact sweep.
+
+
+## Durable grouped messaging
+
+The `messaging` group contains independent `outbox` and `inbox` capabilities,
+with their own application ports, Papilio repositories and Alembic models.
+Admission stages a `download.requested.v1` message for the
+`downloads.transfer.v1` consumer group in the **same MySQL transaction** as the
+job and quota reservation. `@stage_message` sits inside Papilio
+`@transactional`; `@publish_message` wraps the outer transaction and immediately
+publishes through native Papilio Tasks after commit. Nested use cases never
+publish before their outer transaction commits.
+
+Redis transports work; MySQL retains the immutable envelope until consumption
+is acknowledged. Publication has a bounded deadline. A transport failure keeps
+the accepted job and message recoverable. The ten-second recovery task is a
+backstop, rather than the normal admission path. Batch publication claims a
+bounded set with row locks and releases the transaction before network calls.
+
+`@consume` fences each message/group pair with a database primary key and an
+attempt token. Concurrent duplicates and completed receipts are skipped.
+Download and inbox attempts share their token; delivery phase transitions and
+ordered member receipts renew the lease atomically. Expired attempts can be
+reclaimed, while an old token cannot acknowledge the new attempt. Existing job,
+quota and Telegram receipt fences remain necessary: an inbox is not a promise
+of exactly-once external side effects. Unknown Telegram sends remain unknown
+and are never automatically sent again.
+
+The additive messaging migration backfills existing active jobs. For code
+rollback, retain these tables and roll application images back after draining
+work. Downgrading the schema deletes messaging evidence and must not be done
+while accepted jobs or uncertain outcomes exist.
+
+MP4 format selection now prefers native AAC audio at the selected video height
+and within the existing byte budget. H.264/AAC sources can be remuxed instead of
+performing an unnecessary audio conversion. Music-only quality selection and
+MP3 normalization retain their existing behavior. Live measurements of this
+change must be verified separately from offline tests.

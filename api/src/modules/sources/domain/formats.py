@@ -10,6 +10,7 @@ class MediaFormat:
     audio: bool
     preference: int
     video_ready: bool = False
+    audio_ready: bool = False
 
 
 def choose_formats(
@@ -18,10 +19,17 @@ def choose_formats(
     all_videos = [f for f in formats if f.video]
     videos = [f for f in all_videos if f.height <= 480] or all_videos
     audio = [f for f in formats if f.audio and not f.video]
-    plans: list[tuple[tuple[str, ...], int | None, int, int, bool]] = []
+    plans: list[tuple[tuple[str, ...], int | None, int, int, bool, bool]] = []
     if videos:
         plans.extend(
-            ((f.id,), f.budget_bytes, f.height, f.preference, f.video_ready)
+            (
+                (f.id,),
+                f.budget_bytes,
+                f.height,
+                f.preference,
+                f.video_ready,
+                f.audio_ready,
+            )
             for f in videos
             if f.audio
         )
@@ -33,6 +41,7 @@ def choose_formats(
                     f.height,
                     f.preference,
                     f.video_ready,
+                    True,
                 )
                 for f in videos
                 if not f.audio
@@ -47,6 +56,7 @@ def choose_formats(
                 video.height,
                 video.preference + sound.preference,
                 video.video_ready,
+                sound.audio_ready,
             )
             for video in videos
             if not video.audio
@@ -54,7 +64,8 @@ def choose_formats(
         )
     else:
         plans.extend(
-            ((f.id,), f.budget_bytes, 0, f.preference, False) for f in audio
+            ((f.id,), f.budget_bytes, 0, f.preference, False, False)
+            for f in audio
         )
     feasible = [
         plan
@@ -63,7 +74,7 @@ def choose_formats(
     ]
     if feasible:
         feasible = [plan for plan in feasible if plan[4]] or feasible
-        return max(feasible, key=lambda plan: (plan[2], plan[3]))[0]
+        return max(feasible, key=lambda plan: (plan[2], plan[5], plan[3]))[0]
     unknown = [plan for plan in plans if plan[1] is None]
     if unknown:
         return min(unknown, key=lambda plan: (plan[2], plan[3]))[0]

@@ -1,31 +1,66 @@
-import asyncio
-
+from papilio.infra.db.tools.decorators import transactional
 from papilio_tasks.apps.schedulers.backends.redis import RedisScheduler
 
-from src.modules.downloads.interfaces import IDownloadWorker
+from src.modules.downloads.domain.messages import DOWNLOAD_GROUP, DOWNLOAD_KIND
+from src.modules.downloads.interfaces import IDownloadWorker, Jobs
+from src.modules.messaging.inbox.public import IInbox, consume
+from src.modules.messaging.outbox.public import IOutbox
 
 
 class Download(RedisScheduler):
-    def __init__(self, worker: IDownloadWorker):
-        self.worker = worker
+    def __init__(
+        self,
+        worker: IDownloadWorker,
+        jobs: Jobs,
+        inbox: IInbox,
+        outbox: IOutbox,
+    ):
+        self.worker, self.jobs, self.inbox, self.outbox = (
+            worker,
+            jobs,
+            inbox,
+            outbox,
+        )
+        self.inbox_token: str | None = None
 
+    @consume(DOWNLOAD_GROUP)
     async def run(self, id: str) -> None:
+        message = await self.outbox.get(id)
+        if (
+            message is None
+            or message.kind != DOWNLOAD_KIND
+            or message.aggregate_id != id
+        ):
+            raise ValueError("invalid_download_message")
         try:
-            await self.worker.process(id)
+            await self.worker.process(id, self.inbox_token)
+            if not await self._settled(id):
+                raise RuntimeError("download_attempt_unfinished")
         except Exception as error:
-            # Public-source exceptions may include secret URLs; log type only.
+            # Provider errors can include signed source URLs.
             raise RuntimeError(type(error).__name__) from None
+
+    @transactional
+    async def _settled(self, id: str) -> bool:
+        job = await self.jobs.get(id)
+        return job is not None and job.status not in {
+            "queued",
+            "downloading",
+            "delivering",
+        }
 
 
 class Recover(RedisScheduler):
     schedule = [{"interval": 10}]
 
-    def __init__(self, worker: IDownloadWorker):
-        self.worker = worker
+    def __init__(self, worker: IDownloadWorker, outbox: IOutbox):
+        self.worker, self.outbox = worker, outbox
 
     async def run(self) -> None:
-        pending = await self.worker.pending()
-        await asyncio.gather(*(Download.enqueue(id) for id in pending))
+        pending = tuple(await self.worker.pending())
+        # Only durable queued jobs are eligible for early republishing.
+        await self.outbox.resume(pending)
+        await self.outbox.flush()
 
 
 class CleanArtifacts(RedisScheduler):

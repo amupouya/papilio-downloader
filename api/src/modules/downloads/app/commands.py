@@ -3,12 +3,17 @@ from uuid import uuid4
 from papilio.infra.db.tools.decorators import transactional
 
 from src.modules.billing.interfaces import QuotaExceeded, Quotas
+from src.modules.downloads.app.publishers import (
+    publish_admission,
+    stage_admission,
+)
 from src.modules.downloads.domain.records import (
     JobRecord,
     PlaylistInput,
     Rejected,
 )
 from src.modules.downloads.interfaces import Jobs
+from src.modules.messaging.outbox.public import IOutbox
 from src.modules.sources.interfaces import ISourceTransfers
 
 
@@ -19,9 +24,10 @@ class Commands:
         quotas: Quotas,
         max_bytes: int,
         sources: ISourceTransfers,
+        outbox: IOutbox,
     ):
         self.repository, self.quotas, self.max_bytes = jobs, quotas, max_bytes
-        self.sources = sources
+        self.sources, self.outbox = sources, outbox
 
     @transactional
     async def find_request(self, owner: int, key: str) -> JobRecord | None:
@@ -30,7 +36,9 @@ class Commands:
         await self.repository.gate()
         return await self.repository.by_key(owner, key)
 
+    @publish_admission
     @transactional
+    @stage_admission
     async def admit_playlist(
         self,
         owner: int,
@@ -49,7 +57,9 @@ class Commands:
             owner, key, playlist.urls[0], status_message_id, playlist
         )
 
+    @publish_admission
     @transactional
+    @stage_admission
     async def admit(
         self,
         owner: int,

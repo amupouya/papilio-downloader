@@ -90,7 +90,7 @@ services:
 
   worker:
     <<: *backend
-    mem_limit: 512m
+    mem_limit: ${PD_WORKER_MEMORY:-768m}
     environment:
       <<: *backend-environment
       PD_SOURCE_ENGINE_SOURCES: ${PD_SOURCE_ENGINE_SOURCES:-youtube}
@@ -104,7 +104,7 @@ services:
         read_only: true
         bind: {create_host_path: true}
     group_add: ["${PD_SOURCE_ENGINE_GID:-10001}"]
-    command: [taskiq, worker, src.apps.scheduler:broker, --workers, '1', --max-async-tasks, '1', --log-level, WARNING]
+    command: [taskiq, worker, src.apps.scheduler:broker, --workers, '1', --max-async-tasks, '${PD_WORKER_CONCURRENCY:-2}', --log-level, WARNING]
     depends_on:
       bots: {condition: service_healthy}
     restart: unless-stopped

@@ -16,8 +16,10 @@ from src.modules.delivery.interfaces import (
 )
 from src.modules.downloads.app.playlist_transfer import PlaylistTransfer
 from src.modules.downloads.app.queries import job_view
+from src.modules.downloads.domain.messages import DOWNLOAD_GROUP
 from src.modules.downloads.domain.records import JobRecord
 from src.modules.downloads.interfaces import JobData, Jobs
+from src.modules.messaging.inbox.public import IInbox
 from src.modules.sources.interfaces import ISourceTransfers
 from src.modules.storage.interfaces import (
     CollectionMember,
@@ -40,8 +42,11 @@ class Worker:
         ordered: IOrderedDelivery | None = None,
         playlist_transfer: PlaylistTransfer | None = None,
         data: JobData | None = None,
+        inbox: IInbox | None = None,
+        delivery_seconds: int = 130,
     ):
-        self.data = data
+        self.data, self.inbox = data, inbox
+        self.delivery_seconds = delivery_seconds
         self.collections, self.ordered = collections, ordered
         self.playlist_transfer = playlist_transfer
         self.jobs, self.quotas = jobs, quotas
@@ -93,6 +98,10 @@ class Worker:
         source_url: str | None = None,
     ) -> JobRecord | None:
         if await self.jobs.delivering(id, token, size, filename, source_url):
+            if self.inbox is not None:
+                await self.inbox.extend(
+                    id, DOWNLOAD_GROUP, token, self.delivery_seconds + 60
+                )
             job = await self.jobs.get(id)
             return job
         if await self.jobs.finish(id, token, "cancelled", "cancelled"):
@@ -110,6 +119,13 @@ class Worker:
         active = await self.jobs.delivery_progress(
             str(request.id), str(request.token), confirmed.sent_items
         )
+        if active and self.inbox is not None:
+            await self.inbox.extend(
+                str(request.id),
+                DOWNLOAD_GROUP,
+                str(request.token),
+                self.delivery_seconds + 60,
+            )
         return active
 
     @transactional
@@ -144,8 +160,8 @@ class Worker:
         removed = await self.artifacts.sweep(protected)
         return removed
 
-    async def process(self, id: str) -> None:
-        token = str(uuid4())
+    async def process(self, id: str, token: str | None = None) -> None:
+        token = token or str(uuid4())
         job = await self._claim(id, token)
         if not job:
             return

@@ -8,6 +8,8 @@ from src.modules.downloads.interfaces import (
     JobRecord,
     PlaylistInput,
 )
+from src.modules.downloads.public import publish_admission
+from src.modules.messaging.outbox.public import IOutbox
 from src.modules.playlists.domain.records import (
     PlaylistRecord,
     PlaylistRejected,
@@ -24,8 +26,10 @@ class Playlists:
         data: PlaylistData,
         sources: ISourceTransfers,
         downloads: IDownloadCommands,
+        outbox: IOutbox,
     ):
         self.data, self.sources, self.downloads = data, sources, downloads
+        self.outbox = outbox
 
     async def owned(
         self, owner: int, id: str, revision: int | None = None
@@ -133,6 +137,7 @@ class Playlists:
             replace(value, deleted=True, revision=value.revision + 1)
         )
 
+    @publish_admission
     @transactional
     async def download(
         self,

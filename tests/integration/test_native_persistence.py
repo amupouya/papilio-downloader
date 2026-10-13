@@ -34,6 +34,7 @@ from src.modules.downloads.domain.records import Rejected
 from src.modules.downloads.infra.mysql import JobRepository
 from src.modules.downloads.infra.tables import DownloadJobTable
 from src.modules.downloads.interfaces import IDownloadQueries, Jobs
+from src.modules.messaging.outbox.public import IOutbox
 from src.modules.playlists.domain.records import PlaylistRejected
 from src.modules.playlists.interfaces import IPlaylists
 from src.modules.source_auth.app.sessions import SourceSessions
@@ -584,6 +585,7 @@ async def test_reservation_and_job_roll_back_together(container):
             await request.get(Quotas),
             50_000_000,
             await request.get(ISourceTransfers),
+            await request.get(IOutbox),
         )
         with pytest.raises(RuntimeError):
             await commands.admit(
@@ -1300,3 +1302,300 @@ async def test_artifact_sweep_reads_mysql_active_attempts(container, tmp_path):
         )
         assert await worker.clean_artifacts() == 1
         assert not path.exists()
+
+
+async def test_admission_publication_observes_committed_job_and_quota(
+    container,
+    monkeypatch,
+):
+    from papilio.infra.db.transaction import active_transaction
+
+    from src.modules.downloads.tasks.schedulers import Download
+
+    seen = []
+
+    async def enqueue(id):
+        assert active_transaction() is None
+        async with container() as scope:
+            jobs = await scope.get(Jobs)
+            job = await jobs.get(id)
+            assert job is not None and job.status == "queued"
+        assert (await usage(container))["reserved"] == 50_000_000
+        seen.append(id)
+
+    monkeypatch.setattr(Download, "enqueue", enqueue)
+    job = await admit(container, "publication")
+    assert seen == [job.id]
+
+
+async def test_playlist_publishes_only_after_outer_commit(
+    container, monkeypatch
+):
+    from papilio.infra.db.transaction import active_transaction
+
+    from src.modules.downloads.tasks.schedulers import Download
+
+    seen = []
+
+    async def enqueue(id):
+        assert active_transaction() is None
+        async with container() as scope:
+            job = await (await scope.get(Jobs)).get(id)
+            assert job is not None and job.playlist is not None
+        seen.append(id)
+
+    monkeypatch.setattr(Download, "enqueue", enqueue)
+    value = await playlist_call(container, "create", 123, "publish", "Music")
+    value = await playlist_call(
+        container, "add", 123, value.id, 1, ("https://example.com/file.mp3",)
+    )
+    job = await playlist_call(
+        container,
+        "download",
+        123,
+        value.id,
+        value.revision,
+        "publish-playlist",
+        None,
+    )
+    assert seen == [job.id]
+
+
+async def test_failed_publication_keeps_accepted_job_recoverable(
+    container,
+    monkeypatch,
+):
+    from src.modules.downloads.tasks.schedulers import Download
+
+    async def unavailable(id):
+        raise ConnectionError("private transport detail")
+
+    monkeypatch.setattr(Download, "enqueue", unavailable)
+    job = await admit(container, "transport-failure")
+    async with container() as scope:
+        pending = await (await scope.get(Jobs)).recover()
+    assert job.id in pending
+    assert (await usage(container))["reserved"] == 50_000_000
+
+
+async def test_outbox_rolls_back_with_outer_admission(container, monkeypatch):
+    from src.modules.downloads.tasks.schedulers import Download
+    from src.modules.messaging.outbox.public import IOutbox
+
+    published = []
+
+    async def enqueue(id):
+        published.append(id)
+
+    monkeypatch.setattr(Download, "enqueue", enqueue)
+    id = None
+    async with container() as scope:
+        unit = await scope.get(MySQLUnitOfWork)
+        commands = await scope.get(Commands)
+        with pytest.raises(RuntimeError, match="rollback"):
+            async with unit.transaction():
+                job = await commands.admit(
+                    123, "rolled-back", "https://example.com/a.mp3"
+                )
+                id = job.id
+                assert published == []
+                raise RuntimeError("rollback")
+    async with container() as scope:
+        assert await (await scope.get(Jobs)).get(id) is None
+        assert await (await scope.get(IOutbox)).get(id) is None
+    assert (await usage(container))["reserved"] == 0
+
+
+async def test_outbox_concurrent_admission_has_one_immutable_message(
+    container,
+):
+    from downloader_contracts.messaging import Message
+    from src.modules.messaging.outbox.infra.tables import OutboxTable
+    from src.modules.messaging.outbox.public import IOutbox
+
+    first, second = await asyncio.gather(
+        admit(container, "one-event"), admit(container, "one-event")
+    )
+    assert first.id == second.id
+    async with container() as scope:
+        unit = await scope.get(MySQLUnitOfWork)
+        async with unit.transaction():
+            rows = (await unit.execute(select(OutboxTable))).scalars().all()
+            assert len(rows) == 1 and not rows[0].acknowledged
+        outbox = await scope.get(IOutbox)
+        with pytest.raises(ValueError, match="outbox_message_conflict"):
+            await outbox.add((Message(first.id, "other", "bad", first.id),))
+        assert (await outbox.get(first.id)).group == "downloads.transfer.v1"
+
+
+async def test_inbox_concurrent_claim_group_and_stale_token_are_fenced(
+    container,
+):
+    from src.modules.downloads.domain.messages import DOWNLOAD_GROUP
+    from src.modules.messaging.inbox.infra.tables import InboxTable
+    from src.modules.messaging.inbox.public import IInbox
+    from src.modules.messaging.outbox.infra.tables import OutboxTable
+
+    job = await admit(container, "inbox-claim")
+
+    async def begin():
+        async with container() as scope:
+            return await (await scope.get(IInbox)).begin(
+                job.id, DOWNLOAD_GROUP
+            )
+
+    tokens = await asyncio.gather(begin(), begin())
+    assert sum(t is not None for t in tokens) == 1
+    token = next(t for t in tokens if t is not None)
+    async with container() as scope:
+        inbox = await scope.get(IInbox)
+        with pytest.raises(ValueError, match="message_group_mismatch"):
+            await inbox.begin(job.id, "different-consumer")
+        await inbox.finish(job.id, DOWNLOAD_GROUP, "stale-token")
+        unit = await scope.get(MySQLUnitOfWork)
+        async with unit.transaction():
+            row = (
+                await unit.execute(
+                    select(OutboxTable).where(col(OutboxTable.id) == job.id)
+                )
+            ).scalar_one()
+            assert not row.acknowledged
+        await inbox.finish(job.id, DOWNLOAD_GROUP, token)
+        assert await inbox.begin(job.id, DOWNLOAD_GROUP) is None
+        async with unit.transaction():
+            assert (
+                (await unit.execute(select(InboxTable))).scalar_one().completed
+            )
+            assert (
+                (await unit.execute(select(OutboxTable)))
+                .scalar_one()
+                .acknowledged
+            )
+
+
+async def test_inbox_expired_attempt_retries_and_old_owner_cannot_ack(
+    container,
+):
+    from src.modules.downloads.domain.messages import DOWNLOAD_GROUP
+    from src.modules.messaging.inbox.infra.tables import InboxTable
+    from src.modules.messaging.inbox.public import IInbox
+    from src.modules.messaging.outbox.infra.tables import OutboxTable
+
+    job = await admit(container, "inbox-expired")
+    async with container() as scope:
+        inbox = await scope.get(IInbox)
+        old = await inbox.begin(job.id, DOWNLOAD_GROUP)
+        unit = await scope.get(MySQLUnitOfWork)
+        async with unit.transaction():
+            await unit.execute(
+                update(InboxTable)
+                .where(col(InboxTable.message_id) == job.id)
+                .values(
+                    lease_until=datetime.now(timezone.utc).replace(tzinfo=None)
+                    - timedelta(seconds=1)
+                )
+            )
+        new = await inbox.begin(job.id, DOWNLOAD_GROUP)
+        assert new and new != old
+        await inbox.finish(job.id, DOWNLOAD_GROUP, old)
+        async with unit.transaction():
+            assert (
+                not (await unit.execute(select(OutboxTable)))
+                .scalar_one()
+                .acknowledged
+            )
+        await inbox.finish(job.id, DOWNLOAD_GROUP, new)
+
+
+async def test_native_subscriber_suppresses_duplicate_without_holding_db_lock(
+    container,
+):
+    from src.modules.downloads.tasks.schedulers import Download
+    from src.modules.messaging.inbox.infra.tables import InboxTable
+    from src.modules.messaging.inbox.public import IInbox
+    from src.modules.messaging.outbox.public import IOutbox
+
+    entered, finish = asyncio.Event(), asyncio.Event()
+    calls = []
+    job = await admit(container, "native-duplicate")
+
+    class ControlledWorker:
+        def __init__(self, jobs, quotas):
+            self.jobs, self.quotas = jobs, quotas
+
+        async def process(self, id, token=None):
+            assert await self.jobs.claim(id, token)
+            calls.append(id)
+            entered.set()
+            await finish.wait()
+            await self.complete(id, token)
+
+        @transactional
+        async def complete(self, id, token):
+            assert await self.jobs.finish(id, token, "failed", "test_failure")
+            await self.quotas.settle(id, 0)
+
+    async def consume():
+        async with container() as scope:
+            jobs = await scope.get(Jobs)
+            worker = ControlledWorker(jobs, await scope.get(Quotas))
+            subscriber = Download(
+                worker, jobs, await scope.get(IInbox), await scope.get(IOutbox)
+            )
+            await subscriber.run(job.id)
+
+    first = asyncio.create_task(consume())
+    await asyncio.wait_for(entered.wait(), 2)
+    try:
+        # The duplicate finishes while the first transfer remains blocked.
+        await asyncio.wait_for(consume(), 1)
+    finally:
+        finish.set()
+        await first
+    await consume()
+    assert calls == [job.id]
+    async with container() as scope:
+        unit = await scope.get(MySQLUnitOfWork)
+        async with unit.transaction():
+            assert (
+                (await unit.execute(select(InboxTable))).scalar_one().completed
+            )
+    assert (await usage(container))["reserved"] == 0
+
+
+async def test_outbox_republishes_after_transport_failure_without_readmission(
+    container, monkeypatch
+):
+    from papilio.infra.db.transaction import active_transaction
+
+    from src.modules.downloads.tasks.schedulers import Download
+    from src.modules.messaging.outbox.infra.tables import OutboxTable
+    from src.modules.messaging.outbox.public import IOutbox
+
+    published = []
+
+    async def fail(id):
+        raise ConnectionError("secret transport details")
+
+    monkeypatch.setattr(Download, "enqueue", fail)
+    job = await admit(container, "durable-republish")
+    async with container() as scope:
+        unit = await scope.get(MySQLUnitOfWork)
+        async with unit.transaction():
+            await unit.execute(
+                update(OutboxTable).values(
+                    next_attempt_at=datetime.now(timezone.utc).replace(
+                        tzinfo=None
+                    )
+                    - timedelta(seconds=1)
+                )
+            )
+
+        async def publish(id):
+            assert active_transaction() is None
+            published.append(id)
+
+        monkeypatch.setattr(Download, "enqueue", publish)
+        await (await scope.get(IOutbox)).flush()
+    assert published == [job.id]
+    assert (await usage(container))["reserved"] == 50_000_000

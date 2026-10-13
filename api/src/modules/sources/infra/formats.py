@@ -30,6 +30,9 @@ class BudgetFormats:
                 audio=f.get("acodec") != "none"
                 and (f.get("acodec") is not None or f.get("vcodec") is None),
                 preference=index,
+                audio_ready=str(f.get("acodec") or "").startswith(
+                    ("mp4a", "aac")
+                ),
                 video_ready=str(f.get("vcodec") or "").startswith(
                     ("avc1", "h264")
                 ),

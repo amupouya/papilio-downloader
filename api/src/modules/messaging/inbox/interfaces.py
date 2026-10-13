@@ -1,0 +1,23 @@
+from datetime import datetime
+from typing import Protocol
+
+
+class InboxData(Protocol):
+    async def claim(
+        self, id: str, group: str, token: str, now: datetime, until: datetime
+    ) -> bool: ...
+    async def finish(
+        self, id: str, group: str, token: str, completed: bool, until: datetime
+    ) -> bool: ...
+    async def extend(
+        self, id: str, group: str, token: str, until: datetime
+    ) -> bool: ...
+
+
+class IInbox(Protocol):
+    async def begin(self, id: str, group: str) -> str | None: ...
+    async def finish(self, id: str, group: str, token: str) -> None: ...
+    async def retry(self, id: str, group: str, token: str) -> None: ...
+    async def extend(
+        self, id: str, group: str, token: str, seconds: int
+    ) -> None: ...
