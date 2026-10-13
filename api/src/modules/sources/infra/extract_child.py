@@ -245,7 +245,11 @@ def main() -> dict:
     with PublicDownloader(cast(Any, options)) as downloader:
         social_info = None
         platform = source_platform(url)
-        if platform == "pinterest":
+        if platform == "instagram":
+            from src.modules.sources.infra.instagram import instagram
+
+            social_info = instagram(downloader, url)
+        elif platform == "pinterest":
             social_info = pinterest(downloader, url)
         elif platform == "twitter":
             social_info = twitter(downloader, url)
