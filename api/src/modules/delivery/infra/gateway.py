@@ -30,7 +30,7 @@ class Gateway:
             headers={
                 "X-Service-Key": self.config.service_key.get_secret_value()
             },
-            timeout=httpx.Timeout(130, connect=5),
+            timeout=httpx.Timeout(self.config.delivery_seconds, connect=5),
             trust_env=False,
         )
 

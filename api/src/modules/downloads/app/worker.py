@@ -17,7 +17,7 @@ from src.modules.delivery.interfaces import (
 from src.modules.downloads.app.playlist_transfer import PlaylistTransfer
 from src.modules.downloads.app.queries import job_view
 from src.modules.downloads.domain.records import JobRecord
-from src.modules.downloads.interfaces import Jobs
+from src.modules.downloads.interfaces import JobData, Jobs
 from src.modules.sources.interfaces import ISourceTransfers
 from src.modules.storage.interfaces import (
     CollectionMember,
@@ -39,7 +39,9 @@ class Worker:
         collections: ICollectionArtifacts | None = None,
         ordered: IOrderedDelivery | None = None,
         playlist_transfer: PlaylistTransfer | None = None,
+        data: JobData | None = None,
     ):
+        self.data = data
         self.collections, self.ordered = collections, ordered
         self.playlist_transfer = playlist_transfer
         self.jobs, self.quotas = jobs, quotas
@@ -129,6 +131,18 @@ class Worker:
     async def pending(self) -> list[str]:
         pending = await self.jobs.recover()
         return pending
+
+    @transactional
+    async def _protected_artifacts(self) -> tuple[str, ...]:
+        if self.data is None:
+            raise RuntimeError("Artifact lifecycle port is not configured")
+        protected = await self.data.protected_artifacts()
+        return protected
+
+    async def clean_artifacts(self) -> int:
+        protected = await self._protected_artifacts()
+        removed = await self.artifacts.sweep(protected)
+        return removed
 
     async def process(self, id: str) -> None:
         token = str(uuid4())

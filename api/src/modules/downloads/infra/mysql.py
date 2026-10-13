@@ -45,6 +45,15 @@ def record(row: DownloadJobModel) -> JobRecord:
 class JobRepository(MySQLRepository[DownloadJobModel]):
     table = DownloadJobTable
 
+    async def protected_artifacts(self) -> tuple[str, ...]:
+        result = await self.uow.execute(
+            select(col(self.table.id), col(self.table.token)).where(
+                col(self.table.status).in_(("downloading", "delivering")),
+                col(self.table.token).is_not(None),
+            )
+        )
+        return tuple(f"{job}-{token}" for job, token in result.all())
+
     async def delivered_sources(
         self, owner: int
     ) -> tuple[DeliveredSource, ...]:

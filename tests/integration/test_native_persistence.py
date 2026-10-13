@@ -1264,3 +1264,39 @@ async def test_stars_scan_cursor_is_durable_and_rejects_stale_advance(
     assert await tip_call(container, "scan_offset") == 100
     await tip_call(container, "advance_scan", 100, 0)
     assert await tip_call(container, "scan_offset") == 0
+
+
+async def test_artifact_sweep_reads_mysql_active_attempts(container, tmp_path):
+    import time
+    from uuid import uuid4
+
+    from src.modules.downloads.interfaces import JobData
+
+    job = await admit(container)
+    token = str(uuid4())
+    path = tmp_path / f"{job.id}-{token}.dat"
+    path.write_bytes(b"cleanup-test")
+    os.utime(path, (time.time() - 601,) * 2)
+    async with container() as scope:
+        jobs = await scope.get(Jobs)
+        artifacts = ArtifactCleanup(
+            LocalArtifacts(
+                Runtime(service_key="x" * 32, artifact_root=tmp_path)
+            )
+        )
+        worker = Worker(
+            jobs,
+            await scope.get(Quotas),
+            ControlledTransfer(tmp_path),
+            DeliveryCommands(ControlledDelivery("sent")),
+            artifacts,
+            data=await scope.get(JobData),
+        )
+        assert await worker._claim(job.id, token)
+        assert await worker.clean_artifacts() == 0
+        assert path.exists()
+        assert await worker._finish(
+            job.id, token, "failed", "transfer_failed", consumed=0
+        )
+        assert await worker.clean_artifacts() == 1
+        assert not path.exists()

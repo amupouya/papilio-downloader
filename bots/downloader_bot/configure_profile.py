@@ -3,15 +3,14 @@
 import asyncio
 import json
 
-from aiogram import Bot
-
 from downloader_bot.config.settings import BotSettings
+from downloader_bot.infra.bot import create_bot
 from downloader_bot.infra.branding import BotBranding
 
 
 async def main() -> None:
     settings = BotSettings.environment()
-    bot = Bot(settings.token.get_secret_value())
+    bot = create_bot(settings)
     try:
         branding = BotBranding(bot)
         await branding.configure()

@@ -20,7 +20,11 @@ from src.modules.downloads.interfaces import (
     JobData,
     Jobs,
 )
-from src.modules.downloads.tasks.schedulers import Download, Recover
+from src.modules.downloads.tasks.schedulers import (
+    CleanArtifacts,
+    Download,
+    Recover,
+)
 from src.modules.sources.interfaces import ISourceTransfers
 from src.modules.storage.interfaces import (
     IArtifactCleanup,
@@ -32,7 +36,11 @@ class DownloadProvider(Provider):
     scope = Scope.REQUEST
     repository = provide(JobRepository)
     data_contract = alias(JobRepository, provides=JobData)
-    jobs = provide(JobService, provides=Jobs)
+
+    @provide(provides=Jobs)
+    def jobs(self, data: JobData, config: Runtime) -> JobService:
+        return JobService(data, config)
+
     worker_contract = alias(Worker, provides=IDownloadWorker)
     commands_contract = alias(Commands, provides=IDownloadCommands)
     playlist_transfer = provide(PlaylistTransfer)
@@ -52,6 +60,7 @@ class DownloadProvider(Provider):
 
     download = provide(Download)
     recover = provide(Recover)
+    clean_artifacts = provide(CleanArtifacts)
 
     @provide
     def commands(
@@ -74,6 +83,7 @@ class DownloadProvider(Provider):
         collections: ICollectionArtifacts,
         ordered: IOrderedDelivery,
         playlist_transfer: PlaylistTransfer,
+        data: JobData,
     ) -> Worker:
         return Worker(
             jobs,
@@ -84,4 +94,5 @@ class DownloadProvider(Provider):
             collections,
             ordered,
             playlist_transfer,
+            data,
         )

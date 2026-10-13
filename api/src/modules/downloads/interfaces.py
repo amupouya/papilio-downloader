@@ -49,6 +49,8 @@ class Jobs(Protocol):
 
 
 class JobData(Protocol):
+    async def protected_artifacts(self) -> tuple[str, ...]: ...
+
     async def delivered_sources(
         self, owner: int
     ) -> tuple[DeliveredSource, ...]: ...
@@ -95,5 +97,7 @@ class IDownloadQueries(Protocol):
 
 
 class IDownloadWorker(Protocol):
+    async def clean_artifacts(self) -> int: ...
+
     async def process(self, id: str) -> None: ...
     async def pending(self) -> list[str]: ...

@@ -17,8 +17,9 @@ from downloader_contracts.api import DeliveryResult
 
 
 class TelegramClient:
-    def __init__(self, bot: Bot):
+    def __init__(self, bot: Bot, upload_seconds: int = 110):
         self.bot = bot
+        self.upload_seconds = upload_seconds
 
     async def edit(self, owner: int, message_id: int, screen: Screen) -> bool:
         try:
@@ -43,7 +44,10 @@ class TelegramClient:
             media = FSInputFile(path, filename=filename)
             if filename.lower().endswith(".mp3"):
                 message = await self.bot.send_audio(
-                    owner, media, caption=caption, request_timeout=110
+                    owner,
+                    media,
+                    caption=caption,
+                    request_timeout=self.upload_seconds,
                 )
             elif filename.lower().endswith(".mp4"):
                 message = await self.bot.send_video(
@@ -51,14 +55,14 @@ class TelegramClient:
                     media,
                     caption=caption,
                     supports_streaming=True,
-                    request_timeout=110,
+                    request_timeout=self.upload_seconds,
                 )
             else:
                 message = await self.bot.send_document(
                     owner,
                     media,
                     caption=caption,
-                    request_timeout=110,
+                    request_timeout=self.upload_seconds,
                 )
             return DeliveryResult(
                 outcome="sent", message_id=message.message_id

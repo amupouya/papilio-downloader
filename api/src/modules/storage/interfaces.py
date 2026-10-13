@@ -19,10 +19,14 @@ class IPlaylistArtifacts(Protocol):
 
 
 class IArtifactCleanup(Protocol):
+    async def sweep(self, protected: tuple[str, ...]) -> int: ...
+
     async def remove(self, id: str, token: str) -> None: ...
 
 
 class ArtifactFiles(Protocol):
+    def sweep(self, protected: tuple[str, ...]) -> int: ...
+
     def remove(self, id: str, token: str) -> None: ...
 
 

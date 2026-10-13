@@ -21,3 +21,7 @@ class ArtifactCleanup:
             except Exception:
                 pass
             raise
+
+    async def sweep(self, protected: tuple[str, ...]) -> int:
+        removed = await asyncio.to_thread(self.files.sweep, protected)
+        return removed

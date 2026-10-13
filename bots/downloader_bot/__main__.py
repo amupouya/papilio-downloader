@@ -2,7 +2,7 @@ import asyncio
 import logging
 
 import httpx
-from aiogram import Bot, Dispatcher
+from aiogram import Dispatcher
 from aiohttp import web
 
 from downloader_bot.app.delivery import DocumentDelivery
@@ -15,6 +15,7 @@ from downloader_bot.config.settings import BotSettings
 from downloader_bot.gateway import Gateway
 from downloader_bot.infra.artifacts import SharedArtifactReader
 from downloader_bot.infra.backend import Backend
+from downloader_bot.infra.bot import create_bot
 from downloader_bot.infra.branding import BotBranding
 from downloader_bot.infra.stars import TelegramStarLedger
 from downloader_bot.infra.telegram import TelegramClient
@@ -32,7 +33,7 @@ from downloader_bot.routers.tips import TipUpdates
 async def main() -> None:
     logging.basicConfig(level=logging.WARNING)
     settings = BotSettings.environment()
-    bot = Bot(settings.token.get_secret_value())
+    bot = create_bot(settings)
     try:
         async with httpx.AsyncClient(
             timeout=httpx.Timeout(15, connect=5), trust_env=False
@@ -45,7 +46,7 @@ async def main() -> None:
             dispatcher.include_router(
                 TipUpdates(tips, settings.stars_enabled).router
             )
-            telegram = TelegramClient(bot)
+            telegram = TelegramClient(bot, settings.upload_seconds)
             progress = ProgressMessages(backend, telegram, job_screen)
             dispatcher.include_router(
                 PlaylistUpdates(

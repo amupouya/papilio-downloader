@@ -520,3 +520,42 @@ Live runtime release: `888acbb3f680efe47ebb78fd2f471e38d06b7185` (2026-10-13), w
 Both direct authenticated gateway reconciliation and an actual queued Papilio Tasks reconciliation completed successfully on the running server. The registered task's schedule is 60 seconds. Native MySQL verification found the persisted scan cursor and **zero paid/refunded tip orders**. The protected payment-support operator command also ran successfully with an empty queue. The native Stars balance remains **zero**. The owner deferred a real payment, so successful real Stars receipt/capture and real refund execution remain **unverified**; invoice creation and offline financial tests are not represented as payment completion.
 
 All four running process labels matched the runtime release. API health/readiness, gateway readiness and server-native YouTube configuration passed, with zero runtime restarts/OOM events and no published container ports. Other applications remained healthy. Native advertising eligibility/revenue for this particular bot is still unverified and was not enabled through the Bot API. `/balance` is not a command implemented by this application. In [Telegram's official Android profile code](https://github.com/DrKLO/Telegram/blob/master/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java#L10212), the Stars balance entry is shown for a positive balance or transaction history; this can explain its absence while both are empty. A missing balance entry does not establish ad eligibility.
+
+
+## Optional local Telegram Bot API and five-minute cleanup
+
+`deploy/compose.local-bot-api.yml` adds a private Bot API process using the
+aiogram-maintained image pinned by digest (Bot API 10.3). It publishes no host
+ports. Store `TELEGRAM_API_ID` and `TELEGRAM_API_HASH` in a private file and set
+`PD_TELEGRAM_APP_ENV_FILE` to its absolute path. Never commit this file.
+Provision the dedicated `papilio-downloader_telegram-api-data` volume with
+ownership 101:101 before starting the service. Launch Compose with both
+`compose.yml` and `deploy/compose.local-bot-api.yml`.
+
+Before switching, drain accepted jobs, stop admission and polling, then call
+`logOut` against the previous cloud Bot API. Do not drop pending updates.
+Telegram disallows returning to the cloud API for ten minutes after logout;
+a code rollback must retain the local endpoint during this window. See the
+[official migration instructions](https://github.com/tdlib/telegram-bot-api#moving-a-bot-to-a-local-server).
+
+Set `PD_MAX_BYTES` consistently on API, worker, bot and any source helper.
+The validated maximum is 2,000,000,000 bytes, including a collection's aggregate
+budget. Cloud mode retains the 50,000,000-byte default and rejects a larger bot
+setting without a local endpoint. The override defaults transfer/upload
+budgets to 600 seconds and backend delivery timeout to 620 seconds; job leases
+include a margin over their corresponding deadline. Disk checks, quota and
+single-worker concurrency remain enforced. Actual throughput remains dependent
+on the source and network.
+
+Papilio Tasks queues artifact cleanup every 300 seconds. It removes recognized
+inactive attempt files/directories untouched for at least 300 seconds, while
+protecting attempts currently downloading or delivering in MySQL. Unknown
+filenames are ignored and symlinks are unlinked without following targets.
+History, receipts and library data remain in MySQL. Successful/definitely failed
+attempts still clean up immediately; abandoned artifacts normally expire within
+five to ten minutes. Bot API protocol/session data in its separate volume is
+retained and must never be deleted by the artifact sweeper.
+
+This change requires no database migration. Local verification: 36 native MySQL
+tests and 14 filesystem/transport/media tests passed; deployment and large-file
+send evidence will be recorded after checking the running release.

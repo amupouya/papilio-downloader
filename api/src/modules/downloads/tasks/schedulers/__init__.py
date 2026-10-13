@@ -26,3 +26,13 @@ class Recover(RedisScheduler):
     async def run(self) -> None:
         pending = await self.worker.pending()
         await asyncio.gather(*(Download.enqueue(id) for id in pending))
+
+
+class CleanArtifacts(RedisScheduler):
+    schedule = [{"interval": 300}]
+
+    def __init__(self, worker: IDownloadWorker):
+        self.worker = worker
+
+    async def run(self) -> None:
+        await self.worker.clean_artifacts()

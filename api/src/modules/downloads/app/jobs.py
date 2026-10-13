@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 from papilio.infra.db.tools.decorators import transactional
 
 from downloader_contracts.api import TransferProgress
+from src.config.settings import Runtime
 from src.modules.downloads.domain.changes import (
     AmbiguousDelivery,
     CollectionProgress,
@@ -20,8 +21,10 @@ from src.modules.downloads.interfaces import JobData
 
 
 class JobService:
-    def __init__(self, repository: JobData):
+    def __init__(self, repository: JobData, config: Runtime | None = None):
         self.repository = repository
+        self.transfer_seconds = config.transfer_seconds if config else 180
+        self.delivery_seconds = config.delivery_seconds if config else 130
 
     async def gate(self) -> None:
         await self.repository.gate()
@@ -59,7 +62,9 @@ class JobService:
         await self.repository.change(
             id,
             DownloadClaim(
-                token=token, lease_until=now + timedelta(seconds=240)
+                token=token,
+                lease_until=now
+                + timedelta(seconds=self.transfer_seconds + 60),
             ),
         )
         claimed = await self.repository.get(id)
@@ -113,7 +118,8 @@ class JobService:
             id,
             DeliveryPreparation(
                 filename=filename,
-                lease_until=now + timedelta(seconds=180),
+                lease_until=now
+                + timedelta(seconds=self.delivery_seconds + 50),
                 source_url=source_url,
             ),
         )
@@ -135,7 +141,7 @@ class JobService:
         active = job.status == "delivering"
         lease = (
             datetime.now(timezone.utc).replace(tzinfo=None)
-            + timedelta(seconds=180)
+            + timedelta(seconds=self.delivery_seconds + 50)
             if active
             else None
         )
