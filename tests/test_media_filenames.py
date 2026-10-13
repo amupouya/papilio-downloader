@@ -34,3 +34,26 @@ def test_title_is_text_instead_of_url_components():
 def test_rejects_non_container_suffix(suffix):
     with pytest.raises(ValueError, match="incomplete_file"):
         safe_media_filename("title", suffix)
+
+
+@pytest.mark.parametrize("require_video", [True, False])
+def test_youtube_video_request_does_not_fall_back_to_audio(require_video):
+    from src.modules.sources.infra.formats import BudgetFormats
+
+    context = {
+        "formats": [
+            {
+                "format_id": "audio",
+                "filesize": 1000,
+                "acodec": "aac",
+                "vcodec": "none",
+                "ext": "m4a",
+            }
+        ]
+    }
+    selector = BudgetFormats(1_000_000, 60, require_video=require_video)
+    if require_video:
+        with pytest.raises(ValueError, match="source_unavailable"):
+            list(selector(context))
+    else:
+        assert list(selector(context))[0]["format_id"] == "audio"

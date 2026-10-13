@@ -289,6 +289,8 @@ def main() -> dict:
                     limit // len(entries),
                     entry.get("duration"),
                     audio_only=spotify,
+                    require_video=source_platform(url) == "youtube"
+                    and not spotify,
                 )
                 cast(Any, downloader).format_selector = selector
                 entry.pop("requested_formats", None)

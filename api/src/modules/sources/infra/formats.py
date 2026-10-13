@@ -3,10 +3,16 @@ from src.modules.sources.domain.formats import MediaFormat, choose_formats
 
 class BudgetFormats:
     def __init__(
-        self, limit: int, duration: float | None, *, audio_only: bool = False
+        self,
+        limit: int,
+        duration: float | None,
+        *,
+        audio_only: bool = False,
+        require_video: bool = False,
     ):
         self.limit, self.duration = limit, duration
         self.audio_only = audio_only
+        self.require_video = require_video
 
     def __call__(self, context: dict):
         raw = [f for f in context["formats"] if not f.get("has_drm")]
@@ -30,6 +36,8 @@ class BudgetFormats:
             )
             for index, f in enumerate(raw)
         )
+        if self.require_video and not any(f.video for f in models):
+            raise ValueError("source_unavailable")
         ids = choose_formats(models, self.limit)
         selected = [
             next(f for f in raw if str(f["format_id"]) == id) for id in ids
