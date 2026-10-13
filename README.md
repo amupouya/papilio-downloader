@@ -663,3 +663,50 @@ measuring memory headroom: the new YouTube engine profile still peaked at
 selection reduced normalization from 40.154 to 1.423 seconds and the engine
 from 57.466 to 19.068 seconds. These are single-sample engine observations,
 not a guaranteed network or end-to-end speedup.
+
+
+### Live messaging and performance verification — 2026-10-13
+
+Running source release: `bf781772faa73ae2c8cc47e46128e7b552be073a`.
+The dedicated database was backed up before the additive Alembic migration.
+API, Telegram gateway, native Taskiq worker and scheduler report the same
+release; their internal ports remain unpublished. The local Telegram Bot API
+remains on its existing private endpoint and volume.
+
+With the scheduler **stopped**, four normal admissions completed download and
+real Telegram delivery through immediate native task publication. Observation
+polled every 0.5 seconds, so start times have that measurement granularity.
+The same public samples were used before and after the change:
+
+| Sample | Previous total | New total | New download observed after admission | Output bytes |
+| --- | ---: | ---: | ---: | ---: |
+| YouTube video | 75.983 s | 25.159 s | 0.877 s | 23,336,414 MP4 |
+| Direct video | 18.662 s | 13.831 s | 0.606 s | 61,878,646 MP4 |
+| SoundCloud track | 22.099 s | 18.413 s | 0.577 s | 6,155,328 MP3 |
+| Spotify track | 16.008 s | 14.763 s | 0.619 s | 3,010,603 MP3 |
+
+The scheduler was restarted after this test. A separate YouTube/SoundCloud
+pair was observed downloading concurrently, and both were delivered
+(51.462 and 47.739 seconds from the pair's common start). Parallelism does not
+guarantee a lower total on this shared host; source/network conditions and
+resource contention still matter. The worker's measured peak was 565 MB under
+its 768 MB limit, with zero OOM events and zero container restarts.
+
+Independent MySQL and disk checks confirmed all six single-file requests:
+positive Telegram receipts, correct MP3/MP4 filenames, matching inbox/job
+attempt tokens, completed inbox receipts, acknowledged outbox rows and removed
+attempt artifacts. Three duplicate native tasks were then published for one
+completed message. All three returned successful worker results, and the
+recorded delivery receipts remained unchanged.
+
+The two-track Spotify playlist `2AkYG9bRC20QiiwWHJCunT` additionally completed
+in 52.201 seconds (10,444,855 bytes). It sent two separate MP3 members in order;
+independent MySQL checks confirmed both positive, increasing Telegram
+receipts, two sent members, completed inbox, acknowledged outbox, the matching
+attempt token and removed artifacts.
+
+Relevant local verification passed: 47 real MySQL persistence/transaction tests,
+190 existing offline tests, the new extraction-concurrency/cancellation test
+and its relevant source/loop regression checks, Ruff and Pyright. The local
+knowledge graph was refreshed to include grouped messaging; agent graphs and
+working documents remain excluded from Git and deployment archives.
