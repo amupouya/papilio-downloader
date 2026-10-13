@@ -14,6 +14,7 @@ class Runtime(BaseModel):
     artifact_root: Path = Path("/artifacts")
     max_bytes: int = Field(default=50_000_000, ge=1024, le=2_000_000_000)
     source_js_jitless: bool = True
+    source_js_concurrency: int = Field(default=1, ge=1, le=4)
     transfer_seconds: int = Field(default=180, ge=10, le=1800)
     release: str = "development"
     delivery_seconds: int = Field(default=130, ge=30, le=1800)
@@ -67,6 +68,7 @@ class DownloaderSettings(Settings):
             ("transfer_seconds", "PD_TRANSFER_SECONDS"),
             ("delivery_seconds", "PD_DELIVERY_SECONDS"),
             ("source_js_jitless", "PD_SOURCE_JS_JITLESS"),
+            ("source_js_concurrency", "PD_SOURCE_JS_CONCURRENCY"),
             ("source_engine_socket", "PD_SOURCE_ENGINE_SOCKET"),
             ("spotify_primary_source", "PD_SPOTIFY_PRIMARY_SOURCE"),
             ("spotify_youtube_fallback", "PD_SPOTIFY_YOUTUBE_FALLBACK"),

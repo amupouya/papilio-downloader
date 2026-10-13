@@ -8,6 +8,7 @@ from downloader_contracts.api import (
     ProgressNotice,
     TransferProgress,
 )
+from downloader_contracts.messaging import Message
 from src.modules.billing.interfaces import Quotas
 from src.modules.delivery.interfaces import (
     DeliveryEvidence,
@@ -16,10 +17,11 @@ from src.modules.delivery.interfaces import (
 )
 from src.modules.downloads.app.playlist_transfer import PlaylistTransfer
 from src.modules.downloads.app.queries import job_view
-from src.modules.downloads.domain.messages import DOWNLOAD_GROUP
+from src.modules.downloads.domain.messages import DOWNLOAD_GROUP, DOWNLOAD_KIND
 from src.modules.downloads.domain.records import JobRecord
 from src.modules.downloads.interfaces import JobData, Jobs
 from src.modules.messaging.inbox.public import IInbox
+from src.modules.messaging.outbox.public import IOutbox
 from src.modules.sources.interfaces import ISourceTransfers
 from src.modules.storage.interfaces import (
     CollectionMember,
@@ -44,9 +46,10 @@ class Worker:
         data: JobData | None = None,
         inbox: IInbox | None = None,
         delivery_seconds: int = 130,
+        outbox: IOutbox | None = None,
     ):
         self.data, self.inbox = data, inbox
-        self.delivery_seconds = delivery_seconds
+        self.delivery_seconds, self.outbox = delivery_seconds, outbox
         self.collections, self.ordered = collections, ordered
         self.playlist_transfer = playlist_transfer
         self.jobs, self.quotas = jobs, quotas
@@ -146,6 +149,13 @@ class Worker:
     @transactional
     async def pending(self) -> list[str]:
         pending = await self.jobs.recover()
+        if self.outbox is not None and pending:
+            await self.outbox.add(
+                tuple(
+                    Message(id, DOWNLOAD_GROUP, DOWNLOAD_KIND, id)
+                    for id in pending
+                )
+            )
         return pending
 
     @transactional

@@ -57,9 +57,7 @@ class Recover(RedisScheduler):
         self.worker, self.outbox = worker, outbox
 
     async def run(self) -> None:
-        pending = tuple(await self.worker.pending())
-        # Only durable queued jobs are eligible for early republishing.
-        await self.outbox.resume(pending)
+        await self.worker.pending()
         await self.outbox.flush()
 
 

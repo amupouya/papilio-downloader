@@ -91,6 +91,7 @@ class DownloadProvider(Provider):
         data: JobData,
         inbox: IInbox,
         config: Runtime,
+        outbox: IOutbox,
     ) -> Worker:
         return Worker(
             jobs,
@@ -104,4 +105,5 @@ class DownloadProvider(Provider):
             data,
             inbox,
             config.delivery_seconds,
+            outbox,
         )

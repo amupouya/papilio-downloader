@@ -19,12 +19,14 @@ from downloader_contracts.api import TransferProgress
 from src.config.settings import Runtime
 from src.modules.sources.domain.artifacts import SourceFile, SourceMember
 from src.modules.sources.domain.errors import TransferFailed
+from src.modules.sources.domain.platforms import source_platform
 from src.modules.sources.domain.urls import validate_url
 
 
 class ExtractorProcess:
     def __init__(self, config: Runtime):
         self.config = config
+        self._js_slots = asyncio.Semaphore(config.source_js_concurrency)
 
     async def download(
         self,
@@ -35,8 +37,12 @@ class ExtractorProcess:
         cookies: SecretBytes | None = None,
     ) -> SourceFile:
         validate_url(url)
-        result = await self._run(id, token, url, progress, cookies=cookies)
-        return result
+        if source_platform(url) in {"youtube", "spotify"}:
+            async with self._js_slots:
+                return await self._run(
+                    id, token, url, progress, cookies=cookies
+                )
+        return await self._run(id, token, url, progress, cookies=cookies)
 
     async def normalize(
         self,

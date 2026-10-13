@@ -107,15 +107,3 @@ class OutboxRepository(MySQLRepository[OutboxModel]):
             .values(acknowledged=True)
             .execution_options(synchronize_session=False)
         )
-
-    async def resume(self, ids: tuple[str, ...], now: datetime) -> None:
-        if ids:
-            await self.uow.execute(
-                update(self.table)
-                .where(
-                    col(self.table.id).in_(ids),
-                    col(self.table.acknowledged).is_(False),
-                )
-                .values(next_attempt_at=now.replace(microsecond=0))
-                .execution_options(synchronize_session=False)
-            )

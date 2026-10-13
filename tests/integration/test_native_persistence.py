@@ -1599,3 +1599,22 @@ async def test_outbox_republishes_after_transport_failure_without_readmission(
         await (await scope.get(IOutbox)).flush()
     assert published == [job.id]
     assert (await usage(container))["reserved"] == 50_000_000
+
+
+async def test_recovery_stages_legacy_queued_jobs_without_new_reservation(
+    container,
+):
+    from src.modules.downloads.interfaces import IDownloadWorker
+    from src.modules.messaging.outbox.infra.tables import OutboxTable
+
+    job = await admit(container, "legacy-queued")
+    async with container() as scope:
+        unit = await scope.get(MySQLUnitOfWork)
+        async with unit.transaction():
+            await unit.execute(delete(OutboxTable))
+        pending = await (await scope.get(IDownloadWorker)).pending()
+        assert job.id in pending
+        assert (
+            await (await scope.get(IOutbox)).get(job.id)
+        ).aggregate_id == job.id
+    assert (await usage(container))["reserved"] == 50_000_000

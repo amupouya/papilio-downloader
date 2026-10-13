@@ -653,3 +653,13 @@ and within the existing byte budget. H.264/AAC sources can be remuxed instead of
 performing an unnecessary audio conversion. Music-only quality selection and
 MP3 normalization retain their existing behavior. Live measurements of this
 change must be verified separately from offline tests.
+
+On this shared 2 GB host, heavy YouTube/Spotify extraction is additionally
+bounded by an application-scoped asynchronous semaphore
+(`PD_SOURCE_JS_CONCURRENCY=1`, configurable from 1 to 4). It does not block the
+event loop or ordinary SoundCloud/direct transfers. Raise this value only after
+measuring memory headroom: the new YouTube engine profile still peaked at
+485 MB in its isolated 512 MB container. For the same video, native AAC
+selection reduced normalization from 40.154 to 1.423 seconds and the engine
+from 57.466 to 19.068 seconds. These are single-sample engine observations,
+not a guaranteed network or end-to-end speedup.

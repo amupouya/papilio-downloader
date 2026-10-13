@@ -66,9 +66,3 @@ class Outbox:
     @transactional
     async def acknowledge(self, id: str) -> None:
         await self.data.acknowledge(id)
-
-    @transactional
-    async def resume(self, ids: tuple[str, ...]) -> None:
-        await self.data.resume(
-            ids, datetime.now(timezone.utc).replace(tzinfo=None)
-        )
