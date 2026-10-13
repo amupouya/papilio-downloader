@@ -752,3 +752,5 @@ acknowledged outbox messages and deleted temporary artifacts. API/gateway health
 and readiness passed on the running source release; all roles matched its
 revision, with zero restarts and zero OOM events. Worker peak was 364 MB during
 this limited verification.
+
+Instagram story photo/video preservation is implemented and covered by mocked upstream-response tests, including mixed order and a single-story selection. A server probe of two public account story URLs and one highlight URL returned `login_required` without an Instagram session; live authenticated story download and Telegram delivery remain unverified.

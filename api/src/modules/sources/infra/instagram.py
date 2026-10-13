@@ -1,13 +1,17 @@
-"""Preserve Instagram photos and carousel order at the pinned API."""
+"""Preserve Instagram photos, stories and carousel order at the pinned API."""
 
 from typing import Any
 
-from yt_dlp.extractor.instagram import InstagramIE
+from yt_dlp.extractor.instagram import (
+    InstagramBaseIE,
+    InstagramIE,
+    InstagramStoryIE,
+)
 
 from src.modules.sources.infra.images import original_image
 
 
-class InstagramMediaIE(InstagramIE):
+class InstagramImagesIE(InstagramBaseIE):
     def _extract_product_media(self, product_media):
         result = super()._extract_product_media(product_media)
         if product_media.get("media_type") != 1:
@@ -47,8 +51,16 @@ class InstagramMediaIE(InstagramIE):
         }
 
 
+class InstagramMediaIE(InstagramImagesIE, InstagramIE):
+    pass
+
+
+class InstagramStoryMediaIE(InstagramImagesIE, InstagramStoryIE):
+    pass
+
+
 def instagram(client: Any, url: str) -> dict[str, Any]:
-    if not InstagramMediaIE.suitable(url):
-        return client.extract_info(url, download=False)
-    extractor = InstagramMediaIE(client)
-    return extractor.extract(url)
+    for extractor_type in (InstagramStoryMediaIE, InstagramMediaIE):
+        if extractor_type.suitable(url):
+            return extractor_type(client).extract(url)
+    return client.extract_info(url, download=False)
