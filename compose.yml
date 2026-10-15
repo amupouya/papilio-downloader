@@ -89,6 +89,7 @@ services:
       <<: *backend-environment
     volumes:
       - artifacts:/artifacts
+      - ./config.yml:/run/papilio/config.yml:ro
       - type: bind
         source: /opt/papilio-downloader/source-engine/socket
         target: /run/source-engine
