@@ -141,8 +141,12 @@ downloading and hashing the same media again. A single synthetic 8 MiB live-
 bucket test on 2026-10-15 took 15.891 seconds to upload, 18 ms to recognize the
 duplicate and 1.976 seconds to read back and verify. This identifies bucket
 transfer as a latency bottleneck; it is one sample, not a media or Telegram
-benchmark. The durable archive path is locally tested but has not yet been
-verified against live Arvan credentials in this release.
+benchmark. A separate 8 MiB synthetic artifact passed through the live Papilio
+Tasks queue and worker on 2026-10-15: the inbox acknowledged the task, the S3
+receipt's SHA-256 and size were verified, and the worker removed the local copy
+only after verification. The worker's missing private-config mount was found
+and fixed during deployment. API readiness, bot health and worker config access
+then passed. This validates archival, not media extraction or Telegram delivery.
 
 Real MySQL integration tests require an isolated database named `downloader_test`
 and `PD_TEST_DATABASE_URL`; they clean only that explicitly selected test schema.
