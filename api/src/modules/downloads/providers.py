@@ -30,6 +30,7 @@ from src.modules.messaging.inbox.public import IInbox
 from src.modules.messaging.outbox.public import IOutbox, MessageTransport
 from src.modules.sources.interfaces import ISourceTransfers
 from src.modules.storage.interfaces import (
+    IArtifactArchive,
     IArtifactCleanup,
     ICollectionArtifacts,
 )
@@ -92,6 +93,7 @@ class DownloadProvider(Provider):
         inbox: IInbox,
         config: Runtime,
         outbox: IOutbox,
+        archive: IArtifactArchive,
     ) -> Worker:
         return Worker(
             jobs,
@@ -106,4 +108,5 @@ class DownloadProvider(Provider):
             inbox,
             config.delivery_seconds,
             outbox,
+            archive,
         )

@@ -13,6 +13,22 @@ class PlaylistData(Protocol):
     async def save(self, record: PlaylistRecord) -> None: ...
 
 
+class PlaylistShareRecord(Protocol):
+    playlist_id: str
+    owner_id: int
+    token: str
+    allow_add: bool
+    revoked: bool
+
+
+class PlaylistShareData(Protocol):
+    async def get(self, id: str) -> PlaylistShareRecord | None: ...
+    async def by_token(
+        self, token: str, lock: bool = True
+    ) -> PlaylistShareRecord | None: ...
+    async def save(self, share: PlaylistShareRecord) -> None: ...
+
+
 class IPlaylists(Protocol):
     async def create(
         self, owner: int, key: str, title: str
@@ -37,6 +53,28 @@ class IPlaylists(Protocol):
         owner: int,
         id: str,
         revision: int,
+        key: str,
+        message_id: int | None,
+    ) -> JobRecord: ...
+    async def add_library_item(
+        self,
+        owner: int,
+        playlist_id: str,
+        item_id: str,
+        revision: int,
+    ) -> PlaylistRecord: ...
+    async def download_new(
+        self,
+        owner: int,
+        id: str,
+        revision: int,
+        key: str,
+        message_id: int | None,
+    ) -> JobRecord: ...
+    async def retry_failed(
+        self,
+        owner: int,
+        job_id: str,
         key: str,
         message_id: int | None,
     ) -> JobRecord: ...

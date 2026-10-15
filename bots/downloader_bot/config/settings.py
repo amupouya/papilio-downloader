@@ -1,7 +1,6 @@
-import os
 from pathlib import Path
 
-from dotenv import load_dotenv
+import yaml
 from pydantic import BaseModel, Field, SecretStr, model_validator
 
 
@@ -33,17 +32,14 @@ class BotSettings(BaseModel):
         return self
 
     @classmethod
-    def environment(cls):
-        load_dotenv(os.getenv("PD_ENV_FILE", ".env"))
-        return cls(
-            stars_enabled=os.getenv("PD_STARS_ENABLED", "false").lower()
-            == "true",
-            token=SecretStr(os.environ["PD_BOT_TOKEN"]),
-            service_key=SecretStr(os.environ["PD_SERVICE_KEY"]),
-            backend_url=os.getenv("PD_BACKEND_URL", "http://api:8000"),
-            artifact_root=Path(os.getenv("PD_ARTIFACT_ROOT", "/artifacts")),
-            release=os.getenv("PD_RELEASE", "development"),
-            telegram_api_url=os.getenv("PD_TELEGRAM_API_URL") or None,
-            upload_seconds=int(os.getenv("PD_UPLOAD_SECONDS", "110")),
-            max_bytes=int(os.getenv("PD_MAX_BYTES", "50000000")),
-        )
+    def from_config(cls):
+        import os
+
+        path = Path(os.getenv("PD_BOT_CONFIG", "bot.config.yml"))
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        bot = dict(data["bot"])
+        if api_url := os.getenv("PD_TELEGRAM_API_URL"):
+            bot["telegram_api_url"] = api_url
+        if upload_seconds := os.getenv("PD_UPLOAD_SECONDS"):
+            bot["upload_seconds"] = upload_seconds
+        return cls.model_validate(bot)

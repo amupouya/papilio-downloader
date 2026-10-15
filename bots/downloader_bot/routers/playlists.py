@@ -137,6 +137,30 @@ class PlaylistUpdates:
                 return
             if action == "list":
                 screen = playlists_screen(await self.requests.list(owner))
+            elif action == "retry":
+                job_id = str(UUID(parts[2]))
+                pending = await message.answer(
+                    "↻ اعضای ناموفق در صف تلاش دوباره قرار می‌گیرند…"
+                )
+                try:
+                    job = await self.requests.retry_failed(
+                        owner, job_id, callback.id, pending.message_id
+                    )
+                except DownloadRequestFailed:
+                    await pending.delete()
+                    raise
+                if job.status_message_id is not None:
+                    await self.progress.update(
+                        ProgressNotice(
+                            owner_id=owner,
+                            message_id=job.status_message_id,
+                            job=job,
+                        ),
+                        force=True,
+                    )
+                    if pending.message_id != job.status_message_id:
+                        await pending.delete()
+                return
             else:
                 id = str(UUID(parts[2]))
                 value = await self.requests.get(owner, id)
@@ -204,6 +228,33 @@ class PlaylistUpdates:
                         )
                         try:
                             job = await self.requests.download(
+                                owner,
+                                id,
+                                revision,
+                                callback.id,
+                                pending.message_id,
+                            )
+                        except DownloadRequestFailed:
+                            await pending.delete()
+                            raise
+                        if job.status_message_id is not None:
+                            await self.progress.update(
+                                ProgressNotice(
+                                    owner_id=owner,
+                                    message_id=job.status_message_id,
+                                    job=job,
+                                ),
+                                force=True,
+                            )
+                            if pending.message_id != job.status_message_id:
+                                await pending.delete()
+                        return
+                    elif action == "new":
+                        pending = await message.answer(
+                            "🆕 اعضای دریافت‌نشده در صف قرار می‌گیرند…"
+                        )
+                        try:
+                            job = await self.requests.download_new(
                                 owner,
                                 id,
                                 revision,

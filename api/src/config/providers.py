@@ -5,11 +5,15 @@ from papilio.providers.base import CoreProvider
 from papilio.providers.db import MySQLProvider
 from papilio.providers.redis import RedisProvider
 
-from src.config.settings import DownloaderSettings, Runtime
+from src.config.settings import DownloaderSettings, ObjectStorage, Runtime
 
 
 class RuntimeProvider(Provider):
     settings = alias(Settings, provides=DownloaderSettings)
+
+    @provide(scope=Scope.APP)
+    def object_storage(self, settings: DownloaderSettings) -> ObjectStorage:
+        return settings.object_storage
 
     @provide(scope=Scope.APP)
     def runtime(self, settings: DownloaderSettings) -> Runtime:

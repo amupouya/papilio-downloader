@@ -25,6 +25,7 @@ from src.modules.messaging.outbox.public import IOutbox
 from src.modules.sources.interfaces import ISourceTransfers
 from src.modules.storage.interfaces import (
     CollectionMember,
+    IArtifactArchive,
     IArtifactCleanup,
     ICollectionArtifacts,
 )
@@ -47,9 +48,11 @@ class Worker:
         inbox: IInbox | None = None,
         delivery_seconds: int = 130,
         outbox: IOutbox | None = None,
+        archive: IArtifactArchive | None = None,
     ):
         self.data, self.inbox = data, inbox
         self.delivery_seconds, self.outbox = delivery_seconds, outbox
+        self.archive = archive
         self.collections, self.ordered = collections, ordered
         self.playlist_transfer = playlist_transfer
         self.jobs, self.quotas = jobs, quotas
@@ -211,6 +214,8 @@ class Worker:
                         for m in file.members
                     ),
                 )
+            if self.archive is not None:
+                await self.archive.persist(id, token, len(members))
         except (ValueError, OSError) as error:
             allowed = {
                 "unsafe_url",

@@ -128,6 +128,17 @@ class ExtractorProcess:
             for key in ("PATH", "PYTHONPATH", "SSL_CERT_FILE")
             if key in os.environ
         }
+        api_root = Path(__file__).parents[4]
+        contract_root = api_root.parent / "packages" / "contracts"
+        env["PYTHONPATH"] = os.pathsep.join(
+            dict.fromkeys(
+                (
+                    str(api_root),
+                    str(contract_root),
+                    *env.get("PYTHONPATH", "").split(os.pathsep),
+                )
+            )
+        )
         env["PYTHONDONTWRITEBYTECODE"] = "1"
         env["PATH"] = (
             str(Path(sys.executable).parent) + os.pathsep + env.get("PATH", "")
@@ -140,6 +151,9 @@ class ExtractorProcess:
                 "url": url,
                 "root": str(scratch),
                 "max_bytes": self.config.max_bytes,
+                "fragment_concurrency": (
+                    self.config.source_fragment_concurrency
+                ),
                 "js_jitless": self.config.source_js_jitless,
                 "spotify_primary_source": self.config.spotify_primary_source,
                 "spotify_youtube_fallback": (

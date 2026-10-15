@@ -28,6 +28,11 @@ class JobRecord:
     total_items: int | None = None
     source_url: str | None = None
     playlist: PlaylistInput | None = None
+    receipt: int | None = None
+
+    @property
+    def is_collection(self) -> bool:
+        return self.playlist is not None
 
 
 class Rejected(ValueError):

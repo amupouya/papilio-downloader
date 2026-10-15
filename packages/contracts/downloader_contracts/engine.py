@@ -13,6 +13,7 @@ class ExtractionRequest(BaseModel):
     token: UUID
     url: str = Field(min_length=8, max_length=2048)
     max_bytes: int = Field(ge=1024, le=2_000_000_000)
+    fragment_concurrency: int = Field(default=2, ge=1, le=4)
     cookies: str | None = Field(default=None, repr=False, max_length=1_400_000)
 
 

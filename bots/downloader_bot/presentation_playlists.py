@@ -72,6 +72,9 @@ def playlist_screen(value: PlaylistView, offset: int = 0) -> Screen:
         rows.append(
             (Button("⬇️ دریافت همهٔ فایل‌ها", f"pl:download:{base}", "primary"),)
         )
+        rows.append(
+            (Button("🆕 فقط اعضای تازه", f"pl:new:{base}"),)
+        )
     rows.append(
         (
             Button("＋ افزودن لینک", f"pl:add:{base}"),
@@ -94,6 +97,7 @@ def playlist_screen(value: PlaylistView, offset: int = 0) -> Screen:
         page.append(Button("بعدی ›", f"pl:page:{value.id}:{offset + 10}"))
     if page:
         rows.append(tuple(page))
+    rows.append((Button("🔗 اشتراک پلی‌لیست", f"sh:open:{value.id}"),))
     rows.append((Button("حذف پلی‌لیست", f"pl:confirm:{base}", "danger"),))
     rows.append((Button("🎶 پلی‌لیست‌های من", "pl:list"), *BACK_HOME))
     return Screen(text, tuple(rows), "header")

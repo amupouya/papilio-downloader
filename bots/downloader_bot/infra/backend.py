@@ -4,11 +4,28 @@ import httpx
 
 from downloader_bot.config.settings import BotSettings
 from downloader_bot.domain.errors import DownloadRequestFailed
-from downloader_contracts.api import Admission, JobPage, JobView, SourceReport
+from downloader_contracts.api import (
+    Admission,
+    JobPage,
+    JobView,
+    LibraryPage,
+    ReplayRequest,
+    SourceReport,
+)
 from downloader_contracts.playlists import (
+    PlaylistAdd,
     PlaylistCreate,
     PlaylistDownload,
+    PlaylistRetry,
+    PlaylistShareUpdate,
+    PlaylistShareView,
     PlaylistView,
+    SharedPlaylistView,
+)
+from downloader_contracts.preferences import (
+    PreferenceModeUpdate,
+    PreferenceQualityUpdate,
+    PreferenceView,
 )
 from downloader_contracts.tips import (
     TipCheckout,
@@ -20,6 +37,71 @@ from downloader_contracts.tips import (
 
 
 class Backend:
+    async def share_publish(
+        self, owner: int, id: str, body: PlaylistShareUpdate
+    ) -> PlaylistShareView:
+        payload = await self.request(
+            "POST",
+            f"/internal/playlist-shares/{owner}/{id}",
+            json=body.model_dump(mode="json"),
+        )
+        return PlaylistShareView.model_validate(payload)
+
+    async def share_revoke(self, owner: int, id: str) -> None:
+        await self.request(
+            "POST", f"/internal/playlist-shares/{owner}/{id}/revoke"
+        )
+
+    async def shared_view(self, actor: int, token: str) -> SharedPlaylistView:
+        payload = await self.request(
+            "GET", f"/internal/shared-playlists/{actor}/{token}"
+        )
+        return SharedPlaylistView.model_validate(payload)
+
+    async def shared_add(
+        self, actor: int, token: str, body: PlaylistAdd
+    ) -> SharedPlaylistView:
+        payload = await self.request(
+            "POST",
+            f"/internal/shared-playlists/{actor}/{token}/add",
+            json=body.model_dump(mode="json"),
+        )
+        return SharedPlaylistView.model_validate(payload)
+
+    async def shared_download(
+        self, actor: int, token: str, body: PlaylistDownload
+    ) -> JobView:
+        payload = await self.request(
+            "POST",
+            f"/internal/shared-playlists/{actor}/{token}/download",
+            json=body.model_dump(mode="json"),
+        )
+        return JobView.model_validate(payload)
+
+    async def preferences(self, owner: int) -> PreferenceView:
+        payload = await self.request("GET", f"/internal/preferences/{owner}")
+        return PreferenceView.model_validate(payload)
+
+    async def preference_mode(
+        self, owner: int, body: PreferenceModeUpdate
+    ) -> PreferenceView:
+        payload = await self.request(
+            "PATCH",
+            f"/internal/preferences/{owner}/mode",
+            json=body.model_dump(mode="json"),
+        )
+        return PreferenceView.model_validate(payload)
+
+    async def preference_quality(
+        self, owner: int, body: PreferenceQualityUpdate
+    ) -> PreferenceView:
+        payload = await self.request(
+            "PATCH",
+            f"/internal/preferences/{owner}/quality",
+            json=body.model_dump(mode="json"),
+        )
+        return PreferenceView.model_validate(payload)
+
     async def tip_scan_offset(self) -> int:
         return (await self.request("GET", "/internal/tips/scan"))["offset"]
 
@@ -116,6 +198,39 @@ class Backend:
             )
         )
 
+    async def playlist_download_new(
+        self, owner: int, id: str, body: PlaylistDownload
+    ) -> JobView:
+        return JobView.model_validate(
+            await self.request(
+                "POST",
+                f"/internal/playlists/{owner}/{id}/download-new",
+                json=body.model_dump(mode="json"),
+            )
+        )
+
+    async def playlist_retry_failed(
+        self, owner: int, job_id: str, body: PlaylistRetry
+    ) -> JobView:
+        return JobView.model_validate(
+            await self.request(
+                "POST",
+                f"/internal/playlists/{owner}/retry/{job_id}",
+                json=body.model_dump(mode="json"),
+            )
+        )
+
+    async def playlist_add_library_item(
+        self, owner: int, playlist_id: str, item_id: str, revision: int
+    ) -> PlaylistView:
+        return PlaylistView.model_validate(
+            await self.request(
+                "POST",
+                f"/internal/playlists/{owner}/{playlist_id}/add-library/{item_id}",
+                json={"revision": revision},
+            )
+        )
+
     async def source_report(self, owner: int) -> SourceReport:
         return SourceReport.model_validate(
             await self.request("GET", f"/internal/reports/sources/{owner}")
@@ -183,3 +298,24 @@ class Backend:
 
     async def cancel(self, owner: int, id: str) -> None:
         await self.request("POST", f"/internal/jobs/{owner}/{id}/cancel")
+
+    async def library(
+        self, owner: int, term: str, offset: int
+    ) -> LibraryPage:
+        payload = await self.request(
+            "GET",
+            f"/internal/library/{owner}",
+            params={"term": term, "offset": offset},
+        )
+        return LibraryPage.model_validate(payload)
+
+    async def replay(
+        self, owner: int, id: str, body: ReplayRequest
+    ) -> JobView:
+        return JobView.model_validate(
+            await self.request(
+                "POST",
+                f"/internal/library/{owner}/{id}/replay",
+                json=body.model_dump(mode="json"),
+            )
+        )

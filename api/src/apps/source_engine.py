@@ -1,14 +1,9 @@
 """Private optional extraction process for a residential network."""
 
-import os
-from pathlib import Path
-
 from aiohttp import web
 from dishka import Provider, Scope, from_context, make_async_container, provide
-from dotenv import load_dotenv
-from pydantic import SecretStr
 
-from src.config.settings import Runtime
+from src.config.settings import Runtime, load_settings
 from src.modules.sources.app.edge import EdgeExtraction
 from src.modules.sources.infra.edge_http import EdgeGateway
 from src.modules.sources.infra.extract import ExtractorProcess
@@ -40,17 +35,20 @@ async def compose(config: Runtime):
 
 
 def main():
-    load_dotenv(os.getenv("PD_ENV_FILE", ".env"))
+    settings = load_settings().source_engine
+    if settings.service_key is None:
+        raise RuntimeError("Configure source_engine.service_key in config.yml")
     config = Runtime(
-        service_key=SecretStr(os.environ["PD_SOURCE_ENGINE_KEY"]),
-        artifact_root=Path(os.environ["PD_SOURCE_ENGINE_ARTIFACT_ROOT"]),
-        max_bytes=int(os.getenv("PD_MAX_BYTES", "50000000")),
-        release=os.getenv("PD_RELEASE", "development"),
+        service_key=settings.service_key,
+        artifact_root=settings.artifact_root,
+        max_bytes=settings.max_bytes,
+        source_fragment_concurrency=settings.source_fragment_concurrency,
+        release=settings.release,
     )
     web.run_app(
         compose(config),
         host="127.0.0.1",
-        port=int(os.getenv("PD_SOURCE_ENGINE_PORT", "8091")),
+        port=settings.port,
         access_log=None,
         handler_cancellation=True,
     )

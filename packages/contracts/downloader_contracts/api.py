@@ -17,6 +17,7 @@ class Admission(BaseModel):
 
 class TransferProgress(BaseModel):
     bytes: int = Field(default=0, ge=0)
+    speed_bytes_per_second: int | None = Field(default=None, ge=0)
     percent: int | None = Field(default=None, ge=0, le=100)
     basis: Literal["bytes", "items", "parts"] | None = None
     completed_items: int = Field(default=0, ge=0, le=50)
@@ -35,12 +36,31 @@ class JobView(BaseModel):
     cancel_requested: bool = False
     sent_items: int = Field(default=0, ge=0, le=50)
     source_url: str | None = Field(default=None, max_length=2048)
+    is_collection: bool = False
 
 
 class JobPage(BaseModel):
     items: list[JobView]
     offset: int
     has_more: bool
+
+
+class LibraryItem(BaseModel):
+    id: UUID
+    filename: str = Field(min_length=1, max_length=120)
+    bytes: int = Field(gt=0)
+    is_collection: bool = False
+
+
+class LibraryPage(BaseModel):
+    items: list[LibraryItem]
+    offset: int = Field(ge=0)
+    has_more: bool
+
+
+class ReplayRequest(BaseModel):
+    request_key: str = Field(min_length=1, max_length=100)
+    status_message_id: int | None = Field(default=None, gt=0)
 
 
 class SourceUsage(BaseModel):

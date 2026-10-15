@@ -1,8 +1,12 @@
+from uuid import UUID
+
 from papilio.infra.db.tools.decorators import transactional
 
 from downloader_contracts.api import (
     JobPage,
     JobView,
+    LibraryItem,
+    LibraryPage,
     SourceReport,
     SourceUsage,
     TransferProgress,
@@ -94,6 +98,60 @@ class DownloadQueries:
         result = await self.quotas.usage(owner)
         return result
 
+    @transactional
+    async def library(
+        self, owner: int, term: str = "", offset: int = 0
+    ) -> LibraryPage:
+        if owner <= 0:
+            raise Rejected("not_found")
+        if self.data is None:
+            raise RuntimeError("Library data is not configured")
+        normalized = " ".join(term.split())[:80]
+        records = await self.data.library(owner, normalized, offset, 11)
+        return LibraryPage(
+            items=[
+                LibraryItem(
+                    id=UUID(record.id),
+                    filename=record.playlist.title
+                    if record.playlist is not None
+                    else record.filename,
+                    bytes=record.bytes,
+                    is_collection=record.playlist is not None,
+                )
+                for record in records[:10]
+            ],
+            offset=offset,
+            has_more=len(records) > 10,
+        )
+
+    @transactional
+    async def known_member_urls(
+        self, owner: int, urls: tuple[str, ...]
+    ) -> tuple[str, ...]:
+        if owner <= 0:
+            raise Rejected("not_found")
+        if self.data is None or self.origins is None:
+            raise RuntimeError("Member receipt ports are not configured")
+        job_urls = await self.data.known_member_urls(owner, urls)
+        delivery_urls = await self.origins.known_origins(owner, urls)
+        known = set(job_urls) | set(delivery_urls)
+        return tuple(url for url in urls if url in known)
+
+    @transactional
+    async def retry_members(self, owner: int, job_id: str) -> tuple[str, ...]:
+        job = await self.get(owner, job_id)
+        if job.playlist is None or job.status not in {"failed", "partial"}:
+            raise Rejected("playlist_retry_not_available")
+        if self.origins is None:
+            raise RuntimeError("Delivery receipt port is not configured")
+        urls = await self.origins.retryable_origins(owner, job_id)
+        selected = tuple(url for url in urls if url in job.playlist.urls)
+        if selected:
+            return selected
+        if job.status == "failed":
+            return job.playlist.urls
+        raise Rejected("playlist_retry_not_available")
+
 
 def job_view(job: JobRecord) -> JobView:
     return JobView.model_validate(
@@ -104,6 +162,7 @@ def job_view(job: JobRecord) -> JobView:
             "error": job.error,
             "filename": job.filename,
             "source_url": job.source_url,
+            "is_collection": job.playlist is not None,
             "status_message_id": job.status_message_id,
             "cancel_requested": job.cancel_requested,
             "sent_items": job.sent_items,

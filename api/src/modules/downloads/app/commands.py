@@ -69,6 +69,42 @@ class Commands:
     ) -> JobRecord:
         return await self._admit(owner, key, url, status_message_id)
 
+    @publish_admission
+    @transactional
+    @stage_admission
+    async def replay(
+        self,
+        owner: int,
+        id: str,
+        key: str,
+        status_message_id: int | None = None,
+    ) -> JobRecord:
+        if owner <= 0:
+            raise Rejected("not_found")
+        await self.repository.gate()
+        previous = await self.repository.by_key(owner, key)
+        original = await self.repository.get(id)
+        if (
+            original is None
+            or original.owner_id != owner
+            or original.status != "completed"
+            or original.receipt is None
+            or original.receipt <= 0
+        ):
+            raise Rejected("not_found")
+        if previous is not None:
+            if (
+                previous.url != original.url
+                or previous.playlist != original.playlist
+            ):
+                raise Rejected("idempotency_conflict")
+            return previous
+        if original.playlist is not None:
+            return await self.admit_playlist(
+                owner, key, original.playlist, status_message_id
+            )
+        return await self._admit(owner, key, original.url, status_message_id)
+
     async def _admit(
         self,
         owner: int,

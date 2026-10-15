@@ -39,7 +39,10 @@ class EdgeGateway:
     async def extract(self, request: web.Request):
         expected = self.config.service_key.get_secret_value()
         if not secrets.compare_digest(
-            request.headers.get("X-Engine-Key", ""), expected
+            request.headers.get("X-Engine-Key", "").encode(
+                "utf-8", errors="surrogatepass"
+            ),
+            expected.encode("utf-8"),
         ):
             raise web.HTTPUnauthorized()
         if self.capacity.locked():

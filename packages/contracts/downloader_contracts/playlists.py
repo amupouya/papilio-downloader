@@ -38,3 +38,22 @@ class PlaylistMove(PlaylistRevision):
 class PlaylistDownload(PlaylistRevision):
     request_key: str = Field(min_length=1, max_length=100)
     status_message_id: int | None = Field(default=None, gt=0)
+
+
+class PlaylistRetry(BaseModel):
+    request_key: str = Field(min_length=1, max_length=100)
+    status_message_id: int | None = Field(default=None, gt=0)
+
+
+class PlaylistShareUpdate(BaseModel):
+    allow_add: bool = False
+
+
+class PlaylistShareView(BaseModel):
+    token: str = Field(min_length=32, max_length=32)
+    allow_add: bool
+
+
+class SharedPlaylistView(BaseModel):
+    playlist: PlaylistView
+    can_add: bool

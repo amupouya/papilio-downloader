@@ -2,25 +2,17 @@ name: papilio-downloader
 
 x-backend: &backend
   image: papilio-downloader-api:${PD_RELEASE:-development}
-  build: {context: ., dockerfile: api/Dockerfile}
+  build:
+    context: .
+    dockerfile: api/Dockerfile
+    args:
+      PD_RELEASE: "${PD_RELEASE:-development}"
   environment: &backend-environment
-    PD_DATABASE_URL: mysql+aiomysql://papilio_downloader:${PD_DATABASE_PASSWORD:?Set dedicated database password}@papilio-mysql-1:3306/papilio_downloader
-    PD_REDIS_URL: redis://redis:6379/0
-    PD_SERVICE_KEY: ${PD_SERVICE_KEY:?Set service key}
-    PD_GATEWAY_URL: http://bots:8080
-    PD_RELEASE: ${PD_RELEASE:-development}
-    PD_MAX_BYTES: ${PD_MAX_BYTES:-50000000}
-    PD_SOURCE_JS_JITLESS: ${PD_SOURCE_JS_JITLESS:-true}
-    PD_SOURCE_JS_CONCURRENCY: ${PD_SOURCE_JS_CONCURRENCY:-1}
-    PD_SPOTIFY_PRIMARY_SOURCE: ${PD_SPOTIFY_PRIMARY_SOURCE:-soundcloud}
-    PD_SPOTIFY_YOUTUBE_FALLBACK: ${PD_SPOTIFY_YOUTUBE_FALLBACK:-false}
-    PD_SOURCE_SESSION_KEY: ${PD_SOURCE_SESSION_KEY:-}
-    PD_SOURCE_SESSION_KEY_ID: ${PD_SOURCE_SESSION_KEY_ID:-primary}
-    PD_YOUTUBE_ACCOUNT: ${PD_YOUTUBE_ACCOUNT:-}
-    PD_SOURCE_SESSION_CHECK_SECONDS: ${PD_SOURCE_SESSION_CHECK_SECONDS:-3600}
-    PD_SOURCE_SESSION_RETRY_SECONDS: ${PD_SOURCE_SESSION_RETRY_SECONDS:-900}
+    PAPILIO_CONFIG: /run/papilio/config.yml
   networks: [default, shared-mysql]
-  volumes: [artifacts:/artifacts]
+  volumes:
+    - artifacts:/artifacts
+    - ./config.yml:/run/papilio/config.yml:ro
   init: true
   read_only: true
   tmpfs: ['/tmp:size=32m,mode=1777']
@@ -64,15 +56,16 @@ services:
 
   bots:
     image: papilio-downloader-bots:${PD_RELEASE:-development}
-    build: {context: ., dockerfile: bots/Dockerfile}
+    build:
+      context: .
+      dockerfile: bots/Dockerfile
+      args:
+        PD_RELEASE: "${PD_RELEASE:-development}"
     environment:
-      PD_BOT_TOKEN: ${PD_BOT_TOKEN:?Set downloader token}
-      PD_STARS_ENABLED: ${PD_STARS_ENABLED:-false}
-      PD_SERVICE_KEY: ${PD_SERVICE_KEY:?Set service key}
-      PD_BACKEND_URL: http://api:8000
-      PD_RELEASE: ${PD_RELEASE:-development}
-      PD_MAX_BYTES: ${PD_MAX_BYTES:-50000000}
-    volumes: [artifacts:/artifacts:ro]
+      PD_BOT_CONFIG: /run/papilio/bot.yml
+    volumes:
+      - artifacts:/artifacts:ro
+      - ./bot.config.yml:/run/papilio/bot.yml:ro
     depends_on:
       api: {condition: service_healthy}
     healthcheck:
@@ -91,21 +84,18 @@ services:
 
   worker:
     <<: *backend
-    mem_limit: ${PD_WORKER_MEMORY:-768m}
+    mem_limit: 768m
     environment:
       <<: *backend-environment
-      PD_SOURCE_ENGINE_SOURCES: ${PD_SOURCE_ENGINE_SOURCES:-youtube}
-      PD_SOURCE_ENGINE_SOCKET: ${PD_SOURCE_ENGINE_SOCKET:-}
-      PD_SOURCE_ENGINE_KEY: ${PD_SOURCE_ENGINE_KEY:-}
     volumes:
       - artifacts:/artifacts
       - type: bind
-        source: ${PD_SOURCE_ENGINE_DIRECTORY:-/opt/papilio-downloader/source-engine/socket}
+        source: /opt/papilio-downloader/source-engine/socket
         target: /run/source-engine
         read_only: true
         bind: {create_host_path: true}
-    group_add: ["${PD_SOURCE_ENGINE_GID:-10001}"]
-    command: [taskiq, worker, src.apps.scheduler:broker, --workers, '1', --max-async-tasks, '${PD_WORKER_CONCURRENCY:-2}', --log-level, WARNING]
+    group_add: ["10001"]
+    command: [taskiq, worker, src.apps.scheduler:broker, --workers, '1', --max-async-tasks, '2', --log-level, WARNING]
     depends_on:
       bots: {condition: service_healthy}
     restart: unless-stopped
@@ -121,7 +111,7 @@ services:
 networks:
   shared-mysql:
     external: true
-    name: ${PD_MYSQL_NETWORK:-papilio_private}
+    name: papilio_private
 
 volumes:
   artifacts:

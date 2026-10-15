@@ -18,22 +18,9 @@ services:
     logging:
       driver: local
       options: {max-size: 5m, max-file: '2'}
-  api:
-    environment:
-      PD_TRANSFER_SECONDS: ${PD_TRANSFER_SECONDS:-600}
-      PD_DELIVERY_SECONDS: ${PD_DELIVERY_SECONDS:-620}
-  worker:
-    environment:
-      PD_TRANSFER_SECONDS: ${PD_TRANSFER_SECONDS:-600}
-      PD_DELIVERY_SECONDS: ${PD_DELIVERY_SECONDS:-620}
-  scheduler:
-    environment:
-      PD_TRANSFER_SECONDS: ${PD_TRANSFER_SECONDS:-600}
-      PD_DELIVERY_SECONDS: ${PD_DELIVERY_SECONDS:-620}
   bots:
     environment:
       PD_TELEGRAM_API_URL: http://telegram-api:8081
-      PD_UPLOAD_SECONDS: ${PD_UPLOAD_SECONDS:-600}
     depends_on:
       telegram-api: {condition: service_started}
 volumes:

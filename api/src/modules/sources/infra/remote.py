@@ -49,6 +49,7 @@ class RemoteExtractor:
             token=UUID(token),
             url=url,
             max_bytes=self.config.max_bytes,
+            fragment_concurrency=self.config.source_fragment_concurrency,
             cookies=base64.b64encode(cookies.get_secret_value()).decode()
             if cookies is not None
             else None,

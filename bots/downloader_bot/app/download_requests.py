@@ -3,7 +3,14 @@ from uuid import UUID
 
 from downloader_bot.domain.errors import DownloadRequestFailed
 from downloader_bot.interfaces import RemoteDownloads
-from downloader_contracts.api import Admission, JobPage, JobView, SourceReport
+from downloader_contracts.api import (
+    Admission,
+    JobPage,
+    JobView,
+    LibraryPage,
+    ReplayRequest,
+    SourceReport,
+)
 
 
 class DownloadRequests:
@@ -61,3 +68,18 @@ class DownloadRequests:
         except ValueError:
             raise DownloadRequestFailed("not_found") from None
         await self.remote.cancel(owner, job)
+
+    async def library(
+        self, owner: int, term: str, offset: int = 0
+    ) -> LibraryPage:
+        return await self.remote.library(owner, term, offset)
+
+    async def replay(
+        self, owner: int, id: str, callback_id: str, status_message_id: int
+    ) -> JobView:
+        item = str(UUID(id))
+        body = ReplayRequest(
+            request_key=f"tg:replay:{self.bot_id}:{callback_id}",
+            status_message_id=status_message_id,
+        )
+        return await self.remote.replay(owner, item, body)

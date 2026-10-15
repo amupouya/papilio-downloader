@@ -10,3 +10,15 @@ class ReceiptOrigins:
     @transactional
     async def origins(self, owner: int) -> tuple[DeliveredOrigin, ...]:
         return await self.data.origins(owner)
+
+    @transactional
+    async def known_origins(
+        self, owner: int, urls: tuple[str, ...]
+    ) -> tuple[str, ...]:
+        return await self.data.known_origins(owner, urls)
+
+    @transactional
+    async def retryable_origins(
+        self, owner: int, job: str
+    ) -> tuple[str, ...]:
+        return await self.data.retryable_origins(owner, job)

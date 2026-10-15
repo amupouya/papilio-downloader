@@ -32,6 +32,11 @@ ERRORS = {
     "playlist_changed": (
         "پلی‌لیست تغییر کرده؛ دوباره بازش کن تا ترتیب تازه را ببینی."
     ),
+    "playlist_no_new_members": "همهٔ اعضای این پلی‌لیست قبلاً دریافت شده‌اند.",
+    "playlist_retry_not_available": (
+        "برای این درخواست عضو ناموفقِ قابل‌تلاش پیدا نشد."
+    ),
+    "playlist_add_forbidden": "مالک این پلی‌لیست اجازهٔ افزودن عضو نداده است.",
     "playlist_empty": "اول لینک آهنگ یا ویدیو را به پلی‌لیستت اضافه کن.",
     "playlist_full": "هر پلی‌لیست تا ۵۰ لینک جا دارد؛ یک پلی‌لیست تازه بساز.",
     "playlist_limit": "۲۰ پلی‌لیست داری؛ برای ساخت تازه، یکی را حذف کن.",
@@ -71,6 +76,12 @@ ERRORS = {
     ),
     "source_engine_unavailable": (
         "مسیر دریافت این منبع فعلاً در دسترس نیست؛ کمی بعد امتحان کن."
+    ),
+    "storage_unavailable": (
+        "ذخیرهٔ امن فایل در فضای ابری انجام نشد؛ کمی بعد دوباره تلاش کن."
+    ),
+    "storage_integrity_conflict": (
+        "بررسی سلامت فایل ذخیره‌شده ناموفق بود؛ فایل را ارسال نکردم."
     ),
     "source_auth_unavailable": "اتصال حساب این منبع فعلاً در دسترس نیست.",
     "unsupported_source": (
@@ -113,6 +124,8 @@ STATUSES = {
 HOME_BUTTONS = (
     (Button("🔗 دانلود جدید", "menu:new", "primary"),),
     (Button("🎶 پلی‌لیست‌های من", "menu:playlists"),),
+    (Button("📚 کتابخانهٔ من", "lib:open"),),
+    (Button("⚙️ تنظیمات دانلود", "menu:settings"),),
     (
         Button("📂 دانلودهای من", "menu:jobs"),
         Button("📊 گزارش من", "menu:stats"),
@@ -292,6 +305,16 @@ def job_screen(job: JobView) -> Screen:
         )
     if job.bytes:
         lines.append("💾 دریافت‌شده: <b>" + size_text(job.bytes) + "</b>")
+    if (
+        job.status == "downloading"
+        and progress.speed_bytes_per_second is not None
+        and progress.speed_bytes_per_second > 0
+    ):
+        lines.append(
+            "⚡ سرعت زنده: <b>"
+            + size_text(progress.speed_bytes_per_second)
+            + "/ث</b>"
+        )
     if job.status == "queued":
         lines += ["", "لینک ثبت شد؛ دانلود با رسیدن نوبت شروع می‌شود."]
     if job.status == "delivering":
@@ -301,6 +324,16 @@ def job_screen(job: JobView) -> Screen:
     if job.status == "completed":
         lines += ["", "فایل کامل در همین چت است؛ از آن لذت ببر 💜"]
     buttons = []
+    if job.is_collection and job.status in {"failed", "partial"}:
+        buttons.append(
+            (
+                Button(
+                    "↻ تلاش دوبارهٔ اعضای ناموفق",
+                    f"pl:retry:{job.id}",
+                    "primary",
+                ),
+            )
+        )
     if active:
         buttons.append((Button("↻ بررسی وضعیت", f"job:{job.id}"),))
     if job.status in {"queued", "downloading"} and not job.cancel_requested:

@@ -18,7 +18,7 @@ venv = ".venv"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["api", "bots", "packages/contracts"]
+pythonpath = [".", "api", "bots", "packages/contracts"]
 addopts = "--import-mode=importlib --strict-markers"
 asyncio_mode = "auto"
 markers = [

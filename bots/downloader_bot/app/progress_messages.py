@@ -14,6 +14,9 @@ class CardUpdates:
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     users: int = 0
     painted: tuple[float, str, str] | None = None
+    sampled_at: float | None = None
+    sampled_bytes: int = 0
+    speed: float = 0
 
 
 class ProgressMessages:
@@ -62,6 +65,7 @@ class ProgressMessages:
             job = await self.remote.get(notice.owner_id, str(notice.job.id))
             if job.status_message_id != notice.message_id:
                 return False
+            job = self.with_speed(job, card)
             screen = self.render(job)
             if card.painted is not None:
                 at, status, text = card.painted
@@ -77,6 +81,7 @@ class ProgressMessages:
                     )
                     if job.status_message_id != notice.message_id:
                         return False
+                    job = self.with_speed(job, card)
                     screen = self.render(job)
                     if screen.text == text:
                         return True
@@ -88,3 +93,31 @@ class ProgressMessages:
         if updated:
             card.painted = (time.monotonic(), job.status, screen.text)
         return updated
+
+    @staticmethod
+    def with_speed(job: JobView, card: CardUpdates) -> JobView:
+        now = time.monotonic()
+        if card.sampled_at is not None:
+            elapsed = now - card.sampled_at
+            if elapsed >= 1:
+                if job.bytes >= card.sampled_bytes:
+                    current = (job.bytes - card.sampled_bytes) / elapsed
+                    card.speed = (
+                        current
+                        if card.speed == 0
+                        else card.speed * 0.35 + current * 0.65
+                    )
+                if elapsed >= 5 and job.bytes == card.sampled_bytes:
+                    card.speed = 0
+                card.sampled_at, card.sampled_bytes = now, job.bytes
+        else:
+            card.sampled_at, card.sampled_bytes = now, job.bytes
+        if job.status == "downloading" and card.speed > 0:
+            return job.model_copy(
+                update={
+                    "progress": job.progress.model_copy(
+                        update={"speed_bytes_per_second": int(card.speed)}
+                    )
+                }
+            )
+        return job

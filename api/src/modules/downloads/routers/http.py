@@ -3,7 +3,14 @@ from uuid import UUID
 from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from downloader_contracts.api import Admission, JobPage, JobView, SourceReport
+from downloader_contracts.api import (
+    Admission,
+    JobPage,
+    JobView,
+    LibraryPage,
+    ReplayRequest,
+    SourceReport,
+)
 from src.config.security import authenticated
 from src.modules.downloads.app.queries import job_view
 from src.modules.downloads.domain.records import Rejected
@@ -55,6 +62,37 @@ async def jobs(owner: int, queries: FromDishka[IDownloadQueries]):
         raise HTTPException(422, "invalid_owner")
     records = await queries.jobs(owner)
     return [job_view(job) for job in records]
+
+
+@router.get("/library/{owner}", response_model=LibraryPage)
+@inject
+async def library(
+    owner: int,
+    queries: FromDishka[IDownloadQueries],
+    term: str = Query(default="", max_length=80),
+    offset: int = Query(default=0, ge=0, le=1_000_000),
+):
+    if owner <= 0:
+        raise HTTPException(422, "invalid_owner")
+    return await queries.library(owner, term, offset)
+
+
+@router.post("/library/{owner}/{id}/replay", response_model=JobView)
+@inject
+async def replay(
+    owner: int,
+    id: UUID,
+    body: ReplayRequest,
+    commands: FromDishka[IDownloadCommands],
+):
+    try:
+        job = await commands.replay(
+            owner, str(id), body.request_key, body.status_message_id
+        )
+    except Rejected as error:
+        status = 409 if str(error) == "idempotency_conflict" else 404
+        raise HTTPException(status, str(error)) from None
+    return job_view(job)
 
 
 @router.get("/jobs/{owner}/{id}", response_model=JobView)

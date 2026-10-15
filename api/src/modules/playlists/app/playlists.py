@@ -5,6 +5,7 @@ from papilio.infra.db.tools.decorators import transactional
 
 from src.modules.downloads.interfaces import (
     IDownloadCommands,
+    IDownloadQueries,
     JobRecord,
     PlaylistInput,
 )
@@ -27,9 +28,11 @@ class Playlists:
         sources: ISourceTransfers,
         downloads: IDownloadCommands,
         outbox: IOutbox,
+        download_queries: IDownloadQueries,
     ):
         self.data, self.sources, self.downloads = data, sources, downloads
         self.outbox = outbox
+        self.download_queries = download_queries
 
     async def owned(
         self, owner: int, id: str, revision: int | None = None
@@ -165,3 +168,86 @@ class Playlists:
         return await self.downloads.admit_playlist(
             owner, key, snapshot, message_id
         )
+
+    @transactional
+    async def add_library_item(
+        self,
+        owner: int,
+        playlist_id: str,
+        item_id: str,
+        revision: int,
+    ) -> PlaylistRecord:
+        item = await self.download_queries.get(owner, item_id)
+        if (
+            item.status != "completed"
+            or item.receipt is None
+            or item.receipt <= 0
+        ):
+            raise PlaylistRejected("library_item_not_found")
+        urls = item.playlist.urls if item.playlist is not None else (item.url,)
+        return await self.add(owner, playlist_id, revision, urls)
+
+    @publish_admission
+    @transactional
+    async def download_new(
+        self,
+        owner: int,
+        id: str,
+        revision: int,
+        key: str,
+        message_id: int | None,
+    ) -> JobRecord:
+        previous = await self.downloads.find_request(owner, key)
+        if previous is not None:
+            if (
+                previous.playlist is None
+                or previous.playlist.id != id
+                or previous.playlist.revision != revision
+            ):
+                raise PlaylistRejected("idempotency_conflict")
+            return previous
+        value = await self.owned(owner, id, revision)
+        known = set(
+            await self.download_queries.known_member_urls(owner, value.urls)
+        )
+        urls = tuple(url for url in value.urls if url not in known)
+        if not urls:
+            raise PlaylistRejected("playlist_no_new_members")
+        snapshot = PlaylistInput(value.id, value.title, value.revision, urls)
+        result = await self.downloads.admit_playlist(
+            owner, key, snapshot, message_id
+        )
+        return result
+
+    @publish_admission
+    @transactional
+    async def retry_failed(
+        self,
+        owner: int,
+        job_id: str,
+        key: str,
+        message_id: int | None,
+    ) -> JobRecord:
+        previous = await self.downloads.find_request(owner, key)
+        original = await self.download_queries.get(owner, job_id)
+        if original.playlist is None:
+            raise PlaylistRejected("playlist_retry_not_available")
+        if previous is not None:
+            if (
+                previous.playlist is None
+                or previous.playlist.id != original.playlist.id
+                or previous.playlist.revision != original.playlist.revision
+            ):
+                raise PlaylistRejected("idempotency_conflict")
+            return previous
+        urls = await self.download_queries.retry_members(owner, job_id)
+        snapshot = PlaylistInput(
+            original.playlist.id,
+            original.playlist.title,
+            original.playlist.revision,
+            urls,
+        )
+        result = await self.downloads.admit_playlist(
+            owner, key, snapshot, message_id
+        )
+        return result

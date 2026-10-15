@@ -117,7 +117,9 @@ def main() -> dict:
         "max_filesize": limit,
         "match_filter": check,
         "hls_prefer_native": True,
-        "concurrent_fragment_downloads": 1,
+        "concurrent_fragment_downloads": request.get(
+            "fragment_concurrency", 2
+        ),
         "merge_output_format": "mp4",
         "postprocessor_args": {
             "merger+ffmpeg_i": ["-protocol_whitelist", "file,crypto,data"]

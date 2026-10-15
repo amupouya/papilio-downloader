@@ -9,7 +9,7 @@ from downloader_bot.infra.branding import BotBranding
 
 
 async def main() -> None:
-    settings = BotSettings.environment()
+    settings = BotSettings.from_config()
     bot = create_bot(settings)
     try:
         branding = BotBranding(bot)

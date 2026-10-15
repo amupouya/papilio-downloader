@@ -34,6 +34,35 @@ class ItemRepository(MySQLRepository[DeliveryItemModel]):
             DeliveredOrigin(url, int(count)) for url, count in result.all()
         )
 
+    async def known_origins(
+        self, owner: int, urls: tuple[str, ...]
+    ) -> tuple[str, ...]:
+        if not urls:
+            return ()
+        result = await self.uow.execute(
+            select(col(self.table.origin_url).distinct()).where(
+                col(self.table.owner_id) == owner,
+                col(self.table.origin_url).in_(urls),
+                col(self.table.status).in_(("sent", "unknown")),
+            )
+        )
+        return tuple(url for url in result.scalars() if url is not None)
+
+    async def retryable_origins(
+        self, owner: int, job: str
+    ) -> tuple[str, ...]:
+        result = await self.uow.execute(
+            select(col(self.table.origin_url))
+            .where(
+                col(self.table.owner_id) == owner,
+                col(self.table.job_id) == job,
+                col(self.table.status).in_(("rejected", "pending")),
+                col(self.table.origin_url).is_not(None),
+            )
+            .order_by(col(self.table.item_index))
+        )
+        return tuple(url for url in result.scalars() if url is not None)
+
     async def prepare(self, plans: tuple[ItemPlan, ...]) -> None:
         statement = insert(self.table).values(
             [plan.model_dump() for plan in plans]

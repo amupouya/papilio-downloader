@@ -15,8 +15,8 @@ scratch/
 # Private configuration, generated media and development artifacts.
 .env
 .env.*
-!.env.example
 config.yml
+bot.config.yml
 *.pem
 *.key
 .venv/

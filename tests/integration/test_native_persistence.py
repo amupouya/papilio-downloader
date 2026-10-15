@@ -348,6 +348,150 @@ async def usage(container, owner=123):
         return await (await request.get(Quotas)).usage(owner)
 
 
+async def test_library_is_receipt_owned_replayable_and_addable_to_playlists(
+    container,
+):
+    from src.modules.downloads.interfaces import IDownloadQueries
+
+    async with container() as scope:
+        commands = await scope.get(Commands)
+        jobs = await scope.get(Jobs)
+        job = await commands.admit(
+            123, "library-original", "https://example.com/mix.mp3"
+        )
+        token = uuid4().hex
+        assert await jobs.claim(job.id, token) is not None
+        assert await jobs.delivering(
+            job.id, token, 4800, "Morning mix.mp3", job.url
+        )
+        assert await jobs.finish(job.id, token, "completed", None, receipt=712)
+
+        queries = await scope.get(IDownloadQueries)
+        page = await queries.library(123, "morning", 0)
+        assert len(page.items) == 1
+        assert page.items[0].filename == "Morning mix.mp3"
+        assert page.items[0].bytes == 4800
+
+        replay = await commands.replay(123, job.id, "library-replay", 900)
+        assert replay.id != job.id
+        assert replay.url == job.url
+        assert replay.status == "queued"
+        with pytest.raises(Rejected, match="not_found"):
+            await commands.replay(456, job.id, "foreign-replay", 901)
+
+        playlists = await scope.get(IPlaylists)
+        playlist = await playlists.create(123, "library-list", "Saved")
+        appended = await playlists.add_library_item(
+            123, playlist.id, job.id, playlist.revision
+        )
+        assert appended.urls == (job.url,)
+
+
+async def test_playlist_download_new_excludes_confirmed_and_ambiguous_members(
+    container,
+):
+    urls = (
+        "https://example.com/already.mp3",
+        "https://example.com/uncertain.mp4",
+        "https://example.com/new.mp3",
+    )
+    async with container() as scope:
+        commands = await scope.get(Commands)
+        jobs = await scope.get(Jobs)
+        confirmed = await commands.admit(123, "known:confirmed", urls[0])
+        token = uuid4().hex
+        await jobs.claim(confirmed.id, token)
+        await jobs.delivering(confirmed.id, token, 100, "confirmed.mp3")
+        await jobs.finish(confirmed.id, token, "completed", None, receipt=901)
+
+        uncertain = await commands.admit(123, "known:uncertain", urls[1])
+        token = uuid4().hex
+        await jobs.claim(uncertain.id, token)
+        await jobs.delivering(uncertain.id, token, 100, "uncertain.mp4")
+        await jobs.finish(
+            uncertain.id,
+            token,
+            "delivery_unknown",
+            "delivery_unknown",
+        )
+
+        playlists = await scope.get(IPlaylists)
+        playlist = await playlists.create(123, "new-only", "Only new")
+        playlist = await playlists.add(
+            123, playlist.id, playlist.revision, urls
+        )
+        result = await playlists.download_new(
+            123, playlist.id, playlist.revision, "new-only-download", 902
+        )
+        assert result.playlist is not None
+        assert result.playlist.urls == (urls[2],)
+        replay = await playlists.download_new(
+            123, playlist.id, playlist.revision, "new-only-download", 999
+        )
+        assert replay.id == result.id
+
+
+async def test_playlist_retry_only_selects_definite_failed_and_unattempted(
+    container,
+):
+    from datetime import datetime, timezone
+    from uuid import UUID, uuid5
+
+    from src.modules.delivery.domain.collections import ItemChange, ItemPlan
+    from src.modules.delivery.interfaces import ItemData
+
+    urls = tuple(f"https://example.com/member-{i}.mp3" for i in range(4))
+    async with container() as scope:
+        playlists = await scope.get(IPlaylists)
+        value = await playlists.create(123, "retry-source", "Retry source")
+        value = await playlists.add(123, value.id, value.revision, urls)
+        original = await playlists.download(
+            123, value.id, value.revision, "retry-original", 903
+        )
+        jobs = await scope.get(Jobs)
+        token = uuid4().hex
+        await jobs.claim(original.id, token)
+        await jobs.delivering(original.id, token, 400, "collection")
+        await jobs.finish(
+            original.id,
+            token,
+            "partial",
+            "collection_delivery_failed",
+            receipt=1001,
+        )
+
+        data = await scope.get(ItemData)
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        plans = tuple(
+            ItemPlan(
+                id=str(uuid5(UUID(original.id), f"delivery:{index}")),
+                job_id=original.id,
+                owner_id=123,
+                artifact_token=token,
+                item_index=index,
+                total_items=len(urls),
+                filename=f"member-{index}.mp3",
+                bytes=100,
+                created_at=now,
+                source_url=url,
+                origin_url=url,
+            )
+            for index, url in enumerate(urls)
+        )
+        await data.prepare(plans)
+        await data.change(plans[0].id, ItemChange(status="sent", receipt=101))
+        await data.change(plans[1].id, ItemChange(status="rejected"))
+        await data.change(plans[2].id, ItemChange(status="unknown"))
+
+        retried = await playlists.retry_failed(
+            123, original.id, "retry-members", 904
+        )
+        assert retried.playlist is not None
+        assert retried.playlist.urls == (urls[1], urls[3])
+        with pytest.raises(Rejected, match="not_found"):
+            await playlists.retry_failed(456, original.id, "foreign", 905)
+
+
 async def test_duplicate_concurrent_admission_reserves_once(container):
     first, second = await asyncio.gather(admit(container), admit(container))
     assert first.id == second.id

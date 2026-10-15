@@ -24,6 +24,16 @@ class IArtifactCleanup(Protocol):
     async def remove(self, id: str, token: str) -> None: ...
 
 
+class ArtifactObjects(Protocol):
+    def persist(self, id: str, token: str, member_count: int) -> None: ...
+
+
+class IArtifactArchive(Protocol):
+    async def persist(
+        self, id: str, token: str, member_count: int
+    ) -> None: ...
+
+
 class ArtifactFiles(Protocol):
     def sweep(self, protected: tuple[str, ...]) -> int: ...
 

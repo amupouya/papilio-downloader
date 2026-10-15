@@ -28,11 +28,34 @@ storage:
   max_file_size: 50000000
   allowed_extensions: []
 downloader:
-  service_key: ''
+  service_key: 'replace-with-at-least-32-characters'
   gateway_url: http://bots:8080
   artifact_root: /artifacts
   max_bytes: 50000000
-  transfer_seconds: 180
+  transfer_seconds: 600
+  delivery_seconds: 620
+  source_js_jitless: true
+  source_js_concurrency: 1
+  source_fragment_concurrency: 2
+  source_engine_sources: [youtube]
+  source_engine_socket: null
+  spotify_primary_source: soundcloud
+  spotify_youtube_fallback: false
+object_storage:
+  enabled: false
+  provider: arvan
+  endpoint: https://s3.ir-central1.arvanstorage.ir
+  region: ir-central1
+  bucket: dowloader-storage
+  access_key: null
+  secret_key: null
+source_engine:
+  service_key: null
+  artifact_root: /source-engine-artifacts
+  max_bytes: 50000000
+  source_fragment_concurrency: 2
+  release: development
+  port: 8091
 tasks:
   url: redis://redis:6379/0
   queue_name: pd:jobs

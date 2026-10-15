@@ -119,12 +119,30 @@ python3.13 -m venv .venv
 PYTHONPATH=api:bots:packages/contracts .venv/bin/pytest tests -q
 ```
 
+Runtime settings live in private `config.yml` and `bot.config.yml` files copied
+from `config.yml.sample` and `bot.config.yml.sample`. Compose mounts both
+read-only. Do not place production secrets in samples or Git. Application
+settings are loaded from YAML; `.env` is not a runtime settings source.
+`PAPILIO_CONFIG` and `PD_BOT_CONFIG` select alternate private file paths.
+
+The optional Arvan S3 adapter stores verified artifacts under deterministic
+SHA-256 object keys. Hashing and S3 calls run outside the event loop. Local
+artifacts remain available for Telegram delivery and are cleaned by the
+existing retention policy. Identical bytes reuse the stored object after a
+metadata check. This avoids duplicate object storage only: it does **not** cache
+source URLs, skip provider discovery or avoid downloading and hashing the same
+media again. A single synthetic 8 MiB live-bucket test on 2026-10-15 took
+15.891 seconds to upload, 18 ms to recognize the duplicate and 1.976 seconds to
+read back and verify. This identifies bucket transfer as a latency bottleneck;
+it is one sample, not a media or Telegram benchmark.
+
 Real MySQL integration tests require an isolated database named `downloader_test`
 and `PD_TEST_DATABASE_URL`; they clean only that explicitly selected test schema.
-Apply the initial revision to that schema before running the integration suite:
+Set `db.dsn` in a private test YAML file to the isolated schema and apply the
+revisions before running the integration suite:
 
 ```bash
-PD_DATABASE_URL="$PD_TEST_DATABASE_URL" PYTHONPATH=api:packages/contracts \
+PAPILIO_CONFIG=/path/to/private/test-config.yml PYTHONPATH=api:packages/contracts \
   .venv/bin/python -m src.apps.initialize
 ```
 
@@ -164,9 +182,10 @@ The independent `source_auth` capability owns imports, encrypted credentials,
 verification, renewal and login-required state in `tbl_source_accounts`.
 Its fields include provider/account alias, encrypted cookies, encryption-key ID,
 version, expiration, last check/verification/transfer, last error and check lease.
-`PD_SOURCE_SESSION_KEY` is a dedicated 32-byte URL-safe Base64 key stored privately
-outside MySQL; `PD_SOURCE_SESSION_KEY_ID` identifies it. Neither has a hardcoded
-secret default. The bot receives neither this key nor cookie data.
+`downloader.source_session_key` is a dedicated 32-byte URL-safe Base64 key in
+private `config.yml`; `downloader.source_session_key_id` identifies it. Neither
+has a hardcoded secret default. The bot receives neither this key nor cookie
+data.
 
 Import only a privately exported YouTube Netscape cookie file through the
 operator CLI; it is an import input, not the runtime source of credentials:
@@ -178,8 +197,9 @@ PYTHONPATH=api:packages/contracts .venv/bin/python -m src.apps.source_sessions \
   check --provider youtube --account your-configured-alias
 ```
 
-The same CLI provides `status` and `disable`. Configure `PD_YOUTUBE_ACCOUNT`
-with the selected alias; unset it for guest extraction. Non-YouTube cookies are
+The same CLI provides `status` and `disable`. Configure
+`downloader.youtube_account` with the selected alias; set it to `null` for guest
+extraction. Non-YouTube cookies are
 discarded at import. Decrypted material is leased to an extractor through private
 IPC and transient files with restricted permissions; it is excluded from logs,
 user-facing responses and artifacts. Updated cookie jars are encrypted and committed
@@ -196,13 +216,14 @@ No automatic Google password login, CAPTCHA solving or OAuth refresh is claimed.
 ## Test deployment
 
 The Compose project is `papilio-downloader`, with independent Redis/artifact
-volumes. It connects to an existing MySQL server through `PD_MYSQL_NETWORK`, using
-its own `papilio_downloader` schema and account. It does not publish internal
-ports. Configure the dedicated credentials from .env.example privately, ensure
-the shared MySQL network/account exist, then use:
+volumes. It connects to an existing MySQL server through the configured private
+network, using its own `papilio_downloader` schema and account. It does not
+publish internal ports. Copy the samples to private `config.yml` and
+`bot.config.yml`, set dedicated credentials there, ensure the shared MySQL
+network/account exist, then use:
 
 ```bash
-docker compose --env-file /path/to/private/runtime.env up -d --build
+docker compose up -d --build
 ```
 
 For a source-only release with **unchanged dependency manifests**, the Dockerfiles
@@ -217,8 +238,7 @@ rolling back application images does not roll back database state.
 The Telegram gateway uses long polling and takes over the configured token's
 webhook without discarding pending updates. This affects only that configured
 bot. The Compose default allows two concurrent worker tasks and one Telegram
-upload. Set `PD_WORKER_CONCURRENCY` and `PD_WORKER_MEMORY` to fit the host;
-these are limits, not a production capacity benchmark.
+upload. These are host safety limits, not a production capacity benchmark.
 
 ## Repository policy
 
@@ -254,16 +274,16 @@ credentials and cannot accept jobs, bill users or send Telegram media. Papilio
 DI composes its extraction use case and bounded adapters independently.
 
 The worker's source application selects this engine for configured providers
-when `PD_SOURCE_ENGINE_SOCKET` is set. `PD_SOURCE_ENGINE_SOURCES` defaults to
-`youtube`; Spotify downloads run on the deployment server. Explicitly setting
-`youtube,spotify` enables residential Spotify execution for an operator who
-chooses that mode. Other sources keep their ordinary adapters. If the computer or tunnel is offline, the job returns an explicit
+when `downloader.source_engine_socket` is set. Configure
+`downloader.source_engine_sources` to select providers; it defaults to YouTube.
+Spotify downloads run on the deployment server unless explicitly selected for
+the optional residential engine. Other sources keep their ordinary adapters. If the computer or tunnel is offline, the job returns an explicit
 `source_engine_unavailable` failure; availability requires that computer to stay
 online. This is an optional free execution location, not a permanent guarantee
 of provider access.
 
-Use `deploy/source-engine.env.sample` as a private local configuration template.
-Both ends must use the same `PD_MAX_BYTES` and a dedicated `PD_SOURCE_ENGINE_KEY`.
+Configure `source_engine` and `downloader.source_engine_*` in private YAML
+files. Both ends must use the same maximum byte limit and a dedicated engine key.
 An authenticated private stream carries download progress, verified metadata and
 the artifact. The worker independently checks length, SHA-256, collection budget
 and available disk before making the artifact deliverable. Truncated, altered or
@@ -276,14 +296,13 @@ forwarding-only SSH user from a public key. Its SSH policy disables sessions and
 TCP forwarding and allows remote Unix-socket forwarding. Forward
 `/opt/papilio-downloader/source-engine/socket/engine.sock` to the helper's
 `127.0.0.1:8091`, using the verified host key. Configure the worker's
-`PD_SOURCE_ENGINE_SOCKET=/run/source-engine/engine.sock`, socket directory and
-`PD_SOURCE_ENGINE_GID` from the provisioned user. Only the worker mounts that
+the socket path and group ID from the provisioned user. Only the worker mounts that
 directory and receives the engine key. No public listener or shared application
 credentials are needed. Keep private keys, runtime files and operator units out
 of Git and deployment archives.
 
 The 20 MB application ceiling has been replaced by the cloud Telegram upload
-capacity of 50 MB; `PD_MAX_BYTES` is configurable up to that capacity. Collections
+capacity of 50 MB; `downloader.max_bytes` is configurable up to that capacity. Collections
 remain bounded in total size. Larger Telegram uploads require a separately
 provisioned Local Bot API server and Telegram application credentials; that mode
 is not configured by this release. Transfer time, scratch disk, concurrency and
@@ -501,7 +520,7 @@ Final running UI release: `829eb52449f9d5839bbb17baeb6a3fd127debbf3`; backend, c
 
 ## Voluntary Telegram Stars support
 
-`/support` offers an amount chosen by the user (1–10,000 Stars), followed by explicit acceptance of `/terms` and a native Telegram invoice. The currency is `XTR`; no card processor or provider token is needed. This is voluntary support: it does not change quota, download priority or subscription. Paid quota/subscription checkout remains disabled. `PD_STARS_ENABLED` defaults to `false`; enable it only after payment and recovery verification.
+`/support` offers an amount chosen by the user (1–10,000 Stars), followed by explicit acceptance of `/terms` and a native Telegram invoice. The currency is `XTR`; no card processor or provider token is needed. This is voluntary support: it does not change quota, download priority or subscription. Paid quota/subscription checkout remains disabled. `bot.stars_enabled` defaults to `false`; enable it only after payment and recovery verification.
 
 Billing owns durable orders, checkout authorization, unique Telegram charge evidence, refunds and payment support records. The Telegram gateway translates updates and reads native transaction pages; it never accesses the database. Checkout validates payer, amount, currency, expiry and a single checkout-query identity within Telegram's ten-second deadline. Only `successful_payment` or authoritative transaction history records payment. Telegram's native receipt is the payment notification; recovery does not charge again or resend invoices.
 
@@ -539,14 +558,17 @@ Telegram disallows returning to the cloud API for ten minutes after logout;
 a code rollback must retain the local endpoint during this window. See the
 [official migration instructions](https://github.com/tdlib/telegram-bot-api#moving-a-bot-to-a-local-server).
 
-Set `PD_MAX_BYTES` consistently on API, worker, bot and any source helper.
+Set `downloader.max_bytes`, `bot.max_bytes` and `source_engine.max_bytes`
+consistently in private YAML. For local Bot API mode, set `bot.upload_seconds`
+high enough for the configured maximum; `PD_TELEGRAM_API_URL` selects its
+private endpoint.
 The validated maximum is 2,000,000,000 bytes, including a collection's aggregate
 budget. Cloud mode retains the 50,000,000-byte default and rejects a larger bot
-setting without a local endpoint. The override defaults transfer/upload
-budgets to 600 seconds and backend delivery timeout to 620 seconds; job leases
-include a margin over their corresponding deadline. Disk checks, quota and
-bounded worker concurrency remain enforced. Actual throughput remains dependent
-on the source and network.
+setting without a local endpoint. For large local-API transfers, configure
+`downloader.transfer_seconds: 600`, `downloader.delivery_seconds: 620` and
+`bot.upload_seconds: 600`; job leases include a margin over their deadlines.
+Disk checks, quota and bounded worker concurrency remain enforced. Actual
+throughput depends on the source and network.
 
 Papilio Tasks queues artifact cleanup every 300 seconds. It removes recognized
 inactive attempt files/directories untouched for at least 300 seconds, while

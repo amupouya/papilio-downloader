@@ -6,7 +6,10 @@ from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.dialects.mysql import insert
 from sqlmodel import col
 
-from src.modules.downloads.domain.changes import JobChange, RecoveryChange
+from src.modules.downloads.domain.changes import (
+    JobChange,
+    RecoveryChange,
+)
 from src.modules.downloads.domain.models import DownloadJobModel
 from src.modules.downloads.domain.records import JobRecord, PlaylistInput
 from src.modules.downloads.domain.reports import DeliveredSource
@@ -34,6 +37,7 @@ def record(row: DownloadJobModel) -> JobRecord:
         total_items=row.total_items,
         source_url=row.source_url,
         sent_items=row.sent_items,
+        receipt=row.receipt,
         playlist=PlaylistInput(
             **{**row.playlist, "urls": tuple(row.playlist["urls"])}
         )
@@ -163,6 +167,48 @@ class JobRepository(MySQLRepository[DownloadJobModel]):
             .limit(limit)
         )
         return [record(row) for row in result.scalars()]
+
+    async def library(
+        self, owner: int, term: str, offset: int, limit: int
+    ) -> list[JobRecord]:
+        statement = select(self.table).where(
+            col(self.table.owner_id) == owner,
+            col(self.table.status) == "completed",
+            col(self.table.receipt) > 0,
+        )
+        if term:
+            pattern = f"%{term}%"
+            statement = statement.where(
+                col(self.table.filename).like(pattern)
+                | col(self.table.url).like(pattern)
+                | func.json_unquote(
+                    func.json_extract(self.table.playlist, "$.title")
+                ).like(pattern)
+            )
+        result = await self.uow.execute(
+            statement.order_by(
+                col(self.table.created_at).desc(), col(self.table.id)
+            )
+            .offset(offset)
+            .limit(limit)
+        )
+        return [record(row) for row in result.scalars()]
+
+    async def known_member_urls(
+        self, owner: int, urls: tuple[str, ...]
+    ) -> tuple[str, ...]:
+        if not urls:
+            return ()
+        result = await self.uow.execute(
+            select(col(self.table.url)).where(
+                col(self.table.owner_id) == owner,
+                col(self.table.url).in_(urls),
+                col(self.table.status).in_(
+                    ("completed", "partial", "delivery_unknown")
+                ),
+            )
+        )
+        return tuple(result.scalars())
 
     async def change(self, id: str, change: JobChange) -> None:
         await self.uow.execute(

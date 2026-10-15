@@ -57,8 +57,10 @@ class Gateway:
 
     def authenticate(self, request: web.Request) -> None:
         if not secrets.compare_digest(
-            request.headers.get("X-Service-Key", ""),
-            self.settings.service_key.get_secret_value(),
+            request.headers.get("X-Service-Key", "").encode(
+                "utf-8", errors="surrogatepass"
+            ),
+            self.settings.service_key.get_secret_value().encode("utf-8"),
         ):
             raise web.HTTPUnauthorized()
 

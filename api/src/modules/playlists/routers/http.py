@@ -10,6 +10,7 @@ from downloader_contracts.playlists import (
     PlaylistDownload,
     PlaylistMove,
     PlaylistRename,
+    PlaylistRetry,
     PlaylistRevision,
     PlaylistView,
 )
@@ -86,6 +87,29 @@ async def add(
             )
         )
     except PlaylistRejected as error:
+        raise failure(error) from None
+
+
+@router.post(
+    "/{owner}/{id}/add-library/{item_id}", response_model=PlaylistView
+)
+@inject
+async def add_library_item(
+    body: PlaylistRevision,
+    id: UUID,
+    item_id: UUID,
+    playlists: FromDishka[IPlaylists],
+    owner: int = Path(gt=0),
+):
+    try:
+        return PlaylistView.model_validate(
+            asdict(
+                await playlists.add_library_item(
+                    owner, str(id), str(item_id), body.revision
+                )
+            )
+        )
+    except (PlaylistRejected, Rejected) as error:
         raise failure(error) from None
 
 
@@ -179,6 +203,46 @@ async def download(
                 body.revision,
                 body.request_key,
                 body.status_message_id,
+            )
+        )
+    except (PlaylistRejected, Rejected) as error:
+        raise failure(error) from None
+
+
+@router.post("/{owner}/{id}/download-new")
+@inject
+async def download_new(
+    body: PlaylistDownload,
+    id: UUID,
+    playlists: FromDishka[IPlaylists],
+    owner: int = Path(gt=0),
+):
+    try:
+        return job_view(
+            await playlists.download_new(
+                owner,
+                str(id),
+                body.revision,
+                body.request_key,
+                body.status_message_id,
+            )
+        )
+    except (PlaylistRejected, Rejected) as error:
+        raise failure(error) from None
+
+
+@router.post("/{owner}/retry/{job_id}")
+@inject
+async def retry_failed(
+    body: PlaylistRetry,
+    job_id: UUID,
+    playlists: FromDishka[IPlaylists],
+    owner: int = Path(gt=0),
+):
+    try:
+        return job_view(
+            await playlists.retry_failed(
+                owner, str(job_id), body.request_key, body.status_message_id
             )
         )
     except (PlaylistRejected, Rejected) as error:

@@ -8,13 +8,16 @@ from downloader_contracts.api import (
     DeliveryResult,
     JobPage,
     JobView,
+    LibraryPage,
     Notice,
     ProgressNotice,
+    ReplayRequest,
     SourceReport,
 )
 from downloader_contracts.playlists import (
     PlaylistCreate,
     PlaylistDownload,
+    PlaylistRetry,
     PlaylistView,
 )
 from downloader_contracts.tips import (
@@ -41,6 +44,15 @@ class RemotePlaylists(Protocol):
     async def playlist_download(
         self, owner: int, id: str, body: PlaylistDownload
     ) -> JobView: ...
+    async def playlist_download_new(
+        self, owner: int, id: str, body: PlaylistDownload
+    ) -> JobView: ...
+    async def playlist_retry_failed(
+        self, owner: int, job_id: str, body: PlaylistRetry
+    ) -> JobView: ...
+    async def playlist_add_library_item(
+        self, owner: int, playlist_id: str, item_id: str, revision: int
+    ) -> PlaylistView: ...
 
 
 class IPlaylistRequests(Protocol):
@@ -64,6 +76,20 @@ class IPlaylistRequests(Protocol):
         callback_id: str,
         message_id: int,
     ) -> JobView: ...
+    async def download_new(
+        self,
+        owner: int,
+        id: str,
+        revision: int,
+        callback_id: str,
+        message_id: int,
+    ) -> JobView: ...
+    async def retry_failed(
+        self, owner: int, job_id: str, callback_id: str, message_id: int
+    ) -> JobView: ...
+    async def add_library_item(
+        self, owner: int, playlist_id: str, item_id: str, revision: int
+    ) -> PlaylistView: ...
 
 
 class RemoteDownloads(Protocol):
@@ -74,6 +100,12 @@ class RemoteDownloads(Protocol):
     async def jobs(self, owner: int) -> list[JobView]: ...
     async def usage(self, owner: int) -> dict[str, int]: ...
     async def cancel(self, owner: int, id: str) -> None: ...
+    async def library(
+        self, owner: int, term: str, offset: int
+    ) -> LibraryPage: ...
+    async def replay(
+        self, owner: int, id: str, body: ReplayRequest
+    ) -> JobView: ...
 
 
 class IDownloadRequests(Protocol):
@@ -90,6 +122,12 @@ class IDownloadRequests(Protocol):
     async def jobs(self, owner: int) -> list[JobView]: ...
     async def usage(self, owner: int) -> dict[str, int]: ...
     async def cancel(self, owner: int, id: str) -> None: ...
+    async def library(
+        self, owner: int, term: str, offset: int
+    ) -> LibraryPage: ...
+    async def replay(
+        self, owner: int, id: str, callback_id: str, status_message_id: int
+    ) -> JobView: ...
 
 
 class IDocumentDelivery(Protocol):

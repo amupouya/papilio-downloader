@@ -1,7 +1,12 @@
 from datetime import datetime
 from typing import Protocol
 
-from downloader_contracts.api import JobPage, SourceReport, TransferProgress
+from downloader_contracts.api import (
+    JobPage,
+    LibraryPage,
+    SourceReport,
+    TransferProgress,
+)
 from src.modules.downloads.domain.changes import JobChange, RecoveryChange
 from src.modules.downloads.domain.records import JobRecord, PlaylistInput
 from src.modules.downloads.domain.reports import DeliveredSource
@@ -51,6 +56,14 @@ class Jobs(Protocol):
 class JobData(Protocol):
     async def protected_artifacts(self) -> tuple[str, ...]: ...
 
+    async def library(
+        self, owner: int, term: str, offset: int, limit: int
+    ) -> list[JobRecord]: ...
+
+    async def known_member_urls(
+        self, owner: int, urls: tuple[str, ...]
+    ) -> tuple[str, ...]: ...
+
     async def delivered_sources(
         self, owner: int
     ) -> tuple[DeliveredSource, ...]: ...
@@ -85,6 +98,13 @@ class IDownloadCommands(Protocol):
         url: str,
         status_message_id: int | None = None,
     ) -> JobRecord: ...
+    async def replay(
+        self,
+        owner: int,
+        id: str,
+        key: str,
+        status_message_id: int | None = None,
+    ) -> JobRecord: ...
     async def cancel(self, owner: int, id: str) -> str: ...
 
 
@@ -94,6 +114,15 @@ class IDownloadQueries(Protocol):
     async def get(self, owner: int, id: str) -> JobRecord: ...
     async def jobs(self, owner: int) -> list[JobRecord]: ...
     async def usage(self, owner: int) -> dict[str, int]: ...
+    async def library(
+        self, owner: int, term: str = "", offset: int = 0
+    ) -> LibraryPage: ...
+    async def known_member_urls(
+        self, owner: int, urls: tuple[str, ...]
+    ) -> tuple[str, ...]: ...
+    async def retry_members(
+        self, owner: int, job_id: str
+    ) -> tuple[str, ...]: ...
 
 
 class IDownloadWorker(Protocol):

@@ -7,6 +7,7 @@ from downloader_contracts.api import JobView
 from downloader_contracts.playlists import (
     PlaylistCreate,
     PlaylistDownload,
+    PlaylistRetry,
     PlaylistView,
 )
 
@@ -84,4 +85,53 @@ class PlaylistRequests:
                 raise
             return await self.remote.playlist_download(
                 owner, str(UUID(id)), request
+            )
+
+    async def add_library_item(
+        self, owner: int, playlist_id: str, item_id: str, revision: int
+    ) -> PlaylistView:
+        return await self.remote.playlist_add_library_item(
+            owner, str(UUID(playlist_id)), str(UUID(item_id)), revision
+        )
+
+    async def download_new(
+        self,
+        owner: int,
+        id: str,
+        revision: int,
+        callback_id: str,
+        message_id: int,
+    ) -> JobView:
+        request = PlaylistDownload(
+            revision=revision,
+            request_key=f"tg:pl-new:{self.bot_id}:{callback_id}",
+            status_message_id=message_id,
+        )
+        try:
+            return await self.remote.playlist_download_new(
+                owner, str(UUID(id)), request
+            )
+        except DownloadRequestFailed as error:
+            if str(error) != "backend_unavailable":
+                raise
+            return await self.remote.playlist_download_new(
+                owner, str(UUID(id)), request
+            )
+
+    async def retry_failed(
+        self, owner: int, job_id: str, callback_id: str, message_id: int
+    ) -> JobView:
+        request = PlaylistRetry(
+            request_key=f"tg:pl-retry:{self.bot_id}:{callback_id}",
+            status_message_id=message_id,
+        )
+        try:
+            return await self.remote.playlist_retry_failed(
+                owner, str(UUID(job_id)), request
+            )
+        except DownloadRequestFailed as error:
+            if str(error) != "backend_unavailable":
+                raise
+            return await self.remote.playlist_retry_failed(
+                owner, str(UUID(job_id)), request
             )

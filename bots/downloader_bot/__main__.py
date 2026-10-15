@@ -2,7 +2,7 @@ import asyncio
 import logging
 
 import httpx
-from aiogram import Dispatcher
+from aiogram import Bot, Dispatcher
 from aiohttp import web
 
 from downloader_bot.app.delivery import DocumentDelivery
@@ -26,13 +26,52 @@ from downloader_bot.presentation import (
     job_screen,
 )
 from downloader_bot.routers.downloads import Updates
+from downloader_bot.routers.library import LibraryUpdates
 from downloader_bot.routers.playlists import PlaylistUpdates
+from downloader_bot.routers.preferences import PreferenceUpdates
+from downloader_bot.routers.sharing import SharingUpdates
 from downloader_bot.routers.tips import TipUpdates
+
+
+def compose(
+    bot: Bot, backend: Backend, settings: BotSettings, bot_id: int
+) -> tuple[Dispatcher, Gateway]:
+    dispatcher = Dispatcher()
+    dispatcher.include_router(PreferenceUpdates(backend).router)
+    tips = TipRequests(backend, TelegramStarLedger(bot))
+    dispatcher.include_router(TipUpdates(tips, settings.stars_enabled).router)
+    telegram = TelegramClient(bot, settings.upload_seconds)
+    progress = ProgressMessages(backend, telegram, job_screen)
+    download_requests = DownloadRequests(backend, bot_id)
+    playlist_requests = PlaylistRequests(backend, bot_id)
+    dispatcher.include_router(
+        LibraryUpdates(download_requests, playlist_requests, progress).router
+    )
+    dispatcher.include_router(SharingUpdates(backend, progress, bot_id).router)
+    dispatcher.include_router(
+        PlaylistUpdates(playlist_requests, progress).router
+    )
+    dispatcher.include_router(
+        Updates(download_requests, progress).router
+    )
+    gateway = Gateway(
+        DocumentDelivery(
+            SharedArtifactReader(settings),
+            telegram,
+            COMPLETE_CAPTION,
+            delivery_caption,
+        ),
+        UserNotices(telegram, error_text),
+        settings,
+        progress,
+        tips,
+    )
+    return dispatcher, gateway
 
 
 async def main() -> None:
     logging.basicConfig(level=logging.WARNING)
-    settings = BotSettings.environment()
+    settings = BotSettings.from_config()
     bot = create_bot(settings)
     try:
         async with httpx.AsyncClient(
@@ -41,33 +80,7 @@ async def main() -> None:
             backend = Backend(client, settings)
             me = await bot.get_me()
             await BotBranding(bot).configure()
-            dispatcher = Dispatcher()
-            tips = TipRequests(backend, TelegramStarLedger(bot))
-            dispatcher.include_router(
-                TipUpdates(tips, settings.stars_enabled).router
-            )
-            telegram = TelegramClient(bot, settings.upload_seconds)
-            progress = ProgressMessages(backend, telegram, job_screen)
-            dispatcher.include_router(
-                PlaylistUpdates(
-                    PlaylistRequests(backend, me.id), progress
-                ).router
-            )
-            dispatcher.include_router(
-                Updates(DownloadRequests(backend, me.id), progress).router
-            )
-            gateway = Gateway(
-                DocumentDelivery(
-                    SharedArtifactReader(settings),
-                    telegram,
-                    COMPLETE_CAPTION,
-                    delivery_caption,
-                ),
-                UserNotices(telegram, error_text),
-                settings,
-                progress,
-                tips,
-            )
+            dispatcher, gateway = compose(bot, backend, settings, me.id)
             runner = web.AppRunner(gateway.app, access_log=None)
             await runner.setup()
             try:

@@ -26,6 +26,8 @@ DESCRIPTION = (
 COMMANDS = [
     BotCommand(command="start", description="🦋 خانهٔ پاپیلیو"),
     BotCommand(command="playlists", description="🎶 پلی‌لیست‌های من"),
+    BotCommand(command="library", description="📚 کتابخانهٔ من"),
+    BotCommand(command="settings", description="⚙️ تنظیمات دانلود"),
     BotCommand(command="jobs", description="📂 دانلودهای من"),
     BotCommand(command="stats", description="📊 گزارش منابع دانلود"),
     BotCommand(command="usage", description="💎 سهمیهٔ من"),
