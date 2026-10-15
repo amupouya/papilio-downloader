@@ -1,6 +1,7 @@
 import asyncio
 from uuid import UUID
 
+from src.modules.storage.domain.collections import ArtifactAttempt
 from src.modules.storage.interfaces import ArtifactFiles
 
 
@@ -22,6 +23,17 @@ class ArtifactCleanup:
                 pass
             raise
 
-    async def sweep(self, protected: tuple[str, ...]) -> int:
-        removed = await asyncio.to_thread(self.files.sweep, protected)
+    async def sweep(
+        self, protected: tuple[str, ...], *, preserve_media: bool = False
+    ) -> int:
+        removed = await asyncio.to_thread(
+            self.files.sweep, protected, preserve_media
+        )
         return removed
+
+    async def stale(
+        self, protected: tuple[str, ...], limit: int, age_seconds: int
+    ) -> tuple[ArtifactAttempt, ...]:
+        return await asyncio.to_thread(
+            self.files.stale, protected, limit, age_seconds
+        )

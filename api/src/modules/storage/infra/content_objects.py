@@ -13,6 +13,11 @@ from botocore.config import Config as BotoConfig
 from botocore.exceptions import BotoCoreError, ClientError
 
 from src.config.settings import ObjectStorage, Runtime
+from src.modules.storage.domain.collections import (
+    ArchiveReceipt,
+    ArtifactAttempt,
+    StoredObject,
+)
 
 
 class ContentAddressedObjects:
@@ -22,23 +27,26 @@ class ContentAddressedObjects:
         self._locks: dict[str, tuple[threading.Lock, int]] = {}
         self._locks_guard = threading.Lock()
 
-    def persist(self, id: str, token: str, member_count: int) -> None:
-        if not self.config.enabled:
-            return
-        stem = f"{UUID(id)}-{UUID(token)}"
+    @property
+    def enabled(self) -> bool:
+        return self.config.enabled
+
+    def persist(self, attempt: ArtifactAttempt) -> ArchiveReceipt:
+        stem = f"{UUID(attempt.id)}-{UUID(attempt.token)}"
         directory = self.root / f"{stem}.items"
-        if member_count:
-            if not 1 <= member_count <= 50 or directory.is_symlink():
+        if attempt.member_count:
+            if not 1 <= attempt.member_count <= 50 or directory.is_symlink():
                 raise ValueError("incomplete_file")
             paths = tuple(
-                directory / f"{index}.dat" for index in range(member_count)
+                directory / f"{index}.dat"
+                for index in range(attempt.member_count)
             )
         else:
             paths = (self.root / f"{stem}.dat",)
-        for path in paths:
-            self._persist_file(path)
+        objects = tuple(self._persist_file(path) for path in paths)
+        return ArchiveReceipt(attempt.id, attempt.token, objects)
 
-    def _persist_file(self, path: Path) -> None:
+    def _persist_file(self, path: Path) -> StoredObject:
         if path.is_symlink() or not path.is_file():
             raise ValueError("incomplete_file")
         size = path.stat().st_size
@@ -46,10 +54,17 @@ class ContentAddressedObjects:
             raise ValueError("incomplete_file")
         with path.open("rb") as source:
             digest = hashlib.file_digest(source, "sha256").hexdigest()
+        checksum_path = path.with_suffix(".sha256")
+        if checksum_path.exists():
+            if checksum_path.is_symlink() or (
+                checksum_path.read_text().strip() != digest
+            ):
+                raise ValueError("incomplete_file")
         key = f"sha256/{digest[:2]}/{digest}"
         with self._key_lock(digest):
             client = self._s3()
             try:
+                exists = True
                 try:
                     head = client.head_object(
                         Bucket=self.config.bucket, Key=key
@@ -64,38 +79,59 @@ class ContentAddressedObjects:
                         and status != 404
                     ):
                         raise
+                    exists = False
                 else:
                     if (
                         head.get("ContentLength") != size
                         or head.get("Metadata", {}).get("sha256") != digest
                     ):
                         raise ValueError("storage_integrity_conflict")
-                    return
-                client.upload_file(
-                    str(path),
-                    self.config.bucket,
-                    key,
-                    ExtraArgs={
-                        "Metadata": {"sha256": digest},
-                        "ContentType": "application/octet-stream",
-                    },
-                    Config=TransferConfig(
-                        multipart_threshold=8 * 1024 * 1024,
-                        multipart_chunksize=8 * 1024 * 1024,
-                        max_concurrency=2,
-                        use_threads=True,
-                    ),
-                )
-                head = client.head_object(Bucket=self.config.bucket, Key=key)
-                if (
-                    head.get("ContentLength") != size
-                    or head.get("Metadata", {}).get("sha256") != digest
-                ):
-                    raise ValueError("storage_integrity_conflict")
+                if not exists:
+                    client.upload_file(
+                        str(path),
+                        self.config.bucket,
+                        key,
+                        ExtraArgs={
+                            "Metadata": {"sha256": digest},
+                            "ContentType": "application/octet-stream",
+                        },
+                        Config=TransferConfig(
+                            multipart_threshold=8 * 1024 * 1024,
+                            multipart_chunksize=8 * 1024 * 1024,
+                            max_concurrency=2,
+                            use_threads=True,
+                        ),
+                    )
+                    head = client.head_object(
+                        Bucket=self.config.bucket, Key=key
+                    )
+                    if (
+                        head.get("ContentLength") != size
+                        or head.get("Metadata", {}).get("sha256") != digest
+                    ):
+                        raise ValueError("storage_integrity_conflict")
             except ValueError:
                 raise
             except (BotoCoreError, ClientError, OSError):
                 raise ValueError("storage_unavailable") from None
+        return StoredObject(key, digest, size)
+
+    def verify(self, receipt: ArchiveReceipt) -> None:
+        client = self._s3()
+        try:
+            for stored in receipt.objects:
+                head = client.head_object(
+                    Bucket=self.config.bucket, Key=stored.key
+                )
+                if (
+                    head.get("ContentLength") != stored.bytes
+                    or head.get("Metadata", {}).get("sha256") != stored.sha256
+                ):
+                    raise ValueError("storage_integrity_conflict")
+        except ValueError:
+            raise
+        except (BotoCoreError, ClientError, OSError):
+            raise ValueError("storage_unavailable") from None
 
     def _s3(self):
         if self._client is None:

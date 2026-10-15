@@ -33,7 +33,8 @@ from src.modules.downloads.app.worker import Worker
 from src.modules.downloads.domain.records import Rejected
 from src.modules.downloads.infra.mysql import JobRepository
 from src.modules.downloads.infra.tables import DownloadJobTable
-from src.modules.downloads.interfaces import IDownloadQueries, Jobs
+from src.modules.downloads.interfaces import IDownloadQueries, JobData, Jobs
+from src.modules.messaging.inbox.public import IInbox
 from src.modules.messaging.outbox.public import IOutbox
 from src.modules.playlists.domain.records import PlaylistRejected
 from src.modules.playlists.interfaces import IPlaylists
@@ -882,22 +883,29 @@ async def test_delivery_receipt_and_unknown_accounting(
         assert persisted.status == expected
 
 
-async def test_archive_upload_overlaps_telegram_delivery(container, tmp_path):
+async def test_archive_event_is_durable_then_verified_before_local_removal(
+    container, tmp_path
+):
+    from src.modules.storage.domain.collections import ArchiveReceipt
+    from src.modules.storage.domain.messages import ARCHIVE_GROUP, ARCHIVE_KIND
+    from src.modules.storage.tasks.schedulers import ArchiveAttemptTask
+
     job = await admit(container, key="archive-overlap")
-    archive_started = asyncio.Event()
-    delivery_started = asyncio.Event()
 
     class Archive:
-        async def persist(self, id, token, member_count):
+        enabled = True
+
+        def __init__(self):
+            self.tokens = []
+
+        async def persist(self, token):
             assert not MySQLUnitOfWork.current().in_transaction
-            assert id == job.id and token and member_count == 0
-            archive_started.set()
-            await delivery_started.wait()
+            self.tokens.append(token)
+            return ArchiveReceipt(job.id, token, ())
 
     class Delivery:
         async def send(self, request):
-            await archive_started.wait()
-            delivery_started.set()
+            assert not MySQLUnitOfWork.current().in_transaction
             return DeliveryResult(outcome="sent", message_id=99)
 
         async def notice(self, request):
@@ -905,7 +913,9 @@ async def test_archive_upload_overlaps_telegram_delivery(container, tmp_path):
 
     config = Runtime(service_key="x" * 32, artifact_root=tmp_path)
     artifacts = ArtifactCleanup(LocalArtifacts(config))
+    archive = Archive()
     async with container() as request:
+        outbox = await request.get(IOutbox)
         worker = Worker(
             await request.get(Jobs),
             await request.get(Quotas),
@@ -917,13 +927,118 @@ async def test_archive_upload_overlaps_telegram_delivery(container, tmp_path):
             ),
             DeliveryCommands(Delivery()),
             artifacts,
-            archive=Archive(),
+            data=await request.get(Jobs),
+            outbox=outbox,
+            archive=archive,
         )
         await asyncio.wait_for(worker.process(job.id), timeout=5)
+        persisted = await (await request.get(Jobs)).get(job.id)
+        assert persisted is not None and persisted.token is not None
+        message = await outbox.get(persisted.token)
+        assert message is not None
+        assert (message.group, message.kind, message.aggregate_id) == (
+            ARCHIVE_GROUP,
+            ARCHIVE_KIND,
+            persisted.token,
+        )
+        assert list(tmp_path.iterdir())
+        task = ArchiveAttemptTask(
+            await request.get(IInbox), outbox, archive, artifacts
+        )
+        await task.run(message.id)
+        await task.run(message.id)
     async with container() as request:
         persisted = await (await request.get(Jobs)).get(job.id)
     assert persisted is not None and persisted.status == "completed"
+    assert archive.tokens == [persisted.token]
     assert not list(tmp_path.iterdir())
+
+
+async def test_archive_scheduler_queues_old_local_attempts(
+    container, tmp_path
+):
+    from src.modules.storage.tasks.schedulers import ArchiveOldAttempts
+
+    job = await admit(container, key="archive-old")
+    token = str(uuid4())
+    config = Runtime(service_key="x" * 32, artifact_root=tmp_path)
+    path = tmp_path / f"{job.id}-{token}.dat"
+    path.write_bytes(b"old media")
+    os.utime(path, (datetime.now().timestamp() - 601,) * 2)
+
+    class Archive:
+        enabled = True
+
+    async with container() as request:
+        outbox = await request.get(IOutbox)
+        scheduler = ArchiveOldAttempts(
+            await request.get(JobData),
+            ArtifactCleanup(LocalArtifacts(config)),
+            outbox,
+            Archive(),
+        )
+        await scheduler.run()
+        message = await outbox.get(token)
+
+    assert message is not None
+    assert message.group == "storage.archive.v1"
+    assert message.kind == "storage.archive.requested.v1"
+    assert message.aggregate_id == token
+    assert path.exists()
+
+
+async def test_archive_failure_keeps_local_file_for_durable_retry(
+    container, tmp_path
+):
+    from src.modules.storage.domain.messages import ARCHIVE_GROUP
+    from src.modules.storage.tasks.schedulers import ArchiveAttemptTask
+
+    job = await admit(container, key="archive-retry")
+
+    class Archive:
+        enabled = True
+
+        async def persist(self, token):
+            raise RuntimeError("storage_unavailable")
+
+    class Delivery:
+        async def send(self, request):
+            return DeliveryResult(outcome="sent", message_id=99)
+
+        async def notice(self, request):
+            raise AssertionError("unexpected delivery notice")
+
+    config = Runtime(service_key="x" * 32, artifact_root=tmp_path)
+    artifacts = ArtifactCleanup(LocalArtifacts(config))
+    async with container() as request:
+        outbox = await request.get(IOutbox)
+        worker = Worker(
+            await request.get(Jobs),
+            await request.get(Quotas),
+            SourceTransfers(
+                ControlledTransfer(tmp_path),
+                ControlledTransfer(tmp_path),
+                ExtractorProcess(config),
+                config,
+            ),
+            DeliveryCommands(Delivery()),
+            artifacts,
+            data=await request.get(JobData),
+            outbox=outbox,
+            archive=Archive(),
+        )
+        await worker.process(job.id)
+        persisted = await (await request.get(Jobs)).get(job.id)
+        assert persisted is not None and persisted.token is not None
+        message = await outbox.get(persisted.token)
+        assert message is not None and message.group == ARCHIVE_GROUP
+        task = ArchiveAttemptTask(
+            await request.get(IInbox), outbox, Archive(), artifacts
+        )
+        with pytest.raises(RuntimeError, match="storage_unavailable"):
+            await task.run(message.id)
+
+    assert list(tmp_path.iterdir())
 
 
 async def test_nested_quota_failure_rolls_back_admission(container):

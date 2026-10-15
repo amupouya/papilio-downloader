@@ -126,15 +126,23 @@ settings are loaded from YAML; `.env` is not a runtime settings source.
 `PAPILIO_CONFIG` and `PD_BOT_CONFIG` select alternate private file paths.
 
 The optional Arvan S3 adapter stores verified artifacts under deterministic
-SHA-256 object keys. Hashing and S3 calls run outside the event loop. Local
-artifacts remain available for Telegram delivery and are cleaned by the
-existing retention policy. Identical bytes reuse the stored object after a
-metadata check. This avoids duplicate object storage only: it does **not** cache
-source URLs, skip provider discovery or avoid downloading and hashing the same
-media again. A single synthetic 8 MiB live-bucket test on 2026-10-15 took
-15.891 seconds to upload, 18 ms to recognize the duplicate and 1.976 seconds to
-read back and verify. This identifies bucket transfer as a latency bottleneck;
-it is one sample, not a media or Telegram benchmark.
+SHA-256 object keys. After a confirmed delivery, the job transaction stages a
+durable `storage.archive.v1` outbox event. Papilio Tasks uploads the local file,
+checks its SHA-256 metadata and size in S3, commits an immutable receipt, then
+removes the local copy. A retry verifies the receipt before cleanup, so a lost
+acknowledgement does not need the source file. The event is separate from the
+Telegram delivery path; an unavailable bucket does not delay a user's send.
+When storage is enabled, the retention scheduler also queues up to five old
+local attempts per minute for archival. Files stay local until S3 verification
+succeeds. Hashing and S3 calls run outside the event loop. Identical bytes reuse
+the stored object after a metadata check. This avoids duplicate object storage
+only: it does **not** cache source URLs, skip provider discovery or avoid
+downloading and hashing the same media again. A single synthetic 8 MiB live-
+bucket test on 2026-10-15 took 15.891 seconds to upload, 18 ms to recognize the
+duplicate and 1.976 seconds to read back and verify. This identifies bucket
+transfer as a latency bottleneck; it is one sample, not a media or Telegram
+benchmark. The durable archive path is locally tested but has not yet been
+verified against live Arvan credentials in this release.
 
 Real MySQL integration tests require an isolated database named `downloader_test`
 and `PD_TEST_DATABASE_URL`; they clean only that explicitly selected test schema.

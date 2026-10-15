@@ -1,5 +1,5 @@
-import asyncio
 import logging
+from dataclasses import dataclass
 from uuid import UUID, uuid4
 
 from papilio.infra.db.tools.decorators import transactional
@@ -22,8 +22,13 @@ from src.modules.downloads.domain.messages import DOWNLOAD_GROUP, DOWNLOAD_KIND
 from src.modules.downloads.domain.records import JobRecord
 from src.modules.downloads.interfaces import JobData, Jobs
 from src.modules.messaging.inbox.public import IInbox
-from src.modules.messaging.outbox.public import IOutbox
+from src.modules.messaging.outbox.public import (
+    IOutbox,
+    publish_message,
+    stage_message,
+)
 from src.modules.sources.interfaces import ISourceTransfers
+from src.modules.storage.domain.messages import archive_message
 from src.modules.storage.interfaces import (
     CollectionMember,
     IArtifactArchive,
@@ -32,6 +37,16 @@ from src.modules.storage.interfaces import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class FinishResult:
+    changed: bool
+    message: Message | None = None
+
+
+def finish_message(result: FinishResult) -> Message | None:
+    return result.message
 
 
 class Worker:
@@ -135,7 +150,32 @@ class Worker:
             )
         return active
 
+    @publish_message(finish_message)
     @transactional
+    @stage_message(finish_message)
+    async def _commit_finish(
+        self,
+        id: str,
+        token: str,
+        status: str,
+        error: str | None,
+        receipt: int | None = None,
+        consumed: int | None = None,
+    ) -> FinishResult:
+        changed = await self.jobs.finish(id, token, status, error, receipt)
+        if changed and consumed is not None:
+            await self.quotas.settle(id, consumed)
+        message = (
+            archive_message(id, token)
+            if changed
+            and status in {"completed", "partial"}
+            and self.archive is not None
+            and self.archive.enabled
+            and self.outbox is not None
+            else None
+        )
+        return FinishResult(changed, message)
+
     async def _finish(
         self,
         id: str,
@@ -145,39 +185,10 @@ class Worker:
         receipt: int | None = None,
         consumed: int | None = None,
     ) -> bool:
-        changed = await self.jobs.finish(id, token, status, error, receipt)
-        if changed and consumed is not None:
-            await self.quotas.settle(id, consumed)
-        return changed
-
-    def _start_archive(
-        self, id: str, token: str, member_count: int
-    ) -> asyncio.Task | None:
-        if self.archive is None:
-            return None
-        task = asyncio.create_task(
-            self.archive.persist(id, token, member_count)
+        result = await self._commit_finish(
+            id, token, status, error, receipt, consumed
         )
-        task.add_done_callback(
-            lambda done: done.exception() if not done.cancelled() else None
-        )
-        return task
-
-    async def _finish_archive(
-        self, task: asyncio.Task | None, id: str
-    ) -> bool:
-        if task is None:
-            return True
-        try:
-            await task
-            return True
-        except Exception as error:
-            logger.warning(
-                "artifact archive failed job=%s error=%s",
-                id,
-                type(error).__name__,
-            )
-            return False
+        return result.changed
 
     @transactional
     async def pending(self) -> list[str]:
@@ -200,8 +211,18 @@ class Worker:
 
     async def clean_artifacts(self) -> int:
         protected = await self._protected_artifacts()
-        removed = await self.artifacts.sweep(protected)
+        removed = await self.artifacts.sweep(
+            protected,
+            preserve_media=(self.archive is not None and self.archive.enabled),
+        )
         return removed
+
+    def _archive_available(self) -> bool:
+        return (
+            self.archive is not None
+            and self.archive.enabled
+            and self.outbox is not None
+        )
 
     async def process(self, id: str, token: str | None = None) -> None:
         token = token or str(uuid4())
@@ -302,7 +323,6 @@ class Worker:
         await self._report(id)
         if members:
             assert self.ordered is not None
-            archive_task = self._start_archive(id, token, len(members))
 
             async def acknowledge_item(
                 request: DeliveryRequest, evidence: DeliveryEvidence
@@ -361,12 +381,15 @@ class Worker:
             )
             if changed:
                 await self._report(id)
-            archived = await self._finish_archive(archive_task, id)
-            if changed and (sent or rejected) and archived:
+                if (
+                    status in {"completed", "partial"}
+                    and not self._archive_available()
+                ):
+                    await self.artifacts.remove(id, token)
+            if changed and rejected and status == "failed":
                 await self.artifacts.remove(id, token)
             return
 
-        archive_task = self._start_archive(id, token, 0)
         evidence = await self.delivery.send(
             DeliveryRequest(
                 id=UUID(prepared.id),
@@ -402,11 +425,8 @@ class Worker:
             await self._report(id)
             if error_code and prepared.status_message_id is None:
                 await self.delivery.notice(prepared.owner_id, error_code)
-        archived = await self._finish_archive(archive_task, id)
-        if changed and (sent or known_failure) and archived:
+        if changed and (
+            known_failure or (sent and not self._archive_available())
+        ):
             await self.artifacts.remove(id, token)
-        elif changed and (sent or known_failure):
-            logger.warning(
-                "retaining local artifact after archive failure job=%s", id
-            )
         logger.info("job=%s status=%s bytes=%d", id, status, size)

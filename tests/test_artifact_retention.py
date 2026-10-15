@@ -37,3 +37,19 @@ def test_cleanup_unlinks_symlink_without_removing_target(tmp_path):
     )
     assert files.sweep(()) == 1
     assert (target / "private").exists()
+
+
+def test_stale_attempts_are_returned_for_archiving_without_deletion(tmp_path):
+    files = LocalArtifacts(
+        Runtime(service_key="x" * 32, artifact_root=tmp_path)
+    )
+    job, token = str(uuid4()), str(uuid4())
+    artifact = tmp_path / f"{job}-{token}.dat"
+    artifact.write_bytes(b"media")
+    os.utime(artifact, (time.time() - 601,) * 2)
+
+    attempts = files.stale((), limit=5, age_seconds=300)
+
+    assert len(attempts) == 1
+    assert (attempts[0].id, attempts[0].token) == (job, token)
+    assert artifact.read_bytes() == b"media"

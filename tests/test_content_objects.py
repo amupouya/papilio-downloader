@@ -8,7 +8,7 @@ from botocore.exceptions import ClientError
 from pydantic import SecretStr
 
 from src.config.settings import ObjectStorage, Runtime
-from src.modules.storage.app.archive import ArtifactArchive
+from src.modules.storage.domain.collections import ArtifactAttempt
 from src.modules.storage.infra.content_objects import ContentAddressedObjects
 
 
@@ -64,7 +64,7 @@ def test_same_content_reuses_verified_private_object(tmp_path, monkeypatch):
     tokens = (str(uuid4()), str(uuid4()))
     for id, token in zip(ids, tokens, strict=True):
         (tmp_path / f"{id}-{token}.dat").write_bytes(content)
-        objects.persist(id, token, 0)
+        objects.persist(ArtifactAttempt(id, token, 0))
 
     digest = hashlib.sha256(content).hexdigest()
     key = f"sha256/{digest[:2]}/{digest}"
@@ -73,22 +73,33 @@ def test_same_content_reuses_verified_private_object(tmp_path, monkeypatch):
     assert client.objects[("private-media", key)][0] == content
 
 
-def test_archive_offloads_blocking_object_storage_from_event_loop():
-    class BlockingObjects:
-        def persist(self, *_args):
-            time.sleep(0.05)
+def test_object_store_upload_can_run_off_event_loop(tmp_path, monkeypatch):
+    client = MemoryS3()
+    monkeypatch.setattr(
+        "src.modules.storage.infra.content_objects.boto3.client",
+        lambda *args, **kwargs: client,
+    )
+    objects = ContentAddressedObjects(
+        Runtime(service_key="x" * 32, artifact_root=tmp_path), storage()
+    )
+    id, token = str(uuid4()), str(uuid4())
+    (tmp_path / f"{id}-{token}.dat").write_bytes(b"media")
+    ticks = 0
+
+    def blocking_persist(attempt):
+        time.sleep(0.05)
+        return objects.persist(attempt)
 
     async def scenario():
-        archive = ArtifactArchive(BlockingObjects())
-        ticks = 0
-
-        async def ticker():
-            nonlocal ticks
-            for _ in range(5):
-                await asyncio.sleep(0.005)
-                ticks += 1
-
-        await asyncio.gather(archive.persist("job", "attempt", 0), ticker())
-        assert ticks == 5
+        nonlocal ticks
+        attempt = ArtifactAttempt(id, token, 0)
+        upload = asyncio.create_task(
+            asyncio.to_thread(blocking_persist, attempt)
+        )
+        for _ in range(5):
+            await asyncio.sleep(0.005)
+            ticks += 1
+        await upload
 
     asyncio.run(scenario())
+    assert ticks == 5

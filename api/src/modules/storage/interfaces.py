@@ -1,6 +1,8 @@
 from typing import Protocol
 
 from src.modules.storage.domain.collections import (
+    ArchiveReceipt,
+    ArtifactAttempt,
     CollectionMember,
     StoredMember,
 )
@@ -19,23 +21,45 @@ class IPlaylistArtifacts(Protocol):
 
 
 class IArtifactCleanup(Protocol):
-    async def sweep(self, protected: tuple[str, ...]) -> int: ...
+    async def sweep(
+        self, protected: tuple[str, ...], *, preserve_media: bool = False
+    ) -> int: ...
+
+    async def stale(
+        self, protected: tuple[str, ...], limit: int, age_seconds: int
+    ) -> tuple[ArtifactAttempt, ...]: ...
 
     async def remove(self, id: str, token: str) -> None: ...
 
 
 class ArtifactObjects(Protocol):
-    def persist(self, id: str, token: str, member_count: int) -> None: ...
+    @property
+    def enabled(self) -> bool: ...
+
+    def persist(self, attempt: ArtifactAttempt) -> ArchiveReceipt: ...
+    def verify(self, receipt: ArchiveReceipt) -> None: ...
+
+
+class ArchiveData(Protocol):
+    async def get(self, token: str) -> ArchiveReceipt | None: ...
+    async def add(self, receipt: ArchiveReceipt) -> None: ...
 
 
 class IArtifactArchive(Protocol):
-    async def persist(
-        self, id: str, token: str, member_count: int
-    ) -> None: ...
+    @property
+    def enabled(self) -> bool: ...
+
+    async def persist(self, token: str) -> ArchiveReceipt: ...
 
 
 class ArtifactFiles(Protocol):
-    def sweep(self, protected: tuple[str, ...]) -> int: ...
+    def find_attempt(self, token: str) -> ArtifactAttempt | None: ...
+    def stale(
+        self, protected: tuple[str, ...], limit: int, age_seconds: int
+    ) -> tuple[ArtifactAttempt, ...]: ...
+    def sweep(
+        self, protected: tuple[str, ...], preserve_media: bool
+    ) -> int: ...
 
     def remove(self, id: str, token: str) -> None: ...
 

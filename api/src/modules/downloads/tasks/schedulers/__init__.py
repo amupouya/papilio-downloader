@@ -3,7 +3,11 @@ from papilio_tasks.apps.schedulers.backends.redis import RedisScheduler
 
 from src.modules.downloads.domain.messages import DOWNLOAD_GROUP, DOWNLOAD_KIND
 from src.modules.downloads.interfaces import IDownloadWorker, Jobs
-from src.modules.messaging.inbox.public import IInbox, consume
+from src.modules.messaging.inbox.public import (
+    IInbox,
+    consume,
+    current_attempt_token,
+)
 from src.modules.messaging.outbox.public import IOutbox
 
 
@@ -21,7 +25,6 @@ class Download(RedisScheduler):
             inbox,
             outbox,
         )
-        self.inbox_token: str | None = None
 
     @consume(DOWNLOAD_GROUP)
     async def run(self, id: str) -> None:
@@ -33,7 +36,7 @@ class Download(RedisScheduler):
         ):
             raise ValueError("invalid_download_message")
         try:
-            await self.worker.process(id, self.inbox_token)
+            await self.worker.process(id, current_attempt_token())
             if not await self._settled(id):
                 raise RuntimeError("download_attempt_unfinished")
         except Exception as error:
