@@ -836,3 +836,29 @@ was resolved by the private configuration restoration. Offline verification:
 Future configuration migrations must compare source-session settings, source
 fallback, upload transport/limits and enabled product flags against the active
 private configuration before restarting processes.
+
+
+### Follow-up: playlist object persistence
+
+A subsequent server check streamed the two previously delivered playlist MP3s
+back from Arvan and computed SHA-256 over every byte, without retaining another
+local media copy. Both matched the durable manifest and S3 checksum metadata:
+`The Weeknd - Blinding Lights.mp3` (4,778,540 bytes) and
+`Ed Sheeran - Shape of You.mp3` (5,666,315 bytes). Both original ordered Telegram
+receipts remained present, and the original local artifacts were absent.
+The full object-read verification took 4.04 seconds. The bucket reported no
+lifecycle configuration; application artifact cleanup has no S3 delete path.
+
+Two fresh admissions of that same Spotify playlist subsequently failed with
+`source_unavailable` after 53.44 seconds and `matching_track_unavailable` after
+6.20 seconds; neither produced a Telegram receipt. The earlier successful
+sample does not establish stable fresh playlist extraction. Existing archived
+media remained intact despite these failures.
+
+Content hashes currently deduplicate storage writes. Downloads do not yet look
+up an existing successful source URL/playlist manifest and restore its media
+from object storage before invoking the source adapter. Avoiding repeat source
+downloads therefore remains unimplemented, and fresh duplicate requests can
+still encounter source extraction/matching failures even when an earlier copy
+is safely archived. Fourteen relevant object-storage, messaging and personal
+playlist unit tests passed; these are separate from the live provider results.
