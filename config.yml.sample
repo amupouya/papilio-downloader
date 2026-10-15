@@ -39,6 +39,9 @@ downloader:
   source_fragment_concurrency: 2
   source_engine_sources: [youtube]
   source_engine_socket: null
+  youtube_account: null
+  source_session_key: null
+  source_session_key_id: primary
   spotify_primary_source: soundcloud
   spotify_youtube_fallback: false
 object_storage:

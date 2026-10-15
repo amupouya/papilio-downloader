@@ -16,6 +16,18 @@ from src.modules.source_auth.infra.probe import (
 )
 
 
+def test_configured_youtube_account_requires_session_encryption_key():
+    with pytest.raises(ValueError, match="requires source_session_key"):
+        Runtime(service_key="x" * 32, youtube_account="operator")
+
+    config = Runtime(
+        service_key="x" * 32,
+        youtube_account="operator",
+        source_session_key=SecretStr(secrets.token_urlsafe(32)),
+    )
+    assert config.youtube_account == "operator"
+
+
 def cookie_export(value="test-login-value") -> bytes:
     expiry = int((datetime.now(timezone.utc) + timedelta(days=30)).timestamp())
     return (

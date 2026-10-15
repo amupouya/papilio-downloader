@@ -41,6 +41,14 @@ class Runtime(BaseModel):
         default=1_000_000, ge=1024, le=1_000_000
     )
 
+    @model_validator(mode="after")
+    def authenticated_source_requires_key(self) -> Self:
+        if self.youtube_account and self.source_session_key is None:
+            raise ValueError(
+                "Configured YouTube account requires source_session_key"
+            )
+        return self
+
 
 class ObjectStorage(BaseModel):
     enabled: bool = False

@@ -788,3 +788,51 @@ revision, with zero restarts and zero OOM events. Worker peak was 364 MB during
 this limited verification.
 
 Instagram story photo/video preservation is implemented and covered by mocked upstream-response tests, including mixed order and a single-story selection. A server probe of two public account story URLs and one highlight URL returned `login_required` without an Instagram session; live authenticated story download and Telegram delivery remain unverified.
+
+
+## Configuration migration recovery — 2026-10-15
+
+A live regression was traced to private runtime settings omitted during the
+`.env` to YAML migration: the configured YouTube account and session encryption
+key, Spotify YouTube fallback, local Telegram Bot API endpoint, upload timeout,
+2 GB limits and the existing voluntary Stars-support flag. The encrypted
+YouTube session was still active and decrypted with its original key; no fresh
+cookie export or credential replacement was needed. These settings were restored
+from the private pre-migration runtime file and synchronized to local private
+YAML. Current service/database credentials and Arvan keys were preserved.
+
+The following server admissions completed with positive Telegram receipts in
+the authorized test chat after recovery:
+
+| Request | Delivered result | Bytes | Observed admission-to-completion |
+| --- | --- | ---: | ---: |
+| YouTube: Me at the zoo | MP4 | 744,360 | 20.88 s |
+| Spotify: Monkeys Spinning Monkeys | MP3 | 3,010,603 | 12.39 s |
+| Spotify: two-track playlist | Two ordered MP3 files | 10,444,855 | 40.78 s |
+| YouTube: Big Buck Bunny, approximately ten minutes | MP4 | 38,776,343 | 26.55 s |
+| Supplied Spotify album: Farshad, Romane Moztareb | One MP3 | 5,586,067 | 14.34 s |
+| Archive.org: Big Buck Bunny | MP4 through the local Bot API | 61,878,646 | 16.48 s |
+
+All six jobs had positive delivery evidence, including both ordered playlist
+receipts. Independent Arvan HEAD checks verified every archived object's size
+and checksum metadata; the corresponding temporary local media were removed.
+The restored maximum is 2,000,000,000 bytes, but this recovery test verifies a
+61.9 MB upload, not an upload near 2 GB. Unrestricted provider availability is
+not implied by these samples.
+
+Runtime recovery changed private configuration on the existing
+`7a070aba50b192ef969a3ecf7e5f9c3f7d0f9df6` application images with Compose source
+`18350e6e68bf80a9c05111a57fa903a34530fe5b`. Cloud logout and the private local
+Bot API's `getMe` succeeded before switching transport back. Rollback must retain
+the local Bot API endpoint, including Telegram's ten-minute cloud-login restriction
+after logout. API and gateway health passed; worker, scheduler and local Bot API
+remained running. No database migration was required.
+
+The source configuration sample now exposes session-account/key fields, and
+configuration validation rejects an account without its encryption key. This
+additional validation is for the next application-image rollout; the incident
+was resolved by the private configuration restoration. Offline verification:
+219 tests passed, 61 integration tests skipped; scoped Ruff and Pyright passed.
+Future configuration migrations must compare source-session settings, source
+fallback, upload transport/limits and enabled product flags against the active
+private configuration before restarting processes.
