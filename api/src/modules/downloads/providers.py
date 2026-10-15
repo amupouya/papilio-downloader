@@ -7,6 +7,7 @@ from src.modules.delivery.interfaces import (
     IOrderedDelivery,
     IReceiptOrigins,
 )
+from src.modules.downloads.app.cached import CachedDownloads
 from src.modules.downloads.app.commands import Commands
 from src.modules.downloads.app.jobs import JobService
 from src.modules.downloads.app.playlist_transfer import PlaylistTransfer
@@ -33,6 +34,7 @@ from src.modules.storage.interfaces import (
     IArtifactArchive,
     IArtifactCleanup,
     ICollectionArtifacts,
+    IPlaylistArtifacts,
 )
 
 
@@ -48,7 +50,17 @@ class DownloadProvider(Provider):
 
     worker_contract = alias(Worker, provides=IDownloadWorker)
     commands_contract = alias(Commands, provides=IDownloadCommands)
-    playlist_transfer = provide(PlaylistTransfer)
+    cached = provide(CachedDownloads)
+
+    @provide
+    def playlist_transfer(
+        self,
+        sources: ISourceTransfers,
+        artifacts: IPlaylistArtifacts,
+        config: Runtime,
+        cache: CachedDownloads,
+    ) -> PlaylistTransfer:
+        return PlaylistTransfer(sources, artifacts, config, cache)
 
     @provide
     def queries(
@@ -94,6 +106,7 @@ class DownloadProvider(Provider):
         config: Runtime,
         outbox: IOutbox,
         archive: IArtifactArchive,
+        cache: CachedDownloads,
     ) -> Worker:
         return Worker(
             jobs,
@@ -109,4 +122,5 @@ class DownloadProvider(Provider):
             config.delivery_seconds,
             outbox,
             archive,
+            cache,
         )

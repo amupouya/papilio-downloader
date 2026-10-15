@@ -862,3 +862,35 @@ downloads therefore remains unimplemented, and fresh duplicate requests can
 still encounter source extraction/matching failures even when an earlier copy
 is safely archived. Fourteen relevant object-storage, messaging and personal
 playlist unit tests passed; these are separate from the live provider results.
+
+
+## Restore repeat downloads from object storage
+
+Downloads now looks for a completed, positively receipted request belonging to
+the same owner before invoking a source adapter. Matching uses the exact input
+URL; personal playlists must also have the same ordered member URLs. Collection
+members require their own confirmed ordered receipts. An owner-scoped MySQL
+index bounds lookup of recent candidates.
+
+Storage restores archived objects as a bounded stream to the new attempt's
+private temporary files, computing SHA-256 incrementally and verifying exact
+sizes before delivery. Hashing and boto3 network/disk I/O run in a background
+thread; progress and database operations remain on the owning event loop.
+Cancellation waits for background work to stop and removes partial files.
+Missing/unavailable or corrupt archives fall back to normal source extraction;
+cancellation and resource-limit failures do not silently fall back. Admission,
+quota reservation, ordered delivery, ambiguity handling and background archival
+still use the normal durable pipeline.
+
+An unchanged personal playlist can restore its whole saved snapshot. An edited
+playlist can reuse members previously completed as individual URL requests;
+otherwise those members use the source adapter. Links with different spellings
+or another owner's downloads are not shared. This does not synthesize an updated
+Spotify/provider playlist catalogue from a previously cached snapshot.
+
+`downloader.artifact_cache_seconds` defaults to 86,400 seconds since the prior
+completed request; zero disables lookup. This is a sliding request-reuse window,
+not an upstream freshness guarantee or an object-retention policy. Archived
+objects remain retained independently. Deployment requires the additive Alembic
+index revision `9d5f3b02c841`; rolling application code back can leave the index
+in place. Live verification of this change is recorded after rollout below.

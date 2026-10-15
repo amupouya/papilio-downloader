@@ -1,0 +1,111 @@
+from datetime import datetime, timedelta, timezone
+
+from papilio.infra.db.tools.decorators import transactional
+
+from downloader_contracts.api import TransferProgress
+from src.config.settings import Runtime
+from src.modules.delivery.interfaces import ItemData
+from src.modules.downloads.interfaces import JobData
+from src.modules.sources.domain.artifacts import SourceFile, SourceMember
+from src.modules.storage.interfaces import IArtifactRestore, StoredMember
+
+
+class CachedDownloads:
+    """Reuse the requesting owner's confirmed media snapshot."""
+
+    def __init__(
+        self,
+        jobs: JobData,
+        items: ItemData,
+        restore: IArtifactRestore,
+        config: Runtime,
+    ):
+        self.repository, self.items, self.restore = jobs, items, restore
+        self.config = config
+
+    @transactional
+    async def _candidates(self, owner, url, playlist):
+        values = []
+        since = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(
+            seconds=self.config.artifact_cache_seconds
+        )
+        for job in await self.repository.cache_candidates(owner, url, since):
+            if (
+                job.owner_id != owner
+                or job.url != url
+                or job.status != "completed"
+                or not job.receipt
+                or job.receipt <= 0
+            ):
+                continue
+            if (playlist is None) != (job.playlist is None):
+                continue
+            if playlist is not None and (
+                job.playlist is None or job.playlist.urls != playlist.urls
+            ):
+                continue
+            members = await self.items.by_job(job.id)
+            if members and any(
+                item.owner_id != owner
+                or item.item_index != index
+                or item.status != "sent"
+                or not item.receipt
+                or item.receipt <= 0
+                for index, item in enumerate(members)
+            ):
+                continue
+            if (
+                job.total_items
+                and job.total_items > 1
+                and len(members) != job.total_items
+            ):
+                continue
+            values.append((job, members))
+        return values
+
+    async def get(self, owner, id, token, url, progress, playlist=None):
+        if self.config.artifact_cache_seconds == 0:
+            return None
+        for previous, items in await self._candidates(owner, url, playlist):
+            sizes = (
+                tuple(x.bytes for x in items) if items else (previous.bytes,)
+            )
+            total = sum(sizes)
+            if not previous.token or total <= 0:
+                continue
+
+            async def checkpoint(size):
+                return await progress(
+                    TransferProgress(
+                        bytes=size,
+                        percent=min(99, int(size * 100 / total)),
+                        basis="bytes",
+                        total_items=len(sizes),
+                    )
+                )
+
+            try:
+                restored = await self.restore.restore(
+                    previous.token, id, token, sizes, bool(items), checkpoint
+                )
+            except ValueError as error:
+                if str(error) == "storage_unavailable":
+                    return None
+                raise
+            if not restored:
+                continue
+            members = tuple(
+                StoredMember(i, x.filename, x.bytes)
+                for i, x in enumerate(items)
+            )
+            file = SourceFile(
+                total,
+                playlist.title if playlist else previous.filename,
+                previous.source_url,
+                members=tuple(
+                    SourceMember(str(i), x.filename, x.bytes, x.source_url)
+                    for i, x in enumerate(items)
+                ),
+            )
+            return file, members
+        return None

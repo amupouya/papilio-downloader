@@ -54,6 +54,10 @@ class Jobs(Protocol):
 
 
 class JobData(Protocol):
+    async def cache_candidates(
+        self, owner: int, url: str, since: datetime
+    ) -> list[JobRecord]: ...
+
     async def protected_artifacts(self) -> tuple[str, ...]: ...
 
     async def library(

@@ -1,7 +1,9 @@
 """Private, content-addressed object storage for completed media artifacts."""
 
 import hashlib
+import shutil
 import threading
+import time
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
@@ -132,6 +134,69 @@ class ContentAddressedObjects:
             raise
         except (BotoCoreError, ClientError, OSError):
             raise ValueError("storage_unavailable") from None
+
+    def restore(self, receipt, id, token, collection, checkpoint):
+        stem = f"{UUID(id)}-{UUID(token)}"
+        self.root.mkdir(parents=True, exist_ok=True)
+        total = sum(item.bytes for item in receipt.objects)
+        if shutil.disk_usage(self.root).free < total + 100_000_000:
+            raise ValueError("storage_full")
+        directory = self.root / f"{stem}.items"
+        if collection:
+            directory.mkdir(mode=0o700)
+        completed = 0
+        last_report = 0.0
+        try:
+            for index, stored in enumerate(receipt.objects):
+                if stored.key != f"sha256/{stored.sha256[:2]}/{stored.sha256}":
+                    raise ValueError("storage_integrity_conflict")
+                path = (
+                    (directory / f"{index}.dat")
+                    if collection
+                    else self.root / f"{stem}.dat"
+                )
+                part = path.with_suffix(".part")
+                response = self._s3().get_object(
+                    Bucket=self.config.bucket, Key=stored.key
+                )
+                body = response["Body"]
+                digest, size = hashlib.sha256(), 0
+                try:
+                    if response["ContentLength"] != stored.bytes:
+                        raise ValueError("storage_integrity_conflict")
+                    with part.open("xb") as output:
+                        for chunk in body.iter_chunks(chunk_size=262144):
+                            size += len(chunk)
+                            if size > stored.bytes:
+                                raise ValueError("storage_integrity_conflict")
+                            output.write(chunk)
+                            digest.update(chunk)
+                            instant = time.monotonic()
+                            if instant - last_report >= 0.25:
+                                if not checkpoint(completed + size):
+                                    raise ValueError("cancelled")
+                                last_report = instant
+                    if (
+                        size != stored.bytes
+                        or digest.hexdigest() != stored.sha256
+                    ):
+                        raise ValueError("storage_integrity_conflict")
+                    part.rename(path)
+                    path.with_suffix(".sha256").write_text(stored.sha256)
+                    completed += size
+                    if not checkpoint(completed):
+                        raise ValueError("cancelled")
+                finally:
+                    body.close()
+        except BaseException as error:
+            if collection:
+                shutil.rmtree(directory, ignore_errors=True)
+            else:
+                for suffix in ("part", "dat", "sha256"):
+                    (self.root / f"{stem}.{suffix}").unlink(missing_ok=True)
+            if isinstance(error, (BotoCoreError, ClientError, OSError)):
+                raise ValueError("storage_unavailable") from None
+            raise
 
     def _s3(self):
         if self._client is None:

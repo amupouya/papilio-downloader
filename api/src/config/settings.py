@@ -13,6 +13,7 @@ class Runtime(BaseModel):
     artifact_root: Path = Path("/artifacts")
     max_bytes: int = Field(default=50_000_000, ge=1024, le=2_000_000_000)
     source_js_jitless: bool = True
+    artifact_cache_seconds: int = Field(default=86400, ge=0, le=2592000)
     source_js_concurrency: int = Field(default=1, ge=1, le=4)
     source_fragment_concurrency: int = Field(default=2, ge=1, le=4)
     transfer_seconds: int = Field(default=180, ge=10, le=1800)

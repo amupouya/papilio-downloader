@@ -35,6 +35,7 @@ downloader:
   transfer_seconds: 600
   delivery_seconds: 620
   source_js_jitless: true
+  artifact_cache_seconds: 86400
   source_js_concurrency: 1
   source_fragment_concurrency: 2
   source_engine_sources: [youtube]

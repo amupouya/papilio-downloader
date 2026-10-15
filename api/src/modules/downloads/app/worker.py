@@ -16,6 +16,7 @@ from src.modules.delivery.interfaces import (
     IDeliveryCommands,
     IOrderedDelivery,
 )
+from src.modules.downloads.app.cached import CachedDownloads
 from src.modules.downloads.app.playlist_transfer import PlaylistTransfer
 from src.modules.downloads.app.queries import job_view
 from src.modules.downloads.domain.messages import DOWNLOAD_GROUP, DOWNLOAD_KIND
@@ -65,10 +66,12 @@ class Worker:
         delivery_seconds: int = 130,
         outbox: IOutbox | None = None,
         archive: IArtifactArchive | None = None,
+        cache: CachedDownloads | None = None,
     ):
         self.data, self.inbox = data, inbox
         self.delivery_seconds, self.outbox = delivery_seconds, outbox
         self.archive = archive
+        self.cache = cache
         self.collections, self.ordered = collections, ordered
         self.playlist_transfer = playlist_transfer
         self.jobs, self.quotas = jobs, quotas
@@ -243,11 +246,28 @@ class Worker:
 
         try:
             members = ()
-            if job.playlist is not None:
+            cached = (
+                await self.cache.get(
+                    job.owner_id, id, token, job.url, progress, job.playlist
+                )
+                if self.cache is not None
+                else None
+            )
+            if cached is not None:
+                file, members = cached
+            elif job.playlist is not None:
                 if self.playlist_transfer is None:
                     raise ValueError("transfer_failed")
                 file, members = await self.playlist_transfer.download(
-                    id, token, job.playlist, progress
+                    id,
+                    token,
+                    job.playlist,
+                    progress,
+                    **(
+                        {"owner_id": job.owner_id}
+                        if self.cache is not None
+                        else {}
+                    ),
                 )
             else:
                 file = await self.transfer.download(

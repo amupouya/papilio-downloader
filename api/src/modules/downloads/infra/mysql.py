@@ -49,6 +49,24 @@ def record(row: DownloadJobModel) -> JobRecord:
 class JobRepository(MySQLRepository[DownloadJobModel]):
     table = DownloadJobTable
 
+    async def cache_candidates(
+        self, owner: int, url: str, since: datetime
+    ) -> list[JobRecord]:
+        result = await self.uow.execute(
+            select(self.table)
+            .where(
+                col(self.table.owner_id) == owner,
+                col(self.table.url) == url,
+                col(self.table.status) == "completed",
+                col(self.table.receipt) > 0,
+                col(self.table.token).is_not(None),
+                col(self.table.created_at) >= since,
+            )
+            .order_by(col(self.table.created_at).desc())
+            .limit(10)
+        )
+        return [record(row) for row in result.scalars()]
+
     async def protected_artifacts(self) -> tuple[str, ...]:
         result = await self.uow.execute(
             select(col(self.table.id), col(self.table.token)).where(

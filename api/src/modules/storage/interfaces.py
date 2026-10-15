@@ -1,3 +1,4 @@
+from collections.abc import Awaitable, Callable
 from typing import Protocol
 
 from src.modules.storage.domain.collections import (
@@ -38,6 +39,27 @@ class ArtifactObjects(Protocol):
 
     def persist(self, attempt: ArtifactAttempt) -> ArchiveReceipt: ...
     def verify(self, receipt: ArchiveReceipt) -> None: ...
+
+    def restore(
+        self,
+        receipt: ArchiveReceipt,
+        id: str,
+        token: str,
+        collection: bool,
+        checkpoint: Callable[[int], bool],
+    ) -> None: ...
+
+
+class IArtifactRestore(Protocol):
+    async def restore(
+        self,
+        source_token: str,
+        id: str,
+        token: str,
+        sizes: tuple[int, ...],
+        collection: bool,
+        progress: Callable[[int], Awaitable[bool]],
+    ) -> bool: ...
 
 
 class ArchiveData(Protocol):

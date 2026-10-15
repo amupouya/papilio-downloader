@@ -4,6 +4,7 @@ from src.modules.storage.app.archive import ArtifactArchive
 from src.modules.storage.app.cleanup import ArtifactCleanup
 from src.modules.storage.app.collections import CollectionArtifacts
 from src.modules.storage.app.playlists import PlaylistArtifacts
+from src.modules.storage.app.restore import ArtifactRestore
 from src.modules.storage.infra.collections import LocalCollections
 from src.modules.storage.infra.content_objects import ContentAddressedObjects
 from src.modules.storage.infra.files import LocalArtifacts
@@ -16,6 +17,7 @@ from src.modules.storage.interfaces import (
     CollectionFiles,
     IArtifactArchive,
     IArtifactCleanup,
+    IArtifactRestore,
     ICollectionArtifacts,
     IPlaylistArtifacts,
     PlaylistFiles,
@@ -34,6 +36,7 @@ class StorageProvider(Provider):
     )
     archive_data = provide(ArchiveRepository, provides=ArchiveData)
     archive = provide(ArtifactArchive, provides=IArtifactArchive)
+    restore = provide(ArtifactRestore, provides=IArtifactRestore)
     cleanup = provide(ArtifactCleanup, provides=IArtifactCleanup)
     collection_files = provide(
         LocalCollections, provides=CollectionFiles, scope=Scope.APP

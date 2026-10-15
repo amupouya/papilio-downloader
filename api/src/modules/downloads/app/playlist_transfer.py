@@ -3,6 +3,7 @@ from pathlib import Path
 
 from downloader_contracts.api import TransferProgress
 from src.config.settings import Runtime
+from src.modules.downloads.app.cached import CachedDownloads
 from src.modules.downloads.domain.records import PlaylistInput
 from src.modules.sources.interfaces import (
     ISourceTransfers,
@@ -21,16 +22,33 @@ class PlaylistTransfer:
         sources: ISourceTransfers,
         artifacts: IPlaylistArtifacts,
         config: Runtime,
+        cache: CachedDownloads | None = None,
     ):
         self.sources, self.artifacts, self.config = sources, artifacts, config
+        self.cache = cache
 
     async def download(
-        self, id: str, token: str, playlist: PlaylistInput, progress: Progress
+        self,
+        id: str,
+        token: str,
+        playlist: PlaylistInput,
+        progress: Progress,
+        owner_id: int | None = None,
     ) -> tuple[SourceFile, tuple[StoredMember, ...]]:
         if len(playlist.urls) == 1:
-            file = await self.sources.download(
-                id, token, playlist.urls[0], progress
+            cached = (
+                await self.cache.get(
+                    owner_id, id, token, playlist.urls[0], progress
+                )
+                if self.cache is not None and owner_id is not None
+                else None
             )
+            if cached is not None:
+                file, _ = cached
+            else:
+                file = await self.sources.download(
+                    id, token, playlist.urls[0], progress
+                )
             if file.members:
                 raise ValueError("nested_playlist_unsupported")
             if Path(file.filename).suffix.lower() not in {".mp3", ".mp4"}:
@@ -66,9 +84,19 @@ class PlaylistTransfer:
                             )
                         )
 
-                    file = await self.sources.download(
-                        id, token, url, checkpoint
+                    cached = (
+                        await self.cache.get(
+                            owner_id, id, token, url, checkpoint
+                        )
+                        if self.cache is not None and owner_id is not None
+                        else None
                     )
+                    if cached is not None:
+                        file, _ = cached
+                    else:
+                        file = await self.sources.download(
+                            id, token, url, checkpoint
+                        )
                     if file.members:
                         raise ValueError("nested_playlist_unsupported")
                     if Path(file.filename).suffix.lower() not in {
