@@ -855,12 +855,11 @@ Two fresh admissions of that same Spotify playlist subsequently failed with
 sample does not establish stable fresh playlist extraction. Existing archived
 media remained intact despite these failures.
 
-Content hashes currently deduplicate storage writes. Downloads do not yet look
-up an existing successful source URL/playlist manifest and restore its media
-from object storage before invoking the source adapter. Avoiding repeat source
-downloads therefore remains unimplemented, and fresh duplicate requests can
-still encounter source extraction/matching failures even when an earlier copy
-is safely archived. Fourteen relevant object-storage, messaging and personal
+Content hashes currently deduplicate storage writes. At the time of this follow-up, Downloads did not look
+up an existing successful source URL/playlist manifest before invoking the
+source adapter. Fresh duplicate requests could therefore fail even when an
+earlier copy was safely archived. The owner-scoped restore implementation
+described below addresses that missing reuse path. Fourteen relevant object-storage, messaging and personal
 playlist unit tests passed; these are separate from the live provider results.
 
 
@@ -894,3 +893,39 @@ not an upstream freshness guarantee or an object-retention policy. Archived
 objects remain retained independently. Deployment requires the additive Alembic
 index revision `9d5f3b02c841`; rolling application code back can leave the index
 in place. Live verification of this change is recorded after rollout below.
+
+
+### Live restore verification — 2026-10-15
+
+Deployed application/source release:
+`ade60bcb8e754fd7dbb84981bb1dcc7d9b272125`; MySQL revision:
+`9d5f3b02c841`. All four application image labels matched. Existing private
+settings were retained; only their release fields changed. Dependencies matched
+the verified parent release and were not upgraded.
+
+| Repeat request through normal admission and native worker | Result | Bytes | Completion observation |
+| --- | --- | ---: | ---: |
+| Previously failing Spotify playlist URL | Two ordered MP3s | 10,444,855 | 8.01 s |
+| YouTube: Me at the zoo | MP4 | 744,360 | 1.56 s |
+| Personal playlist created through the bot's backend use cases | Ordered MP4 and MP3 | 12,405,394 | 5.15 s |
+| Personal playlist with the member order reversed | Ordered MP3 and MP4 | 12,405,394 | 5.70 s |
+
+All seven files received positive Telegram receipts. Ordered member receipts
+increased in the requested order. The YouTube account's last-transfer timestamp
+was unchanged across these tests. Fresh extraction/matching availability is
+not inferred from cache success.
+
+Independent full-object reads verified SHA-256 and sizes for the five distinct
+objects referenced by these requests. Every object predated rollout, so none
+was overwritten; reversing the personal playlist reused the same keys in
+reverse order. New archive manifests were persisted and all corresponding local
+media removed. Temporary test playlists were deleted; durable job/receipt and
+archive evidence was retained. No ZIP was sent.
+
+API/gateway health passed, worker/scheduler stayed running, and the new
+containers had zero restarts/OOM events. Worker cgroup peak, including operator
+verification processes, was 341,667,840 bytes. The two native async tasks, one
+Telegram upload and one heavy extractor limits were retained. Offline/native
+verification: 288 tests passed against isolated MySQL/Redis, plus scoped Ruff
+and Pyright checks. Rollback may retain the additive lookup index and must keep
+the restored private local Bot API/authentication settings.
