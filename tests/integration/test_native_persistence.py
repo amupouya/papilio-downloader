@@ -882,6 +882,50 @@ async def test_delivery_receipt_and_unknown_accounting(
         assert persisted.status == expected
 
 
+async def test_archive_upload_overlaps_telegram_delivery(container, tmp_path):
+    job = await admit(container, key="archive-overlap")
+    archive_started = asyncio.Event()
+    delivery_started = asyncio.Event()
+
+    class Archive:
+        async def persist(self, id, token, member_count):
+            assert not MySQLUnitOfWork.current().in_transaction
+            assert id == job.id and token and member_count == 0
+            archive_started.set()
+            await delivery_started.wait()
+
+    class Delivery:
+        async def send(self, request):
+            await archive_started.wait()
+            delivery_started.set()
+            return DeliveryResult(outcome="sent", message_id=99)
+
+        async def notice(self, request):
+            raise AssertionError("unexpected delivery notice")
+
+    config = Runtime(service_key="x" * 32, artifact_root=tmp_path)
+    artifacts = ArtifactCleanup(LocalArtifacts(config))
+    async with container() as request:
+        worker = Worker(
+            await request.get(Jobs),
+            await request.get(Quotas),
+            SourceTransfers(
+                ControlledTransfer(tmp_path),
+                ControlledTransfer(tmp_path),
+                ExtractorProcess(config),
+                config,
+            ),
+            DeliveryCommands(Delivery()),
+            artifacts,
+            archive=Archive(),
+        )
+        await asyncio.wait_for(worker.process(job.id), timeout=5)
+    async with container() as request:
+        persisted = await (await request.get(Jobs)).get(job.id)
+    assert persisted is not None and persisted.status == "completed"
+    assert not list(tmp_path.iterdir())
+
+
 async def test_nested_quota_failure_rolls_back_admission(container):
     await usage(container)
     async with container() as request:

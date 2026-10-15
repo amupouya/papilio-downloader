@@ -117,4 +117,65 @@ def test_extractor_hook_captures_fragment_counts(tmp_path):
     report = TransferProgress.model_validate_json(
         (tmp_path / "progress.json").read_bytes()
     )
-    assert report.percent == 25 and report.basis == "parts"
+    assert report.percent == 22 and report.basis == "parts"
+
+
+def test_media_normalization_advances_progress_after_download_stalls(tmp_path):
+    from downloader_contracts.api import TransferProgress
+    from src.modules.sources.infra.progress import ExtractionProgress
+
+    tracker = ExtractionProgress(
+        tmp_path, [{"format_id": "audio", "filesize": 1000}], "track"
+    )
+    tracker.hook(
+        {
+            "info_dict": {"format_id": "audio"},
+            "downloaded_bytes": 900,
+            "total_bytes": 1000,
+        }
+    )
+    tracker.last_write = 0
+    tracker.processing(0, 0.5)
+    report = TransferProgress.model_validate_json(
+        (tmp_path / "progress.json").read_bytes()
+    )
+    assert report.percent == 94
+    tracker.last_write = 0
+    tracker.processing(0, 1.0)
+    report = TransferProgress.model_validate_json(
+        (tmp_path / "progress.json").read_bytes()
+    )
+    assert report.percent == 99
+    tracker.verified(0)
+    report = TransferProgress.model_validate_json(
+        (tmp_path / "progress.json").read_bytes()
+    )
+    assert report.percent == 100
+
+
+def test_collection_keeps_normalization_in_whole_playlist_progress(tmp_path):
+    from downloader_contracts.api import TransferProgress
+    from src.modules.sources.infra.progress import ExtractionProgress
+
+    tracker = ExtractionProgress(
+        tmp_path,
+        [
+            {"format_id": "one", "filesize": 100},
+            {"format_id": "two", "filesize": 100},
+        ],
+        "playlist",
+    )
+    tracker.hook(
+        {
+            "info_dict": {"format_id": "one"},
+            "downloaded_bytes": 100,
+            "total_bytes": 100,
+        }
+    )
+    tracker.last_write = 0
+    tracker.processing(0, 1.0)
+    report = TransferProgress.model_validate_json(
+        (tmp_path / "progress.json").read_bytes()
+    )
+    assert report.percent == 49
+    assert report.completed_items == 0 and report.total_items == 2

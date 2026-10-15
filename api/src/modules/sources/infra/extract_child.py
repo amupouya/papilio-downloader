@@ -50,10 +50,24 @@ def main() -> dict:
         path = root / "input.dat"
         shutil.copyfile(source, path)
         original = str(request["filename"])
+
+        def report_normalization(fraction: float):
+            snapshot = {
+                "bytes": source.stat().st_size,
+                "percent": min(99, 90 + int(fraction * 9)),
+                "basis": "bytes",
+                "completed_items": 0,
+                "total_items": 1,
+            }
+            temporary = root / "progress.tmp"
+            temporary.write_text(json.dumps(snapshot))
+            temporary.replace(root / "progress.json")
+
         path = normalize_media(
             path,
             limit,
             required=Path(original).suffix.lower() in MEDIA_EXTENSIONS,
+            progress=report_normalization,
         )
         name = (
             original
@@ -326,7 +340,15 @@ def main() -> dict:
                 )
             else:
                 path = download_media(
-                    downloader, entry, root, index, limit - total, spotify
+                    downloader,
+                    entry,
+                    root,
+                    index,
+                    limit - total,
+                    spotify,
+                    lambda fraction, current=index - 1: progress.processing(
+                        current, fraction
+                    ),
                 )
             total += path.stat().st_size
             if not path.stat().st_size or total > limit:
@@ -411,6 +433,7 @@ def download_media(
     index: int,
     limit: int,
     audio_only: bool,
+    progress,
 ) -> Path:
     for selected in entry.get("requested_formats") or [entry]:
         if selected.get("protocol") not in {
@@ -435,7 +458,13 @@ def download_media(
     if len(files) != 1:
         raise ValueError("incomplete_file")
     path = files[0]
-    return normalize_media(path, limit, required=True, audio_only=audio_only)
+    return normalize_media(
+        path,
+        limit,
+        required=True,
+        audio_only=audio_only,
+        progress=progress,
+    )
 
 
 def artifact_result(path: Path, limit: int, filename: str) -> dict:

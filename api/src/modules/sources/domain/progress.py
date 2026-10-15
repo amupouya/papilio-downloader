@@ -57,6 +57,9 @@ class CollectionMeter:
     def verify(self, item: int):
         self.items[item].verified = True
 
+    def item_fraction(self, item: int) -> float:
+        return self._fraction(self.items[item])
+
     def snapshot(self) -> TransferProgress:
         completed = sum(item.verified for item in self.items)
         received = sum(sum(item.received.values()) for item in self.items)

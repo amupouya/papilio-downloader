@@ -10,6 +10,8 @@ class ExtractionProgress:
         self.root = root
         self.current = 0
         self.last_write = 0.0
+        self.active = False
+        self.encoding: dict[int, float] = {}
         self.title = safe_title(title) or "دانلود شما"
         budgets = tuple(
             tuple(
@@ -40,18 +42,49 @@ class ExtractionProgress:
                 index,
                 count,
             )
+            self.active = self.active or index > 0
+        self.active = self.active or bool(event.get("downloaded_bytes"))
+        self.publish()
+
+    def processing(self, index: int, fraction: float):
+        self.active = True
+        self.encoding[index] = min(1.0, max(0.0, fraction))
         self.publish()
 
     def verified(self, index: int):
         self.meter.verify(index)
+        self.encoding.pop(index, None)
+        self.active = True
         self.publish(force=True)
 
     def publish(self, *, force=False):
         if not force and time.monotonic() - self.last_write < 0.5:
             return
         temporary = self.root / "progress.tmp"
-        snapshot = self.meter.snapshot().model_copy(
-            update={"title": self.title}
+        base = self.meter.snapshot()
+        fractions = []
+        for index, item in enumerate(self.meter.items):
+            if item.verified:
+                fractions.append(1.0)
+            elif index in self.encoding:
+                fractions.append(0.9 + 0.09 * self.encoding[index])
+            else:
+                fractions.append(0.9 * self.meter.item_fraction(index))
+        verified = sum(item.verified for item in self.meter.items)
+        percent = (
+            min(99, int(100 * sum(fractions) / len(fractions)))
+            if self.active
+            else None
+        )
+        if verified == len(fractions):
+            percent = 100
+        snapshot = base.model_copy(
+            update={
+                "title": self.title,
+                "percent": percent,
+                "basis": "items" if len(fractions) > 1 else base.basis,
+                "completed_items": verified,
+            }
         )
         temporary.write_text(snapshot.model_dump_json())
         temporary.replace(self.root / "progress.json")

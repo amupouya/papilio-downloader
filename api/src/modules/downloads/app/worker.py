@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from uuid import UUID, uuid4
 
@@ -149,6 +150,35 @@ class Worker:
             await self.quotas.settle(id, consumed)
         return changed
 
+    def _start_archive(
+        self, id: str, token: str, member_count: int
+    ) -> asyncio.Task | None:
+        if self.archive is None:
+            return None
+        task = asyncio.create_task(
+            self.archive.persist(id, token, member_count)
+        )
+        task.add_done_callback(
+            lambda done: done.exception() if not done.cancelled() else None
+        )
+        return task
+
+    async def _finish_archive(
+        self, task: asyncio.Task | None, id: str
+    ) -> bool:
+        if task is None:
+            return True
+        try:
+            await task
+            return True
+        except Exception as error:
+            logger.warning(
+                "artifact archive failed job=%s error=%s",
+                id,
+                type(error).__name__,
+            )
+            return False
+
     @transactional
     async def pending(self) -> list[str]:
         pending = await self.jobs.recover()
@@ -214,8 +244,6 @@ class Worker:
                         for m in file.members
                     ),
                 )
-            if self.archive is not None:
-                await self.archive.persist(id, token, len(members))
         except (ValueError, OSError) as error:
             allowed = {
                 "unsafe_url",
@@ -274,6 +302,7 @@ class Worker:
         await self._report(id)
         if members:
             assert self.ordered is not None
+            archive_task = self._start_archive(id, token, len(members))
 
             async def acknowledge_item(
                 request: DeliveryRequest, evidence: DeliveryEvidence
@@ -330,12 +359,14 @@ class Worker:
                 evidence.confirmed.last_receipt,
                 evidence.confirmed.bytes if sent or rejected else None,
             )
-            if changed and (sent or rejected):
-                await self.artifacts.remove(id, token)
             if changed:
                 await self._report(id)
+            archived = await self._finish_archive(archive_task, id)
+            if changed and (sent or rejected) and archived:
+                await self.artifacts.remove(id, token)
             return
 
+        archive_task = self._start_archive(id, token, 0)
         evidence = await self.delivery.send(
             DeliveryRequest(
                 id=UUID(prepared.id),
@@ -367,10 +398,15 @@ class Worker:
         changed = await self._finish(
             id, token, status, error_code, receipt if sent else None, consumed
         )
-        if changed and (sent or known_failure):
-            await self.artifacts.remove(id, token)
         if changed:
             await self._report(id)
             if error_code and prepared.status_message_id is None:
                 await self.delivery.notice(prepared.owner_id, error_code)
+        archived = await self._finish_archive(archive_task, id)
+        if changed and (sent or known_failure) and archived:
+            await self.artifacts.remove(id, token)
+        elif changed and (sent or known_failure):
+            logger.warning(
+                "retaining local artifact after archive failure job=%s", id
+            )
         logger.info("job=%s status=%s bytes=%d", id, status, size)

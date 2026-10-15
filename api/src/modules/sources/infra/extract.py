@@ -216,13 +216,6 @@ class ExtractorProcess:
                         bytes=min(size, self.config.max_bytes)
                     )
                 )
-                if filename is not None:
-                    snapshot = TransferProgress(
-                        bytes=(root / (stem + ".dat")).stat().st_size,
-                        percent=99,
-                        basis="bytes",
-                        total_items=1,
-                    )
                 if not checkpoint(snapshot, deadline):
                     raise TransferFailed("cancelled")
                 if finished:

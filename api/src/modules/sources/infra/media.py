@@ -1,8 +1,11 @@
 """Offline media conversion, called only inside a bounded source child."""
 
 import json
+import selectors
 import signal
 import subprocess
+import time
+from collections.abc import Callable
 from pathlib import Path
 
 from src.modules.sources.domain.media import input_container, output_plan
@@ -58,7 +61,12 @@ def probe_media(path: Path, container: str) -> dict:
 
 
 def normalize_media(
-    path: Path, limit: int, *, required: bool, audio_only: bool = False
+    path: Path,
+    limit: int,
+    *,
+    required: bool,
+    audio_only: bool = False,
+    progress: Callable[[float], None] | None = None,
 ) -> Path:
     with path.open("rb") as source:
         container = input_container(source.read(4096))
@@ -85,6 +93,7 @@ def normalize_media(
         audio.get("codec_name") if audio else None,
     )
     output = path.with_name(path.stem + "-ready" + plan.extension)
+    duration = float(media.get("format", {}).get("duration") or 0)
     args = [
         "ffmpeg",
         "-v",
@@ -123,9 +132,17 @@ def normalize_media(
         args += ["-map", f"0:{audio['index']}", "-c:a", plan.audio_codec]
         if plan.audio_codec != "copy":
             args += ["-b:a", "192k" if not video else "128k"]
+            if plan.audio_codec == "libmp3lame":
+                # Speed up long AAC/Opus-to-MP3 conversions without changing
+                # the established 192 kbps output bitrate.
+                args += ["-compression_level", "7"]
     args += [str(output)]
     try:
-        subprocess.run(args, check=True, capture_output=True, timeout=120)
+        if progress is None:
+            subprocess.run(args, check=True, capture_output=True, timeout=120)
+        else:
+            args[-1:-1] = ["-progress", "pipe:1", "-nostats"]
+            _run_with_progress(args, duration, progress)
     except subprocess.TimeoutExpired:
         raise ValueError("transfer_failed") from None
     except subprocess.CalledProcessError as error:
@@ -137,7 +154,6 @@ def normalize_media(
     if not 0 < output.stat().st_size <= limit:
         raise ValueError("too_large")
     converted = probe_media(output, "mov" if video else "mp3")
-    duration = float(media.get("format", {}).get("duration") or 0)
     actual = float(converted.get("format", {}).get("duration") or 0)
     if not actual or (duration and actual < duration - 2):
         raise ValueError("incomplete_file")
@@ -155,3 +171,42 @@ def normalize_media(
     destination = path.with_suffix(plan.extension)
     output.rename(destination)
     return destination
+
+
+def _run_with_progress(
+    args: list[str], duration: float, progress: Callable[[float], None]
+) -> None:
+    process = subprocess.Popen(
+        args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
+    )
+    assert process.stdout is not None
+    selector = selectors.DefaultSelector()
+    selector.register(process.stdout, selectors.EVENT_READ)
+    deadline = time.monotonic() + 120
+    latest_time = 0
+    try:
+        while process.poll() is None:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                process.kill()
+                process.wait()
+                raise subprocess.TimeoutExpired(args, 120)
+            for _key, _ in selector.select(min(1, remaining)):
+                line = process.stdout.readline()
+                if not line:
+                    continue
+                name, separator, value = (
+                    line.decode("ascii", "ignore").strip().partition("=")
+                )
+                if separator and name == "out_time_us":
+                    latest_time = max(latest_time, int(value or 0))
+                    if duration > 0:
+                        progress(
+                            min(0.99, latest_time / (duration * 1_000_000))
+                        )
+        if process.wait() != 0:
+            raise subprocess.CalledProcessError(process.returncode, args)
+        progress(1.0)
+    finally:
+        selector.close()
+        process.stdout.close()
