@@ -1060,3 +1060,14 @@ session. Anonymous profile API probes also returned HTTP 429; a web page HTTP
 200 without media data does not constitute a successful extraction. No
 unverified external provider was enabled and no universal availability claim
 is made. Pinned dependencies and the heavy extractor limit are unchanged.
+
+For URLs outside the named source list, a non-file response from the bounded
+direct downloader now invokes the existing page extractor. This supports video
+pages rather than requiring a raw media URL. Only `direct_link_required` starts
+this fallback; unsafe addresses, oversized/incomplete transfers, cancellation
+and network failures do not. Page extraction shares the application-scoped
+heavy extractor slot with YouTube/Spotify because a page may embed those engines.
+Both paths remain inside one transfer deadline and retain all DNS, redirect,
+connection, scratch-disk and file-size checks. Direct files still use their
+original streaming/normalization path. This is extractor support, not a promise
+that inaccessible, expired or DRM-protected media can be downloaded.

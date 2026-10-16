@@ -38,7 +38,7 @@ class ExtractorProcess:
     ) -> SourceFile:
         validate_url(url)
         platform = source_platform(url)
-        if platform in {"youtube", "spotify"}:
+        if platform in {None, "youtube", "spotify"}:
             async with self._js_slots:
                 if platform == "spotify":
                     file = await self._retry(

@@ -81,7 +81,17 @@ class SourceTransfers:
             except ValueError:
                 raise TransferFailed("source_auth_unavailable") from None
         if engine is self.direct:
-            result = await self.direct.download(id, token, url, downloading)
+            try:
+                result = await self.direct.download(
+                    id, token, url, downloading
+                )
+            except TransferFailed as error:
+                if str(error) != "direct_link_required":
+                    raise
+                # Only a non-file response starts page extraction. Security,
+                # integrity and uncertain outcomes never trigger another path.
+                engine = self.extractor
+                result = await engine.download(id, token, url, progress)
         else:
             try:
                 selected = self.extractor
