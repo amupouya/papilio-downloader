@@ -14,6 +14,7 @@ from downloader_contracts.api import (
     ReplayRequest,
     SourceReport,
 )
+from downloader_contracts.media import MediaMetadata
 from downloader_contracts.playlists import (
     PlaylistCreate,
     PlaylistDownload,
@@ -144,7 +145,14 @@ class SharedArtifacts(Protocol):
 
 class TelegramDocuments(Protocol):
     async def send_file(
-        self, owner: int, path: Path, filename: str, caption: str
+        self,
+        owner: int,
+        path: Path,
+        filename: str,
+        caption: str,
+        *,
+        media: MediaMetadata | None = None,
+        details_action: str | None = None,
     ) -> DeliveryResult: ...
 
 

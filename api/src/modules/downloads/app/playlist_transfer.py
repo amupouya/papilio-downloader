@@ -117,6 +117,7 @@ class PlaylistTransfer:
                             file.filename,
                             file.bytes,
                             file.source_url,
+                            file.media,
                         )
                     )
                     total += file.bytes

@@ -37,6 +37,14 @@ from downloader_contracts.tips import (
 
 
 class Backend:
+    async def media_details(self, owner: int, job: str, index: int):
+        from downloader_contracts.media import MediaMetadata
+
+        payload = await self.request(
+            "GET", f"/internal/media/{owner}/{job}", params={"index": index}
+        )
+        return MediaMetadata.model_validate(payload)
+
     async def share_publish(
         self, owner: int, id: str, body: PlaylistShareUpdate
     ) -> PlaylistShareView:
@@ -299,9 +307,7 @@ class Backend:
     async def cancel(self, owner: int, id: str) -> None:
         await self.request("POST", f"/internal/jobs/{owner}/{id}/cancel")
 
-    async def library(
-        self, owner: int, term: str, offset: int
-    ) -> LibraryPage:
+    async def library(self, owner: int, term: str, offset: int) -> LibraryPage:
         payload = await self.request(
             "GET",
             f"/internal/library/{owner}",

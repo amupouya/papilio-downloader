@@ -51,6 +51,7 @@ class OrderedDelivery:
                 filename=r.filename,
                 source_url=r.source_url,
                 origin_url=r.origin_url,
+                media=r.media.model_dump(mode="json") if r.media else None,
                 bytes=r.bytes,
                 created_at=now,
             )
@@ -67,6 +68,7 @@ class OrderedDelivery:
                 row.item_index,
                 row.source_url,
                 row.origin_url,
+                row.media,
             )
             != (
                 plan.owner_id,
@@ -76,6 +78,7 @@ class OrderedDelivery:
                 plan.item_index,
                 plan.source_url,
                 plan.origin_url,
+                plan.media,
             )
             for row, plan in zip(rows, plans, strict=True)
         ):

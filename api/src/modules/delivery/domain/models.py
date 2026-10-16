@@ -5,6 +5,7 @@ from papilio.infra.db.schema.fields import (
     BigIntField,
     CharField,
     IntField,
+    JSONField,
     TimestampField,
 )
 
@@ -16,6 +17,9 @@ class DeliveryItemModel(BaseEntity):
     artifact_token: str = CharField(36)
     item_index: int = IntField()
     total_items: int = IntField()
+    media: dict | None = JSONField(
+        default=None, nullable=True, none_as_null=True
+    )
     filename: str = CharField(120)
     source_url: str | None = CharField(2048, default=None, nullable=True)
     origin_url: str | None = CharField(2048, default=None, nullable=True)

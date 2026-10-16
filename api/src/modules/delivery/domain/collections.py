@@ -17,6 +17,7 @@ class ItemPlan(BaseModel):
     created_at: datetime
     source_url: str | None = None
     origin_url: str | None = None
+    media: dict | None = None
     status: Literal["pending"] = "pending"
 
 
@@ -39,6 +40,7 @@ class ItemRecord:
     receipt: int | None
     source_url: str | None = None
     origin_url: str | None = None
+    media: dict | None = None
 
 
 @dataclass(frozen=True)

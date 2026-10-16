@@ -33,6 +33,20 @@ class DocumentDelivery:
                 if self.render_caption
                 else self.caption
             )
+            if request.media is not None:
+                index = (
+                    request.item_index
+                    if request.item_index is not None
+                    else -1
+                )
+                return await self.telegram.send_file(
+                    request.owner_id,
+                    path,
+                    request.filename,
+                    caption,
+                    media=request.media,
+                    details_action=f"md:{request.id}:{index}:0",
+                )
             result = await self.telegram.send_file(
                 request.owner_id, path, request.filename, caption
             )

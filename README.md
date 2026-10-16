@@ -1094,3 +1094,32 @@ provider; its measured memory peak was 462,229,504 bytes without OOM. The
 experimental browser is not enabled in the bot. Original-story and highlight
 support is still unresolved in the deployed application; neither an HTTP 200
 metadata page nor a desktop-only result is reported as production completion.
+
+
+### Public media metadata
+
+Source extraction preserves versioned public metadata for individual files and
+collection members: captions/descriptions, creator, available engagement counts,
+dates, dimensions, duration and selected provider-specific facts. Unavailable
+values stay absent; zero counts remain zero. Spotify metadata comes from its
+catalogue rather than borrowing engagement counts from its audio match.
+
+An additive Alembic revision stores snapshots in nullable JSON columns on jobs
+and delivery items. Ordered delivery treats member metadata as immutable.
+Owner-checked detail pages retain long captions; cached artifact restoration
+retains the original snapshot and its capture time. Legacy cached files may
+lack metadata until a fresh extraction. Raw extractor responses, credentials
+and signed media URLs are excluded from these snapshots.
+
+Available artwork is fetched through the extractor's public network boundary,
+converted to a bounded JPEG snapshot, and retained with the metadata. Video
+covers and audio thumbnails travel with the original media send, preserving its
+single receipt and unknown-outcome rules. Artwork failure cannot trigger a
+second media send. Public metadata uses a compact caption and a styled details
+button; longer descriptions are paginated inside the bot without another
+download. Private owner checks are not bypassed by a forwarded button.
+
+Local verification includes real MySQL persistence/ownership/immutability,
+HTML and long-caption handling, artwork conversion and cleanup, validation,
+and ambiguous-send behavior. Production verification is recorded separately
+below after deployment; offline checks alone do not certify live providers.

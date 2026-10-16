@@ -1,6 +1,8 @@
 import asyncio
+from dataclasses import replace
 
 from downloader_contracts.api import TransferProgress
+from downloader_contracts.media import MediaMetadata
 from src.config.settings import Runtime
 from src.modules.source_auth.interfaces import ISourceSessions
 from src.modules.sources.domain.artifacts import SourceFile
@@ -126,6 +128,7 @@ class SourceTransfers:
             result.filename,
             result.source_url,
             members=result.members,
+            media=result.media,
         )
         if engine is self.direct:
             result = await self.normalizer.normalize(
@@ -142,4 +145,10 @@ class SourceTransfers:
             )
             if not continuing:
                 raise TransferFailed("cancelled")
-        return result
+        return replace(
+            result,
+            media=result.media
+            or MediaMetadata(
+                provider=platform or "direct", title=result.filename
+            ),
+        )

@@ -63,6 +63,7 @@ class ItemData(Protocol):
 
 
 class IReceiptOrigins(Protocol):
+    async def media(self, owner: int, job: str, index: int) -> dict | None: ...
     async def origins(self, owner: int) -> tuple[DeliveredOrigin, ...]: ...
     async def known_origins(
         self, owner: int, urls: tuple[str, ...]

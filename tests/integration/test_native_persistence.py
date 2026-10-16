@@ -1921,3 +1921,55 @@ async def test_recovery_stages_legacy_queued_jobs_without_new_reservation(
             await (await scope.get(IOutbox)).get(job.id)
         ).aggregate_id == job.id
     assert (await usage(container))["reserved"] == 50_000_000
+
+
+async def test_media_metadata_is_durable_owned_and_collection_specific(
+    container,
+):
+    from downloader_contracts.api import DeliveryRequest
+    from downloader_contracts.media import MediaMetadata
+    from src.modules.delivery.interfaces import IOrderedDelivery
+
+    job = await admit(container, key="metadata")
+    token = uuid4()
+    first = MediaMetadata(
+        provider="instagram", description="Original <caption>", likes=0
+    )
+    second = MediaMetadata(
+        provider="instagram", description="Second slide", comments=23
+    )
+    async with container() as scope:
+        jobs = await scope.get(Jobs)
+        assert await jobs.claim(job.id, str(token))
+        assert await jobs.delivering(
+            job.id, str(token), 20, "Collection", None, first.model_dump()
+        )
+        delivery = await scope.get(IOrderedDelivery)
+        requests = tuple(
+            DeliveryRequest(
+                id=job.id,
+                token=token,
+                owner_id=123,
+                filename=f"{index}.mp4",
+                bytes=10,
+                item_index=index,
+                total_items=2,
+                media=media,
+            )
+            for index, media in enumerate((first, second))
+        )
+        await delivery.prepare(requests)
+    async with container() as scope:
+        queries = await scope.get(IDownloadQueries)
+        assert (await queries.media(123, job.id, -1))["likes"] == 0
+        assert (await queries.media(123, job.id, 0))[
+            "description"
+        ] == "Original <caption>"
+        assert (await queries.media(123, job.id, 1))["comments"] == 23
+        assert await queries.media(123, job.id, 2) is None
+        with pytest.raises(Rejected, match="not_found"):
+            await queries.media(456, job.id, 0)
+        delivery = await scope.get(IOrderedDelivery)
+        changed = requests[0].model_copy(update={"media": second})
+        with pytest.raises(ValueError, match="collection_delivery_conflict"):
+            await delivery.prepare((changed, requests[1]))

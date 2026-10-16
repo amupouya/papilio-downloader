@@ -115,6 +115,7 @@ class JobService:
         size: int,
         filename: str,
         source_url: str | None = None,
+        media: dict | None = None,
     ) -> bool:
         progressing = await self.progress(id, token, size)
         if not progressing:
@@ -127,6 +128,7 @@ class JobService:
                 lease_until=now
                 + timedelta(seconds=self.delivery_seconds + 50),
                 source_url=source_url,
+                media=media,
             ),
         )
         return True

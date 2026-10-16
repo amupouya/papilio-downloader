@@ -34,6 +34,15 @@ class DownloadQueries:
         self.origins = origins
 
     @transactional
+    async def media(self, owner: int, id: str, index: int) -> dict | None:
+        job = await self.get(owner, id)
+        if index == -1:
+            return job.media
+        if self.origins is None:
+            return None
+        return await self.origins.media(owner, id, index)
+
+    @transactional
     async def source_report(self, owner: int) -> SourceReport:
         if owner <= 0:
             raise Rejected("not_found")

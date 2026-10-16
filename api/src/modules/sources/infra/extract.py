@@ -16,6 +16,7 @@ from uuid import UUID
 from pydantic import SecretBytes
 
 from downloader_contracts.api import TransferProgress
+from downloader_contracts.media import MediaMetadata
 from src.config.settings import Runtime
 from src.modules.sources.domain.artifacts import SourceFile, SourceMember
 from src.modules.sources.domain.errors import TransferFailed
@@ -300,9 +301,21 @@ class ExtractorProcess:
                 and (scratch / "youtube.cookies.txt").is_file()
                 else None,
                 tuple(
-                    SourceMember(**member)
+                    SourceMember(
+                        **{
+                            **member,
+                            "media": MediaMetadata.model_validate(
+                                member["media"]
+                            )
+                            if member.get("media")
+                            else None,
+                        }
+                    )
                     for member in result.get("members", [])
                 ),
+                MediaMetadata.model_validate(result["media"])
+                if result.get("media")
+                else None,
             )
         finally:
             try:

@@ -27,6 +27,7 @@ from downloader_bot.presentation import (
 )
 from downloader_bot.routers.downloads import Updates
 from downloader_bot.routers.library import LibraryUpdates
+from downloader_bot.routers.media import MediaUpdates
 from downloader_bot.routers.playlists import PlaylistUpdates
 from downloader_bot.routers.preferences import PreferenceUpdates
 from downloader_bot.routers.sharing import SharingUpdates
@@ -37,6 +38,7 @@ def compose(
     bot: Bot, backend: Backend, settings: BotSettings, bot_id: int
 ) -> tuple[Dispatcher, Gateway]:
     dispatcher = Dispatcher()
+    dispatcher.include_router(MediaUpdates(backend).router)
     dispatcher.include_router(PreferenceUpdates(backend).router)
     tips = TipRequests(backend, TelegramStarLedger(bot))
     dispatcher.include_router(TipUpdates(tips, settings.stars_enabled).router)
@@ -51,9 +53,7 @@ def compose(
     dispatcher.include_router(
         PlaylistUpdates(playlist_requests, progress).router
     )
-    dispatcher.include_router(
-        Updates(download_requests, progress).router
-    )
+    dispatcher.include_router(Updates(download_requests, progress).router)
     gateway = Gateway(
         DocumentDelivery(
             SharedArtifactReader(settings),

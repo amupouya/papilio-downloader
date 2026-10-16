@@ -32,7 +32,7 @@ class Gateway:
         self.stars = stars
         self.progress_tasks: set[asyncio.Task[bool]] = set()
         self.ready = False
-        self.app = web.Application(client_max_size=4096)
+        self.app = web.Application(client_max_size=1024 * 1024)
         self.app.add_routes(
             [
                 web.get("/health", self.health),

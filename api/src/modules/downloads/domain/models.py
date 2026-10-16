@@ -24,6 +24,9 @@ class DownloadJobModel(BaseEntity):
     url: str = CharField(2048)
     status: str = CharField(24, default="queued")
     bytes: int = BigIntField(default=0)
+    media: dict | None = JSONField(
+        default=None, nullable=True, none_as_null=True
+    )
     filename: str = CharField(120, default="download.dat")
     source_url: str | None = CharField(2048, default=None, nullable=True)
     playlist: dict | None = JSONField(

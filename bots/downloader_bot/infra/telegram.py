@@ -1,3 +1,4 @@
+import base64
 from pathlib import Path
 
 from aiogram import Bot
@@ -7,6 +8,7 @@ from aiogram.exceptions import (
     TelegramRetryAfter,
 )
 from aiogram.types import (
+    BufferedInputFile,
     FSInputFile,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
@@ -14,6 +16,7 @@ from aiogram.types import (
 
 from downloader_bot.domain.screens import Screen
 from downloader_contracts.api import DeliveryResult
+from downloader_contracts.media import MediaMetadata
 
 
 class TelegramClient:
@@ -38,30 +41,67 @@ class TelegramClient:
         return True
 
     async def send_file(
-        self, owner: int, path: Path, filename: str, caption: str
+        self,
+        owner: int,
+        path: Path,
+        filename: str,
+        caption: str,
+        *,
+        media: MediaMetadata | None = None,
+        details_action: str | None = None,
     ) -> DeliveryResult:
         try:
-            media = FSInputFile(path, filename=filename)
+            artwork = (
+                BufferedInputFile(
+                    base64.b64decode(media.cover_jpeg), filename="cover.jpg"
+                )
+                if media is not None and media.cover_jpeg
+                else None
+            )
+            markup = (
+                InlineKeyboardMarkup(
+                    inline_keyboard=[
+                        [
+                            InlineKeyboardButton(
+                                text="📋 کپشن و اطلاعات کامل",
+                                callback_data=details_action,
+                                style="primary",
+                            )
+                        ]
+                    ]
+                )
+                if details_action
+                else None
+            )
+            upload = FSInputFile(path, filename=filename)
             if filename.lower().endswith(".mp3"):
                 message = await self.bot.send_audio(
                     owner,
-                    media,
+                    upload,
+                    thumbnail=artwork,
                     caption=caption,
+                    parse_mode="HTML",
+                    reply_markup=markup,
                     request_timeout=self.upload_seconds,
                 )
             elif filename.lower().endswith(".mp4"):
                 message = await self.bot.send_video(
                     owner,
-                    media,
+                    upload,
                     caption=caption,
+                    parse_mode="HTML",
+                    reply_markup=markup,
                     supports_streaming=True,
+                    cover=artwork,
                     request_timeout=self.upload_seconds,
                 )
             else:
                 message = await self.bot.send_document(
                     owner,
-                    media,
+                    upload,
                     caption=caption,
+                    parse_mode="HTML",
+                    reply_markup=markup,
                     request_timeout=self.upload_seconds,
                 )
             return DeliveryResult(

@@ -1,6 +1,7 @@
 from html import escape
 
 from downloader_bot.domain.screens import Button, Screen
+from downloader_bot.presentation_media import caption_facts
 from downloader_contracts.api import (
     DeliveryRequest,
     JobPage,
@@ -20,6 +21,8 @@ def delivery_caption(request: DeliveryRequest) -> str:
             + " از "
             + digits(request.total_items)
         )
+    if request.media is not None:
+        prefix += "\n\n" + caption_facts(request.media)
     return prefix
 
 

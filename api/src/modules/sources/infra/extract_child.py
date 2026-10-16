@@ -18,8 +18,11 @@ from zipfile import ZIP_STORED, ZipFile
 from src.modules.sources.app.spotify import SpotifyResolution
 from src.modules.sources.domain.platforms import source_platform
 from src.modules.sources.domain.urls import safe_media_filename, validate_url
+from src.modules.sources.infra.covers import cover_snapshot
+from src.modules.sources.infra.failures import failure_code
 from src.modules.sources.infra.formats import BudgetFormats
 from src.modules.sources.infra.media import MEDIA_EXTENSIONS, normalize_media
+from src.modules.sources.infra.metadata import public_metadata
 from src.modules.sources.infra.network import install_public_network
 from src.modules.sources.infra.pinterest import pinterest
 from src.modules.sources.infra.progress import ExtractionProgress
@@ -261,6 +264,13 @@ def main() -> dict:
                 [", ".join(track.artists), track.title]
             )
             entry["papilio_source_url"] = source
+            entry["papilio_catalogue_metadata"] = {
+                "title": track.title,
+                "artist": ", ".join(track.artists),
+                "artists": list(track.artists),
+                "duration": track.duration,
+                "album": collection.title,
+            }
             spotify_entries.append(entry)
         if len(spotify_entries) == 1:
             attribution = spotify_entries[0]["papilio_source_url"]
@@ -293,7 +303,7 @@ def main() -> dict:
                     )
                 )
             social_info = {
-                "title": social_info.get("title"),
+                **social_info,
                 "entries": social_entries,
             }
         info: dict[str, Any] = (
@@ -363,6 +373,15 @@ def main() -> dict:
             verify_media(path, entry.get("duration"))
             progress.verified(index - 1)
             outputs.append(path)
+            metadata = public_metadata(
+                platform or "direct",
+                entry.get("papilio_catalogue_metadata", entry),
+                None if spotify else info,
+            )
+            if path.suffix == ".mp4" or path.suffix == ".mp3":
+                metadata["cover_jpeg"] = cover_snapshot(
+                    downloader, entry, root
+                )
             members.append(
                 {
                     "archive_name": path.name,
@@ -372,6 +391,7 @@ def main() -> dict:
                     ),
                     "bytes": path.stat().st_size,
                     "source_url": entry.get("papilio_source_url"),
+                    "media": metadata,
                 }
             )
     if len(outputs) == 1:
@@ -394,6 +414,11 @@ def main() -> dict:
     )
     result = artifact_result(
         path, limit + 65536 if len(outputs) > 1 else limit, filename
+    )
+    result["media"] = (
+        members[0]["media"]
+        if len(outputs) == 1
+        else public_metadata(platform or "direct", info)
     )
     if len(outputs) > 1:
         result["members"] = members
@@ -518,32 +543,5 @@ if __name__ == "__main__":
     try:
         result = main()
     except Exception as error:
-        code = str(error)
-        allowed = {
-            "unsafe_url",
-            "too_large",
-            "login_required",
-            "unsupported_source",
-            "collection_unsupported",
-            "incomplete_file",
-            "source_unavailable",
-            "matching_track_unavailable",
-            "source_auth_unavailable",
-            "spotify_unavailable",
-            "transfer_failed",
-            "incomplete_catalogue",
-        }
-        if code not in allowed:
-            text = code.lower()
-            code = (
-                "unsafe_url"
-                if "unsafe_url" in text
-                else "login_required"
-                if any(
-                    v in text
-                    for v in ("log in", "login", "sign in", "cookies")
-                )
-                else "source_unavailable"
-            )
-        result = {"error": code}
+        result = {"error": failure_code(error)}
     print(json.dumps(result), flush=True)

@@ -15,6 +15,7 @@ class DownloadClaim(BaseModel):
     completed_items: int = 0
     total_items: None = None
     source_url: None = None
+    media: None = None
 
 
 class DownloadProgress(BaseModel):
@@ -31,6 +32,7 @@ class CollectionProgress(BaseModel):
 
 
 class DeliveryPreparation(BaseModel):
+    media: dict | None = None
     filename: str
     lease_until: datetime
     status: Literal["delivering"] = "delivering"

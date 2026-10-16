@@ -123,3 +123,21 @@ async def cancel(
         return {"status": await commands.cancel(owner, str(id))}
     except Rejected as error:
         raise HTTPException(409, str(error)) from None
+
+
+@router.get("/media/{owner}/{id}")
+@inject
+async def media_details(
+    owner: int,
+    id: UUID,
+    queries: FromDishka[IDownloadQueries],
+    index: int = Query(default=-1, ge=-1, le=49),
+):
+    try:
+        media = await queries.media(owner, str(id), index)
+    except Rejected:
+        raise HTTPException(404, "not_found") from None
+    if media is None:
+        raise HTTPException(404, "not_found")
+    # Artwork is sent with the file, never needed in the text details response.
+    return {k: v for k, v in media.items() if k != "cover_jpeg"}

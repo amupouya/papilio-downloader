@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 from papilio.infra.db.tools.decorators import transactional
 
 from downloader_contracts.api import TransferProgress
+from downloader_contracts.media import MediaMetadata
 from src.config.settings import Runtime
 from src.modules.delivery.interfaces import ItemData
 from src.modules.downloads.interfaces import JobData
@@ -102,8 +103,19 @@ class CachedDownloads:
                 total,
                 playlist.title if playlist else previous.filename,
                 previous.source_url,
+                media=MediaMetadata.model_validate(previous.media)
+                if previous.media
+                else None,
                 members=tuple(
-                    SourceMember(str(i), x.filename, x.bytes, x.source_url)
+                    SourceMember(
+                        str(i),
+                        x.filename,
+                        x.bytes,
+                        x.source_url,
+                        MediaMetadata.model_validate(x.media)
+                        if x.media
+                        else None,
+                    )
                     for i, x in enumerate(items)
                 ),
             )

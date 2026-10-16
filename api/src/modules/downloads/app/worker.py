@@ -130,8 +130,11 @@ class Worker:
         size: int,
         filename: str,
         source_url: str | None = None,
+        media: dict | None = None,
     ) -> JobRecord | None:
-        if await self.jobs.delivering(id, token, size, filename, source_url):
+        if await self.jobs.delivering(
+            id, token, size, filename, source_url, media
+        ):
             if self.inbox is not None:
                 await self.inbox.extend(
                     id, DOWNLOAD_GROUP, token, self.delivery_seconds + 60
@@ -355,7 +358,12 @@ class Worker:
             else file.filename
         )
         prepared = await self._prepare(
-            id, token, size, filename, file.source_url
+            id,
+            token,
+            size,
+            filename,
+            file.source_url,
+            file.media.model_dump(mode="json") if file.media else None,
         )
         if not prepared:
             await self.artifacts.remove(id, token)
@@ -380,6 +388,7 @@ class Worker:
                     owner_id=prepared.owner_id,
                     filename=member.filename,
                     bytes=member.bytes,
+                    media=file.members[member.index].media or file.media,
                     item_index=member.index,
                     total_items=len(members),
                     origin_url=job.playlist.urls[member.index]
@@ -440,6 +449,7 @@ class Worker:
                 filename=prepared.filename,
                 bytes=prepared.bytes,
                 source_url=prepared.source_url,
+                media=file.media,
             )
         )
         receipt = evidence.receipt

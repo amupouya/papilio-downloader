@@ -6,6 +6,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 
 from downloader_contracts.jobs import JobStatus
+from downloader_contracts.media import MediaMetadata
 
 
 class Admission(BaseModel):
@@ -101,6 +102,7 @@ class DeliveryRequest(BaseModel):
     total_items: int | None = Field(default=None, ge=2)
     source_url: str | None = Field(default=None, max_length=2048)
     origin_url: str | None = Field(default=None, max_length=2048)
+    media: MediaMetadata | None = None
 
 
 class DeliveryResult(BaseModel):

@@ -31,6 +31,7 @@ class JobRecord:
     receipt: int | None = None
     parent_id: str | None = None
     parent_position: int | None = None
+    media: dict | None = None
 
     @property
     def is_collection(self) -> bool:
