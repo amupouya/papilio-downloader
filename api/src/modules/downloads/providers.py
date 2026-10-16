@@ -6,6 +6,7 @@ from src.modules.delivery.interfaces import (
     IDeliveryCommands,
     IOrderedDelivery,
     IReceiptOrigins,
+    ItemData,
 )
 from src.modules.downloads.app.cached import CachedDownloads
 from src.modules.downloads.app.commands import Commands
@@ -31,10 +32,11 @@ from src.modules.downloads.tasks.schedulers import (
 )
 from src.modules.messaging.inbox.public import IInbox
 from src.modules.messaging.outbox.public import IOutbox, MessageTransport
-from src.modules.sources.interfaces import ISourceTransfers
+from src.modules.sources.interfaces import ISourceMetadata, ISourceTransfers
 from src.modules.storage.interfaces import (
     IArtifactArchive,
     IArtifactCleanup,
+    IArtifactRestore,
     ICollectionArtifacts,
     IPlaylistArtifacts,
 )
@@ -54,7 +56,17 @@ class DownloadProvider(Provider):
 
     worker_contract = alias(Worker, provides=IDownloadWorker)
     commands_contract = alias(Commands, provides=IDownloadCommands)
-    cached = provide(CachedDownloads)
+
+    @provide
+    def cached(
+        self,
+        jobs: JobData,
+        items: ItemData,
+        restore: IArtifactRestore,
+        config: Runtime,
+        metadata: ISourceMetadata,
+    ) -> CachedDownloads:
+        return CachedDownloads(jobs, items, restore, config, metadata)
 
     @provide
     def playlist_transfer(

@@ -8,6 +8,7 @@ from src.config.settings import Runtime
 from src.modules.delivery.interfaces import ItemData
 from src.modules.downloads.interfaces import JobData
 from src.modules.sources.domain.artifacts import SourceFile, SourceMember
+from src.modules.sources.interfaces import ISourceMetadata
 from src.modules.storage.interfaces import IArtifactRestore, StoredMember
 
 
@@ -20,9 +21,11 @@ class CachedDownloads:
         items: ItemData,
         restore: IArtifactRestore,
         config: Runtime,
+        metadata: ISourceMetadata | None = None,
     ):
         self.repository, self.items, self.restore = jobs, items, restore
         self.config = config
+        self.metadata = metadata
 
     @transactional
     async def _candidates(self, owner, url, playlist):
@@ -99,13 +102,20 @@ class CachedDownloads:
                 StoredMember(i, x.filename, x.bytes)
                 for i, x in enumerate(items)
             )
+            media = (
+                MediaMetadata.model_validate(previous.media)
+                if previous.media
+                else None
+            )
+            if media is None and self.metadata is not None and not items:
+                media = await self.metadata.describe(url)
+                if not await checkpoint(total):
+                    raise ValueError("cancelled")
             file = SourceFile(
                 total,
                 playlist.title if playlist else previous.filename,
                 previous.source_url,
-                media=MediaMetadata.model_validate(previous.media)
-                if previous.media
-                else None,
+                media=media,
                 members=tuple(
                     SourceMember(
                         str(i),

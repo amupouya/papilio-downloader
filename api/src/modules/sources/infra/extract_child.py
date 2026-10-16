@@ -153,6 +153,30 @@ def main() -> dict:
         },
         "remote_components": [],
     }
+    if request.get("metadata_only"):
+        if source_platform(url) != "spotify":
+            raise ValueError("unsupported_source")
+        options["socket_timeout"] = 3
+        catalogue = SpotifyCatalogue(
+            lambda: PublicDownloader(cast(Any, options))
+        )
+        track = catalogue.track(url)
+        metadata = public_metadata(
+            "spotify",
+            {
+                "title": track.title,
+                "artist": ", ".join(track.artists),
+                "uploader": ", ".join(track.artists),
+                "artists": list(track.artists),
+                "duration": track.duration,
+                "album": track.album,
+            },
+        )
+        with PublicDownloader(cast(Any, options)) as downloader:
+            metadata["cover_jpeg"] = cover_snapshot(
+                downloader, {"thumbnail": track.cover_url}, root
+            )
+        return metadata
     if request.get("catalogue_only"):
         from dataclasses import asdict
 

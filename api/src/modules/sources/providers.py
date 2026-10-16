@@ -11,6 +11,7 @@ from src.modules.sources.interfaces import (
     DirectFileEngine,
     ExtractorEngine,
     ISourceCatalogue,
+    ISourceMetadata,
     ISourceTransfers,
     MediaNormalizer,
     RemoteExtractorEngine,
@@ -19,7 +20,13 @@ from src.modules.sources.interfaces import (
 
 class SourceProvider(Provider):
     scope = Scope.APP
-    catalogue = provide(CatalogueProcess, provides=ISourceCatalogue)
+
+    @provide
+    def catalogue_process(self, process: ExtractorProcess) -> CatalogueProcess:
+        return CatalogueProcess(process.heavy_slots)
+
+    catalogue = alias(CatalogueProcess, provides=ISourceCatalogue)
+    metadata = alias(CatalogueProcess, provides=ISourceMetadata)
     direct = provide(DirectTransfer, provides=DirectFileEngine)
     remote = provide(RemoteExtractor, provides=RemoteExtractorEngine)
     process = provide(ExtractorProcess)

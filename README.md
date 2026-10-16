@@ -1107,8 +1107,12 @@ catalogue rather than borrowing engagement counts from its audio match.
 An additive Alembic revision stores snapshots in nullable JSON columns on jobs
 and delivery items. Ordered delivery treats member metadata as immutable.
 Owner-checked detail pages retain long captions; cached artifact restoration
-retains the original snapshot and its capture time. Legacy cached files may
-lack metadata until a fresh extraction. Raw extractor responses, credentials
+retains the original snapshot and its capture time. Legacy Spotify audio cache
+hits refresh public catalogue metadata without downloading the recording again;
+this optional refresh shares the existing heavy extractor slot, has a bounded
+deadline, and cannot turn a successful cache restore into an audio download.
+Other legacy cached files may lack metadata until a fresh extraction.
+Raw extractor responses, credentials
 and signed media URLs are excluded from these snapshots.
 
 Available artwork is fetched through the extractor's public network boundary,

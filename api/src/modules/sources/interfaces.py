@@ -4,6 +4,7 @@ from typing import Literal, Protocol
 from pydantic import SecretBytes
 
 from downloader_contracts.api import TransferProgress
+from downloader_contracts.media import MediaMetadata
 from src.modules.sources.domain.artifacts import SourceFile
 from src.modules.sources.domain.artifacts import SourceMember as SourceMember
 from src.modules.sources.domain.catalogue import (
@@ -13,6 +14,10 @@ from src.modules.sources.domain.catalogue import (
 )
 
 Progress = Callable[[TransferProgress], Awaitable[bool]]
+
+
+class ISourceMetadata(Protocol):
+    async def describe(self, url: str) -> MediaMetadata | None: ...
 
 
 class ISourceCatalogue(Protocol):

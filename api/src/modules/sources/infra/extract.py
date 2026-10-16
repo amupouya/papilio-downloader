@@ -29,6 +29,10 @@ class ExtractorProcess:
         self.config = config
         self._js_slots = asyncio.Semaphore(config.source_js_concurrency)
 
+    @property
+    def heavy_slots(self) -> asyncio.Semaphore:
+        return self._js_slots
+
     async def download(
         self,
         id: str,

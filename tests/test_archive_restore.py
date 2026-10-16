@@ -199,3 +199,50 @@ async def test_restore_cancellation_waits_for_background_io_to_stop():
     with pytest.raises(asyncio.CancelledError):
         await task
     assert finished == [True]
+
+
+async def test_legacy_spotify_cache_enriches_without_downloading_audio():
+    from downloader_contracts.media import MediaMetadata
+
+    restored = SimpleNamespace(restore=AsyncMock(return_value=True))
+    metadata = SimpleNamespace(
+        describe=AsyncMock(
+            return_value=MediaMetadata(
+                provider="spotify", title="Original catalogue title"
+            )
+        )
+    )
+    cache = CachedDownloads(
+        None, None, restored, Runtime(service_key="x" * 32), metadata
+    )
+    job = JobRecord(
+        "old",
+        1,
+        "https://open.spotify.com/track/3n3Ppam7vgaVa1iaRUc9Lp",
+        "completed",
+        bytes=3,
+        filename="track.mp3",
+        token="old-token",
+        receipt=7,
+    )
+    cache._candidates = AsyncMock(return_value=[(job, ())])
+    file, _ = await cache.get(
+        1, "new", "token", job.url, AsyncMock(return_value=True)
+    )
+    assert file.bytes == 3 and file.media.title == "Original catalogue title"
+    restored.restore.assert_awaited_once()
+    metadata.describe.assert_awaited_once_with(job.url)
+    enriched = JobRecord(
+        "enriched",
+        1,
+        job.url,
+        "completed",
+        bytes=3,
+        filename="track.mp3",
+        token="old-token",
+        receipt=8,
+        media=file.media.model_dump(),
+    )
+    cache._candidates = AsyncMock(return_value=[(enriched, ())])
+    await cache.get(1, "next", "token2", job.url, AsyncMock(return_value=True))
+    assert metadata.describe.await_count == 1

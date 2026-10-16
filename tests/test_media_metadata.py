@@ -165,3 +165,35 @@ def test_cover_snapshot_converts_public_artwork_and_cleans_scratch(tmp_path):
         is None
     )
     assert client.calls == 1
+
+
+async def test_metadata_refresh_shares_heavy_slot_without_blocking_loop():
+    import asyncio
+    from unittest.mock import AsyncMock
+
+    from src.modules.sources.infra.catalogue import CatalogueProcess
+
+    slots = asyncio.Semaphore(1)
+    process = CatalogueProcess(slots)
+    process._request = AsyncMock(
+        return_value=MediaMetadata(
+            provider="spotify", title="Track"
+        ).model_dump()
+    )
+    async with slots:
+        task = asyncio.create_task(
+            process.describe(
+                "https://open.spotify.com/track/3n3Ppam7vgaVa1iaRUc9Lp"
+            )
+        )
+        await asyncio.sleep(0.02)
+        assert not task.done()
+        process._request.assert_not_called()
+    assert (await task).title == "Track"
+    process._request.side_effect = ValueError("spotify_unavailable")
+    assert (
+        await process.describe(
+            "https://open.spotify.com/track/3n3Ppam7vgaVa1iaRUc9Lp"
+        )
+        is None
+    )

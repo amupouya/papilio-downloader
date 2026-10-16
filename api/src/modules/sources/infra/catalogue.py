@@ -5,16 +5,50 @@ import signal
 import sys
 import tempfile
 
+from downloader_contracts.media import MediaMetadata
 from src.modules.sources.domain.catalogue import Track, TrackCollection
 from src.modules.sources.domain.collections import spotify_collection
+from src.modules.sources.domain.platforms import source_platform
 from src.modules.sources.domain.urls import validate_url
 
 
 class CatalogueProcess:
+    def __init__(self, slots: asyncio.Semaphore | None = None):
+        self.slots = slots if slots is not None else asyncio.Semaphore(1)
+
+    async def describe(self, url: str) -> MediaMetadata | None:
+        validate_url(url)
+        if source_platform(url) != "spotify" or "/track/" not in url:
+            return None
+        try:
+            async with asyncio.timeout(12), self.slots:
+                return MediaMetadata.model_validate(
+                    await self._request(url, True)
+                )
+        except (OSError, ValueError, TimeoutError):
+            return None
+
     async def collection(self, url: str) -> TrackCollection:
         validate_url(url)
         if not spotify_collection(url):
             raise ValueError("spotify_unavailable")
+        result = await self._request(url, False)
+        tracks = tuple(
+            Track(
+                t["title"],
+                tuple(t["artists"]),
+                t["duration"],
+                validate_url(t["url"]),
+                t.get("album"),
+                t.get("cover_url"),
+            )
+            for t in result["tracks"]
+        )
+        if not tracks:
+            raise ValueError("incomplete_catalogue")
+        return TrackCollection(result["title"], tracks)
+
+    async def _request(self, url: str, metadata_only: bool) -> dict:
         with tempfile.TemporaryDirectory(
             prefix="papilio-catalogue-"
         ) as directory:
@@ -46,7 +80,8 @@ class CatalogueProcess:
                                 "url": url,
                                 "root": directory,
                                 "max_bytes": 2_000_000,
-                                "catalogue_only": True,
+                                "catalogue_only": not metadata_only,
+                                "metadata_only": metadata_only,
                             }
                         ).encode()
                     )
@@ -55,18 +90,7 @@ class CatalogueProcess:
                 result = json.loads(output)
                 if result.get("error"):
                     raise ValueError(result["error"])
-                tracks = tuple(
-                    Track(
-                        t["title"],
-                        tuple(t["artists"]),
-                        t["duration"],
-                        validate_url(t["url"]),
-                    )
-                    for t in result["tracks"]
-                )
-                if not tracks:
-                    raise ValueError("incomplete_catalogue")
-                return TrackCollection(result["title"], tracks)
+                return result
             except TimeoutError:
                 raise ValueError("spotify_unavailable") from None
             finally:
