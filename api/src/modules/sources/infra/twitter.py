@@ -65,8 +65,23 @@ def twitter(client: Any, url: str) -> dict[str, Any] | None:
                     "id": str(item.get("id_str") or f"{identity}-{index}"),
                     "title": title,
                     "formats": formats,
+                    "thumbnail": item.get("media_url_https"),
                     "duration": float(video.get("duration_millis") or 0) / 1000
                     or None,
                 }
             )
-    return {"id": identity, "title": title, "entries": entries}
+    user = status.get("user")
+    if not isinstance(user, dict):
+        user = {}
+    return {
+        "id": identity,
+        "title": title,
+        "entries": entries,
+        "description": status.get("full_text") or status.get("text"),
+        "uploader": user.get("name"),
+        "uploader_id": user.get("screen_name"),
+        "like_count": status.get("favorite_count"),
+        "comment_count": status.get("reply_count"),
+        "repost_count": status.get("retweet_count"),
+        "channel_follower_count": user.get("followers_count"),
+    }

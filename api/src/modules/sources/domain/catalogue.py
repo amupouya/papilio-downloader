@@ -9,6 +9,8 @@ class Track:
     artists: tuple[str, ...]
     duration: float
     url: str = ""
+    album: str | None = None
+    cover_url: str | None = None
 
 
 @dataclass(frozen=True)

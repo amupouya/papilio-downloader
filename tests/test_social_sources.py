@@ -157,6 +157,10 @@ def test_twitter_mixed_post_retains_original_order_and_selected_photo(
 
     status = {
         "full_text": "Mixed post",
+        "favorite_count": 0,
+        "reply_count": 12,
+        "retweet_count": 4,
+        "user": {"name": "Creator", "screen_name": "creator"},
         "extended_entities": {
             "media": [
                 {
@@ -196,6 +200,9 @@ def test_twitter_mixed_post_retains_original_order_and_selected_photo(
         False,
         True,
     ]
+    assert result["like_count"] == 0 and result["comment_count"] == 12
+    assert result["description"] == "Mixed post"
+    assert result["uploader"] == "Creator"
     assert result["entries"][0]["url"].endswith("name=orig&format=jpg")
     result = twitter(Client(b""), "https://x.com/example/status/123/photo/3")
     assert result is not None and len(result["entries"]) == 1

@@ -269,8 +269,9 @@ def main() -> dict:
                 "artist": ", ".join(track.artists),
                 "artists": list(track.artists),
                 "duration": track.duration,
-                "album": collection.title,
+                "album": track.album,
             }
+            entry["thumbnail"] = track.cover_url
             spotify_entries.append(entry)
         if len(spotify_entries) == 1:
             attribution = spotify_entries[0]["papilio_source_url"]

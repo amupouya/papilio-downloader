@@ -20,6 +20,37 @@ class SpotifyCatalogue:
     def __init__(self, downloader: Callable):
         self.downloader = downloader
 
+    @staticmethod
+    def artwork(entity: dict) -> str | None:
+        if not isinstance(entity, dict):
+            return None
+        cover = entity.get("coverArt")
+        if not isinstance(cover, dict) or not isinstance(
+            cover.get("sources"), list
+        ):
+            return None
+        images = cover["sources"]
+        images = [
+            i
+            for i in images
+            if isinstance(i, dict) and isinstance(i.get("url"), str)
+        ]
+        if not images:
+            return None
+        return max(
+            images,
+            key=lambda i: (
+                i.get("width") if isinstance(i.get("width"), int) else 0
+            ),
+        )["url"]
+
+    @staticmethod
+    def album_name(entity: dict, key: str) -> str | None:
+        album = entity.get(key)
+        if isinstance(album, dict) and isinstance(album.get("name"), str):
+            return album["name"][:1000]
+        return None
+
     def track(self, url: str) -> Track:
         validate_url(url)
         parts = urlsplit(url)
@@ -58,6 +89,8 @@ class SpotifyCatalogue:
             tuple(str(a["name"])[:100] for a in entity["artists"]),
             float(entity["duration"]) / 1000,
             "https://open.spotify.com/track/" + match[1],
+            album=self.album_name(entity, "album"),
+            cover_url=self.artwork(entity),
         )
 
     def collection(self, url: str) -> TrackCollection:
@@ -181,6 +214,10 @@ class SpotifyCatalogue:
                 artists,
                 duration,
                 "https://open.spotify.com/track/" + item["uri"].split(":")[-1],
+                album=SpotifyCatalogue.album_name(item, "albumOfTrack"),
+                cover_url=SpotifyCatalogue.artwork(
+                    item.get("albumOfTrack") or {}
+                ),
             )
         except (KeyError, TypeError):
             raise ValueError("incomplete_catalogue") from None

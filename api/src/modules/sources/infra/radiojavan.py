@@ -76,6 +76,12 @@ def radiojavan(client: Any, url: str) -> dict[str, Any] | None:
                 "vcodec": None if video else "none",
                 "acodec": None if video else "mp3",
                 "duration": row.get("duration"),
+                "artist": row.get("artist"),
+                "album": row.get("album"),
+                "description": row.get("description"),
+                "like_count": row.get("likes"),
+                "view_count": row.get("plays"),
+                "thumbnail": row.get("photo_large") or row.get("photo"),
                 "protocol": "https",
             }
         )

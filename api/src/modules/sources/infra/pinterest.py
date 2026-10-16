@@ -43,6 +43,14 @@ def pinterest(client: Any, url: str) -> dict[str, Any]:
     image = (data.get("images") or {}).get("orig")
     if not isinstance(image, dict) or not image.get("url"):
         raise ValueError("source_unavailable")
-    return original_image(
-        image["url"], str(data.get("title") or "Pinterest"), match[1]
-    )
+    return {
+        **info,
+        **original_image(
+            image["url"], str(data.get("title") or "Pinterest"), match[1]
+        ),
+        "description": data.get("description") or info.get("description"),
+        "comment_count": data.get("comment_count"),
+        "save_count": data.get("repin_count"),
+        "width": image.get("width"),
+        "height": image.get("height"),
+    }
