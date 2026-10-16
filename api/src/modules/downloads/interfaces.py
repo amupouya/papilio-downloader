@@ -54,6 +54,8 @@ class Jobs(Protocol):
 
 
 class JobData(Protocol):
+    async def collection_settlements(self, limit: int) -> list[JobRecord]: ...
+
     async def cache_candidates(
         self, owner: int, url: str, since: datetime
     ) -> list[JobRecord]: ...

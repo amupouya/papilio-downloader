@@ -35,7 +35,13 @@ class JobService:
 
     async def capacity(self, owner: int) -> None:
         owners = await self.repository.active_owners(
-            ("queued", "downloading", "delivering", "delivery_unknown")
+            (
+                "planning",
+                "queued",
+                "downloading",
+                "delivering",
+                "delivery_unknown",
+            )
         )
         if len(owners) >= 20 or owners.count(owner) >= 2:
             raise Rejected("busy")
@@ -180,7 +186,7 @@ class JobService:
         job = await self.repository.get(id, lock=True)
         if not job or job.owner_id != owner:
             raise Rejected("not_found")
-        if job.status == "queued":
+        if job.status in {"queued", "planning"}:
             await self.repository.change(id, QueuedCancellation())
             return "cancelled"
         if job.status == "downloading":

@@ -8,6 +8,7 @@ class Track:
     title: str
     artists: tuple[str, ...]
     duration: float
+    url: str = ""
 
 
 @dataclass(frozen=True)

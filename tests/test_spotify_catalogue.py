@@ -89,7 +89,7 @@ def test_playlist_catalogue_preserves_all_positions_and_duplicate_tracks():
 
 
 @pytest.mark.parametrize(
-    "total,code", [(3, "incomplete_catalogue"), (51, "collection_unsupported")]
+    "total,code", [(3, "incomplete_catalogue"), (51, "incomplete_catalogue")]
 )
 def test_truncated_and_oversized_playlists_fail_instead_of_silently_shortening(
     total, code
@@ -221,7 +221,7 @@ def test_album_catalogue_uses_full_metadata_in_disc_and_track_order():
     "positions,total,next_offset,code",
     [
         ([(1, 1, "A")], 2, None, "incomplete_catalogue"),
-        ([(1, 1, "A")], 51, None, "collection_unsupported"),
+        ([(1, 1, "A")], 51, None, "incomplete_catalogue"),
         ([(1, 1, "A")], 1, 1, "incomplete_catalogue"),
         ([(1, 1, "A"), (1, 1, "B")], 2, None, "incomplete_catalogue"),
         ([(1, 2, "A")], 1, None, "incomplete_catalogue"),
@@ -235,3 +235,14 @@ def test_album_rejects_incomplete_and_duplicate_positions(
     )
     with pytest.raises(ValueError, match=code):
         cat.collection("https://open.spotify.com/album/" + ID)
+
+
+def test_complete_large_playlist_has_no_fifty_member_cap():
+    names = [str(i) for i in range(151)]
+    cat = SpotifyCatalogue(lambda: Client(playlist_page(names)))
+    result = cat.collection("https://open.spotify.com/playlist/" + ID)
+    assert [t.title for t in result.tracks] == names
+    assert all(
+        t.url == "https://open.spotify.com/track/" + "b" * 22
+        for t in result.tracks
+    )

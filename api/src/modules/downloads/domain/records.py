@@ -29,6 +29,8 @@ class JobRecord:
     source_url: str | None = None
     playlist: PlaylistInput | None = None
     receipt: int | None = None
+    parent_id: str | None = None
+    parent_position: int | None = None
 
     @property
     def is_collection(self) -> bool:

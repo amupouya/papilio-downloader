@@ -3,6 +3,7 @@ from datetime import datetime
 from papilio.infra.db.schema.entity import BaseEntity, IdentifiedEntity
 from papilio.infra.db.schema.fields import (
     BigIntField,
+    BoolField,
     CharField,
     ForeignKeyField,
     IntField,
@@ -30,3 +31,4 @@ class QuotaReservationModel(BaseEntity):
     amount: int = BigIntField()
     consumed: int = BigIntField(default=0)
     state: str = CharField(16, default="held")
+    exempt: bool = BoolField(default=False, server_default="0")

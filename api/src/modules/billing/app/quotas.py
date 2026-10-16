@@ -35,20 +35,27 @@ class QuotaCommands:
         return bucket
 
     @transactional
-    async def reserve(self, job_id: str, owner_id: int, amount: int) -> None:
+    async def reserve(
+        self, job_id: str, owner_id: int, amount: int, *, exempt: bool = False
+    ) -> None:
         if amount <= 0:
             raise ValueError("Reservation must be positive")
         bucket = await self._bucket(owner_id)
-        if bucket.consumed + bucket.reserved + amount > bucket.limit_bytes:
+        if (
+            not exempt
+            and bucket.consumed + bucket.reserved + amount > bucket.limit_bytes
+        ):
             raise QuotaExceeded("quota_exceeded")
         await self.reservations.create(
             QuotaReservationModel(
                 job_id=job_id,
                 bucket_id=bucket.id,
                 amount=amount,
+                exempt=exempt,
             )
         )
-        await self.buckets.adjust(bucket.id, reserved=amount, consumed=0)
+        if not exempt:
+            await self.buckets.adjust(bucket.id, reserved=amount, consumed=0)
 
     @transactional
     async def record_delivery(self, job_id: str, consumed: int) -> None:
@@ -60,9 +67,10 @@ class QuotaCommands:
                 raise ValueError("Reservation is closed")
             return
         delta = consumed - reservation.consumed
-        await self.buckets.adjust(
-            reservation.bucket_id, reserved=-delta, consumed=delta
-        )
+        if not reservation.exempt:
+            await self.buckets.adjust(
+                reservation.bucket_id, reserved=-delta, consumed=delta
+            )
         await self.reservations.change(job_id, "held", consumed)
 
     @transactional
@@ -72,11 +80,12 @@ class QuotaCommands:
             return
         if not reservation.consumed <= consumed <= reservation.amount:
             raise ValueError("Invalid quota settlement")
-        await self.buckets.adjust(
-            reservation.bucket_id,
-            reserved=-(reservation.amount - reservation.consumed),
-            consumed=consumed - reservation.consumed,
-        )
+        if not reservation.exempt:
+            await self.buckets.adjust(
+                reservation.bucket_id,
+                reserved=-(reservation.amount - reservation.consumed),
+                consumed=consumed - reservation.consumed,
+            )
         await self.reservations.change(
             job_id, "committed" if consumed else "released", consumed
         )

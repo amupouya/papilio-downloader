@@ -12,6 +12,7 @@ from src.modules.downloads.app.commands import Commands
 from src.modules.downloads.app.jobs import JobService
 from src.modules.downloads.app.playlist_transfer import PlaylistTransfer
 from src.modules.downloads.app.queries import DownloadQueries
+from src.modules.downloads.app.spotify_collections import SpotifyCollections
 from src.modules.downloads.app.worker import Worker
 from src.modules.downloads.infra.mysql import JobRepository
 from src.modules.downloads.infra.task_publication import NativeTaskPublication
@@ -26,6 +27,7 @@ from src.modules.downloads.tasks.schedulers import (
     CleanArtifacts,
     Download,
     Recover,
+    SpotifyCollectionTask,
 )
 from src.modules.messaging.inbox.public import IInbox
 from src.modules.messaging.outbox.public import IOutbox, MessageTransport
@@ -41,6 +43,8 @@ from src.modules.storage.interfaces import (
 class DownloadProvider(Provider):
     scope = Scope.REQUEST
     repository = provide(JobRepository)
+    spotify_collections = provide(SpotifyCollections)
+    spotify_task = provide(SpotifyCollectionTask)
     publication = provide(NativeTaskPublication, provides=MessageTransport)
     data_contract = alias(JobRepository, provides=JobData)
 

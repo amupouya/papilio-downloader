@@ -91,6 +91,9 @@ ERRORS = {
     "incomplete_file": "فایل کامل دریافت نشد؛ نسخهٔ ناقص را ارسال نکردم.",
     "too_many_redirects": "این لینک به فایل نمی‌رسد؛ لینک اصلی را بفرست.",
     "cancelled": "دانلود لغو شد؛ می‌توانی لینک تازه‌ای بفرستی.",
+    "collection_download_failed": (
+        "بعضی آهنگ‌ها دریافت نشدند؛ فایل‌های موفق در همین چت ارسال شدند."
+    ),
     "collection_delivery_failed": (
         "ارسال مجموعه کامل نشد؛ فایل‌های ارسال‌شده در چت هستند."
     ),
@@ -238,7 +241,7 @@ def source_report_screen(report: SourceReport) -> Screen:
 
 
 def job_screen(job: JobView) -> Screen:
-    active = job.status in {"queued", "downloading", "delivering"}
+    active = job.status in {"planning", "queued", "downloading", "delivering"}
     title = (
         job.filename
         if job.filename != "download.dat"
@@ -248,12 +251,15 @@ def job_screen(job: JobView) -> Screen:
         title = "دانلود شما"
     lines = [
         "🦋 <b>" + escape(title[:120]) + "</b>",
-        STATUSES.get(job.status, "🔎 در حال بررسی"),
+        "🎵 دریافت و ارسال مجموعه"
+        if job.status == "planning" and job.progress.total_items
+        else STATUSES.get(job.status, "🔎 در حال بررسی"),
     ]
     progress = job.progress
     if job.cancel_requested and job.status == "downloading":
         lines += ["", "✋ درخواست لغو ثبت شد؛ دریافت در حال توقف است."]
     if job.status in {
+        "planning",
         "downloading",
         "delivering",
         "completed",
@@ -294,7 +300,13 @@ def job_screen(job: JobView) -> Screen:
         (progress.total_items or 0) > 1
         and (job.sent_items or job.status != "completed")
         and job.status
-        in {"delivering", "completed", "partial", "delivery_unknown"}
+        in {
+            "planning",
+            "delivering",
+            "completed",
+            "partial",
+            "delivery_unknown",
+        }
     ):
         lines.append(
             "📤 "
@@ -336,7 +348,10 @@ def job_screen(job: JobView) -> Screen:
         )
     if active:
         buttons.append((Button("↻ بررسی وضعیت", f"job:{job.id}"),))
-    if job.status in {"queued", "downloading"} and not job.cancel_requested:
+    if (
+        job.status in {"planning", "queued", "downloading"}
+        and not job.cancel_requested
+    ):
         buttons.append(
             (Button("✋ لغو دانلود", f"cancel:{job.id}", "danger"),)
         )

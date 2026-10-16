@@ -57,6 +57,7 @@ class SpotifyCatalogue:
             str(entity["name"])[:200],
             tuple(str(a["name"])[:100] for a in entity["artists"]),
             float(entity["duration"]) / 1000,
+            "https://open.spotify.com/track/" + match[1],
         )
 
     def collection(self, url: str) -> TrackCollection:
@@ -109,8 +110,6 @@ class SpotifyCatalogue:
             count = content["totalCount"]
             if type(count) is not int or count <= 0:
                 raise ValueError("incomplete_catalogue")
-            if count > 50:
-                raise ValueError("collection_unsupported")
             rows = content["items"]
             if kind == "album" and (
                 content["pagingInfo"]["offset"] != 0
@@ -177,7 +176,12 @@ class SpotifyCatalogue:
                 or duration <= 0
             ):
                 raise ValueError("incomplete_catalogue")
-            return Track(title, artists, duration)
+            return Track(
+                title,
+                artists,
+                duration,
+                "https://open.spotify.com/track/" + item["uri"].split(":")[-1],
+            )
         except (KeyError, TypeError):
             raise ValueError("incomplete_catalogue") from None
 

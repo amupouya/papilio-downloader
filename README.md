@@ -65,8 +65,8 @@ receive complete files in the chat.
 - Unknown Telegram sends retain their artifact and quota hold and are never
   automatically repeated. Administrative reconciliation is not implemented yet.
 
-Supported multi-item sources are delivered as separate files in extractor order,
-with at most 50 items and 50 MB total. Delivery begins after the bounded collection
+Non-Spotify multi-item sources are delivered as separate files in extractor order,
+with at most 50 items and the configured total byte budget. Delivery begins after the bounded collection
 has finished downloading and verifying. No artificial delay is added between
 member sends. Larger collections fail explicitly rather than being truncated.
 Each member has a durable intent and an independent Telegram receipt. Confirmed
@@ -354,13 +354,11 @@ formats are excluded, and full duration and artifact integrity remain required.
 Public source availability varies by track; metadata alone is not a download.
 
 Public playlist parsing checks the authoritative declared `totalCount` against
-the returned rows before planning the complete collection. Missing rows, deleted
-entries and collections above 50 tracks fail explicitly. Original order and
-duplicate positions are preserved. All members must download and verify within
-the existing total 50 MB/time budget before individual ordered sends start; no
-ZIP or silently shortened playlist is delivered. Each member's source URL is
-retained internally with its durable delivery intent. Migration b731d24e906a adds
-that nullable provenance field without changing receipts or quota ownership.
+returned rows. Missing rows and unavailable entries fail explicitly. Original
+order and duplicate positions are preserved. Spotify collections now use the
+per-track durable pipeline described below, without the former 50-track or
+aggregate-file-size cap. Each MP3 is sent and archived independently before the
+next member is dispatched; no ZIP is delivered.
 
 Spotify captions and job cards now show the ordinary file presentation without
 extra source explanations. Source provenance remains stored internally and this
@@ -929,3 +927,40 @@ Telegram upload and one heavy extractor limits were retained. Offline/native
 verification: 288 tests passed against isolated MySQL/Redis, plus scoped Ruff
 and Pyright checks. Rollback may retain the additive lookup index and must keep
 the restored private local Bot API/authentication settings.
+
+
+## Per-track Spotify collection execution
+
+Canonical Spotify album and playlist requests now use a durable catalogue snapshot
+and one independently admitted track at a time. There is no application cap on the
+number of Spotify members or the sum of their sizes. A native Papilio Tasks group
+(`downloads.spotify.v1`) plans and advances the collection; the existing transfer
+group downloads and sends each MP3 before the next track is admitted. Each
+completed track is archived independently through the existing storage outbox.
+The complete ordered catalogue must be available; incomplete source metadata is
+rejected rather than silently shortened. A source response-size safety bound
+still applies, and public Spotify pages may omit members of large collections.
+
+Spotify transfers retain a per-file byte/time/disk boundary and the deployed
+local Telegram Bot API's 2 GB per-file ceiling. They are exempt from account byte
+quota. The reservation ledger still records each transfer and its delivery
+evidence, but neither reserves nor charges the account bucket for these jobs.
+Other sources keep their existing quota policy. Pure Spotify personal playlists
+are also exempt; mixed-source personal playlists retain the normal policy.
+
+The next track is staged in the same transaction as completion of the preceding
+track. Duplicate events cannot advance the cursor twice. Definite download
+failures permit the other members to proceed and leave a failed/partial parent;
+an unknown Telegram send halts the chain. Recovery repairs interrupted child
+handoffs in bounded batches. The existing two workers, single Telegram upload,
+and heavy-extractor semaphore remain in place.
+
+Verification before rollout: native MySQL tests cover a 101-track snapshot and
+3,030,000,000 aggregate bytes using simulated delivery state, quota exemption,
+replayed events, cancellation/ownership, definite failure, and ambiguous sends.
+This state simulation is not a live 101-track download benchmark. Live tests on
+the preceding release delivered the complete two-track playlist
+`2AkYG9bRC20QiiwWHJCunT` (10,444,855 bytes, 43.44 s) and all 14 MP3 members of
+Kevin MacLeod's *Comedy Scoring*, album `4T7ySI8WnL9PAL6D6Ss9kf`
+(38,252,749 bytes, 181.81 s), with a positive Telegram receipt for every member.
+The new per-track release requires its own post-rollout smoke test.

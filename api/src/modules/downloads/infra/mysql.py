@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from papilio.infra.db.repositories.backends.mysql import MySQLRepository
 from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.dialects.mysql import insert
+from sqlalchemy.orm import aliased
 from sqlmodel import col
 
 from src.modules.downloads.domain.changes import (
@@ -38,6 +39,8 @@ def record(row: DownloadJobModel) -> JobRecord:
         source_url=row.source_url,
         sent_items=row.sent_items,
         receipt=row.receipt,
+        parent_id=row.parent_id,
+        parent_position=row.parent_position,
         playlist=PlaylistInput(
             **{**row.playlist, "urls": tuple(row.playlist["urls"])}
         )
@@ -48,6 +51,29 @@ def record(row: DownloadJobModel) -> JobRecord:
 
 class JobRepository(MySQLRepository[DownloadJobModel]):
     table = DownloadJobTable
+
+    async def collection_settlements(self, limit: int) -> list[JobRecord]:
+        parent = aliased(self.table)
+        result = await self.uow.execute(
+            select(self.table)
+            .join(parent, col(self.table.parent_id) == col(parent.id))
+            .where(
+                col(parent.status) == "planning",
+                col(self.table.parent_position) == col(parent.completed_items),
+                col(self.table.status).in_(
+                    (
+                        "completed",
+                        "partial",
+                        "failed",
+                        "cancelled",
+                        "delivery_unknown",
+                    )
+                ),
+            )
+            .order_by(col(self.table.created_at).desc())
+            .limit(limit)
+        )
+        return [record(row) for row in result.scalars()]
 
     async def cache_candidates(
         self, owner: int, url: str, since: datetime
@@ -142,7 +168,10 @@ class JobRepository(MySQLRepository[DownloadJobModel]):
     async def active_owners(self, statuses: tuple[str, ...]) -> list[int]:
         result = await self.uow.execute(
             select(col(self.table.owner_id))
-            .where(col(self.table.status).in_(statuses))
+            .where(
+                col(self.table.status).in_(statuses),
+                col(self.table.parent_id).is_(None),
+            )
             .with_for_update()
         )
         return list(result.scalars())
@@ -153,6 +182,9 @@ class JobRepository(MySQLRepository[DownloadJobModel]):
                 id=job.id,
                 owner_id=job.owner_id,
                 request_key=key,
+                parent_id=job.parent_id,
+                parent_position=job.parent_position,
+                status=job.status,
                 url=job.url,
                 playlist=asdict(job.playlist)
                 if job.playlist is not None

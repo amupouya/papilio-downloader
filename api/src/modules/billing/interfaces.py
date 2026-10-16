@@ -40,7 +40,7 @@ class Reservations(Protocol):
 
 class Quotas(Protocol):
     async def reserve(
-        self, job_id: str, owner_id: int, amount: int
+        self, job_id: str, owner_id: int, amount: int, *, exempt: bool = False
     ) -> None: ...
 
     async def settle(self, job_id: str, consumed: int) -> None: ...

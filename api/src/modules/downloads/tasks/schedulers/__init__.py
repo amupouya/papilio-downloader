@@ -1,6 +1,7 @@
 from papilio.infra.db.tools.decorators import transactional
 from papilio_tasks.apps.schedulers.backends.redis import RedisScheduler
 
+from src.modules.downloads.app.spotify_collections import SpotifyCollections
 from src.modules.downloads.domain.messages import DOWNLOAD_GROUP, DOWNLOAD_KIND
 from src.modules.downloads.interfaces import IDownloadWorker, Jobs
 from src.modules.messaging.inbox.public import (
@@ -72,3 +73,12 @@ class CleanArtifacts(RedisScheduler):
 
     async def run(self) -> None:
         await self.worker.clean_artifacts()
+
+
+class SpotifyCollectionTask(RedisScheduler):
+    def __init__(self, collections: "SpotifyCollections", inbox: IInbox):
+        self.collections, self.inbox = collections, inbox
+
+    @consume("downloads.spotify.v1")
+    async def run(self, id: str) -> None:
+        await self.collections.advance(id)

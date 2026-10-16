@@ -7,6 +7,7 @@ from src.modules.downloads.app.publishers import (
     publish_admission,
     stage_admission,
 )
+from src.modules.downloads.domain.messages import member_id
 from src.modules.downloads.domain.records import (
     JobRecord,
     PlaylistInput,
@@ -15,6 +16,7 @@ from src.modules.downloads.domain.records import (
 from src.modules.downloads.interfaces import Jobs
 from src.modules.messaging.outbox.public import IOutbox
 from src.modules.sources.interfaces import ISourceTransfers
+from src.modules.sources.public import source_platform, spotify_collection
 
 
 class Commands:
@@ -93,12 +95,17 @@ class Commands:
         ):
             raise Rejected("not_found")
         if previous is not None:
-            if (
-                previous.url != original.url
-                or previous.playlist != original.playlist
+            if previous.url != original.url or (
+                not spotify_collection(original.url)
+                and previous.playlist != original.playlist
             ):
                 raise Rejected("idempotency_conflict")
             return previous
+        if spotify_collection(original.url) and original.parent_id is None:
+            job = await self._admit(
+                owner, key, original.url, status_message_id
+            )
+            return job
         if original.playlist is not None:
             return await self.admit_playlist(
                 owner, key, original.playlist, status_message_id
@@ -120,20 +127,30 @@ class Commands:
         await self.repository.gate()
         previous = await self.repository.by_key(owner, key)
         if previous:
-            if previous.url != url or previous.playlist != playlist:
+            if previous.url != url or (
+                not spotify_collection(url) and previous.playlist != playlist
+            ):
                 raise Rejected("idempotency_conflict")
             return previous
         await self.repository.capacity(owner)
         id = str(uuid4())
+        collection = playlist is None and spotify_collection(url)
         try:
-            await self.quotas.reserve(id, owner, self.max_bytes)
+            if not collection:
+                urls = playlist.urls if playlist is not None else (url,)
+                if all(source_platform(value) == "spotify" for value in urls):
+                    await self.quotas.reserve(
+                        id, owner, self.max_bytes, exempt=True
+                    )
+                else:
+                    await self.quotas.reserve(id, owner, self.max_bytes)
         except QuotaExceeded:
             raise Rejected("quota_exceeded") from None
         job = JobRecord(
             id,
             owner,
             url,
-            "queued",
+            "planning" if collection else "queued",
             status_message_id=status_message_id,
             playlist=playlist,
         )
@@ -142,7 +159,20 @@ class Commands:
 
     @transactional
     async def cancel(self, owner: int, id: str) -> str:
+        job = await self.repository.get(id)
+        if job is not None and job.status == "planning":
+            child = await self.repository.get(
+                member_id(id, job.completed_items)
+            )
+            if child is not None and child.status in {
+                "queued",
+                "downloading",
+                "delivering",
+            }:
+                result = await self.repository.cancel(child.id, owner)
+                if result == "cancelled":
+                    await self.quotas.settle(child.id, 0)
         result = await self.repository.cancel(id, owner)
-        if result == "cancelled":
+        if result == "cancelled" and (job is None or job.status != "planning"):
             await self.quotas.settle(id, 0)
         return result

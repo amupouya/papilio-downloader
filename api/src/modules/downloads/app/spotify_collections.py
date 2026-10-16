@@ -1,0 +1,245 @@
+"""Durable, ordered per-track transfers for a Spotify collection."""
+
+from dataclasses import asdict
+
+from papilio.infra.db.tools.decorators import transactional
+
+from downloader_contracts.api import ProgressNotice
+from downloader_contracts.messaging import Message
+from src.config.settings import Runtime
+from src.modules.billing.interfaces import QuotaExceeded, Quotas
+from src.modules.delivery.interfaces import IDeliveryCommands
+from src.modules.downloads.app.queries import job_view
+from src.modules.downloads.domain.changes import (
+    SpotifyCollectionChange,
+    SpotifyCollectionSnapshot,
+)
+from src.modules.downloads.domain.messages import (
+    COLLECTION_GROUP,
+    COLLECTION_KIND,
+    DOWNLOAD_GROUP,
+    DOWNLOAD_KIND,
+    advance_message,
+    member_id,
+)
+from src.modules.downloads.domain.records import JobRecord, PlaylistInput
+from src.modules.downloads.interfaces import JobData
+from src.modules.messaging.outbox.public import (
+    IOutbox,
+    publish_message,
+    stage_message,
+)
+from src.modules.sources.interfaces import ISourceCatalogue
+from src.modules.sources.public import TrackCollection
+
+
+def selected_message(message: Message | None) -> Message | None:
+    return message
+
+
+class SpotifyCollections:
+    member_id = staticmethod(member_id)
+
+    def __init__(
+        self,
+        repository: JobData,
+        catalogue: ISourceCatalogue,
+        quotas: Quotas,
+        outbox: IOutbox,
+        config: Runtime,
+        delivery: IDeliveryCommands,
+    ):
+        self.repository, self.catalogue = repository, catalogue
+        self.quotas, self.outbox, self.config = quotas, outbox, config
+        self.delivery = delivery
+
+    @transactional
+    async def _read(self, id: str) -> JobRecord | None:
+        root = await self.repository.get(id)
+        return root
+
+    async def advance(self, id: str) -> None:
+        message = await self.outbox.get(id)
+        if (
+            message is None
+            or message.group != COLLECTION_GROUP
+            or message.kind != COLLECTION_KIND
+        ):
+            raise ValueError("invalid_collection_message")
+        root = await self._read(message.aggregate_id)
+        if root is not None and root.parent_id is not None:
+            root = await self._read(root.parent_id)
+        if root is None:
+            raise ValueError("collection_not_found")
+        if root.status != "planning":
+            return
+        catalogue = None
+        error = None
+        if root.playlist is None:
+            try:
+                catalogue = await self.catalogue.collection(root.url)
+            except ValueError as failure:
+                error = (
+                    str(failure)
+                    if str(failure)
+                    in {
+                        "spotify_unavailable",
+                        "incomplete_catalogue",
+                        "unsafe_url",
+                    }
+                    else "source_unavailable"
+                )
+        await self._step(message, root.id, catalogue, error)
+        current = await self._read(root.id)
+        if current is not None and current.status_message_id is not None:
+            await self.delivery.progress(
+                ProgressNotice(
+                    owner_id=current.owner_id,
+                    message_id=current.status_message_id,
+                    job=job_view(current),
+                )
+            )
+
+    @publish_message(selected_message)
+    @transactional
+    @stage_message(selected_message)
+    async def _step(
+        self,
+        message: Message,
+        root_id: str,
+        catalogue: TrackCollection | None,
+        error: str | None,
+    ) -> Message | None:
+        # Lock admission before establishing the transaction read snapshot.
+        await self.repository.gate()
+        root = await self.repository.get(root_id, lock=True)
+        if root is None or root.status != "planning":
+            return None
+        playlist = root.playlist
+        if playlist is None:
+            if error or catalogue is None or not catalogue.tracks:
+                await self._change(
+                    root, None, "failed", error or "incomplete_catalogue"
+                )
+                return None
+            playlist = PlaylistInput(
+                root.id,
+                catalogue.title,
+                1,
+                tuple(track.url for track in catalogue.tracks),
+            )
+        index, sent, size, receipt = (
+            root.completed_items,
+            root.sent_items,
+            root.bytes,
+            root.receipt,
+        )
+        child = await self.repository.get(member_id(root.id, index), lock=True)
+        if child is not None:
+            expected = advance_message(child)
+            if message.id == root.id:
+                # The initial plan already committed its child and envelope.
+                return None
+            if expected is None or message.id != expected.id:
+                return None
+            if child.status in {"queued", "downloading", "delivering"}:
+                raise RuntimeError("collection_member_unfinished")
+            if child.status == "delivery_unknown":
+                await self._change(
+                    root,
+                    playlist,
+                    "delivery_unknown",
+                    "collection_delivery_unknown",
+                )
+                return None
+            if child.status == "completed":
+                if child.receipt is None or child.receipt <= 0:
+                    raise RuntimeError("collection_member_missing_receipt")
+                sent += 1
+                size += child.bytes
+                receipt = child.receipt
+            index += 1
+        elif message.id != root.id:
+            raise RuntimeError("collection_member_missing")
+        total = len(playlist.urls)
+        if index == total:
+            status = (
+                "completed"
+                if sent == total
+                else "partial"
+                if sent
+                else "failed"
+            )
+            await self._change(
+                root,
+                playlist,
+                status,
+                None if sent == total else "collection_download_failed",
+                index,
+                sent,
+                size,
+                receipt,
+            )
+            return None
+        id = member_id(root.id, index)
+        try:
+            await self.quotas.reserve(
+                id, root.owner_id, self.config.max_bytes, exempt=True
+            )
+        except QuotaExceeded:
+            await self._change(
+                root,
+                playlist,
+                "partial" if sent else "failed",
+                "quota_exceeded",
+                index,
+                sent,
+                size,
+                receipt,
+            )
+            return None
+        child = JobRecord(
+            id,
+            root.owner_id,
+            playlist.urls[index],
+            "queued",
+            parent_id=root.id,
+            parent_position=index,
+        )
+        await self.repository.insert(
+            child, "spotify:" + root.id + ":" + str(index)
+        )
+        await self._change(
+            root, playlist, "planning", None, index, sent, size, receipt
+        )
+        return Message(id, DOWNLOAD_GROUP, DOWNLOAD_KIND, id)
+
+    async def _change(
+        self,
+        root: JobRecord,
+        playlist: PlaylistInput | None,
+        status: str,
+        error: str | None,
+        index: int | None = None,
+        sent: int | None = None,
+        size: int | None = None,
+        receipt: int | None = None,
+    ) -> None:
+        completed = root.completed_items if index is None else index
+        total = len(playlist.urls) if playlist else None
+        change = SpotifyCollectionChange(
+            status=status,
+            bytes=root.bytes if size is None else size,
+            filename=playlist.title if playlist else root.filename,
+            completed_items=completed,
+            sent_items=root.sent_items if sent is None else sent,
+            total_items=total,
+            progress_percent=int(100 * completed / total) if total else None,
+            error=error,
+            receipt=receipt,
+        )
+        if root.playlist is None and playlist is not None:
+            change = SpotifyCollectionSnapshot.model_validate(
+                {**change.model_dump(), "playlist": asdict(playlist)}
+            )
+        await self.repository.change(root.id, change)

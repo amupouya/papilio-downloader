@@ -150,6 +150,13 @@ def main() -> dict:
         },
         "remote_components": [],
     }
+    if request.get("catalogue_only"):
+        from dataclasses import asdict
+
+        catalogue = SpotifyCatalogue(
+            lambda: PublicDownloader(cast(Any, options))
+        )
+        return asdict(catalogue.collection(url))
     host = (urlsplit(url).hostname or "").lower()
     if request.get("cookie_data") and host in {
         "youtube.com",

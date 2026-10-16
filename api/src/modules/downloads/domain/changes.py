@@ -69,8 +69,27 @@ class AmbiguousDelivery(BaseModel):
     lease_until: None = None
 
 
+class SpotifyCollectionChange(BaseModel):
+    status: str = "planning"
+    bytes: int
+    filename: str
+    completed_items: int
+    sent_items: int
+    total_items: int | None
+    progress_percent: int | None
+    progress_basis: str = "items"
+    error: str | None = None
+    receipt: int | None = None
+
+
+class SpotifyCollectionSnapshot(SpotifyCollectionChange):
+    playlist: dict
+
+
 JobChange = (
-    DownloadClaim
+    SpotifyCollectionSnapshot
+    | SpotifyCollectionChange
+    | DownloadClaim
     | DownloadProgress
     | DeliveryPreparation
     | DownloadCompletion

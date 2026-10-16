@@ -17,6 +17,7 @@ from src.modules.downloads.domain.records import JobRecord, Rejected
 from src.modules.downloads.domain.reports import percentages
 from src.modules.downloads.interfaces import JobData, Jobs
 from src.modules.sources.interfaces import ISourceTransfers
+from src.modules.sources.public import spotify_collection
 
 
 class DownloadQueries:
@@ -162,7 +163,8 @@ def job_view(job: JobRecord) -> JobView:
             "error": job.error,
             "filename": job.filename,
             "source_url": job.source_url,
-            "is_collection": job.playlist is not None,
+            "is_collection": job.playlist is not None
+            and not spotify_collection(job.url),
             "status_message_id": job.status_message_id,
             "cancel_requested": job.cancel_requested,
             "sent_items": job.sent_items,

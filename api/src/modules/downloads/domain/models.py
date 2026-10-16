@@ -18,6 +18,8 @@ class AdmissionGuardModel(BaseEntity):
 class DownloadJobModel(BaseEntity):
     id: str = CharField(36, primary_key=True)
     owner_id: int = BigIntField()
+    parent_id: str | None = CharField(36, default=None, nullable=True)
+    parent_position: int | None = IntField(default=None, nullable=True)
     request_key: str = CharField(100)
     url: str = CharField(2048)
     status: str = CharField(24, default="queued")

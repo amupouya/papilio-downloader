@@ -15,6 +15,10 @@ from src.modules.sources.domain.catalogue import (
 Progress = Callable[[TransferProgress], Awaitable[bool]]
 
 
+class ISourceCatalogue(Protocol):
+    async def collection(self, url: str) -> "TrackCollection": ...
+
+
 class ISourceTransfers(Protocol):
     def source(self, url: str) -> str: ...
     def validate(self, url: str) -> str: ...

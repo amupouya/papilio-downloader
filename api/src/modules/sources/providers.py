@@ -3,12 +3,14 @@ from dishka import Provider, Scope, alias, provide
 from src.config.settings import Runtime
 from src.modules.source_auth.interfaces import ISourceSessions
 from src.modules.sources.app.transfers import SourceTransfers
+from src.modules.sources.infra.catalogue import CatalogueProcess
 from src.modules.sources.infra.direct import DirectTransfer
 from src.modules.sources.infra.extract import ExtractorProcess
 from src.modules.sources.infra.remote import RemoteExtractor
 from src.modules.sources.interfaces import (
     DirectFileEngine,
     ExtractorEngine,
+    ISourceCatalogue,
     ISourceTransfers,
     MediaNormalizer,
     RemoteExtractorEngine,
@@ -17,6 +19,7 @@ from src.modules.sources.interfaces import (
 
 class SourceProvider(Provider):
     scope = Scope.APP
+    catalogue = provide(CatalogueProcess, provides=ISourceCatalogue)
     direct = provide(DirectTransfer, provides=DirectFileEngine)
     remote = provide(RemoteExtractor, provides=RemoteExtractorEngine)
     process = provide(ExtractorProcess)

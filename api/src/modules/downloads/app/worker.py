@@ -19,7 +19,11 @@ from src.modules.delivery.interfaces import (
 from src.modules.downloads.app.cached import CachedDownloads
 from src.modules.downloads.app.playlist_transfer import PlaylistTransfer
 from src.modules.downloads.app.queries import job_view
-from src.modules.downloads.domain.messages import DOWNLOAD_GROUP, DOWNLOAD_KIND
+from src.modules.downloads.domain.messages import (
+    DOWNLOAD_GROUP,
+    DOWNLOAD_KIND,
+    advance_message,
+)
 from src.modules.downloads.domain.records import JobRecord
 from src.modules.downloads.interfaces import JobData, Jobs
 from src.modules.messaging.inbox.public import IInbox
@@ -44,10 +48,15 @@ logger = logging.getLogger(__name__)
 class FinishResult:
     changed: bool
     message: Message | None = None
+    next_message: Message | None = None
 
 
 def finish_message(result: FinishResult) -> Message | None:
     return result.message
+
+
+def next_message(result: FinishResult) -> Message | None:
+    return result.next_message
 
 
 class Worker:
@@ -153,8 +162,10 @@ class Worker:
             )
         return active
 
+    @publish_message(next_message)
     @publish_message(finish_message)
     @transactional
+    @stage_message(next_message)
     @stage_message(finish_message)
     async def _commit_finish(
         self,
@@ -177,7 +188,9 @@ class Worker:
             and self.outbox is not None
             else None
         )
-        return FinishResult(changed, message)
+        job = await self.jobs.get(id) if changed else None
+        following = advance_message(job) if job is not None else None
+        return FinishResult(changed, message, following)
 
     async def _finish(
         self,
@@ -196,6 +209,15 @@ class Worker:
     @transactional
     async def pending(self) -> list[str]:
         pending = await self.jobs.recover()
+        if self.outbox is not None and self.data is not None:
+            settled = await self.data.collection_settlements(20)
+            messages = tuple(
+                message
+                for job in settled
+                if (message := advance_message(job)) is not None
+            )
+            if messages:
+                await self.outbox.add(messages)
         if self.outbox is not None and pending:
             await self.outbox.add(
                 tuple(
