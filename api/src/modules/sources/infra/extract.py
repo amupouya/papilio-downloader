@@ -41,26 +41,45 @@ class ExtractorProcess:
         if platform in {"youtube", "spotify"}:
             async with self._js_slots:
                 if platform == "spotify":
-                    file = await self._spotify(
-                        id, token, url, progress, cookies
+                    file = await self._retry(
+                        id,
+                        token,
+                        url,
+                        progress,
+                        cookies,
+                        attempts=self.config.spotify_transfer_attempts,
+                        delay=self.config.spotify_retry_seconds,
                     )
                     return file
                 return await self._run(
                     id, token, url, progress, cookies=cookies
                 )
+        if platform == "instagram":
+            return await self._retry(
+                id,
+                token,
+                url,
+                progress,
+                cookies,
+                attempts=self.config.instagram_transfer_attempts,
+                delay=self.config.instagram_retry_seconds,
+            )
         return await self._run(id, token, url, progress, cookies=cookies)
 
-    async def _spotify(
+    async def _retry(
         self,
         id: str,
         token: str,
         url: str,
         progress: Callable[[TransferProgress], Awaitable[bool]],
         cookies: SecretBytes | None,
+        *,
+        attempts: int,
+        delay: float,
     ) -> SourceFile:
         # Source-only retries occur before any delivery intent. The caller's
-        # transfer deadline and this adapter's heavy semaphore cover all tries.
-        for attempt in range(self.config.spotify_transfer_attempts):
+        # transfer deadline covers all tries. Spotify retains its heavy slot.
+        for attempt in range(attempts):
             try:
                 file = await self._run(
                     id, token, url, progress, cookies=cookies
@@ -69,12 +88,10 @@ class ExtractorProcess:
             except TransferFailed as error:
                 if (
                     str(error) not in {"source_unavailable", "transfer_failed"}
-                    or attempt + 1 == self.config.spotify_transfer_attempts
+                    or attempt + 1 == attempts
                 ):
                     raise
-                await asyncio.sleep(
-                    self.config.spotify_retry_seconds * (attempt + 1)
-                )
+                await asyncio.sleep(delay * (attempt + 1))
         raise TransferFailed("transfer_failed")
 
     async def normalize(

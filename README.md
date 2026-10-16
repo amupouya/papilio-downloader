@@ -1024,3 +1024,15 @@ upload and one heavy extractor. Rollback to the preceding per-track release can
 retain the additive schema, after draining work. Returning to a pre-exemption
 release additionally requires reconciling held exempt reservations and pending
 Spotify group messages; do not downgrade away their schema while they exist.
+
+Instagram extraction retries transient `source_unavailable` and `transfer_failed`
+failures before delivery, within the existing outer transfer deadline. The bounded
+attempt count and asynchronous delay are configured by
+`downloader.instagram_transfer_attempts` (default 3) and
+`downloader.instagram_retry_seconds` (default 1). Authentication, integrity,
+cancellation and network-boundary failures are not retried. Unknown Telegram
+sends retain their existing recovery semantics. Public stories and highlights
+must not be described as universally available: current server probes of the
+provided story and public sample accounts return `login_required` without an
+Instagram session. A fresh YouTube MP4 and the previously failing Instagram reel
+both succeeded on the preceding production release during this investigation.

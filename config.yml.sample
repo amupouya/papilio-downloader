@@ -47,6 +47,8 @@ downloader:
   spotify_youtube_fallback: false
   spotify_transfer_attempts: 3
   spotify_retry_seconds: 1
+  instagram_transfer_attempts: 3
+  instagram_retry_seconds: 1
 object_storage:
   enabled: false
   provider: arvan
