@@ -1265,3 +1265,22 @@ retains the already-existing additive JSON schema.
 These live results establish the tested public URLs and observed complete
 catalogues. They do not guarantee permanent upstream access, expired/private
 stories, or every possible public account.
+
+
+### Playlist catalogue and concurrent progress repair
+
+Spotify's ordinary server-rendered playlist page may contain only 30 rows while
+advertising 50. Sources can use the same playlist's complete public Embed list
+when its identity, advertised total and initial ordered track prefix match.
+Duplicate songs remain separate positions. An incomplete or mismatched snapshot
+still fails; previews are never used and no fixed Spotify member cap is added.
+Per-track extraction retains full track metadata and existing source matching.
+
+SoundCloud's fragment downloader invokes progress callbacks on parallel threads.
+Concurrent writers previously shared progress.tmp and could remove another
+writer's file during rename, aborting a valid playlist after a variable number of
+songs. ExtractionProgress now protects its snapshot state and atomic publication
+with a reentrant child-local lock. Fragment transfer concurrency is unchanged.
+No new service, browser, dependency, database schema or delivery retry is added.
+The owner's exact failed playlists are undergoing live verification; catalogue
+success alone is not reported as complete Telegram delivery.

@@ -153,6 +153,8 @@ class SpotifyCatalogue:
             ):
                 raise ValueError("incomplete_catalogue")
             if len(rows) != count:
+                if kind == "playlist":
+                    return self.playlist_embed(match[2], rows, count)
                 raise ValueError("incomplete_catalogue")
             tracks = (
                 self.album_tracks(rows)
@@ -162,6 +164,60 @@ class SpotifyCatalogue:
             return TrackCollection(str(entity["name"])[:200], tracks)
         except (KeyError, TypeError, json.JSONDecodeError):
             raise ValueError("spotify_unavailable") from None
+
+    def playlist_embed(
+        self, identity: str, prefix: list[dict], count: int
+    ) -> TrackCollection:
+        with self.downloader() as client:
+            with client.urlopen(
+                "https://open.spotify.com/embed/playlist/" + identity
+            ) as response:
+                html = response.read(2_000_001)
+        block = re.search(
+            rb'<script\b[^>]*\bid="__NEXT_DATA__"[^>]*>(.*?)</script>',
+            html,
+            flags=re.DOTALL,
+        )
+        if len(html) > 2_000_000 or block is None:
+            raise ValueError("incomplete_catalogue")
+        try:
+            entity = json.loads(block[1])["props"]["pageProps"]["state"][
+                "data"
+            ]["entity"]
+            rows = entity["trackList"]
+            if (
+                entity["type"] != "playlist"
+                or entity["uri"] != "spotify:playlist:" + identity
+                or len(rows) != count
+                or [row["uri"] for row in rows[: len(prefix)]]
+                != [row["itemV2"]["data"]["uri"] for row in prefix]
+            ):
+                raise ValueError("incomplete_catalogue")
+            tracks = []
+            for row in rows:
+                duration = float(row["duration"]) / 1000
+                if (
+                    not re.fullmatch(
+                        r"spotify:track:[A-Za-z0-9]{22}", row["uri"]
+                    )
+                    or not row["title"]
+                    or not row["subtitle"]
+                    or not math.isfinite(duration)
+                    or duration <= 0
+                ):
+                    raise ValueError("incomplete_catalogue")
+                tracks.append(
+                    Track(
+                        str(row["title"])[:200],
+                        (str(row["subtitle"])[:300],),
+                        duration,
+                        "https://open.spotify.com/track/"
+                        + row["uri"].split(":")[-1],
+                    )
+                )
+            return TrackCollection(str(entity["name"])[:200], tuple(tracks))
+        except (KeyError, TypeError, json.JSONDecodeError):
+            raise ValueError("incomplete_catalogue") from None
 
     @classmethod
     def album_tracks(cls, rows: list[dict]) -> tuple[Track, ...]:

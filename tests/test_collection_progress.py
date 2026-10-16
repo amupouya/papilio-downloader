@@ -179,3 +179,47 @@ def test_collection_keeps_normalization_in_whole_playlist_progress(tmp_path):
     )
     assert report.percent == 49
     assert report.completed_items == 0 and report.total_items == 2
+
+
+def test_parallel_fragment_updates_cannot_remove_another_progress_tempfile(
+    tmp_path, monkeypatch
+):
+    import threading
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+    from pathlib import Path
+
+    from downloader_contracts.api import TransferProgress
+    from src.modules.sources.infra.progress import ExtractionProgress
+
+    tracker = ExtractionProgress(tmp_path, [{"format_id": "hls"}], "track")
+    original = Path.write_text
+
+    def slow_write(path, *args, **kwargs):
+        result = original(path, *args, **kwargs)
+        if path.name == "progress.tmp":
+            time.sleep(0.02)
+        return result
+
+    monkeypatch.setattr(Path, "write_text", slow_write)
+    barrier = threading.Barrier(8)
+
+    def publish(index):
+        barrier.wait(timeout=3)
+        tracker.hook(
+            {
+                "info_dict": {"format_id": "hls"},
+                "downloaded_bytes": 8,
+                "total_bytes": 100,
+            }
+        )
+        tracker.publish(force=True)
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(publish, range(8)))
+    tracker.publish(force=True)
+    report = TransferProgress.model_validate_json(
+        (tmp_path / "progress.json").read_bytes()
+    )
+    assert report.bytes == 8 and report.completed_items == 0
+    assert not (tmp_path / "progress.tmp").exists()

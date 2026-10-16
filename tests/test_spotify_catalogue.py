@@ -67,6 +67,8 @@ class Response:
 
 class Client(Response):
     def urlopen(self, url):
+        if isinstance(url, str) and "/embed/playlist/" in url:
+            return Response(b"<html>no complete embedded catalogue</html>")
         assert url.url == "https://open.spotify.com/playlist/" + ID
         assert url.headers["User-Agent"] == "Python-urllib/3.13"
         return self
@@ -270,3 +272,70 @@ def test_embed_visual_identity_cover_is_preserved_with_max_dimensions():
     )
     assert SpotifyCatalogue.artwork({"visualIdentity": None}) is None
     assert SpotifyCatalogue.artwork({"coverArt": "invalid"}) is None
+
+
+def embed_playlist(names):
+    entity = {
+        "type": "playlist",
+        "uri": "spotify:playlist:" + ID,
+        "name": "Ordered playlist",
+        "trackList": [
+            dict(
+                uri="spotify:track:" + "b" * 22,
+                title=name,
+                subtitle="Artist",
+                duration=120000,
+                entityType="track",
+            )
+            for name in names
+        ],
+    }
+    return (
+        b'<script id="__NEXT_DATA__">'
+        + json.dumps(
+            {"props": {"pageProps": {"state": {"data": {"entity": entity}}}}}
+        ).encode()
+        + b"</script>"
+    )
+
+
+class PagedClient(Client):
+    def __init__(self, names, embedded):
+        super().__init__(playlist_page(names[:30], len(names)))
+        self.embedded = embedded
+
+    def urlopen(self, request):
+        if isinstance(request, str) and "/embed/playlist/" in request:
+            return Response(self.embedded)
+        return super().urlopen(request)
+
+
+def test_partial_web_catalogue_uses_complete_embed_without_losing_members():
+    names = [str(i) for i in range(50)]
+    cat = SpotifyCatalogue(lambda: PagedClient(names, embed_playlist(names)))
+    result = cat.collection("https://open.spotify.com/playlist/" + ID)
+    assert [x.title for x in result.tracks] == names
+
+
+def test_incomplete_embed_still_rejects_instead_of_sending_only_thirty():
+    names = [str(i) for i in range(50)]
+    cat = SpotifyCatalogue(
+        lambda: PagedClient(names, embed_playlist(names[:30]))
+    )
+    with pytest.raises(ValueError, match="incomplete_catalogue"):
+        cat.collection("https://open.spotify.com/playlist/" + ID)
+
+
+@pytest.mark.parametrize(
+    "before,after",
+    [
+        ("spotify:playlist:" + ID, "spotify:playlist:" + "c" * 22),
+        ("spotify:track:" + "b" * 22, "spotify:track:" + "c" * 22),
+    ],
+)
+def test_embed_for_another_snapshot_is_never_used(before, after):
+    names = [str(i) for i in range(50)]
+    body = embed_playlist(names).replace(before.encode(), after.encode())
+    cat = SpotifyCatalogue(lambda: PagedClient(names, body))
+    with pytest.raises(ValueError, match="incomplete_catalogue"):
+        cat.collection("https://open.spotify.com/playlist/" + ID)
