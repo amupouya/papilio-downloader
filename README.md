@@ -1071,3 +1071,26 @@ Both paths remain inside one transfer deadline and retain all DNS, redirect,
 connection, scratch-disk and file-size checks. Direct files still use their
 original streaming/normalization path. This is extractor support, not a promise
 that inaccessible, expired or DRM-protected media can be downloaded.
+
+Live checks on runtime release `1654f34cf8647231f159486fb701f2fe134fbea1`
+(2026-10-16) exercised a fresh W3Schools HTML video page: both videos were sent
+as MP4, 563,284 bytes total, in 14.68 seconds. Fresh YouTube and Instagram reel
+requests also completed (744,360 bytes / 19.50 seconds and 3,098,268 bytes /
+40.95 seconds). Four positive Telegram receipts, collection receipt order,
+MP4 names/containers, full S3 GET SHA-256/size checks and local cleanup passed
+for all four resulting objects (4,405,912 bytes). The separate Vimeo 76979871
+sample failed with `login_required` and produced no receipt; it is not counted
+as a working provider. The isolated database/Redis suite passed 325 tests;
+changed-file Ruff, formatting and Pyright passed. Runtime image labels and
+readiness matched the release; no automatic restarts or OOM events occurred.
+
+Story/highlight investigation found an anonymous web-client path on the desktop
+that returned the actual requested story, a photo and highlight membership.
+The server independently downloaded the referenced full 9.587-second H.264/AAC
+video and original JPEG through its bounded source adapter. Those were source
+probes, not successful original-story admissions or Telegram delivery checks.
+An isolated browser on the server returned `CAPTCHA_REQUIRED` from that web
+provider; its measured memory peak was 462,229,504 bytes without OOM. The
+experimental browser is not enabled in the bot. Original-story and highlight
+support is still unresolved in the deployed application; neither an HTTP 200
+metadata page nor a desktop-only result is reported as production completion.
