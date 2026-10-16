@@ -159,12 +159,83 @@ def test_highlight_missing_video_fails_instead_of_silently_omitting_it(
             "reels": {
                 "highlight:123": {
                     "items": [image(1), {**image(2), "media_type": 2}],
-                    "user": {"pk": "7"},
+                    "user": {"pk": "7", "is_private": False},
                 }
             }
         },
     )
     with pytest.raises(ValueError, match="source_unavailable"):
+        extractor._real_extract(
+            "https://www.instagram.com/stories/highlights/123/"
+        )
+
+
+def test_highlight_uses_complete_native_api_without_login_wall_page(
+    monkeypatch,
+):
+    from yt_dlp import YoutubeDL
+
+    from src.modules.sources.infra.instagram import InstagramStoryMediaIE
+
+    extractor = InstagramStoryMediaIE(YoutubeDL({"quiet": True}))
+
+    def blocked_page(*args, **kwargs):
+        raise AssertionError(
+            "public highlight must not depend on login-wall HTML"
+        )
+
+    monkeypatch.setattr(extractor, "_download_webpage", blocked_page)
+    calls = []
+
+    def public_api(url, identity, **kwargs):
+        calls.append((identity, kwargs.get("query")))
+        return {
+            "reels": {
+                "highlight:123": {
+                    "title": "Example highlight",
+                    "items": [image(1), image(2)],
+                    "user": {
+                        "pk": "7",
+                        "username": "example",
+                        "is_private": False,
+                    },
+                }
+            }
+        }
+
+    monkeypatch.setattr(extractor, "_download_json", public_api)
+    result = extractor._real_extract(
+        "https://www.instagram.com/stories/highlights/123/"
+    )
+    assert len(result["entries"]) == 2
+    assert all(item["papilio_image"] for item in result["entries"])
+    assert result["title"] == "Example highlight"
+    assert calls == [("123", {"reel_ids": "highlight:123"})]
+
+
+@pytest.mark.parametrize(
+    "reel",
+    [
+        {"user": {"is_private": True}, "items": [image(1)]},
+        {"user": {"is_private": False}, "items": []},
+        {"user": {"is_private": False}, "items": [image(1), image(1)]},
+        {"user": {"is_private": False}, "items": [{**image(1), "pk": None}]},
+    ],
+)
+def test_highlight_rejects_private_empty_or_duplicate_members(
+    monkeypatch, reel
+):
+    from yt_dlp import YoutubeDL
+
+    from src.modules.sources.infra.instagram import InstagramStoryMediaIE
+
+    extractor = InstagramStoryMediaIE(YoutubeDL({"quiet": True}))
+    monkeypatch.setattr(
+        extractor,
+        "_download_json",
+        lambda *a, **k: {"reels": {"highlight:123": reel}},
+    )
+    with pytest.raises(ValueError):
         extractor._real_extract(
             "https://www.instagram.com/stories/highlights/123/"
         )

@@ -1209,7 +1209,10 @@ Missing, duplicate or incomplete collection members fail rather than being
 substituted with thumbnails. Public availability still depends on the upstream
 provider and cannot be guaranteed for every account or expired story.
 
-Highlights retain the native complete catalogue. A tested anonymous alternative
+Highlights request the complete native media API directly using the supplied
+highlight ID, avoiding an unnecessary dependency on login-wall HTML. Only an
+explicitly public account and a nonempty, unique member list are accepted.
+A tested anonymous alternative
 reported 17 members where the native source returned 19, so that incomplete
 alternative is deliberately excluded. FFmpeg progress may initially report
 `out_time_us=N/A`; this now waits for numeric progress instead of aborting a valid

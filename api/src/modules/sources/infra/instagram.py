@@ -63,7 +63,47 @@ class InstagramMediaIE(InstagramImagesIE, InstagramIE):
 
 
 class InstagramStoryMediaIE(InstagramImagesIE, InstagramStoryIE):
-    pass
+    def _real_extract(self, url):
+        match = self._match_valid_url(url)
+        if match is None:
+            raise ValueError("unsupported_source")
+        if match["user"] != "highlights":
+            return super()._real_extract(url)
+        identity = match["id"]
+        if not identity:
+            raise ValueError("unsupported_source")
+        # The highlight ID is sufficient for the same native media API.
+        # A preceding HTML login wall provides no additional identity.
+        data = self._download_json(
+            f"{self._API_BASE_URL}/feed/reels_media/",
+            identity,
+            query={"reel_ids": f"highlight:{identity}"},
+            headers=self._api_headers,
+        )
+        if not isinstance(data, dict):
+            raise ValueError("source_unavailable")
+        reel = (data.get("reels") or {}).get(f"highlight:{identity}") or {}
+        user, items = reel.get("user") or {}, reel.get("items")
+        if user.get("is_private") is not False or not isinstance(items, list):
+            raise ValueError("source_unavailable")
+        if not items:
+            raise ValueError("source_unavailable")
+        if len(items) > 50:
+            raise ValueError("collection_unsupported")
+        identities = [str(item.get("pk") or "") for item in items]
+        if not all(value.isdecimal() for value in identities) or len(
+            set(identities)
+        ) != len(items):
+            raise ValueError("incomplete_catalogue")
+        entries = [
+            self._extract_product({**item, "user": user}, get_comments=False)
+            for item in items
+        ]
+        return self.playlist_result(
+            entries,
+            playlist_id=identity,
+            playlist_title=reel.get("title") or "Instagram highlight",
+        )
 
 
 def instagram(client: Any, url: str) -> dict[str, Any]:
