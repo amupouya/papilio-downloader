@@ -36,6 +36,7 @@ receive complete files in the chat.
   capability. The short and ten-minute server samples below passed full
   download and Telegram delivery; this does not promise every public link works
   or that a login session never expires.
+- Available public captions, creator details, engagement counts and provider-specific facts are retained with each file and collection member. Video covers and audio artwork accompany native Telegram media; a styled button opens complete owner-checked metadata pages. Cached media retains its metadata snapshot.
 - Each request has an editable status card with whole-download progress,
   collection counts, refresh and cancellation. The Persian interface includes
   photo-based home/about/help/history screens, a quota meter, consistent Persian
@@ -1130,3 +1131,66 @@ Local verification includes real MySQL persistence/ownership/immutability,
 HTML and long-caption handling, artwork conversion and cleanup, validation,
 and ambiguous-send behavior. Production verification is recorded separately
 below after deployment; offline checks alone do not certify live providers.
+
+
+#### Metadata regression verification
+
+Verified running source: `83f3e7e4260451271e73efe9eb51c588cbdea74b`.
+Schema: `c9d210ae7440`. Verification ran on 2026-10-16 UTC / 2026-10-17 Tehran.
+API and bot readiness returned the exact running release. API, bot, worker and
+scheduler image labels matched, with zero restarts and no OOM. Other host
+applications and the independent local Telegram Bot API remained running.
+
+The initial server matrix on `c36a8df` used normal admission, production workers
+and the authorized owner's Telegram chat:
+
+| Case | Positive file receipts | End-to-end seconds |
+| --- | ---: | ---: |
+| YouTube MP4 with caption, statistics and cover | 1 | 18.73 |
+| Instagram reel with caption, statistics and cover | 1 | 38.95 |
+| Instagram original photo with caption | 1 | 6.21 |
+| Instagram three-video carousel, ordered, individual covers | 3 | 10.30 |
+| Spotify track with original catalogue artwork | 1 | 22.62 |
+| SoundCloud MP3 with artwork and available counts | 1 | 17.61 |
+| Pinterest original image with metadata | 1 | 7.38 |
+| X photo/two-video post, ordered, with metadata | 3 | 22.49 |
+| TikTok MP4 with caption, counts and cover | 1 | 5.36 |
+| RadioJavan MP3 with available metadata and artwork | 1 | 8.27 |
+| Direct MP4 | 1 | 3.16 |
+| HTML page containing two videos | 2 | 11.54 |
+| Complete two-track Spotify playlist | 2 | 10.35 |
+| Exact repeat of the Instagram reel, metadata/artwork preserved | 1 | 4.19 |
+
+The first Spotify playlist reused legacy audio without metadata. Subsequent
+server tests verified catalogue-only enrichment, then the embed artwork schema
+fix. On the final running release the same complete playlist delivered both
+MP3 files with both covers and metadata in **20.57 seconds**. Fresh YouTube and
+Instagram reel requests again delivered MP4, captions, statistics and covers in
+22.98 and 38.13 seconds respectively. The supplied single-track Farshad album
+also delivered its complete MP3 and artwork (5,586,067 bytes, 17.58 seconds) in
+the preceding regression run. These observations include provider/network and
+Telegram time; they are not throughput guarantees or universal source claims.
+
+A newly created personal playlist combined previously verified music/video,
+changed their order, and delivered MP3 then MP4 with two independent positive
+receipts, covers and metadata in **10.44 seconds**. Its only-new action correctly
+rejected already delivered members. The temporary playlist was then deleted;
+other playlists were preserved.
+
+Across these runs, **31 file deliveries** had positive Telegram evidence. Full
+Arvan GET/size/SHA-256/FFprobe verification covered all 31 file references,
+**103,058,275 bytes** total, in two serialized audits. All corresponding local
+artifacts had been removed; 21 JPEG cover snapshots passed integrity bounds.
+Metadata detail ownership checks rejected a different owner. No ZIP was sent.
+
+Offline verification: **342 tests passed** against isolated MySQL/Redis,
+including metadata ownership/immutability, cache enrichment, complete long-text
+pagination, artwork conversion, schema compatibility, heavy-slot sharing and
+ambiguous-send behavior. Ruff, formatting of the changed Python files and
+Pyright passed. Temporary local test containers were stopped.
+
+Instagram stories/highlights and the previously recorded Vimeo server failure
+remain unresolved; this metadata release does not claim those paths are fixed.
+No desktop helper or browser dependency was enabled. Rollback to `9be0eab`
+requires draining active work and retaining the additive nullable JSON columns;
+artwork availability remains in the existing version-one facts extension.
