@@ -1036,3 +1036,27 @@ must not be described as universally available: current server probes of the
 provided story and public sample accounts return `login_required` without an
 Instagram session. A fresh YouTube MP4 and the previously failing Instagram reel
 both succeeded on the preceding production release during this investigation.
+
+Production verification on 2026-10-16 used runtime release
+`fd02f05e96c1725a93777b1d50149b0db57bff87` and fresh URL keys:
+
+| Live input | Delivered result | Admission through completion |
+| --- | --- | --- |
+| Previously failing Instagram reel | MP4, 3,098,268 bytes | 39.02 s |
+| Instagram photo | JPG, 101,782 bytes | 7.25 s |
+| Instagram photo carousel | All 5 images, 341,593 bytes | 9.27 s |
+| Instagram video carousel | All 3 videos, 3,526,792 bytes | 9.22 s |
+| Big Buck Bunny, approximately 10 minutes | MP4, 59,273,334 bytes | 23.56 s |
+
+All 11 files had positive Telegram receipts; collection receipt order was
+verified. Full S3 downloads matched SHA-256 and byte counts for all 11 objects
+(66,341,769 bytes), FFprobe accepted every object, and local artifact copies
+were removed after archive persistence. The isolated MySQL/Redis suite passed
+317 tests. Changed-file Ruff, formatting and Pyright passed. All four runtime
+images and API readiness matched the release, with zero restarts/OOM events.
+These successful samples do not certify every public Instagram URL: the actual
+submitted story and public story/highlight samples still failed without a
+session. Anonymous profile API probes also returned HTTP 429; a web page HTTP
+200 without media data does not constitute a successful extraction. No
+unverified external provider was enabled and no universal availability claim
+is made. Pinned dependencies and the heavy extractor limit are unchanged.
