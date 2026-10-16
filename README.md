@@ -1282,5 +1282,18 @@ writer's file during rename, aborting a valid playlist after a variable number o
 songs. ExtractionProgress now protects its snapshot state and atomic publication
 with a reentrant child-local lock. Fragment transfer concurrency is unchanged.
 No new service, browser, dependency, database schema or delivery retry is added.
-The owner's exact failed playlists are undergoing live verification; catalogue
-success alone is not reported as complete Telegram delivery.
+The first production retest delivered all 16 SoundCloud tracks, 49/50 tracks
+from the Persian Spotify playlist and 43/50 from the English playlist. Full
+Arvan GET, SHA-256, size and FFprobe checks passed for all 108 delivered MP3s;
+each had positive Telegram evidence and its local artifact was removed.
+The Spotify collections remain partial; catalogue success is not complete delivery.
+
+Further source matching now examines at most ten YouTube results rather than
+three. Known collaborator credits and a trailing Bonus Track label are separated
+from the recording title, while the credited collaborator must still appear in
+the candidate identity. Remix/live/other version checks and the three-second
+duration boundary are unchanged. A credited duet cannot match a solo recording.
+Three new regressions reproduce these failures. All 370 isolated native tests,
+scoped Ruff and full Pyright pass. Source-only production probes retrieved six
+of the eight initially failed tracks with these matching changes; their Telegram
+retries are not yet reported as successful.

@@ -12,6 +12,7 @@ from src.modules.sources.domain.catalogue import (
     Candidate,
     Track,
     TrackCollection,
+    recording_identity,
 )
 from src.modules.sources.domain.urls import validate_url
 
@@ -284,8 +285,11 @@ class SpotifyCatalogue:
     def search(
         self, track: Track, source: Literal["youtube", "soundcloud"]
     ) -> list[Candidate]:
-        query = (" ".join(track.artists) + " " + track.title)[:300]
-        prefix = {"youtube": "ytsearch3:", "soundcloud": "scsearch10:"}[source]
+        title, _ = recording_identity(track)
+        query = (" ".join(track.artists) + " " + title)[:300]
+        prefix = {"youtube": "ytsearch10:", "soundcloud": "scsearch10:"}[
+            source
+        ]
         return self._search(prefix + query)
 
     def _search(self, query: str) -> list[Candidate]:

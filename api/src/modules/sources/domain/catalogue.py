@@ -48,11 +48,33 @@ VERSIONS = {
 }
 
 
+def recording_identity(track: Track) -> tuple[str, set[str]]:
+    title = track.title
+    known_artists = words(" ".join(track.artists))
+    collaborators: set[str] = set()
+    for credit in re.finditer(
+        r"\((?:with|feat\.?|ft\.?)\s+([^()]+)\)", track.title, re.IGNORECASE
+    ):
+        identity = words(credit[1])
+        if identity and identity <= known_artists:
+            collaborators.update(identity)
+            title = title.replace(credit[0], "")
+            title = re.sub(
+                r"\s+-\s+" + re.escape(credit[1]) + r"\s+Version$",
+                "",
+                title,
+                flags=re.IGNORECASE,
+            )
+    title = re.sub(r"\s+-\s+Bonus Track$", "", title, flags=re.IGNORECASE)
+    return title.strip(), collaborators
+
+
 def matching_tracks(
     track: Track, candidates: list[Candidate]
 ) -> list[Candidate]:
-    target = words(track.title)
-    versions = target & VERSIONS
+    recording_title, collaborators = recording_identity(track)
+    target = words(recording_title)
+    versions = words(track.title) & VERSIONS
     if not target or not track.artists or track.duration <= 0:
         raise ValueError("matching_track_unavailable")
     artists = [words(artist) for artist in track.artists]
@@ -66,6 +88,7 @@ def matching_tracks(
             or abs(candidate.duration - track.duration) > 3
             or title & VERSIONS != versions
             or not target <= title
+            or not collaborators <= identity
             or not any(artist and artist <= identity for artist in artists)
         ):
             continue
