@@ -107,8 +107,13 @@ class CachedDownloads:
                 if previous.media
                 else None
             )
-            if media is None and self.metadata is not None and not items:
-                media = await self.metadata.describe(url)
+            needs_metadata = media is None or (
+                media.provider == "spotify"
+                and media.cover_jpeg is None
+                and media.facts.get("cover_status") is None
+            )
+            if needs_metadata and self.metadata is not None and not items:
+                media = await self.metadata.describe(url) or media
                 if not await checkpoint(total):
                     raise ValueError("cancelled")
             file = SourceFile(

@@ -208,7 +208,9 @@ async def test_legacy_spotify_cache_enriches_without_downloading_audio():
     metadata = SimpleNamespace(
         describe=AsyncMock(
             return_value=MediaMetadata(
-                provider="spotify", title="Original catalogue title"
+                provider="spotify",
+                title="Original catalogue title",
+                facts={"cover_status": "not_provided"},
             )
         )
     )
@@ -246,3 +248,40 @@ async def test_legacy_spotify_cache_enriches_without_downloading_audio():
     cache._candidates = AsyncMock(return_value=[(enriched, ())])
     await cache.get(1, "next", "token2", job.url, AsyncMock(return_value=True))
     assert metadata.describe.await_count == 1
+
+
+async def test_incomplete_legacy_spotify_artwork_refreshes_once():
+    from downloader_contracts.media import MediaMetadata
+
+    metadata = SimpleNamespace(
+        describe=AsyncMock(
+            return_value=MediaMetadata(
+                provider="spotify",
+                title="Track",
+                facts={"cover_status": "not_provided"},
+            )
+        )
+    )
+    restored = SimpleNamespace(restore=AsyncMock(return_value=True))
+    cache = CachedDownloads(
+        None, None, restored, Runtime(service_key="x" * 32), metadata
+    )
+    job = JobRecord(
+        "legacy",
+        1,
+        "https://open.spotify.com/track/3n3Ppam7vgaVa1iaRUc9Lp",
+        "completed",
+        bytes=3,
+        filename="track.mp3",
+        token="old",
+        receipt=7,
+        media={"provider": "spotify", "title": "Track"},
+    )
+    cache._candidates = AsyncMock(return_value=[(job, ())])
+    file, _ = await cache.get(
+        1, "new", "token", job.url, AsyncMock(return_value=True)
+    )
+    assert (
+        file.bytes == 3 and file.media.facts["cover_status"] == "not_provided"
+    )
+    metadata.describe.assert_awaited_once()

@@ -25,11 +25,12 @@ class SpotifyCatalogue:
         if not isinstance(entity, dict):
             return None
         cover = entity.get("coverArt")
-        if not isinstance(cover, dict) or not isinstance(
-            cover.get("sources"), list
-        ):
+        images = cover.get("sources") if isinstance(cover, dict) else None
+        if not isinstance(images, list):
+            visual = entity.get("visualIdentity")
+            images = visual.get("image") if isinstance(visual, dict) else None
+        if not isinstance(images, list):
             return None
-        images = cover["sources"]
         images = [
             i
             for i in images
@@ -40,7 +41,9 @@ class SpotifyCatalogue:
         return max(
             images,
             key=lambda i: (
-                i.get("width") if isinstance(i.get("width"), int) else 0
+                i.get("width", i.get("maxWidth", 0))
+                if isinstance(i.get("width", i.get("maxWidth", 0)), int)
+                else 0
             ),
         )["url"]
 

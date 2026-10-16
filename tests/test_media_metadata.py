@@ -197,3 +197,12 @@ async def test_metadata_refresh_shares_heavy_slot_without_blocking_loop():
         )
         is None
     )
+
+
+def test_cover_availability_uses_compatible_facts_extension():
+    media = MediaMetadata(
+        provider="spotify", facts={"cover_status": "not_provided"}
+    )
+    assert "cover_status" not in media.model_dump()
+    restored = MediaMetadata.model_validate_json(media.model_dump_json())
+    assert restored.facts["cover_status"] == "not_provided"

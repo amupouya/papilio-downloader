@@ -6,6 +6,7 @@ from downloader_bot.domain.screens import Button, Screen
 from downloader_contracts.media import MediaMetadata
 
 LABELS = {
+    "cover_status": "🖼 کاور",
     "captured_at": "🕒 زمان دریافت اطلاعات",
     "source_id": "🔖 شناسه رسانه",
     "author_id": "👤 شناسه منتشرکننده",
@@ -74,6 +75,12 @@ def detail_pages(media: MediaMetadata) -> list[str]:
     values.update(media.facts)
     blocks = ["🦋 پاپیلیو · " + media.provider.title()]
     for key, value in values.items():
+        if key == "cover_status":
+            value = {
+                "available": "در دسترس",
+                "not_provided": "منبع تصویری ارائه نکرد",
+                "unavailable": "در زمان دریافت، تصویر دریافت نشد",
+            }.get(value, value)
         if value is not None:
             blocks.append(f"{LABELS.get(key, key)}\n{value}")
     # Telegram counts text after parsing entities; 1800 code points fit even

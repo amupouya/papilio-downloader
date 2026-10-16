@@ -65,7 +65,9 @@ class TelegramClient:
                             InlineKeyboardButton(
                                 text="📋 کپشن و اطلاعات کامل",
                                 callback_data=details_action,
-                                style="primary",
+                                style="success"
+                                if filename.lower().endswith(".mp3")
+                                else "primary",
                             )
                         ]
                     ]

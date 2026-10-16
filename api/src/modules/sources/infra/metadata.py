@@ -78,7 +78,8 @@ def public_metadata(
             description=text("description", 30000),
             author=text("uploader", 300)
             or text("channel", 300)
-            or text("creator", 300),
+            or text("creator", 300)
+            or (text("artist", 300) if provider == "spotify" else None),
             published_at=text("upload_date", 64) or text("release_date", 64),
             duration=number("duration", False),
             width=number("width"),

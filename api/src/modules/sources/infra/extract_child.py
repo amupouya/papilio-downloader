@@ -176,6 +176,13 @@ def main() -> dict:
             metadata["cover_jpeg"] = cover_snapshot(
                 downloader, {"thumbnail": track.cover_url}, root
             )
+        metadata["facts"]["cover_status"] = (
+            "available"
+            if metadata["cover_jpeg"]
+            else "unavailable"
+            if track.cover_url
+            else "not_provided"
+        )
         return metadata
     if request.get("catalogue_only"):
         from dataclasses import asdict
@@ -406,6 +413,13 @@ def main() -> dict:
             if path.suffix == ".mp4" or path.suffix == ".mp3":
                 metadata["cover_jpeg"] = cover_snapshot(
                     downloader, entry, root
+                )
+                metadata["facts"]["cover_status"] = (
+                    "available"
+                    if metadata["cover_jpeg"]
+                    else "unavailable"
+                    if entry.get("thumbnail")
+                    else "not_provided"
                 )
             members.append(
                 {

@@ -1119,7 +1119,10 @@ Available artwork is fetched through the extractor's public network boundary,
 converted to a bounded JPEG snapshot, and retained with the metadata. Video
 covers and audio thumbnails travel with the original media send, preserving its
 single receipt and unknown-outcome rules. Artwork failure cannot trigger a
-second media send. Public metadata uses a compact caption and a styled details
+second media send. Spotify artwork accepts both public `coverArt.sources` and
+embed `visualIdentity.image` catalogues. Incomplete legacy artwork is refreshed
+without another audio download; recorded artwork outcomes avoid repeated lookups.
+Public metadata uses a compact caption and a styled details
 button; longer descriptions are paginated inside the bot without another
 download. Private owner checks are not bypassed by a forwarded button.
 

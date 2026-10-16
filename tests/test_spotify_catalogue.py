@@ -246,3 +246,27 @@ def test_complete_large_playlist_has_no_fifty_member_cap():
         t.url == "https://open.spotify.com/track/" + "b" * 22
         for t in result.tracks
     )
+
+
+def test_embed_visual_identity_cover_is_preserved_with_max_dimensions():
+    entity = {
+        "visualIdentity": {
+            "image": [
+                {
+                    "url": "https://i.scdn.co/image/small",
+                    "maxWidth": 64,
+                    "maxHeight": 64,
+                },
+                {
+                    "url": "https://i.scdn.co/image/original",
+                    "maxWidth": 640,
+                    "maxHeight": 640,
+                },
+            ]
+        }
+    }
+    assert (
+        SpotifyCatalogue.artwork(entity) == "https://i.scdn.co/image/original"
+    )
+    assert SpotifyCatalogue.artwork({"visualIdentity": None}) is None
+    assert SpotifyCatalogue.artwork({"coverArt": "invalid"}) is None
