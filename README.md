@@ -58,8 +58,8 @@ receive complete files in the chat.
   Videos are never shortened to fit. A download percentage is not an upload
   percentage or proof of Telegram delivery.
 - Durable, idempotent admission and leased jobs in MySQL.
-- Free 5 GB per anchored 30-day period, with atomic reservation and receipt-based
-  consumption. Reservations use the maximum file size until delivery settles.
+- Free 5 GB per anchored 30-day period for non-Spotify downloads. Spotify music
+  is exempt; other transfers use atomic reservation and receipt-based consumption.
 - Public-address checks at URL validation, DNS resolution and redirects;
   streaming limits, complete-length checks and SHA-256 artifact verification.
 - Unknown Telegram sends retain their artifact and quota hold and are never
@@ -895,7 +895,7 @@ in place. Live verification of this change is recorded after rollout below.
 
 ### Live restore verification — 2026-10-15
 
-Deployed application/source release:
+Earlier cached-download application/source release:
 `ade60bcb8e754fd7dbb84981bb1dcc7d9b272125`; MySQL revision:
 `9d5f3b02c841`. All four application image labels matched. Existing private
 settings were retained; only their release fields changed. Dependencies matched
@@ -955,7 +955,7 @@ an unknown Telegram send halts the chain. Recovery repairs interrupted child
 handoffs in bounded batches. The existing two workers, single Telegram upload,
 and heavy-extractor semaphore remain in place.
 
-Verification before rollout: native MySQL tests cover a 101-track snapshot and
+Native MySQL tests cover a 101-track snapshot and
 3,030,000,000 aggregate bytes using simulated delivery state, quota exemption,
 replayed events, cancellation/ownership, definite failure, and ambiguous sends.
 This state simulation is not a live 101-track download benchmark. Live tests on
@@ -963,7 +963,7 @@ the preceding release delivered the complete two-track playlist
 `2AkYG9bRC20QiiwWHJCunT` (10,444,855 bytes, 43.44 s) and all 14 MP3 members of
 Kevin MacLeod's *Comedy Scoring*, album `4T7ySI8WnL9PAL6D6Ss9kf`
 (38,252,749 bytes, 181.81 s), with a positive Telegram receipt for every member.
-The new per-track release requires its own post-rollout smoke test.
+The final per-track rollout verification is recorded below.
 
 
 Spotify source transfers now retry eligible pre-delivery failures up to
@@ -976,7 +976,7 @@ repeated during a source retry. Long catalogue titles retain their complete
 snapshot while the job display filename is bounded to its database column.
 Metadata parent jobs are excluded from source file totals, including one-track
 albums. The full isolated suite now passes 310 tests, with scoped Ruff/Pyright
-checks. Post-rollout verification of this follow-up is pending.
+checks. Post-rollout verification is recorded below.
 
 
 Repeat Spotify collections can also reuse the requesting owner's previously
@@ -985,3 +985,42 @@ This avoids a Spotify metadata lookup before the child artifact cache is checked
 Only complete, positively acknowledged snapshots qualify; other owners and
 partial collections do not qualify. The snapshot reflects the earlier membership
 until expiry; setting `artifact_cache_seconds: 0` disables both caches.
+
+
+### Verified server release — 2026-10-16
+
+Application/source release: `5b4bea1ae5b1d581aae37f2418c2ef75f0c60af6`.
+Both application image labels and all four running processes matched this release;
+MySQL Alembic revision is `b4c871d209a3`. All 357 archived source files were
+SHA-256 checked against committed source before image construction. Dependency
+manifests matched the verified parent; no framework or extractor pin changed.
+
+| Normal admission and native task execution | Confirmed MP3s | Bytes | Observed completion |
+| --- | ---: | ---: | ---: |
+| Fresh Spotify track: Master of the Feast (`7zqYgxwYuA7SHPpU7zHOIc`) | 1/1 | 5,479,488 | 16.98 s |
+| Playlist `2AkYG9bRC20QiiwWHJCunT`, from verified cached members | 2/2 | 10,444,855 | 10.36 s |
+| Comedy Scoring, album `4T7ySI8WnL9PAL6D6Ss9kf`, from verified cached members | 14/14 | 38,252,749 | 40.49 s |
+| Repeating the same playlist again | 2/2 | 10,444,855 | 8.25 s |
+
+All 19 files had positive Telegram receipts in member order. Every corresponding
+reservation was quota-exempt and committed with the delivered byte count.
+Repeating each admission key returned its existing job. Catalogue snapshots and
+member artifacts were reused for the cached requests; the YouTube account's
+last-transfer timestamp did not change across those requests. The fresh track
+used extraction on the deployment server. Cached results do not establish fresh
+availability of every public track or arbitrarily large Spotify catalogue.
+
+All 19 archive references were persisted and their local media removed.
+Independent full-object GETs verified SHA-256, exact size and FFprobe MP3 codecs
+for all 16 distinct objects (48,697,604 bytes). Repeated deliveries reused the
+content-addressed objects. No ZIP was sent. API and bot readiness passed; worker
+and scheduler remained running, with zero restarts and zero OOM events. Worker
+cgroup peak including operator verification processes was 517,808,128 bytes.
+Other applications and the existing local Telegram Bot API remained running.
+
+The complete isolated MySQL/Redis suite passed 310 tests; scoped Ruff, formatting
+and Pyright checks passed. Host bounds remain two async worker tasks, one Telegram
+upload and one heavy extractor. Rollback to the preceding per-track release can
+retain the additive schema, after draining work. Returning to a pre-exemption
+release additionally requires reconciling held exempt reservations and pending
+Spotify group messages; do not downgrade away their schema while they exist.
