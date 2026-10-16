@@ -28,6 +28,8 @@ class Runtime(BaseModel):
     )
     spotify_primary_source: Literal["soundcloud", "youtube"] = "soundcloud"
     spotify_youtube_fallback: bool = False
+    spotify_transfer_attempts: int = Field(default=3, ge=1, le=5)
+    spotify_retry_seconds: float = Field(default=1, ge=0, le=30)
     source_engine_socket: Path | None = None
     source_engine_key: SecretStr | None = Field(default=None, min_length=32)
     youtube_account: str | None = Field(default=None, max_length=80)

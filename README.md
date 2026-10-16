@@ -964,3 +964,16 @@ the preceding release delivered the complete two-track playlist
 Kevin MacLeod's *Comedy Scoring*, album `4T7ySI8WnL9PAL6D6Ss9kf`
 (38,252,749 bytes, 181.81 s), with a positive Telegram receipt for every member.
 The new per-track release requires its own post-rollout smoke test.
+
+
+Spotify source transfers now retry eligible pre-delivery failures up to
+`downloader.spotify_transfer_attempts` (default 3), with asynchronous backoff
+`spotify_retry_seconds` (default 1). The original transfer deadline and the same
+heavy-extractor semaphore cover every attempt. Security failures, cancellation,
+login requirements, storage exhaustion, integrity failures and uncertain Telegram
+sends are not retried by this policy. No quota or Telegram delivery operation is
+repeated during a source retry. Long catalogue titles retain their complete
+snapshot while the job display filename is bounded to its database column.
+Metadata parent jobs are excluded from source file totals, including one-track
+albums. The full isolated suite now passes 307 tests, with scoped Ruff/Pyright
+checks. Post-rollout verification of this follow-up is pending.

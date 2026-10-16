@@ -45,6 +45,8 @@ downloader:
   source_session_key_id: primary
   spotify_primary_source: soundcloud
   spotify_youtube_fallback: false
+  spotify_transfer_attempts: 3
+  spotify_retry_seconds: 1
 object_storage:
   enabled: false
   provider: arvan

@@ -68,7 +68,7 @@ async def test_spotify_track_does_not_reserve_or_charge_account_quota(
         assert await quotas.usage(123) == before
 
 
-async def planned(container, count):
+async def planned(container, count, title="All tracks"):
     async with container() as scope:
         root = await (await scope.get(Commands)).admit(
             123, str(uuid4()), "https://open.spotify.com/album/" + "a" * 22
@@ -76,7 +76,7 @@ async def planned(container, count):
         app = await scope.get(SpotifyCollections)
         catalogue = AsyncMock(spec=ISourceCatalogue)
         catalogue.collection.return_value = TrackCollection(
-            "All tracks",
+            title,
             tuple(
                 Track(
                     "Track",
@@ -282,3 +282,23 @@ async def test_concurrent_plan_events_create_one_child(container):
         child = await data.get(SpotifyCollections.member_id(root.id, 0))
         assert child and child.parent_id == root.id
         assert await data.get(SpotifyCollections.member_id(root.id, 1)) is None
+
+
+async def test_single_track_album_is_counted_once_in_source_report(container):
+    from src.modules.downloads.interfaces import IDownloadQueries
+
+    root = await planned(container, 1)
+    async with container() as scope:
+        await finish_member(scope, root, 0)
+        report = await (await scope.get(IDownloadQueries)).source_report(123)
+        assert report.total_files == 1
+
+
+async def test_long_spotify_title_preserves_snapshot_and_bounds_filename(
+    container,
+):
+    root = await planned(container, 1, title="A" * 200)
+    async with container() as scope:
+        current = await (await scope.get(JobData)).get(root.id)
+        assert current.filename == "A" * 120
+        assert current.playlist.title == "A" * 200

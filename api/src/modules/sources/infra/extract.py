@@ -37,12 +37,45 @@ class ExtractorProcess:
         cookies: SecretBytes | None = None,
     ) -> SourceFile:
         validate_url(url)
-        if source_platform(url) in {"youtube", "spotify"}:
+        platform = source_platform(url)
+        if platform in {"youtube", "spotify"}:
             async with self._js_slots:
+                if platform == "spotify":
+                    file = await self._spotify(
+                        id, token, url, progress, cookies
+                    )
+                    return file
                 return await self._run(
                     id, token, url, progress, cookies=cookies
                 )
         return await self._run(id, token, url, progress, cookies=cookies)
+
+    async def _spotify(
+        self,
+        id: str,
+        token: str,
+        url: str,
+        progress: Callable[[TransferProgress], Awaitable[bool]],
+        cookies: SecretBytes | None,
+    ) -> SourceFile:
+        # Source-only retries occur before any delivery intent. The caller's
+        # transfer deadline and this adapter's heavy semaphore cover all tries.
+        for attempt in range(self.config.spotify_transfer_attempts):
+            try:
+                file = await self._run(
+                    id, token, url, progress, cookies=cookies
+                )
+                return file
+            except TransferFailed as error:
+                if (
+                    str(error) not in {"source_unavailable", "transfer_failed"}
+                    or attempt + 1 == self.config.spotify_transfer_attempts
+                ):
+                    raise
+                await asyncio.sleep(
+                    self.config.spotify_retry_seconds * (attempt + 1)
+                )
+        raise TransferFailed("transfer_failed")
 
     async def normalize(
         self,

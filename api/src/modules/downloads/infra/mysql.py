@@ -123,7 +123,9 @@ class JobRepository(MySQLRepository[DownloadJobModel]):
         authority = func.lower(func.substring_index(self.table.url, "/", 3))
         result = await self.uow.execute(
             select(authority, func.sum(count))
-            .where(col(self.table.owner_id) == owner)
+            .where(
+                col(self.table.owner_id) == owner,
+            )
             .where(
                 or_(
                     col(self.table.playlist).is_(None),
@@ -131,6 +133,15 @@ class JobRepository(MySQLRepository[DownloadJobModel]):
                         func.json_extract(self.table.playlist, "$.urls")
                     )
                     == 1,
+                )
+            )
+            .where(
+                or_(
+                    col(self.table.playlist).is_(None),
+                    func.json_unquote(
+                        func.json_extract(self.table.playlist, "$.id")
+                    )
+                    != col(self.table.id),
                 )
             )
             .group_by(authority)

@@ -230,7 +230,7 @@ class SpotifyCollections:
         change = SpotifyCollectionChange(
             status=status,
             bytes=root.bytes if size is None else size,
-            filename=playlist.title if playlist else root.filename,
+            filename=playlist.title[:120] if playlist else root.filename,
             completed_items=completed,
             sent_items=root.sent_items if sent is None else sent,
             total_items=total,
