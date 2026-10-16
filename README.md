@@ -1295,5 +1295,15 @@ the candidate identity. Remix/live/other version checks and the three-second
 duration boundary are unchanged. A credited duet cannot match a solo recording.
 Three new regressions reproduce these failures. All 370 isolated native tests,
 scoped Ruff and full Pyright pass. Source-only production probes retrieved six
-of the eight initially failed tracks with these matching changes; their Telegram
-retries are not yet reported as successful.
+of the eight initially failed tracks with these matching changes. After deploying
+31b8355, all six were admitted again through the normal authenticated API and
+completed with positive Telegram receipts. Full Arvan GET/SHA-256/size/FFprobe,
+cover and local-removal checks passed for these six additional MP3s (26,939,085
+bytes). Combined live evidence covers 114 delivered files: SoundCloud 16/16 and
+98 of the two Spotify playlists' 100 tracks. The six explicit retries are separate
+jobs; the earlier partial parent records were not rewritten as completed.
+
+Charlie Puth's Attention and Yas's Sarbaz E Vatan remain unmatched under the
+preserved recording-identity/duration checks. These two Spotify playlists are
+therefore not claimed fully successful. This is evidence for the tested URLs,
+not a guarantee that every upstream recording is accessible.
