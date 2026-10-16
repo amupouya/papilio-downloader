@@ -198,7 +198,7 @@ def _run_with_progress(
                 name, separator, value = (
                     line.decode("ascii", "ignore").strip().partition("=")
                 )
-                if separator and name == "out_time_us":
+                if separator and name == "out_time_us" and value.isdecimal():
                     latest_time = max(latest_time, int(value or 0))
                     if duration > 0:
                         progress(

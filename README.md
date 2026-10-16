@@ -1194,3 +1194,26 @@ remain unresolved; this metadata release does not claim those paths are fixed.
 No desktop helper or browser dependency was enabled. Rollback to `9be0eab`
 requires draining active work and retaining the additive nullable JSON columns;
 artwork availability remains in the existing version-one facts extension.
+
+
+### Instagram story/highlight extraction repair
+
+Stories keep the native Instagram adapter first. If a public story URL cannot
+be resolved there, Sources can request the ordinary public viewer catalogue
+using bounded HTTP polling inside the existing extractor child. No browser,
+desktop relay, Instagram account session or additional runtime dependency is
+required for this fallback. The requested account must match a public response;
+a specific story ID must match exactly. Photo originals and video media remain
+separate, with ordinary media request headers and optional video artwork.
+Missing, duplicate or incomplete collection members fail rather than being
+substituted with thumbnails. Public availability still depends on the upstream
+provider and cannot be guaranteed for every account or expired story.
+
+Highlights retain the native complete catalogue. A tested anonymous alternative
+reported 17 members where the native source returned 19, so that incomplete
+alternative is deliberately excluded. FFmpeg progress may initially report
+`out_time_us=N/A`; this now waits for numeric progress instead of aborting a valid
+video conversion. The native story extractor also fails explicitly when a video
+member has no formats, preventing its previous silent omission from highlights.
+No queue, billing, delivery retry, schema, package pin or host concurrency policy
+is changed. Live deployment verification for this repair is pending.

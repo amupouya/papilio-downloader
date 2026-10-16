@@ -56,11 +56,10 @@ def test_mixed_carousel_preserves_every_member_and_order():
 
 
 def test_missing_video_is_never_replaced_by_cover_photo():
-    result = InstagramMediaIE()._extract_product_media(
-        {**image(1), "media_type": 2}
-    )
-    assert not result.get("papilio_image")
-    assert not result["formats"]
+    with pytest.raises(ValueError, match="source_unavailable"):
+        InstagramMediaIE()._extract_product_media(
+            {**image(1), "media_type": 2}
+        )
 
 
 def test_missing_photo_fails_instead_of_silently_dropping_a_slide():
@@ -141,3 +140,31 @@ def test_story_routes_to_image_aware_extractor(monkeypatch):
     assert instagram(
         None, "https://www.instagram.com/stories/example/123/"
     ) == {"story": True}
+
+
+def test_highlight_missing_video_fails_instead_of_silently_omitting_it(
+    monkeypatch,
+):
+    from yt_dlp import YoutubeDL
+
+    from src.modules.sources.infra.instagram import InstagramStoryMediaIE
+
+    extractor = InstagramStoryMediaIE(YoutubeDL({"quiet": True}))
+    monkeypatch.setattr(extractor, "_download_webpage", lambda *a, **k: "")
+    monkeypatch.setattr(extractor, "_search_json", lambda *a, **k: {"pk": "7"})
+    monkeypatch.setattr(
+        extractor,
+        "_download_json",
+        lambda *a, **k: {
+            "reels": {
+                "highlight:123": {
+                    "items": [image(1), {**image(2), "media_type": 2}],
+                    "user": {"pk": "7"},
+                }
+            }
+        },
+    )
+    with pytest.raises(ValueError, match="source_unavailable"):
+        extractor._real_extract(
+            "https://www.instagram.com/stories/highlights/123/"
+        )

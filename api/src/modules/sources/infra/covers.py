@@ -4,6 +4,8 @@ import base64
 import subprocess
 from pathlib import Path
 
+from yt_dlp.networking import Request
+
 from src.modules.sources.domain.urls import validate_url
 
 
@@ -16,7 +18,13 @@ def cover_snapshot(downloader, entry: dict, root: Path) -> str | None:
     try:
         downloader.params["socket_timeout"] = 5
         # PublicDownloader validates redirects and pins public DNS connections.
-        with downloader.urlopen(validate_url(url)) as response:
+        with downloader.urlopen(
+            Request(
+                validate_url(url),
+                headers=entry.get("http_headers") or {},
+                extensions={"timeout": 5},
+            )
+        ) as response:
             content = response.read(2_000_001)
         if len(content) > 2_000_000 or not content.startswith(
             (b"\xff\xd8\xff", b"\x89PNG", b"RIFF")

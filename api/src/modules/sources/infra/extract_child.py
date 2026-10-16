@@ -471,8 +471,15 @@ def download_image(
     downloader, entry: dict, path: Path, limit: int, progress
 ) -> None:
     size = 0
+    from yt_dlp.networking import Request
+
     with (
-        downloader.urlopen(validate_url(entry["url"])) as response,
+        downloader.urlopen(
+            Request(
+                validate_url(entry["url"]),
+                headers=entry.get("http_headers") or {},
+            )
+        ) as response,
         path.open("xb") as target,
     ):
         length = response.headers.get("Content-Length")

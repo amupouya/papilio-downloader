@@ -1,6 +1,8 @@
 """Preserve Instagram photos, stories and carousel order at the pinned API."""
 
+import re
 from typing import Any
+from urllib.parse import urlsplit
 
 from yt_dlp.extractor.instagram import (
     InstagramBaseIE,
@@ -8,12 +10,17 @@ from yt_dlp.extractor.instagram import (
     InstagramStoryIE,
 )
 
+from src.modules.sources.infra.failures import failure_code
 from src.modules.sources.infra.images import original_image
+from src.modules.sources.infra.instagram_stories import anonymous_stories
 
 
 class InstagramImagesIE(InstagramBaseIE):
     def _extract_product_media(self, product_media):
         result = super()._extract_product_media(product_media)
+        if product_media.get("media_type") == 2 and not result.get("formats"):
+            # InstagramStoryIE otherwise silently drops this collection member.
+            raise ValueError("source_unavailable")
         if product_media.get("media_type") != 1:
             return result
         candidates = (product_media.get("image_versions2") or {}).get(
@@ -62,5 +69,19 @@ class InstagramStoryMediaIE(InstagramImagesIE, InstagramStoryIE):
 def instagram(client: Any, url: str) -> dict[str, Any]:
     for extractor_type in (InstagramStoryMediaIE, InstagramMediaIE):
         if extractor_type.suitable(url):
-            return extractor_type(client).extract(url)
+            try:
+                result = extractor_type(client).extract(url)
+            except Exception as error:
+                story = re.fullmatch(
+                    r"/stories/([\w.]+)(?:/([0-9]+))?/?", urlsplit(url).path
+                )
+                if (
+                    not story
+                    or story[1] == "highlights"
+                    or failure_code(error)
+                    not in {"login_required", "source_unavailable"}
+                ):
+                    raise
+                result = anonymous_stories(client, story[1], story[2])
+            return result
     return client.extract_info(url, download=False)

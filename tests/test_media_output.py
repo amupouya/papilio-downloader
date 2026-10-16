@@ -146,3 +146,24 @@ async def test_telegram_uses_the_correct_native_media_method(filename, method):
     )
     assert result.outcome == "sent" and result.message_id == 88
     assert calls == [method]
+
+
+def test_progress_accepts_ffmpeg_unknown_time_before_first_timestamp():
+    import sys
+
+    from src.modules.sources.infra.media import _run_with_progress
+
+    progress = []
+    _run_with_progress(
+        [
+            sys.executable,
+            "-c",
+            "import time; print('out_time_us=N/A',flush=True); "
+            "time.sleep(0.1); print('out_time_us=500000',flush=True); "
+            "time.sleep(0.1)",
+        ],
+        1,
+        progress.append,
+    )
+    assert progress[-1] == 1.0
+    assert 0.5 in progress
