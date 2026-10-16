@@ -1033,10 +1033,11 @@ attempt count and asynchronous delay are configured by
 `downloader.instagram_retry_seconds` (default 1). Authentication, integrity,
 cancellation and network-boundary failures are not retried. Unknown Telegram
 sends retain their existing recovery semantics. Public stories and highlights
-must not be described as universally available: current server probes of the
-provided story and public sample accounts return `login_required` without an
-Instagram session. A fresh YouTube MP4 and the previously failing Instagram reel
-both succeeded on the preceding production release during this investigation.
+must not be described as universally available: at that investigation, server
+probes of the provided story and public sample accounts returned `login_required`
+without an Instagram session. The later story/highlight repair is documented
+below. A fresh YouTube MP4 and the previously failing Instagram reel both
+succeeded on the preceding production release during this investigation.
 
 Production verification on 2026-10-16 used runtime release
 `fd02f05e96c1725a93777b1d50149b0db57bff87` and fresh URL keys:
@@ -1189,8 +1190,9 @@ pagination, artwork conversion, schema compatibility, heavy-slot sharing and
 ambiguous-send behavior. Ruff, formatting of the changed Python files and
 Pyright passed. Temporary local test containers were stopped.
 
-Instagram stories/highlights and the previously recorded Vimeo server failure
-remain unresolved; this metadata release does not claim those paths are fixed.
+At the time of this metadata release, Instagram stories/highlights and the
+previously recorded Vimeo server failure remained unresolved. The subsequent
+story/highlight repair is verified below; Vimeo is outside that repair.
 No desktop helper or browser dependency was enabled. Rollback to `9be0eab`
 requires draining active work and retaining the additive nullable JSON columns;
 artwork availability remains in the existing version-one facts extension.
@@ -1219,4 +1221,47 @@ alternative is deliberately excluded. FFmpeg progress may initially report
 video conversion. The native story extractor also fails explicitly when a video
 member has no formats, preventing its previous silent omission from highlights.
 No queue, billing, delivery retry, schema, package pin or host concurrency policy
-is changed. Live deployment verification for this repair is pending.
+is changed. Existing non-Spotify collection, per-file, time and disk boundaries
+remain active; collections are rejected rather than truncated above those bounds.
+
+Production release `058e9df34ce1cb39ac9ce2a38aae0d1ee736d83f` was verified on
+2026-10-17 (Tehran) with the unchanged schema `c9d210ae7440`. Nine ordinary
+admission cases produced **33 positive Telegram file receipts**:
+
+| Case | Files delivered | End-to-end seconds |
+| --- | ---: | ---: |
+| Exact public story video | 1 MP4 | 11.37 |
+| Exact public story photo | 1 JPEG | 7.24 |
+| Complete public story feed | 7 photos/videos | 31.73 |
+| Complete public highlight | 19 photos/videos | 160.70 |
+| Second public highlight | 1 JPEG | 4.30 |
+| YouTube regression | 1 MP4 | 19.59 |
+| Instagram reel regression | 1 MP4 | 35.88 |
+| Spotify album regression | 1 MP3 | 15.58 |
+| Exact story video repeat | 1 MP4 | 2.14 |
+
+Receipts and collection ordering were independently read from MySQL. All 33
+Arvan artifact references passed full GET, byte-size, SHA-256 and FFprobe checks
+(33,752,668 bytes); all associated local artifacts had been removed. Fifteen
+bounded JPEG artwork snapshots passed integrity checks. The exact repeat retained
+the original metadata snapshot and the same content-addressed object, with a
+separate positive delivery receipt. No ZIP was sent.
+
+The owner's unrelated active request temporarily held a normal quota reservation;
+non-Spotify test admissions correctly waited for normal availability. Quota
+counters, reservations, ownership and subscription entitlements were not reset.
+Spotify remained exempt under its existing policy.
+
+During highlight transfer, ten API readiness requests measured median 9.28 ms
+and maximum 134.19 ms; ten gateway health requests measured median 4.49 ms and
+maximum 9.43 ms. These are sampled internal HTTP timings, not a universal latency
+guarantee. The full isolated MySQL/Redis suite passed **362 tests**; Ruff,
+changed-file formatting and full Pyright passed. Temporary local test containers
+were stopped. All four deployed processes matched the source revision, API and
+bot health checks passed, and restarts/OOM counts were zero. No browser or desktop
+helper was enabled. Rollback restores `83f3e7e` after draining active work and
+retains the already-existing additive JSON schema.
+
+These live results establish the tested public URLs and observed complete
+catalogues. They do not guarantee permanent upstream access, expired/private
+stories, or every possible public account.
