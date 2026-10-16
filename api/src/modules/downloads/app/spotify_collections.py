@@ -1,6 +1,7 @@
 """Durable, ordered per-track transfers for a Spotify collection."""
 
 from dataclasses import asdict
+from datetime import datetime, timedelta, timezone
 
 from papilio.infra.db.tools.decorators import transactional
 
@@ -30,7 +31,6 @@ from src.modules.messaging.outbox.public import (
     stage_message,
 )
 from src.modules.sources.interfaces import ISourceCatalogue
-from src.modules.sources.public import TrackCollection
 
 
 def selected_message(message: Message | None) -> Message | None:
@@ -58,6 +58,32 @@ class SpotifyCollections:
         root = await self.repository.get(id)
         return root
 
+    @transactional
+    async def _cached_snapshot(self, root: JobRecord) -> PlaylistInput | None:
+        if self.config.artifact_cache_seconds == 0:
+            return None
+        since = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(
+            seconds=self.config.artifact_cache_seconds
+        )
+        previous = await self.repository.completed_collection(
+            root.owner_id, root.url, since
+        )
+        if (
+            previous is None
+            or previous.playlist is None
+            or previous.owner_id != root.owner_id
+            or previous.url != root.url
+            or previous.status != "completed"
+            or not previous.receipt
+            or previous.receipt <= 0
+            or len(previous.playlist.urls) != previous.total_items
+            or previous.sent_items != previous.total_items
+        ):
+            return None
+        return PlaylistInput(
+            root.id, previous.playlist.title, 1, previous.playlist.urls
+        )
+
     async def advance(self, id: str) -> None:
         message = await self.outbox.get(id)
         if (
@@ -73,11 +99,19 @@ class SpotifyCollections:
             raise ValueError("collection_not_found")
         if root.status != "planning":
             return
-        catalogue = None
+        snapshot = None
         error = None
         if root.playlist is None:
+            snapshot = await self._cached_snapshot(root)
+        if root.playlist is None and snapshot is None:
             try:
                 catalogue = await self.catalogue.collection(root.url)
+                snapshot = PlaylistInput(
+                    root.id,
+                    catalogue.title,
+                    1,
+                    tuple(track.url for track in catalogue.tracks),
+                )
             except ValueError as failure:
                 error = (
                     str(failure)
@@ -89,7 +123,7 @@ class SpotifyCollections:
                     }
                     else "source_unavailable"
                 )
-        await self._step(message, root.id, catalogue, error)
+        await self._step(message, root.id, snapshot, error)
         current = await self._read(root.id)
         if current is not None and current.status_message_id is not None:
             await self.delivery.progress(
@@ -107,7 +141,7 @@ class SpotifyCollections:
         self,
         message: Message,
         root_id: str,
-        catalogue: TrackCollection | None,
+        snapshot: PlaylistInput | None,
         error: str | None,
     ) -> Message | None:
         # Lock admission before establishing the transaction read snapshot.
@@ -117,17 +151,12 @@ class SpotifyCollections:
             return None
         playlist = root.playlist
         if playlist is None:
-            if error or catalogue is None or not catalogue.tracks:
+            if error or snapshot is None or not snapshot.urls:
                 await self._change(
                     root, None, "failed", error or "incomplete_catalogue"
                 )
                 return None
-            playlist = PlaylistInput(
-                root.id,
-                catalogue.title,
-                1,
-                tuple(track.url for track in catalogue.tracks),
-            )
+            playlist = snapshot
         index, sent, size, receipt = (
             root.completed_items,
             root.sent_items,

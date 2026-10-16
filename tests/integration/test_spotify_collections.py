@@ -302,3 +302,58 @@ async def test_long_spotify_title_preserves_snapshot_and_bounds_filename(
         current = await (await scope.get(JobData)).get(root.id)
         assert current.filename == "A" * 120
         assert current.playlist.title == "A" * 200
+
+
+async def test_completed_collection_reuses_catalogue_without_network(
+    container,
+):
+    root = await planned(container, 2)
+    async with container() as scope:
+        await finish_member(scope, root, 0)
+        await finish_member(scope, root, 1)
+        next_job = await (await scope.get(Commands)).admit(
+            123, str(uuid4()), root.url
+        )
+        app = await scope.get(SpotifyCollections)
+        app.catalogue = AsyncMock(spec=ISourceCatalogue)
+        app.catalogue.collection.side_effect = AssertionError(
+            "cached catalogue must avoid source lookup"
+        )
+        await app.advance(next_job.id)
+        current = await (await scope.get(JobData)).get(next_job.id)
+        assert current.total_items == 2
+        assert current.playlist.id == next_job.id
+        app.catalogue.collection.assert_not_awaited()
+
+
+@pytest.mark.parametrize("other_owner,cache_seconds", [(456, 86400), (123, 0)])
+async def test_catalogue_cache_respects_owner_and_disable_switch(
+    container, other_owner, cache_seconds
+):
+    root = await planned(container, 1)
+    async with container() as scope:
+        await finish_member(scope, root, 0)
+        new = await (await scope.get(Commands)).admit(
+            other_owner, str(uuid4()), root.url
+        )
+        app = await scope.get(SpotifyCollections)
+        app.config = app.config.model_copy(
+            update={"artifact_cache_seconds": cache_seconds}
+        )
+        app.catalogue = AsyncMock(spec=ISourceCatalogue)
+        app.catalogue.collection.return_value = TrackCollection(
+            "Fresh",
+            (
+                Track(
+                    "Track",
+                    ("Artist",),
+                    120,
+                    "https://open.spotify.com/track/" + "b" * 22,
+                ),
+            ),
+        )
+        await app.advance(new.id)
+        app.catalogue.collection.assert_awaited_once_with(root.url)
+        assert (
+            await (await scope.get(JobData)).get(new.id)
+        ).playlist.title == "Fresh"

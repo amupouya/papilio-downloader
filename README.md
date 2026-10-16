@@ -975,5 +975,13 @@ sends are not retried by this policy. No quota or Telegram delivery operation is
 repeated during a source retry. Long catalogue titles retain their complete
 snapshot while the job display filename is bounded to its database column.
 Metadata parent jobs are excluded from source file totals, including one-track
-albums. The full isolated suite now passes 307 tests, with scoped Ruff/Pyright
+albums. The full isolated suite now passes 310 tests, with scoped Ruff/Pyright
 checks. Post-rollout verification of this follow-up is pending.
+
+
+Repeat Spotify collections can also reuse the requesting owner's previously
+completed catalogue snapshot for `artifact_cache_seconds` (24 hours by default).
+This avoids a Spotify metadata lookup before the child artifact cache is checked.
+Only complete, positively acknowledged snapshots qualify; other owners and
+partial collections do not qualify. The snapshot reflects the earlier membership
+until expiry; setting `artifact_cache_seconds: 0` disables both caches.

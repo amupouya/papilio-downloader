@@ -52,6 +52,31 @@ def record(row: DownloadJobModel) -> JobRecord:
 class JobRepository(MySQLRepository[DownloadJobModel]):
     table = DownloadJobTable
 
+    async def completed_collection(
+        self, owner: int, url: str, since: datetime
+    ) -> JobRecord | None:
+        result = await self.uow.execute(
+            select(self.table)
+            .where(
+                col(self.table.owner_id) == owner,
+                col(self.table.url) == url,
+                col(self.table.status) == "completed",
+                col(self.table.token).is_(None),
+                col(self.table.receipt) > 0,
+                col(self.table.total_items) > 0,
+                col(self.table.sent_items) == col(self.table.total_items),
+                col(self.table.created_at) >= since,
+                func.json_unquote(
+                    func.json_extract(self.table.playlist, "$.id")
+                )
+                == col(self.table.id),
+            )
+            .order_by(col(self.table.created_at).desc())
+            .limit(1)
+        )
+        row = result.scalar_one_or_none()
+        return record(row) if row is not None else None
+
     async def collection_settlements(self, limit: int) -> list[JobRecord]:
         parent = aliased(self.table)
         result = await self.uow.execute(
