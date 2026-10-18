@@ -1323,3 +1323,43 @@ retrieved and verified the previously failing short link's complete 14.5-second
 MP4 (471,898 bytes) in 7.71 seconds. This probe did not send a Telegram message;
 production rollout and normal-admission provider verification are recorded
 separately after completion.
+
+Production source release `0540e1d8adba3af89466d3a01ec81e76489d1d72` was verified
+on 2026-10-18 (Tehran), with schema `c9d210ae7440` unchanged. All 381 isolated
+native MySQL/Redis tests passed, together with scoped Ruff, changed-file formatting
+and full Pyright. Thirteen fresh normal-admission cases tested every listed
+provider, using distinct URLs to exercise retrieval rather than artifact reuse:
+
+| Case | Delivered files | End-to-end seconds |
+| --- | ---: | ---: |
+| Shared Pinterest video | 1 MP4 | 10.53 |
+| Pinterest original photo | 1 JPEG | 6.18 |
+| YouTube video | 1 MP4 | 17.50 |
+| Instagram reel | 1 MP4 | 38.09 |
+| Instagram photo collection | 3 JPEGs | 17.40 |
+| Instagram highlight | 1 JPEG | 4.17 |
+| SoundCloud audio | 1 MP3 | 12.33 |
+| Spotify audio | 1 MP3 | 13.47 |
+| X mixed post | 1 JPEG and 2 MP4s | 9.32 |
+| TikTok video | 1 MP4 | 10.31 |
+| RadioJavan audio | 1 MP3 | 7.17 |
+| RadioJavan video | 1 MP4 | 11.33 |
+| Direct video | 1 MP4 | 5.18 |
+
+An additional explicitly authorized retry sent the exact originally failed
+Pinterest link to its original requester in 7.79 seconds, with a positive receipt.
+The previous failed record was retained. Across all 14 completed jobs, independent
+native MySQL reads confirmed **18 positive file receipts**, ordered collections
+and committed quota evidence; Spotify retained its existing byte-quota exemption.
+All 18 Arvan references passed full GET, size, SHA-256 and FFprobe checks
+(64,190,281 bytes), 13 cover snapshots passed JPEG checks, and corresponding local
+artifacts were removed. These results cover the tested public samples.
+
+All four application processes reported the exact source revision, API and gateway
+health/readiness passed, restarts and OOM counts were zero, and internal ports
+remained unpublished. Existing Telegram Bot API and unrelated host applications
+were preserved. During transfer, ten internal API readiness requests measured
+median 8.96 ms / maximum 66.63 ms; ten gateway health requests measured median
+4.84 ms / maximum 11.52 ms. These are sampled internal HTTP timings. Rollback
+requires draining active work and restoring the previous `31b8355` source images
+and private release markers; the unchanged additive schema is retained.
