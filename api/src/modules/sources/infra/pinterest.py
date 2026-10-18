@@ -16,7 +16,11 @@ def pinterest(client: Any, url: str) -> dict[str, Any]:
     if (urlsplit(url).hostname or "").lower() == "pin.it":
         with client.urlopen(url) as response:
             canonical = validate_url(response.url)
-    match = re.fullmatch(r"/pin/(?:[^/]*--)?(\d+)/?", urlsplit(canonical).path)
+    parts = urlsplit(canonical)
+    host = (parts.hostname or "").lower().rstrip(".")
+    if host != "pinterest.com" and not host.endswith(".pinterest.com"):
+        raise ValueError("unsupported_source")
+    match = re.fullmatch(r"/pin/(?:[^/]*--)?(\d+)(?:/sent)?/?", parts.path)
     if not match:
         raise ValueError("unsupported_source")
     extractor = PinterestIE(client)

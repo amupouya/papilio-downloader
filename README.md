@@ -1307,3 +1307,19 @@ Charlie Puth's Attention and Yas's Sarbaz E Vatan remain unmatched under the
 preserved recording-identity/duration checks. These two Spotify playlists are
 therefore not claimed fully successful. This is evidence for the tested URLs,
 not a guarantee that every upstream recording is accessible.
+
+### Shared Pinterest links
+
+Pinterest short links can redirect to `/pin/<id>/sent/`. The Sources adapter
+accepts this shared-pin suffix, including title-prefixed pin paths, and checks
+that the resolved host belongs to pinterest.com before requesting that exact
+pin's metadata. Existing redirect, public-network, byte, time and media-integrity
+boundaries remain in place. Videos use their actual formats; cover images never
+replace a missing video. Collection support and delivery retry rules are unchanged.
+
+Regression tests reproduce the rejected shared links and unrelated redirect
+hosts with the pinned native video extractor. A source-only probe on the server
+retrieved and verified the previously failing short link's complete 14.5-second
+MP4 (471,898 bytes) in 7.71 seconds. This probe did not send a Telegram message;
+production rollout and normal-admission provider verification are recorded
+separately after completion.
