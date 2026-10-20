@@ -4,56 +4,15 @@ from downloader_bot.domain.screens import Button, Screen
 from downloader_bot.presentation import BACK_HOME, digits
 from downloader_contracts.music import (
     LyricsView,
-    MusicResults,
     MusicTrack,
     RecognitionView,
 )
-
-
-def music_home(recognition_enabled: bool = True) -> Screen:
-    if not recognition_enabled:
-        return Screen(
-            "🎧 <b>موسیقیِ تو</b>\n\n"
-            "نام آهنگ، خواننده یا آلبوم را بفرست.\n"
-            "متن آهنگ را ببین و نسخهٔ دلخواهت را برای دریافت انتخاب کن.",
-            (
-                (Button("🔎 جست‌وجوی آهنگ و متن", "mu:search", "primary"),),
-                BACK_HOME,
-            ),
-            "header",
-        )
-    return Screen(
-        "🎧 <b>این چه آهنگیه؟</b>\n\n"
-        "یک تکه صدا، ویس یا ویدیو بفرست.\n"
-        "برای آهنگ داخل یک لینک، «پیدا کردن آهنگ» را بزن.\n\n"
-        "نام آهنگ، خواننده یا آلبوم را هم می‌توانی جست‌وجو کنی.",
-        (
-            (Button("🎧 پیدا کردن آهنگ", "mu:find", "primary"),),
-            (Button("🔎 جست‌وجوی آهنگ و متن", "mu:search"),),
-            BACK_HOME,
-        ),
-        "header",
-    )
 
 
 def track_text(track: MusicTrack) -> str:
     return (
         f"🎵 <b>{escape(track.title[:150])}</b>\n"
         f"🎙 {escape(track.artist[:150])}"
-    )
-
-
-def music_prompt(listen: bool) -> Screen:
-    text = (
-        "🎧 <b>آهنگش را پیدا کنیم</b>\n\n"
-        "لینک اینستاگرام، یوتیوب یا یک فایل صوتی و ویدیویی بفرست.\n"
-        "یک تکهٔ واضح از موسیقی کافی است."
-        if listen
-        else "🔎 <b>دنبال چه آهنگی می‌گردی؟</b>\n\n"
-        "نام آهنگ، خواننده یا آلبوم را بفرست."
-    )
-    return Screen(
-        text, ((Button("🎧 جست‌وجوی موسیقی", "mu:home"),), BACK_HOME), "header"
     )
 
 
@@ -124,33 +83,6 @@ def recognition_screen(value: RecognitionView) -> Screen:
     return Screen(
         text, ((Button("↻ بررسی نتیجه", f"mu:result:{id}"),), BACK_HOME)
     )
-
-
-def music_results(value: MusicResults, session: str) -> Screen:
-    lines = ["🔎 <b>نتیجهٔ جست‌وجو</b>"]
-    rows = []
-    for index, track in enumerate(value.tracks):
-        lines.append(
-            f"\n{digits(index + 1)} · <b>{escape(track.title[:65])}</b>\n"
-            f"{escape(track.artist[:60])}"
-        )
-        rows.append(
-            (
-                Button(
-                    f"{digits(index + 1)} · انتخاب آهنگ",
-                    f"mu:pick:{session}:{index}",
-                    "primary",
-                ),
-            )
-        )
-    if not value.tracks:
-        lines.append(
-            "\nمنبع جست‌وجو موقتاً در دسترس نیست."
-            if value.unavailable
-            else "\nنتیجه‌ای پیدا نشد؛ نام آهنگ و خواننده را با هم امتحان کن."
-        )
-    rows.append(BACK_HOME)
-    return Screen("\n".join(lines), tuple(rows))
 
 
 def lyrics_screen(value: LyricsView, session: str, page: int = 0) -> Screen:

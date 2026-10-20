@@ -18,7 +18,6 @@ from downloader_bot.infra.artifacts import SharedArtifactReader
 from downloader_bot.infra.backend import Backend
 from downloader_bot.infra.bot import create_bot
 from downloader_bot.infra.branding import BotBranding
-from downloader_bot.infra.music_samples import TelegramMusicSamples
 from downloader_bot.infra.stars import TelegramStarLedger
 from downloader_bot.infra.telegram import TelegramClient
 from downloader_bot.presentation import (
@@ -30,9 +29,9 @@ from downloader_bot.presentation import (
 from downloader_bot.routers.downloads import Updates
 from downloader_bot.routers.library import LibraryUpdates
 from downloader_bot.routers.media import MediaUpdates
-from downloader_bot.routers.music import MusicUpdates
 from downloader_bot.routers.playlists import PlaylistUpdates
 from downloader_bot.routers.preferences import PreferenceUpdates
+from downloader_bot.routers.retired_music import RetiredMusicUpdates
 from downloader_bot.routers.sharing import SharingUpdates
 from downloader_bot.routers.tips import TipUpdates
 
@@ -45,24 +44,12 @@ def compose(
     dispatcher.include_router(PreferenceUpdates(backend).router)
     tips = TipRequests(backend, TelegramStarLedger(bot))
     dispatcher.include_router(TipUpdates(tips, settings.stars_enabled).router)
-    telegram = TelegramClient(
-        bot, settings.upload_seconds, settings.recognition_enabled
-    )
+    telegram = TelegramClient(bot, settings.upload_seconds)
     progress = ProgressMessages(backend, telegram, job_screen)
     download_requests = DownloadRequests(backend, bot_id)
     playlist_requests = PlaylistRequests(backend, bot_id)
     music_cards = MusicCards(telegram)
-    dispatcher.include_router(
-        MusicUpdates(
-            backend,
-            download_requests,
-            progress,
-            bot_id,
-            music_cards,
-            TelegramMusicSamples(bot, settings.recognition_upload_bytes),
-            settings.recognition_enabled,
-        ).router
-    )
+    dispatcher.include_router(RetiredMusicUpdates().router)
     dispatcher.include_router(
         LibraryUpdates(download_requests, playlist_requests, progress).router
     )

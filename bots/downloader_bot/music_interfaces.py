@@ -5,7 +5,6 @@ from typing import Protocol
 from downloader_contracts.music import (
     LyricsQuery,
     LyricsView,
-    MusicResults,
     RecognitionCreate,
     RecognitionNotice,
     RecognitionView,
@@ -16,7 +15,6 @@ class MusicBackend(Protocol):
     async def music_sources(
         self, owner: int, query: str, key: str, message_id: int
     ) -> RecognitionView: ...
-    async def music_search(self, query: str) -> MusicResults: ...
     async def lyrics(self, query: LyricsQuery) -> LyricsView: ...
     async def recognize(
         self, owner: int, body: RecognitionCreate

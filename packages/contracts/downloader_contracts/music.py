@@ -16,15 +16,6 @@ class MusicTrack(BaseModel):
     url: str | None = Field(default=None, max_length=2048)
 
 
-class MusicSearch(BaseModel):
-    query: str = Field(min_length=2, max_length=200)
-
-
-class MusicResults(BaseModel):
-    tracks: list[MusicTrack] = Field(default_factory=list, max_length=10)
-    unavailable: list[str] = Field(default_factory=list, max_length=5)
-
-
 class RecognitionCreate(BaseModel):
     request_key: str = Field(min_length=1, max_length=100)
     url: str = Field(min_length=8, max_length=2048)

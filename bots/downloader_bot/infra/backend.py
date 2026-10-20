@@ -17,8 +17,6 @@ from downloader_contracts.api import (
 from downloader_contracts.music import (
     LyricsQuery,
     LyricsView,
-    MusicResults,
-    MusicSearch,
     MusicSourceCreate,
     RecognitionCreate,
     RecognitionView,
@@ -61,15 +59,6 @@ class Backend:
                 json=body.model_dump(),
             )
         )
-
-    async def music_search(self, query: str) -> MusicResults:
-        payload = await self.request(
-            "POST",
-            "/internal/music/search",
-            json=MusicSearch(query=query).model_dump(),
-            timeout=12,
-        )
-        return MusicResults.model_validate(payload)
 
     async def lyrics(self, query: LyricsQuery) -> LyricsView:
         return LyricsView.model_validate(

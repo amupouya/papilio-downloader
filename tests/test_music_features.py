@@ -11,14 +11,12 @@ from downloader_bot.app.music_cards import MusicCards
 from downloader_bot.presentation_music import (
     lyric_pages,
     lyrics_screen,
-    music_results,
     recognition_screen,
 )
 from downloader_bot.presentation_playlists import playlist_screen
 from downloader_contracts.music import (
     LyricsQuery,
     LyricsView,
-    MusicResults,
     MusicTrack,
     RecognitionNotice,
     RecognitionView,
@@ -26,7 +24,6 @@ from downloader_contracts.music import (
 from downloader_contracts.playlists import PlaylistMemberView, PlaylistView
 from src.config.settings import Runtime
 from src.modules.lyrics.app.lyrics import LyricsLookup
-from src.modules.music_search.app.search import MusicSearch
 from src.modules.storage.infra.recognition_inputs import RecognitionInputs
 
 
@@ -38,13 +35,6 @@ def song(**changes):
         provider_id="1",
         **changes,
     )
-
-
-async def test_music_search_keeps_partial_provider_results():
-    apple = SimpleNamespace(search=AsyncMock(return_value=[song()]))
-    missing = SimpleNamespace(search=AsyncMock(side_effect=TimeoutError))
-    result = await MusicSearch(apple, missing).search("Artist Song")
-    assert len(result.tracks) == 1 and result.unavailable == ["musicbrainz"]
 
 
 async def test_wrong_version_lyrics_are_never_returned_as_exact():
@@ -195,7 +185,6 @@ def test_music_screens_escape_input_and_respect_telegram_limits():
         recognition_screen(
             RecognitionView(id=uuid4(), status="matched", track=track)
         ),
-        music_results(MusicResults(tracks=[track] * 10), "12345678"),
         lyrics_screen(lyrics, "12345678"),
     ]
     for screen in screens:
@@ -215,31 +204,6 @@ def test_lyric_pagination_keeps_every_line_in_order():
     assert "".join(pages) == text
     assert all(len(page) <= 1800 for page in pages)
     assert pages[0].endswith("\n")
-
-
-def test_unverified_host_does_not_offer_audio_recognition():
-    from downloader_bot.config.settings import BotSettings
-    from downloader_bot.presentation_music import music_home
-
-    settings = BotSettings(token="test", service_key="s" * 32)
-    assert settings.recognition_enabled is False
-    screen = music_home(settings.recognition_enabled)
-    actions = [button.action for row in screen.buttons for button in row]
-    assert "mu:find" not in actions
-    assert "mu:search" in actions
-
-
-async def test_disabled_recognition_does_not_upload_or_admit_a_file():
-    from downloader_bot.routers.music import MusicUpdates
-
-    remote = SimpleNamespace(recognize_file=AsyncMock())
-    samples = SimpleNamespace(file=AsyncMock())
-    message = SimpleNamespace(answer=AsyncMock())
-    updates = MusicUpdates(remote, None, None, 1, None, samples, False)
-    await updates.upload(message, None)
-    samples.file.assert_not_called()
-    remote.recognize_file.assert_not_called()
-    assert " /music " in message.answer.call_args.args[0]
 
 
 def test_music_discovery_does_not_resolve_unavailable_recordings_first(

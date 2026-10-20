@@ -29,7 +29,7 @@ def delivery_caption(request: DeliveryRequest) -> str:
 ERRORS = {
     "recognition_disabled": (
         "شناسایی از صدا هنوز روی این سرور فعال نیست. "
-        "فعلاً با نام آهنگ یا خواننده در /music جست‌وجو کن."
+        "برای دانلود، لینک آهنگ یا ویدیو را بفرست."
     ),
     "recognition_sample_too_large": (
         "برای شناسایی، یک تکهٔ کوتاه‌تر از صدا یا ویدیو بفرست."
@@ -141,7 +141,6 @@ STATUSES = {
 }
 
 HOME_BUTTONS = (
-    (Button("🎧 پیدا کردن آهنگ و متن", "mu:home", "primary"),),
     (Button("🔗 دانلود جدید", "menu:new", "primary"),),
     (Button("🎶 پلی‌لیست‌های من", "menu:playlists"),),
     (Button("📚 کتابخانهٔ من", "lib:open"),),
