@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 import pytest
+from taskiq.kicker import AsyncKicker
 from taskiq.task import AsyncTaskiqTask
 
 
@@ -59,6 +60,18 @@ async def test_confirmed_task_survives_rabbit_restart_and_beat_executes(
         ).wait_result(timeout=40, check_interval=0.1)
         assert not result.is_err and result.return_value == 42
         await client.connect()
+        live_restart = await asyncio.create_subprocess_exec(
+            "docker",
+            "restart",
+            rabbit,
+            stdout=asyncio.subprocess.DEVNULL,
+        )
+        assert await live_restart.wait() == 0
+        await asyncio.wait_for(client.broker.write_channel.ready(), 40)
+        kicker = AsyncKicker(echo.task_name, client.broker, {})
+        resumed = await kicker.kiq(99)
+        recovered = await resumed.wait_result(timeout=40, check_interval=0.1)
+        assert not recovered.is_err and recovered.return_value == 99
         task_id = uuid4().hex
         await (
             echo.kicker()

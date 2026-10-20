@@ -1397,4 +1397,29 @@ taskiq-aio-pika 0.6.0, aio-pika 10.1.1, aiormq 7.2.2, aiostream 0.8.1 and pamqp
 verified parent runtime; ordinary source-only overlays still require unchanged
 manifests. Local component integration verified that a confirmed task survived a
 real RabbitMQ restart and that the actual beat/worker executed a scheduled task.
-Production cutover and post-deployment download evidence are still pending.
+Production release 81c7566 is active on all four application processes, with
+healthy API/gateway, zero restarts/OOM and Alembic c9d210ae7440 unchanged. The
+RabbitMQ quorum queue has a live consumer and was observed with zero ready and
+unacknowledged messages. The old Redis stream stayed at 463 entries after cutover.
+The isolated component test also restarted the broker while a worker was live;
+after the native channel restored, consumption resumed and beat execution passed.
+Publishing while a channel is unavailable may defer; the durable MySQL outbox
+remains authoritative during that window.
+
+Actual normal-admission downloads from YouTube, Instagram and Spotify completed
+and reached Telegram. Fresh independent MySQL reads confirmed four positive
+receipts (including one repeat), four matching completed inbox attempts and four
+acknowledged download envelopes. Full Arvan GET/hash/size/FFprobe checks passed
+for all three distinct media files, totalling 7,264,688 bytes; local artifacts
+were removed after archive persistence. The repeated YouTube file used the same
+archived content object and completed in about 4 seconds. Existing VIP allowances
+were preserved. Other host applications and the local Telegram API were retained.
+
+Cold end-to-end observed times were 77.83 seconds for YouTube, 114.02 for
+Instagram and 44.61 for Spotify; first observed transfer states occurred within
+approximately 2–4 seconds after admission. Polling resolution was two seconds,
+and the third request waited for the existing account capacity before admission.
+These are sample observations on a shared 2 GiB host, including operator checks,
+not a general throughput benchmark. Memory pressure was observed during the cold
+concurrent tests. The queue outage is repaired; cold source performance remains
+a separate follow-up and is not represented as solved by replacing transport.
