@@ -27,6 +27,10 @@ class CachedDownloads:
         self.config = config
         self.metadata = metadata
 
+    async def get_file(self, owner, id, token, url, progress):
+        cached = await self.get(owner, id, token, url, progress)
+        return cached[0] if cached is not None else None
+
     @transactional
     async def _candidates(self, owner, url, playlist):
         values = []

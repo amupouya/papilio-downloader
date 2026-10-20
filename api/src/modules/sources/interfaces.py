@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import Awaitable, Callable
 from typing import Literal, Protocol
 
@@ -5,6 +6,7 @@ from pydantic import SecretBytes
 
 from downloader_contracts.api import TransferProgress
 from downloader_contracts.media import MediaMetadata
+from downloader_contracts.music import MusicTrack
 from src.modules.sources.domain.artifacts import SourceFile
 from src.modules.sources.domain.artifacts import SourceMember as SourceMember
 from src.modules.sources.domain.catalogue import (
@@ -16,12 +18,21 @@ from src.modules.sources.domain.catalogue import (
 Progress = Callable[[TransferProgress], Awaitable[bool]]
 
 
+class IHeavySourceWork(Protocol):
+    @property
+    def heavy_slots(self) -> asyncio.Semaphore: ...
+
+
 class ISourceMetadata(Protocol):
     async def describe(self, url: str) -> MediaMetadata | None: ...
 
 
 class ISourceCatalogue(Protocol):
     async def collection(self, url: str) -> "TrackCollection": ...
+
+
+class IMusicSources(Protocol):
+    async def search_music(self, query: str) -> list[MusicTrack]: ...
 
 
 class ISourceTransfers(Protocol):

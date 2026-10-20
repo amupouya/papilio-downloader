@@ -27,6 +27,15 @@ def delivery_caption(request: DeliveryRequest) -> str:
 
 
 ERRORS = {
+    "recognition_sample_too_large": (
+        "برای شناسایی، یک تکهٔ کوتاه‌تر از صدا یا ویدیو بفرست."
+    ),
+    "recognition_busy": (
+        "یک جست‌وجوی آهنگ در حال انجام داری؛ نتیجه‌اش که رسید دوباره بفرست."
+    ),
+    "recognition_unavailable": (
+        "شناسایی آهنگ فعلاً انجام نشد؛ کمی بعد دوباره امتحان کن."
+    ),
     "playlist_media_required": (
         "پلی‌لیست شخصی برای آهنگ و ویدیو است؛ "
         "لینک عکس یا فایل دیگر را جدا بفرست."
@@ -128,6 +137,7 @@ STATUSES = {
 }
 
 HOME_BUTTONS = (
+    (Button("🎧 پیدا کردن آهنگ و متن", "mu:home", "primary"),),
     (Button("🔗 دانلود جدید", "menu:new", "primary"),),
     (Button("🎶 پلی‌لیست‌های من", "menu:playlists"),),
     (Button("📚 کتابخانهٔ من", "lib:open"),),
@@ -178,7 +188,7 @@ def home_screen() -> Screen:
         "لینک آهنگ، ویدیو یا پست را همین‌جا بفرست.\n"
         "🎧 MP3  ·  🎬 MP4\n\n"
         "<blockquote>پیشرفت زنده · ارسال به ترتیب\n"
-        "بدون ZIP · تا ۵۰ مگابایت</blockquote>",
+        "بدون ZIP · دریافت تک‌تک فایل‌ها</blockquote>",
         HOME_BUTTONS,
         "header",
     )

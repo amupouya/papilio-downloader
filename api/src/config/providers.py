@@ -6,9 +6,14 @@ from papilio.providers.db import MySQLProvider
 from papilio.providers.redis import RedisProvider
 
 from src.config.settings import DownloaderSettings, ObjectStorage, Runtime
+from src.config.task_publication import NativeTaskPublication
+from src.modules.messaging.outbox.public import MessageTransport
 
 
 class RuntimeProvider(Provider):
+    publication = provide(
+        NativeTaskPublication, provides=MessageTransport, scope=Scope.APP
+    )
     settings = alias(Settings, provides=DownloaderSettings)
 
     @provide(scope=Scope.APP)

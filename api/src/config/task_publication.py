@@ -9,12 +9,27 @@ from src.modules.downloads.tasks.schedulers import (
     Download,
     SpotifyCollectionTask,
 )
+from src.modules.recognition.public import (
+    GROUP as RECOGNITION_GROUP,
+)
+from src.modules.recognition.public import (
+    KIND as RECOGNITION_KIND,
+)
+from src.modules.recognition.public import (
+    RecognizeAudioTask,
+)
 from src.modules.storage.domain.messages import ARCHIVE_GROUP, ARCHIVE_KIND
 from src.modules.storage.tasks.schedulers import ArchiveAttemptTask
 
 
 class NativeTaskPublication:
     async def publish(self, message: Message) -> None:
+        if (
+            message.group == RECOGNITION_GROUP
+            and message.kind == RECOGNITION_KIND
+        ):
+            await RecognizeAudioTask.enqueue(message.id)
+            return
         if (
             message.group == COLLECTION_GROUP
             and message.kind == COLLECTION_KIND

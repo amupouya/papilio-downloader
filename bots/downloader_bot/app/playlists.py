@@ -90,9 +90,10 @@ class PlaylistRequests:
     async def add_library_item(
         self, owner: int, playlist_id: str, item_id: str, revision: int
     ) -> PlaylistView:
-        return await self.remote.playlist_add_library_item(
+        await self.remote.playlist_add_library_item(
             owner, str(UUID(playlist_id)), str(UUID(item_id)), revision
         )
+        return await self.get(owner, playlist_id)
 
     async def download_new(
         self,

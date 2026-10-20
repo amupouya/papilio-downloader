@@ -12,11 +12,13 @@ from src.modules.delivery.interfaces import (
     ItemData,
     TelegramGateway,
 )
+from src.modules.recognition.interfaces import RecognitionNotices
 
 
 class DeliveryProvider(Provider):
     scope = Scope.APP
     gateway = provide(Gateway, provides=TelegramGateway)
+    recognition_notices = provide(Gateway, provides=RecognitionNotices)
     commands = provide(DeliveryCommands, provides=IDeliveryCommands)
     items = provide(ItemRepository, provides=ItemData, scope=Scope.REQUEST)
     origins = provide(

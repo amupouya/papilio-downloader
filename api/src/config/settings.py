@@ -14,6 +14,11 @@ class TaskSettings(RedisSettings):
 
 
 class Runtime(BaseModel):
+    recognition_upload_bytes: int = Field(
+        default=16_000_000, ge=1024, le=50_000_000
+    )
+    recognition_sample_seconds: int = Field(default=12, ge=4, le=12)
+    recognition_process_seconds: int = Field(default=30, ge=10, le=30)
     service_key: SecretStr = Field(min_length=32)
     gateway_url: str = "http://bots:8080"
     artifact_root: Path = Path("/artifacts")

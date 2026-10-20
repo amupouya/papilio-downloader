@@ -1423,3 +1423,16 @@ These are sample observations on a shared 2 GiB host, including operator checks,
 not a general throughput benchmark. Memory pressure was observed during the cold
 concurrent tests. The queue outage is repaired; cold source performance remains
 a separate follow-up and is not represented as solved by replacing transport.
+
+
+### Free music discovery — verification in progress
+
+`/music` opens music discovery. `/recognize` accepts a media URL; uploaded audio, voice notes and video use the recognition path. `/lyrics` searches music credits before requesting lyrics. Existing plain-link downloads remain unchanged outside music input mode.
+
+Recognition and SoundCloud recording discovery use the native RabbitMQ worker, durable outbox/inbox (`music.recognition.v1`), owner-bound request keys and attempt tokens. The worker retains the existing shared heavy-extractor slot. Uploaded samples default to 16 MB, stream to scratch storage, and are hashed outside the event loop. Five-minute cleanup protects accepted queued/processing inputs. Recognition may reuse the requesting owner's confirmed artifact cache. Terminal result-card edits cannot be replaced by a late queued update.
+
+The first implementation uses ShazamIO 0.8.1, shazamio-core 1.1.2 and audioop-lts 0.2.2 on Python 3.13. ShazamIO is an unofficial client with no availability guarantee. Text searches combine Apple and MusicBrainz results while retaining healthy-source results on an outage. Lyrics come from LRCLIB and require matching track/artist credits; no AI-generated text is presented as verified lyrics. Provider coverage and permissions remain source-dependent. Humming, semantic/lyric-fragment search, automatic chorus labels and improved automatic Spotify matching are not implemented.
+
+Delivered individual files expose playlist-add actions. Playlist views enrich known URLs with the owner's confirmed filenames/titles and individual replay buttons. A first playlist can be created during the add flow. Collection-member artifact references remain pending; a URL-only playlist cannot identify one file inside a multi-file post. Audio sends include known performer/title metadata, and newly normalized MP3s retain or receive selected artist/title/album tags without inventing artist credits.
+
+Local live probes identified a sample recording through the bounded subprocess in 4.01 seconds, returned lyrics metadata in 1.39 seconds, and returned five Apple search results in 1.61 seconds while MusicBrainz was unavailable. These observations are not production performance guarantees. The local regression passed 403 tests with one separately executed RabbitMQ test; the live RabbitMQ restart/reconnect check also passed. Five additional navigation cases passed. Ruff and Pyright passed. Server validation for this slice is pending.

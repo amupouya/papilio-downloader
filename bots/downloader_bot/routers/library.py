@@ -7,7 +7,7 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, ForceReply, Message
 
 from downloader_bot.domain.errors import DownloadRequestFailed
-from downloader_bot.infra.screens import answer_screen, edit_screen
+from downloader_bot.infra.screens import answer_screen, navigate_screen
 from downloader_bot.interfaces import (
     IDownloadRequests,
     IPlaylistRequests,
@@ -25,6 +25,7 @@ from downloader_contracts.api import ProgressNotice
 class LibraryState(StatesGroup):
     search = State()
     destination = State()
+    title = State()
 
 
 class LibraryUpdates:
@@ -49,6 +50,12 @@ class LibraryUpdates:
             F.text,
             ~F.text.startswith("/"),
         )
+        self.router.message.register(
+            self.new_playlist,
+            StateFilter(LibraryState.title),
+            F.text,
+            ~F.text.startswith("/"),
+        )
         self.router.callback_query.register(
             self.action, F.data.startswith("lib:")
         )
@@ -64,17 +71,52 @@ class LibraryUpdates:
         await self.show(message, state, term)
 
     async def show(
-        self, message: Message, state: FSMContext, term: str, offset: int = 0
+        self,
+        message: Message,
+        state: FSMContext,
+        term: str,
+        offset: int = 0,
+        owner: int | None = None,
     ) -> None:
         if message.from_user is None:
             return
         try:
             page = await self.downloads.library(
-                message.from_user.id, term, offset
+                owner if owner is not None else message.from_user.id,
+                term,
+                offset,
             )
             await state.set_data({"term": term})
             await answer_screen(message, library_screen(page, term))
         except DownloadRequestFailed as error:
+            await answer_screen(message, error_screen(str(error)))
+
+    async def new_playlist(self, message: Message, state: FSMContext) -> None:
+        if message.from_user is None or message.text is None:
+            return
+        data = await state.get_data()
+        if (
+            message.reply_to_message is None
+            or message.reply_to_message.message_id != data.get("prompt")
+        ):
+            await message.answer(
+                "نام پلی‌لیست را در پاسخ به پیام درخواست نام بفرست."
+            )
+            return
+        try:
+            owner = message.from_user.id
+            value = await self.playlists.create(
+                owner, message.message_id, message.text
+            )
+            updated = await self.playlists.add_library_item(
+                owner,
+                str(value.id),
+                str(UUID(data["item_id"])),
+                value.revision,
+            )
+            await state.clear()
+            await answer_screen(message, playlist_screen(updated))
+        except (DownloadRequestFailed, ValueError) as error:
             await answer_screen(message, error_screen(str(error)))
 
     async def search_input(self, message: Message, state: FSMContext) -> None:
@@ -90,9 +132,7 @@ class LibraryUpdates:
         await state.set_state(None)
         await self.show(message, state, message.text.strip()[:80])
 
-    async def action(
-        self, callback: CallbackQuery, state: FSMContext
-    ) -> None:
+    async def action(self, callback: CallbackQuery, state: FSMContext) -> None:
         await callback.answer()
         message = callback.message
         if (
@@ -107,7 +147,7 @@ class LibraryUpdates:
         try:
             if parts[1] == "open":
                 await state.clear()
-                await self.show(message, state, "")
+                await self.show(message, state, "", owner=owner)
                 return
             if parts[1] == "search":
                 prompt = await message.answer(
@@ -122,22 +162,30 @@ class LibraryUpdates:
             if parts[1] == "back":
                 page = await self.downloads.library(owner, term, 0)
                 await state.set_state(None)
-                await edit_screen(message, library_screen(page, term))
+                await navigate_screen(message, library_screen(page, term))
                 return
             if parts[1] == "page" and len(parts) == 3:
                 offset = int(parts[2])
                 page = await self.downloads.library(owner, term, offset)
-                await edit_screen(message, library_screen(page, term))
+                await navigate_screen(message, library_screen(page, term))
                 return
             if parts[1] == "add" and len(parts) == 3:
                 item_id = str(UUID(parts[2]))
                 values = await self.playlists.list(owner)
                 if not values:
-                    await message.answer("اول یک پلی‌لیست بساز.")
+                    prompt = await message.answer(
+                        "🎶 نام اولین پلی‌لیستت را بفرست؛ "
+                        "این فایل هم به آن اضافه می‌شود.",
+                        reply_markup=ForceReply(selective=True),
+                    )
+                    await state.set_state(LibraryState.title)
+                    await state.set_data(
+                        {"item_id": item_id, "prompt": prompt.message_id}
+                    )
                     return
                 await state.set_state(LibraryState.destination)
                 await state.set_data({"term": term, "item_id": item_id})
-                await edit_screen(message, library_playlist_picker(values))
+                await navigate_screen(message, library_playlist_picker(values))
                 return
             if parts[1] == "into" and len(parts) == 3:
                 if await state.get_state() != LibraryState.destination.state:
@@ -149,7 +197,7 @@ class LibraryUpdates:
                     owner, playlist_id, item_id, playlist.revision
                 )
                 await state.set_state(None)
-                await edit_screen(message, playlist_screen(updated))
+                await navigate_screen(message, playlist_screen(updated))
                 return
             if parts[1] == "get" and len(parts) == 3:
                 item_id = str(UUID(parts[2]))
@@ -179,6 +227,6 @@ class LibraryUpdates:
                 else:
                     await pending.edit_text(job_screen(job).text)
         except DownloadRequestFailed as error:
-            await edit_screen(message, error_screen(str(error)))
+            await navigate_screen(message, error_screen(str(error)))
         except (ValueError, IndexError):
-            await edit_screen(message, error_screen("not_found"))
+            await navigate_screen(message, error_screen("not_found"))

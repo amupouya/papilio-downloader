@@ -10,6 +10,8 @@ from src.modules.sources.infra.remote import RemoteExtractor
 from src.modules.sources.interfaces import (
     DirectFileEngine,
     ExtractorEngine,
+    IHeavySourceWork,
+    IMusicSources,
     ISourceCatalogue,
     ISourceMetadata,
     ISourceTransfers,
@@ -26,10 +28,12 @@ class SourceProvider(Provider):
         return CatalogueProcess(process.heavy_slots)
 
     catalogue = alias(CatalogueProcess, provides=ISourceCatalogue)
+    music_sources = alias(CatalogueProcess, provides=IMusicSources)
     metadata = alias(CatalogueProcess, provides=ISourceMetadata)
     direct = provide(DirectTransfer, provides=DirectFileEngine)
     remote = provide(RemoteExtractor, provides=RemoteExtractorEngine)
     process = provide(ExtractorProcess)
+    heavy = alias(ExtractorProcess, provides=IHeavySourceWork)
     extractor = alias(ExtractorProcess, provides=ExtractorEngine)
     normalizer = alias(ExtractorProcess, provides=MediaNormalizer)
 

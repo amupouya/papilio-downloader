@@ -32,7 +32,11 @@ async def test_all_production_task_classes_bind_to_the_same_rabbit_broker():
     from src.config.providers import task_providers
     from src.config.settings import load_settings
     from src.modules.downloads.tasks.schedulers import Download, Recover
-    from src.modules.storage.tasks.schedulers import ArchiveAttemptTask
+    from src.modules.recognition.tasks.schedulers import RecognizeAudioTask
+    from src.modules.storage.tasks.schedulers import (
+        ArchiveAttemptTask,
+        SweepRecognitionInputs,
+    )
 
     settings = load_settings()
     app = create_task_app(
@@ -44,6 +48,10 @@ async def test_all_production_task_classes_bind_to_the_same_rabbit_broker():
         assert Download.task().broker is app.broker
         assert Recover.task().broker is app.broker
         assert ArchiveAttemptTask.task().broker is app.broker
+        assert RecognizeAudioTask.task().broker is app.broker
+        assert SweepRecognitionInputs.task().labels["schedule"] == [
+            {"interval": 300}
+        ]
         assert Recover.task().labels["schedule"] == [{"interval": 10}]
     finally:
         await app.stop()

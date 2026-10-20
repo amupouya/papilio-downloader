@@ -116,7 +116,7 @@ class IDownloadRequests(Protocol):
     async def submit(
         self,
         owner: int,
-        message_id: int,
+        message_id: int | str,
         text: str,
         status_message_id: int | None = None,
     ) -> JobView: ...

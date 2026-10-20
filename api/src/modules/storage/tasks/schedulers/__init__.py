@@ -9,13 +9,31 @@ from src.modules.messaging.inbox.public import (
     current_attempt_token,
 )
 from src.modules.messaging.outbox.public import IOutbox
+from src.modules.recognition.interfaces import IRecognitionMaintenance
 from src.modules.storage.domain.collections import ArtifactAttempt
 from src.modules.storage.domain.messages import (
     ARCHIVE_GROUP,
     ARCHIVE_KIND,
     archive_message,
 )
-from src.modules.storage.interfaces import IArtifactArchive, IArtifactCleanup
+from src.modules.storage.interfaces import (
+    IArtifactArchive,
+    IArtifactCleanup,
+    IRecognitionInputs,
+)
+
+
+class SweepRecognitionInputs(RabbitScheduler):
+    schedule = [{"interval": 300}]
+
+    def __init__(
+        self, inputs: IRecognitionInputs, recognition: IRecognitionMaintenance
+    ):
+        self.inputs, self.recognition = inputs, recognition
+
+    async def run(self) -> None:
+        protected = await self.recognition.active_inputs()
+        await self.inputs.sweep(protected)
 
 
 class ArchiveAttemptTask(RabbitScheduler):

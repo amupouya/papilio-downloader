@@ -21,6 +21,8 @@ dependencies = [
   "boto3==1.43.114",
   "yt-dlp[default]==2026.8.19",
   "deno==2.9.7",
+  "shazamio==0.8.1",
+  "audioop-lts==0.2.2",
 ]
 
 [project.optional-dependencies]

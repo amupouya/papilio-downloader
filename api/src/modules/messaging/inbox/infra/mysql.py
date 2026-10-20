@@ -14,6 +14,18 @@ from src.modules.messaging.inbox.infra.tables import InboxTable
 class InboxRepository(MySQLRepository[InboxModel]):
     table = InboxTable
 
+    async def owns(self, id: str, group: str, token: str) -> bool:
+        result = await self.uow.execute(
+            select(col(self.table.token))
+            .where(
+                col(self.table.message_id) == id,
+                col(self.table.group_name) == group,
+                col(self.table.completed).is_(False),
+            )
+            .with_for_update()
+        )
+        return result.scalar_one_or_none() == token
+
     async def claim(
         self, id: str, group: str, token: str, now: datetime, until: datetime
     ) -> bool:

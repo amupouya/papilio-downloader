@@ -1,7 +1,7 @@
 from html import escape
 
 from downloader_bot.domain.screens import Button, Screen
-from downloader_bot.presentation import size_text
+from downloader_bot.presentation import digits, size_text
 from downloader_contracts.api import LibraryPage
 from downloader_contracts.playlists import PlaylistView
 
@@ -12,10 +12,11 @@ def library_screen(page: LibraryPage, term: str) -> Screen:
         lines.append(f"جست‌وجو: <i>{escape(term)}</i>")
     if page.items:
         lines.append("")
-        for item in page.items:
+        for index, item in enumerate(page.items, page.offset + 1):
             kind = "پلی‌لیست" if item.is_collection else "فایل"
             lines.append(
-                f"• <b>{escape(item.filename)}</b> · {kind} · "
+                f"{digits(index)} · <b>{escape(item.filename[:70])}</b> · "
+                f"{kind} · "
                 f"{size_text(item.bytes)}"
             )
     else:
@@ -23,12 +24,16 @@ def library_screen(page: LibraryPage, term: str) -> Screen:
     rows: list[tuple[Button, ...]] = [
         (Button("🔎 جست‌وجو", "lib:search"),),
     ]
-    for item in page.items:
+    for index, item in enumerate(page.items, page.offset + 1):
         identity = str(item.id)
         rows.append(
             (
-                Button("🔁 دریافت دوباره", f"lib:get:{identity}", "primary"),
-                Button("➕ افزودن به پلی‌لیست", f"lib:add:{identity}"),
+                Button(
+                    f"⬇️ {digits(index)} · دریافت",
+                    f"lib:get:{identity}",
+                    "primary",
+                ),
+                Button(f"＋ {digits(index)} · پلی‌لیست", f"lib:add:{identity}"),
             )
         )
     paging = []
@@ -39,7 +44,7 @@ def library_screen(page: LibraryPage, term: str) -> Screen:
     if paging:
         rows.append(tuple(paging))
     rows.append((Button("🦋 خانه", "menu:home"),))
-    return Screen("\n".join(lines), tuple(rows), "header")
+    return Screen("\n".join(lines), tuple(rows))
 
 
 def library_playlist_picker(playlists: list[PlaylistView]) -> Screen:

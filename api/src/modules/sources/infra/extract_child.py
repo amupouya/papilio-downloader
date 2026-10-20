@@ -153,6 +153,28 @@ def main() -> dict:
         },
         "remote_components": [],
     }
+    if request.get("music_query"):
+        query = str(request["music_query"])[:200]
+        catalogue = SpotifyCatalogue(
+            lambda: PublicDownloader(cast(Any, options))
+        )
+        candidates = catalogue.search_music(query)
+        return {
+            "tracks": [
+                {
+                    "title": candidate.title[:500],
+                    "artist": candidate.artist[:500],
+                    "duration": candidate.duration,
+                    "url": candidate.url,
+                    "provider": "soundcloud",
+                    "provider_id": candidate.url[-100:],
+                }
+                for candidate in candidates
+                if not candidate.protected
+                and candidate.duration > 0
+                and candidate.artist
+            ]
+        }
     if request.get("metadata_only"):
         if source_platform(url) != "spotify":
             raise ValueError("unsupported_source")
@@ -536,12 +558,27 @@ def download_media(
     if len(files) != 1:
         raise ValueError("incomplete_file")
     path = files[0]
+    identity = entry.get("papilio_catalogue_metadata", entry)
+    artist = identity.get("artist") or ", ".join(identity.get("artists") or [])
+    if not artist and str(
+        entry.get("extractor_key") or entry.get("extractor") or ""
+    ).lower().startswith("soundcloud"):
+        artist = identity.get("uploader")
     return normalize_media(
         path,
         limit,
         required=True,
         audio_only=audio_only,
         progress=progress,
+        metadata={
+            key: value
+            for key, value in {
+                "artist": artist,
+                "title": identity.get("track") or identity.get("title"),
+                "album": identity.get("album"),
+            }.items()
+            if isinstance(value, str) and value
+        },
     )
 
 

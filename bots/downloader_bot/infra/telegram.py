@@ -75,11 +75,36 @@ class TelegramClient:
                 if details_action
                 else None
             )
+            if markup is not None and details_action is not None:
+                parts = details_action.split(":")
+                if (
+                    len(parts) == 4
+                    and parts[2] == "-1"
+                    and filename.lower().endswith((".mp3", ".mp4"))
+                ):
+                    markup.inline_keyboard.append(
+                        [
+                            InlineKeyboardButton(
+                                text="＋ افزودن به پلی‌لیست",
+                                callback_data=f"lib:add:{parts[1]}",
+                            )
+                        ]
+                    )
+                    markup.inline_keyboard.append(
+                        [
+                            InlineKeyboardButton(
+                                text="🎧 پیدا کردن آهنگ",
+                                callback_data=f"mu:job:{parts[1]}",
+                            )
+                        ]
+                    )
             upload = FSInputFile(path, filename=filename)
             if filename.lower().endswith(".mp3"):
                 message = await self.bot.send_audio(
                     owner,
                     upload,
+                    performer=audio_performer(media),
+                    title=audio_title(media),
                     thumbnail=artwork,
                     caption=caption,
                     parse_mode="HTML",
@@ -125,6 +150,27 @@ class TelegramClient:
         except Exception:
             return False
         return True
+
+
+def audio_performer(media: MediaMetadata | None) -> str | None:
+    if media is None:
+        return None
+    for key in ("artist", "artists"):
+        value = media.facts.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()[:64]
+    if media.provider in {"soundcloud", "spotify"} and media.author:
+        return media.author.strip()[:64] or None
+    return None
+
+
+def audio_title(media: MediaMetadata | None) -> str | None:
+    if media is None:
+        return None
+    value = media.facts.get("track")
+    if isinstance(value, str) and value.strip():
+        return value.strip()[:64]
+    return media.title.strip()[:64] if media.title else None
 
 
 def keyboard(screen: Screen) -> InlineKeyboardMarkup:

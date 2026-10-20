@@ -6,12 +6,24 @@ from downloader_contracts.api import (
     Notice,
     ProgressNotice,
 )
+from downloader_contracts.music import RecognitionNotice
 from src.config.settings import Runtime
 
 
 class Gateway:
     def __init__(self, config: Runtime):
         self.config = config
+
+    async def recognition_result(self, notice: RecognitionNotice) -> None:
+        try:
+            async with self.client() as client:
+                await client.post(
+                    "/internal/recognition",
+                    json=notice.model_dump(mode="json"),
+                    timeout=8,
+                )
+        except httpx.HTTPError:
+            return
 
     async def progress(self, request: ProgressNotice) -> None:
         try:

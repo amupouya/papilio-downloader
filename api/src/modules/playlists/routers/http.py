@@ -17,6 +17,7 @@ from downloader_contracts.playlists import (
 from src.config.security import authenticated
 from src.modules.downloads.app.queries import job_view
 from src.modules.downloads.domain.records import Rejected
+from src.modules.downloads.interfaces import IDownloadQueries
 from src.modules.playlists.domain.records import PlaylistRejected
 from src.modules.playlists.interfaces import IPlaylists
 
@@ -60,12 +61,17 @@ async def create_playlist(
 @router.get("/{owner}/{id}", response_model=PlaylistView)
 @inject
 async def get_playlist(
-    id: UUID, playlists: FromDishka[IPlaylists], owner: int = Path(gt=0)
+    id: UUID,
+    playlists: FromDishka[IPlaylists],
+    queries: FromDishka[IDownloadQueries],
+    owner: int = Path(gt=0),
 ):
     try:
-        return PlaylistView.model_validate(
+        view = PlaylistView.model_validate(
             asdict(await playlists.get(owner, str(id)))
         )
+        members = await queries.playlist_members(owner, tuple(view.urls))
+        return view.model_copy(update={"members": members})
     except PlaylistRejected as error:
         raise failure(error) from None
 

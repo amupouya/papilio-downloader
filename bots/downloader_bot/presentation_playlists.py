@@ -53,10 +53,15 @@ def playlist_screen(value: PlaylistView, offset: int = 0) -> Screen:
     text = f"🎶 <b>{escape(value.title)}</b>\n"
     text += f"{digits(len(value.urls))} لینک · آهنگ و ویدیو\n\n"
     visible = value.urls[offset : offset + 10]
+    members = {member.url: member for member in value.members}
+    labels = {
+        url: escape((member.title or member.filename)[:30])
+        for url, member in members.items()
+    }
     text += (
         "\n".join(
             f'{digits(index + 1)} · <a href="{escape(url, quote=True)}">'
-            f"{source_label(url)}</a>"
+            f"{labels.get(url, source_label(url))}</a>"
             for index, url in enumerate(visible, offset)
         )
         if visible
@@ -72,9 +77,7 @@ def playlist_screen(value: PlaylistView, offset: int = 0) -> Screen:
         rows.append(
             (Button("⬇️ دریافت همهٔ فایل‌ها", f"pl:download:{base}", "primary"),)
         )
-        rows.append(
-            (Button("🆕 فقط اعضای تازه", f"pl:new:{base}"),)
-        )
+        rows.append((Button("🆕 فقط اعضای تازه", f"pl:new:{base}"),))
     rows.append(
         (
             Button("＋ افزودن لینک", f"pl:add:{base}"),
@@ -89,6 +92,17 @@ def playlist_screen(value: PlaylistView, offset: int = 0) -> Screen:
             ),
         )
         for index, url in enumerate(visible, offset)
+    )
+    rows.extend(
+        (
+            Button(
+                f"⬇️ {digits(index + 1)} · دریافت این فایل",
+                f"lib:get:{members[url].item_id}",
+                "primary",
+            ),
+        )
+        for index, url in enumerate(visible, offset)
+        if url in members
     )
     page = []
     if offset:
@@ -121,6 +135,19 @@ def playlist_entry_screen(value: PlaylistView, position: int) -> Screen:
     if position + 1 < len(value.urls):
         movement.append(Button("↓ یک جایگاه پایین‌تر", f"pl:down:{base}"))
     rows = []
+    member = next(
+        (item for item in value.members if item.url == value.urls[position]),
+        None,
+    )
+    if member is not None:
+        text += f"\n\n<b>{escape((member.title or member.filename)[:100])}</b>"
+        rows.append(
+            (
+                Button(
+                    "⬇️ دریافت این فایل", f"lib:get:{member.item_id}", "primary"
+                ),
+            )
+        )
     if movement:
         rows.append(tuple(movement))
     rows.append((Button("حذف این لینک", f"pl:remove:{base}", "danger"),))

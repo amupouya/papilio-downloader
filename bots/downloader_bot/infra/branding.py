@@ -25,6 +25,11 @@ DESCRIPTION = (
 )
 COMMANDS = [
     BotCommand(command="start", description="🦋 خانهٔ پاپیلیو"),
+    BotCommand(command="music", description="🎧 پیدا کردن آهنگ و متن"),
+    BotCommand(
+        command="recognize", description="🎧 شناسایی آهنگ از لینک یا فایل"
+    ),
+    BotCommand(command="lyrics", description="📝 جست‌وجوی متن آهنگ"),
     BotCommand(command="playlists", description="🎶 پلی‌لیست‌های من"),
     BotCommand(command="library", description="📚 کتابخانهٔ من"),
     BotCommand(command="settings", description="⚙️ تنظیمات دانلود"),

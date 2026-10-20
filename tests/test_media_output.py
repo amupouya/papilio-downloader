@@ -50,11 +50,18 @@ def test_audio_is_encoded_as_mp3_and_keeps_complete_duration(tmp_path):
         ],
         check=True,
     )
-    result = normalize_media(source, 1_000_000, required=True)
+    result = normalize_media(
+        source,
+        1_000_000,
+        required=True,
+        metadata={"artist": "Singer", "title": "Song"},
+    )
     media = probe(result)
     assert result.suffix == ".mp3" and not source.exists()
     assert media["streams"][0]["codec_name"] == "mp3"
     assert abs(float(media["format"]["duration"]) - 3) < 0.2
+    assert media["format"]["tags"]["artist"] == "Singer"
+    assert media["format"]["tags"]["title"] == "Song"
 
 
 def test_webm_video_becomes_playable_mp4_without_shortening(tmp_path):

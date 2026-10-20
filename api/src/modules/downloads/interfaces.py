@@ -7,9 +7,17 @@ from downloader_contracts.api import (
     SourceReport,
     TransferProgress,
 )
+from downloader_contracts.playlists import PlaylistMemberView
 from src.modules.downloads.domain.changes import JobChange, RecoveryChange
 from src.modules.downloads.domain.records import JobRecord, PlaylistInput
 from src.modules.downloads.domain.reports import DeliveredSource
+from src.modules.sources.interfaces import Progress, SourceFile
+
+
+class ICachedMedia(Protocol):
+    async def get_file(
+        self, owner: int, id: str, token: str, url: str, progress: Progress
+    ) -> SourceFile | None: ...
 
 
 class Jobs(Protocol):
@@ -55,6 +63,9 @@ class Jobs(Protocol):
 
 
 class JobData(Protocol):
+    async def library_members(
+        self, owner: int, urls: tuple[str, ...]
+    ) -> list[JobRecord]: ...
     async def completed_collection(
         self, owner: int, url: str, since: datetime
     ) -> JobRecord | None: ...
@@ -120,6 +131,9 @@ class IDownloadCommands(Protocol):
 
 
 class IDownloadQueries(Protocol):
+    async def playlist_members(
+        self, owner: int, urls: tuple[str, ...]
+    ) -> list[PlaylistMemberView]: ...
     async def media(self, owner: int, id: str, index: int) -> dict | None: ...
     async def source_report(self, owner: int) -> SourceReport: ...
     async def page(self, owner: int, offset: int) -> JobPage: ...

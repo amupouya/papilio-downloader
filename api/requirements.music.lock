@@ -1,0 +1,9 @@
+# Music recognition additions; all existing runtime pins are preserved.
+shazamio==0.8.1
+shazamio-core==1.1.2
+audioop-lts==0.2.2
+aiofiles==23.2.1
+aiohttp-retry==2.9.1
+dataclass-factory==2.16
+numpy==2.5.4
+pydub==0.25.1

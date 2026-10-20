@@ -53,6 +53,39 @@ def record(row: DownloadJobModel) -> JobRecord:
 class JobRepository(MySQLRepository[DownloadJobModel]):
     table = DownloadJobTable
 
+    async def library_members(
+        self, owner: int, urls: tuple[str, ...]
+    ) -> list[JobRecord]:
+        if not urls:
+            return []
+        ranked = (
+            select(
+                col(self.table.id).label("id"),
+                func.row_number()
+                .over(
+                    partition_by=col(self.table.url),
+                    order_by=(
+                        col(self.table.created_at).desc(),
+                        col(self.table.id),
+                    ),
+                )
+                .label("position"),
+            )
+            .where(
+                col(self.table.owner_id) == owner,
+                col(self.table.url).in_(urls),
+                col(self.table.status) == "completed",
+                col(self.table.receipt) > 0,
+            )
+            .subquery()
+        )
+        result = await self.uow.execute(
+            select(self.table)
+            .join(ranked, col(self.table.id) == ranked.c.id)
+            .where(ranked.c.position == 1)
+        )
+        return [record(row) for row in result.scalars()]
+
     async def completed_collection(
         self, owner: int, url: str, since: datetime
     ) -> JobRecord | None:

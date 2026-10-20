@@ -11,7 +11,9 @@ from downloader_bot.interfaces import (
     IStarRecovery,
     IUserNotices,
 )
+from downloader_bot.music_interfaces import IMusicCards
 from downloader_contracts.api import DeliveryRequest, Notice, ProgressNotice
+from downloader_contracts.music import RecognitionNotice
 
 
 class Gateway:
@@ -22,6 +24,7 @@ class Gateway:
         settings: BotSettings,
         progress: IProgressMessages,
         stars: IStarRecovery | None = None,
+        music_cards: IMusicCards | None = None,
     ):
         self.delivery, self.notices, self.settings = (
             delivery,
@@ -30,6 +33,7 @@ class Gateway:
         )
         self.progress = progress
         self.stars = stars
+        self.music_cards = music_cards
         self.progress_tasks: set[asyncio.Task[bool]] = set()
         self.ready = False
         self.app = web.Application(client_max_size=1024 * 1024)
@@ -40,6 +44,7 @@ class Gateway:
                 web.post("/internal/deliver", self.send),
                 web.post("/internal/notice", self.notice),
                 web.post("/internal/progress", self.update_progress),
+                web.post("/internal/recognition", self.recognition),
             ]
         )
         self.app.on_cleanup.append(self.close_progress)
@@ -78,6 +83,17 @@ class Gateway:
             raise web.HTTPBadRequest() from None
         result = await self.delivery.send(body)
         return web.json_response(result.model_dump())
+
+    async def recognition(self, request: web.Request):
+        self.authenticate(request)
+        try:
+            body = RecognitionNotice.model_validate(await request.json())
+        except (ValueError, ValidationError):
+            raise web.HTTPBadRequest() from None
+        if self.music_cards is None:
+            raise web.HTTPServiceUnavailable()
+        updated = await self.music_cards.show(body)
+        return web.json_response({"updated": updated})
 
     async def notice(self, request: web.Request):
         self.authenticate(request)

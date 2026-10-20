@@ -7,6 +7,7 @@ from aiohttp import web
 
 from downloader_bot.app.delivery import DocumentDelivery
 from downloader_bot.app.download_requests import DownloadRequests
+from downloader_bot.app.music_cards import MusicCards
 from downloader_bot.app.notices import UserNotices
 from downloader_bot.app.playlists import PlaylistRequests
 from downloader_bot.app.progress_messages import ProgressMessages
@@ -17,6 +18,7 @@ from downloader_bot.infra.artifacts import SharedArtifactReader
 from downloader_bot.infra.backend import Backend
 from downloader_bot.infra.bot import create_bot
 from downloader_bot.infra.branding import BotBranding
+from downloader_bot.infra.music_samples import TelegramMusicSamples
 from downloader_bot.infra.stars import TelegramStarLedger
 from downloader_bot.infra.telegram import TelegramClient
 from downloader_bot.presentation import (
@@ -28,6 +30,7 @@ from downloader_bot.presentation import (
 from downloader_bot.routers.downloads import Updates
 from downloader_bot.routers.library import LibraryUpdates
 from downloader_bot.routers.media import MediaUpdates
+from downloader_bot.routers.music import MusicUpdates
 from downloader_bot.routers.playlists import PlaylistUpdates
 from downloader_bot.routers.preferences import PreferenceUpdates
 from downloader_bot.routers.sharing import SharingUpdates
@@ -46,6 +49,17 @@ def compose(
     progress = ProgressMessages(backend, telegram, job_screen)
     download_requests = DownloadRequests(backend, bot_id)
     playlist_requests = PlaylistRequests(backend, bot_id)
+    music_cards = MusicCards(telegram)
+    dispatcher.include_router(
+        MusicUpdates(
+            backend,
+            download_requests,
+            progress,
+            bot_id,
+            music_cards,
+            TelegramMusicSamples(bot, settings.recognition_upload_bytes),
+        ).router
+    )
     dispatcher.include_router(
         LibraryUpdates(download_requests, playlist_requests, progress).router
     )
@@ -65,6 +79,7 @@ def compose(
         settings,
         progress,
         tips,
+        music_cards,
     )
     return dispatcher, gateway
 

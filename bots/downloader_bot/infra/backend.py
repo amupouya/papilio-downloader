@@ -1,4 +1,6 @@
+import asyncio
 import re
+from pathlib import Path
 
 import httpx
 
@@ -11,6 +13,15 @@ from downloader_contracts.api import (
     LibraryPage,
     ReplayRequest,
     SourceReport,
+)
+from downloader_contracts.music import (
+    LyricsQuery,
+    LyricsView,
+    MusicResults,
+    MusicSearch,
+    MusicSourceCreate,
+    RecognitionCreate,
+    RecognitionView,
 )
 from downloader_contracts.playlists import (
     PlaylistAdd,
@@ -37,6 +48,87 @@ from downloader_contracts.tips import (
 
 
 class Backend:
+    async def music_sources(
+        self, owner: int, query: str, key: str, message_id: int
+    ) -> RecognitionView:
+        body = MusicSourceCreate(
+            query=query, request_key=key, status_message_id=message_id
+        )
+        return RecognitionView.model_validate(
+            await self.request(
+                "POST",
+                f"/internal/recognition/{owner}/sources",
+                json=body.model_dump(),
+            )
+        )
+
+    async def music_search(self, query: str) -> MusicResults:
+        payload = await self.request(
+            "POST",
+            "/internal/music/search",
+            json=MusicSearch(query=query).model_dump(),
+            timeout=12,
+        )
+        return MusicResults.model_validate(payload)
+
+    async def lyrics(self, query: LyricsQuery) -> LyricsView:
+        return LyricsView.model_validate(
+            await self.request(
+                "POST",
+                "/internal/music/lyrics",
+                json=query.model_dump(),
+                timeout=12,
+            )
+        )
+
+    async def recognize(
+        self, owner: int, body: RecognitionCreate
+    ) -> RecognitionView:
+        return RecognitionView.model_validate(
+            await self.request(
+                "POST",
+                f"/internal/recognition/{owner}",
+                json=body.model_dump(),
+            )
+        )
+
+    async def recognition(self, owner: int, id: str) -> RecognitionView:
+        return RecognitionView.model_validate(
+            await self.request("GET", f"/internal/recognition/{owner}/{id}")
+        )
+
+    async def recognize_job(
+        self, owner: int, job: str, key: str, message_id: int
+    ) -> RecognitionView:
+        return RecognitionView.model_validate(
+            await self.request(
+                "POST",
+                f"/internal/recognition/{owner}/from-job/{job}",
+                json={"request_key": key, "status_message_id": message_id},
+            )
+        )
+
+    async def recognize_file(
+        self, owner: int, path: Path, key: str, message_id: int
+    ) -> RecognitionView:
+        async def chunks():
+            stream = await asyncio.to_thread(path.open, "rb")
+            try:
+                while chunk := await asyncio.to_thread(stream.read, 65536):
+                    yield chunk
+            finally:
+                await asyncio.to_thread(stream.close)
+
+        return RecognitionView.model_validate(
+            await self.request(
+                "POST",
+                f"/internal/recognition/{owner}/upload",
+                params={"key": key, "message_id": message_id},
+                content=chunks(),
+                timeout=50,
+            )
+        )
+
     async def media_details(self, owner: int, job: str, index: int):
         from downloader_contracts.media import MediaMetadata
 

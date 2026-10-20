@@ -6,6 +6,7 @@ import sys
 import tempfile
 
 from downloader_contracts.media import MediaMetadata
+from downloader_contracts.music import MusicTrack
 from src.modules.sources.domain.catalogue import Track, TrackCollection
 from src.modules.sources.domain.collections import spotify_collection
 from src.modules.sources.domain.platforms import source_platform
@@ -15,6 +16,13 @@ from src.modules.sources.domain.urls import validate_url
 class CatalogueProcess:
     def __init__(self, slots: asyncio.Semaphore | None = None):
         self.slots = slots if slots is not None else asyncio.Semaphore(1)
+
+    async def search_music(self, query: str) -> list[MusicTrack]:
+        async with self.slots:
+            result = await self._request(
+                "https://soundcloud.com/", False, query[:200]
+            )
+        return [MusicTrack.model_validate(row) for row in result["tracks"]]
 
     async def describe(self, url: str) -> MediaMetadata | None:
         validate_url(url)
@@ -48,7 +56,9 @@ class CatalogueProcess:
             raise ValueError("incomplete_catalogue")
         return TrackCollection(result["title"], tracks)
 
-    async def _request(self, url: str, metadata_only: bool) -> dict:
+    async def _request(
+        self, url: str, metadata_only: bool, music_query: str | None = None
+    ) -> dict:
         with tempfile.TemporaryDirectory(
             prefix="papilio-catalogue-"
         ) as directory:
@@ -82,6 +92,7 @@ class CatalogueProcess:
                                 "max_bytes": 2_000_000,
                                 "catalogue_only": not metadata_only,
                                 "metadata_only": metadata_only,
+                                "music_query": music_query,
                             }
                         ).encode()
                     )

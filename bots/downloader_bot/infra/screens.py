@@ -52,3 +52,11 @@ async def edit_screen(message: Message, screen: Screen) -> None:
     except TelegramBadRequest as error:
         if "message is not modified" not in str(error).lower():
             raise
+
+
+async def navigate_screen(message: Message, screen: Screen) -> None:
+    """Keep delivered files intact when their buttons open navigation."""
+    if message.audio or message.video or message.document or message.animation:
+        await answer_screen(message, screen)
+    else:
+        await edit_screen(message, screen)

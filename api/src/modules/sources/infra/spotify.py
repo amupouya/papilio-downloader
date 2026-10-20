@@ -292,7 +292,10 @@ class SpotifyCatalogue:
         ]
         return self._search(prefix + query)
 
-    def _search(self, query: str) -> list[Candidate]:
+    def search_music(self, query: str) -> list[Candidate]:
+        return self._search("scsearch10:" + query[:200], strict=True)
+
+    def _search(self, query: str, *, strict: bool = False) -> list[Candidate]:
         try:
             with self.downloader() as client:
                 result = client.extract_info(query, download=False)
@@ -325,4 +328,6 @@ class SpotifyCatalogue:
                 )
             return candidates
         except Exception:
+            if strict:
+                raise ValueError("music_source_unavailable") from None
             return []

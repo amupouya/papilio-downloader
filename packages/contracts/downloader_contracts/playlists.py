@@ -6,11 +6,21 @@ from pydantic import BaseModel, Field
 PlaylistURL = Annotated[str, Field(min_length=8, max_length=2048)]
 
 
+class PlaylistMemberView(BaseModel):
+    url: PlaylistURL
+    item_id: UUID
+    filename: str = Field(max_length=120)
+    title: str | None = Field(default=None, max_length=1000)
+
+
 class PlaylistView(BaseModel):
     id: UUID
     title: str = Field(min_length=1, max_length=80)
     revision: int = Field(ge=1)
     urls: list[PlaylistURL] = Field(default_factory=list, max_length=50)
+    members: list[PlaylistMemberView] = Field(
+        default_factory=list, max_length=50
+    )
 
 
 class PlaylistCreate(BaseModel):

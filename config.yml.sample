@@ -28,6 +28,9 @@ storage:
   max_file_size: 50000000
   allowed_extensions: []
 downloader:
+  recognition_upload_bytes: 16000000
+  recognition_sample_seconds: 12
+  recognition_process_seconds: 30
   service_key: 'replace-with-at-least-32-characters'
   gateway_url: http://bots:8080
   artifact_root: /artifacts

@@ -1,4 +1,5 @@
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from pathlib import Path
 from typing import Protocol
 
 from src.modules.storage.domain.collections import (
@@ -13,6 +14,19 @@ class PlaylistFiles(Protocol):
     def stage(
         self, id: str, token: str, index: int, filename: str, size: int
     ) -> StoredMember: ...
+
+
+class IArtifactInspection(Protocol):
+    async def verified_path(self, id: str, token: str, size: int) -> Path: ...
+
+
+class IRecognitionInputs(Protocol):
+    async def write(
+        self, owner: int, id: str, chunks: AsyncIterator[bytes]
+    ) -> str: ...
+    async def get(self, owner: int, id: str) -> Path: ...
+    async def remove(self, owner: int, id: str) -> None: ...
+    async def sweep(self, protected: tuple[tuple[int, str], ...]) -> None: ...
 
 
 class IPlaylistArtifacts(Protocol):

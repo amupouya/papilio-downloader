@@ -11,6 +11,7 @@ from downloader_contracts.api import (
     SourceUsage,
     TransferProgress,
 )
+from downloader_contracts.playlists import PlaylistMemberView
 from src.modules.billing.interfaces import Quotas
 from src.modules.delivery.interfaces import IReceiptOrigins
 from src.modules.downloads.domain.records import JobRecord, Rejected
@@ -32,6 +33,30 @@ class DownloadQueries:
         self.repository, self.quotas = jobs, quotas
         self.data, self.sources = data, sources
         self.origins = origins
+
+    @transactional
+    async def playlist_members(
+        self, owner: int, urls: tuple[str, ...]
+    ) -> list[PlaylistMemberView]:
+        if owner <= 0 or len(urls) > 50:
+            raise Rejected("not_found")
+        if self.data is None:
+            raise RuntimeError("Library data is not configured")
+        records = await self.data.library_members(owner, urls)
+        return [
+            PlaylistMemberView(
+                url=record.url,
+                item_id=UUID(record.id),
+                filename=record.filename,
+                title=record.media.get("title") if record.media else None,
+            )
+            for record in records
+            if record.owner_id == owner
+            and record.url in urls
+            and record.status == "completed"
+            and record.receipt
+            and record.receipt > 0
+        ]
 
     @transactional
     async def media(self, owner: int, id: str, index: int) -> dict | None:

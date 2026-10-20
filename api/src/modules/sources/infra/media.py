@@ -67,6 +67,7 @@ def normalize_media(
     required: bool,
     audio_only: bool = False,
     progress: Callable[[float], None] | None = None,
+    metadata: dict[str, str] | None = None,
 ) -> Path:
     with path.open("rb") as source:
         container = input_container(source.read(4096))
@@ -128,6 +129,18 @@ def normalize_media(
         args += ["-movflags", "+faststart"]
     else:
         args += ["-vn"]
+        tags = {
+            str(key).casefold(): value
+            for key, value in media.get("format", {}).get("tags", {}).items()
+            if isinstance(value, str)
+        }
+        tags.update(metadata or {})
+        for key in ("artist", "title", "album"):
+            if value := tags.get(key):
+                args += [
+                    "-metadata",
+                    key + "=" + value.replace("\x00", "")[:500],
+                ]
     if audio:
         args += ["-map", f"0:{audio['index']}", "-c:a", plan.audio_codec]
         if plan.audio_codec != "copy":

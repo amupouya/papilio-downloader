@@ -16,6 +16,10 @@ class Inbox:
         )
 
     @transactional
+    async def owns(self, id: str, group: str, token: str) -> bool:
+        return await self.data.owns(id, group, token)
+
+    @transactional
     async def begin(self, id: str, group: str) -> str | None:
         message = await self.outbox.get(id)
         if message is None or message.group != group:
