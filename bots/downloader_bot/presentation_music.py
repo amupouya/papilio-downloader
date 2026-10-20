@@ -10,7 +10,18 @@ from downloader_contracts.music import (
 )
 
 
-def music_home() -> Screen:
+def music_home(recognition_enabled: bool = True) -> Screen:
+    if not recognition_enabled:
+        return Screen(
+            "🎧 <b>موسیقیِ تو</b>\n\n"
+            "نام آهنگ، خواننده یا آلبوم را بفرست.\n"
+            "متن آهنگ را ببین و نسخهٔ دلخواهت را برای دریافت انتخاب کن.",
+            (
+                (Button("🔎 جست‌وجوی آهنگ و متن", "mu:search", "primary"),),
+                BACK_HOME,
+            ),
+            "header",
+        )
     return Screen(
         "🎧 <b>این چه آهنگیه؟</b>\n\n"
         "یک تکه صدا، ویس یا ویدیو بفرست.\n"

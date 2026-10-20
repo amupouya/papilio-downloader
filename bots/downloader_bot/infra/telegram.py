@@ -20,8 +20,14 @@ from downloader_contracts.media import MediaMetadata
 
 
 class TelegramClient:
-    def __init__(self, bot: Bot, upload_seconds: int = 110):
+    def __init__(
+        self,
+        bot: Bot,
+        upload_seconds: int = 110,
+        recognition_enabled: bool = True,
+    ):
         self.bot = bot
+        self.recognition_enabled = recognition_enabled
         self.upload_seconds = upload_seconds
 
     async def edit(self, owner: int, message_id: int, screen: Screen) -> bool:
@@ -90,14 +96,15 @@ class TelegramClient:
                             )
                         ]
                     )
-                    markup.inline_keyboard.append(
-                        [
-                            InlineKeyboardButton(
-                                text="🎧 پیدا کردن آهنگ",
-                                callback_data=f"mu:job:{parts[1]}",
-                            )
-                        ]
-                    )
+                    if self.recognition_enabled:
+                        markup.inline_keyboard.append(
+                            [
+                                InlineKeyboardButton(
+                                    text="🎧 پیدا کردن آهنگ",
+                                    callback_data=f"mu:job:{parts[1]}",
+                                )
+                            ]
+                        )
             upload = FSInputFile(path, filename=filename)
             if filename.lower().endswith(".mp3"):
                 message = await self.bot.send_audio(

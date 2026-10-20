@@ -50,6 +50,7 @@ class MusicUpdates:
         bot_id: int,
         cards: IMusicCards,
         samples: IMusicSamples,
+        recognition_enabled: bool = True,
     ):
         self.remote, self.downloads, self.progress, self.bot_id = (
             remote,
@@ -57,6 +58,7 @@ class MusicUpdates:
             progress,
             bot_id,
         )
+        self.recognition_enabled = recognition_enabled
         self.samples = samples
         self.cards = cards
         self.router = Router(name="music-discovery")
@@ -101,6 +103,9 @@ class MusicUpdates:
         self, message: Message, state: FSMContext, command: CommandObject
     ):
         await state.clear()
+        if command.command == "recognize" and not self.recognition_enabled:
+            await answer_screen(message, error_screen("recognition_disabled"))
+            return
         if command.command == "recognize":
             await state.set_state(MusicInput.listen)
         else:
@@ -110,7 +115,7 @@ class MusicUpdates:
         else:
             await answer_screen(
                 message,
-                music_home()
+                music_home(self.recognition_enabled)
                 if command.command == "music"
                 else music_prompt(command.command == "recognize"),
             )
@@ -123,6 +128,8 @@ class MusicUpdates:
             return
         try:
             if text.strip().startswith(("https://", "http://")):
+                if not self.recognition_enabled:
+                    raise DownloadRequestFailed("recognition_disabled")
                 pending = await message.answer(
                     "🎧 در حال آماده‌کردن شناسایی آهنگ…"
                 )
@@ -163,6 +170,9 @@ class MusicUpdates:
         )
 
     async def upload(self, message: Message, state: FSMContext):
+        if not self.recognition_enabled:
+            await answer_screen(message, error_screen("recognition_disabled"))
+            return
         media = (
             message.audio
             or message.voice
@@ -240,6 +250,8 @@ class MusicUpdates:
         owner = callback.from_user.id
         try:
             action = parts[1]
+            if action in {"find", "job"} and not self.recognition_enabled:
+                raise DownloadRequestFailed("recognition_disabled")
             if action in {"home", "find", "search"}:
                 await state.clear()
                 await state.set_state(
@@ -249,7 +261,7 @@ class MusicUpdates:
                 )
                 await answer_screen(
                     message,
-                    music_home()
+                    music_home(self.recognition_enabled)
                     if action == "home"
                     else music_prompt(action == "find"),
                 )

@@ -27,6 +27,10 @@ def delivery_caption(request: DeliveryRequest) -> str:
 
 
 ERRORS = {
+    "recognition_disabled": (
+        "شناسایی از صدا هنوز روی این سرور فعال نیست. "
+        "فعلاً با نام آهنگ یا خواننده در /music جست‌وجو کن."
+    ),
     "recognition_sample_too_large": (
         "برای شناسایی، یک تکهٔ کوتاه‌تر از صدا یا ویدیو بفرست."
     ),

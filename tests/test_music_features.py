@@ -215,3 +215,28 @@ def test_lyric_pagination_keeps_every_line_in_order():
     assert "".join(pages) == text
     assert all(len(page) <= 1800 for page in pages)
     assert pages[0].endswith("\n")
+
+
+def test_unverified_host_does_not_offer_audio_recognition():
+    from downloader_bot.config.settings import BotSettings
+    from downloader_bot.presentation_music import music_home
+
+    settings = BotSettings(token="test", service_key="s" * 32)
+    assert settings.recognition_enabled is False
+    screen = music_home(settings.recognition_enabled)
+    actions = [button.action for row in screen.buttons for button in row]
+    assert "mu:find" not in actions
+    assert "mu:search" in actions
+
+
+async def test_disabled_recognition_does_not_upload_or_admit_a_file():
+    from downloader_bot.routers.music import MusicUpdates
+
+    remote = SimpleNamespace(recognize_file=AsyncMock())
+    samples = SimpleNamespace(file=AsyncMock())
+    message = SimpleNamespace(answer=AsyncMock())
+    updates = MusicUpdates(remote, None, None, 1, None, samples, False)
+    await updates.upload(message, None)
+    samples.file.assert_not_called()
+    remote.recognize_file.assert_not_called()
+    assert " /music " in message.answer.call_args.args[0]

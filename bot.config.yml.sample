@@ -1,4 +1,5 @@
 bot:
+  recognition_enabled: false  # Enable after a successful recognition probe from this host.
   recognition_upload_bytes: 16000000
   stars_enabled: false
   token: replace-with-bot-token

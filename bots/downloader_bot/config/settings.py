@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field, SecretStr, model_validator
 
 
 class BotSettings(BaseModel):
+    recognition_enabled: bool = False
     recognition_upload_bytes: int = Field(
         default=16_000_000, ge=1024, le=50_000_000
     )

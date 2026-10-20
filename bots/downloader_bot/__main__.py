@@ -45,7 +45,9 @@ def compose(
     dispatcher.include_router(PreferenceUpdates(backend).router)
     tips = TipRequests(backend, TelegramStarLedger(bot))
     dispatcher.include_router(TipUpdates(tips, settings.stars_enabled).router)
-    telegram = TelegramClient(bot, settings.upload_seconds)
+    telegram = TelegramClient(
+        bot, settings.upload_seconds, settings.recognition_enabled
+    )
     progress = ProgressMessages(backend, telegram, job_screen)
     download_requests = DownloadRequests(backend, bot_id)
     playlist_requests = PlaylistRequests(backend, bot_id)
@@ -58,6 +60,7 @@ def compose(
             bot_id,
             music_cards,
             TelegramMusicSamples(bot, settings.recognition_upload_bytes),
+            settings.recognition_enabled,
         ).router
     )
     dispatcher.include_router(
