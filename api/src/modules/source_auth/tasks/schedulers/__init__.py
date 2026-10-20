@@ -1,11 +1,11 @@
 import asyncio
 
-from papilio_tasks.apps.schedulers.backends.redis import RedisScheduler
+from papilio_tasks.apps.schedulers.backends.rabbit import RabbitScheduler
 
 from src.modules.source_auth.interfaces import ISourceSessions
 
 
-class CheckSession(RedisScheduler):
+class CheckSession(RabbitScheduler):
     def __init__(self, sessions: ISourceSessions):
         self.sessions = sessions
 
@@ -16,7 +16,7 @@ class CheckSession(RedisScheduler):
             raise RuntimeError(type(error).__name__) from None
 
 
-class ScheduleChecks(RedisScheduler):
+class ScheduleChecks(RabbitScheduler):
     schedule = [{"interval": 60}]
 
     def __init__(self, sessions: ISourceSessions):

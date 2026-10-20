@@ -1,9 +1,9 @@
-from papilio_tasks.apps.schedulers.backends.redis import RedisScheduler
+from papilio_tasks.apps.schedulers.backends.rabbit import RabbitScheduler
 
 from src.modules.billing.interfaces import StarRecovery
 
 
-class ReconcileStars(RedisScheduler):
+class ReconcileStars(RabbitScheduler):
     schedule = [{"interval": 60}]
 
     def __init__(self, recovery: StarRecovery):

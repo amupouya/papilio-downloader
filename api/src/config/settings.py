@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Self
 from urllib.parse import urlsplit
@@ -5,6 +6,11 @@ from urllib.parse import urlsplit
 from papilio.core.config import Settings, get_settings
 from papilio_tasks.apps.taskiq import RedisSettings
 from pydantic import BaseModel, Field, SecretStr, model_validator
+
+
+@dataclass(frozen=True, kw_only=True)
+class TaskSettings(RedisSettings):
+    broker_url: SecretStr
 
 
 class Runtime(BaseModel):
@@ -108,7 +114,7 @@ class SourceEngineSettings(BaseModel):
 
 class DownloaderSettings(Settings):
     downloader: Runtime
-    tasks: RedisSettings
+    tasks: TaskSettings
     object_storage: ObjectStorage = Field(default_factory=ObjectStorage)
     source_engine: SourceEngineSettings = Field(
         default_factory=SourceEngineSettings

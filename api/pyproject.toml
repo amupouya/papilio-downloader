@@ -9,7 +9,8 @@ requires-python = ">=3.13"
 dependencies = [
   "papilio-downloader-contracts==0.1.0",
   "papilio[server,db] @ https://codeload.github.com/stupidprogrammer4/papilio/tar.gz/e026dbc9aa335ab4f6cc79f7ff2aecb198bd93ad",
-  "papilio-tasks[scheduler-redis] @ https://codeload.github.com/stupidprogrammer4/papilio-tasks/tar.gz/bca239763eab5c0d176b5ac8af9e878edb6997a7",
+  "papilio-tasks[scheduler-redis,scheduler-rabbit] @ https://codeload.github.com/stupidprogrammer4/papilio-tasks/tar.gz/bca239763eab5c0d176b5ac8af9e878edb6997a7",
+  "taskiq-aio-pika==0.6.0",
   "sqlalchemy[asyncio]==2.0.54",
   "sqlmodel==0.0.42",
   "aiomysql==0.3.2",

@@ -2,13 +2,13 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from papilio.api.application import create_app
-from papilio_tasks.apps.schedulers.redis import create_app as create_tasks
 
 from src.config.providers import infrastructure_providers, task_providers
 from src.config.settings import load_settings
+from src.config.task_application import create_task_app
 
 settings = load_settings()
-tasks = create_tasks(
+tasks = create_task_app(
     settings.tasks,
     providers=task_providers(settings),
     modules=settings.app.modules,

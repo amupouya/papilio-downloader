@@ -88,7 +88,8 @@ The backend uses Papilio API/bootstrap/DI, MySQLProvider, request-scoped
 MySQLUnitOfWork, typed MySQLRepository subclasses and short @transactional use
 cases. Persistence models use Papilio entity/field conventions; their mapped
 BaseTable subclasses live in each module's infrastructure layer. Alembic owns
-schema revisions. Papilio Tasks transports leased work through dedicated Redis.
+schema revisions. Papilio Tasks transports leased work through a dedicated durable RabbitMQ queue.
+Redis retains only native scheduling data and expiring task results.
 
 API, transfer workers, scheduling and Telegram run as separate processes.
 The bot owns Telegram updates and calls; it uses authenticated shared contracts
@@ -228,11 +229,14 @@ No automatic Google password login, CAPTCHA solving or OAuth refresh is claimed.
 
 ## Test deployment
 
-The Compose project is `papilio-downloader`, with independent Redis/artifact
+The Compose project is `papilio-downloader`, with independent RabbitMQ, Redis and artifact
 volumes. It connects to an existing MySQL server through the configured private
 network, using its own `papilio_downloader` schema and account. It does not
 publish internal ports. Copy the samples to private `config.yml` and
-`bot.config.yml`, set dedicated credentials there, ensure the shared MySQL
+`bot.config.yml` and `rabbitmq.conf` (from `rabbitmq.conf.sample`). Set a
+dedicated RabbitMQ user/password/vhost in the private broker file and the same
+AMQP URL in `tasks.broker_url`. The Redis URL remains `tasks.url`. Set the other
+dedicated credentials, ensure the shared MySQL
 network/account exist, then use:
 
 ```bash
@@ -661,7 +665,7 @@ job and quota reservation. `@stage_message` sits inside Papilio
 publishes through native Papilio Tasks after commit. Nested use cases never
 publish before their outer transaction commits.
 
-Redis transports work; MySQL retains the immutable envelope until consumption
+RabbitMQ transports work; MySQL retains the immutable envelope until consumption
 is acknowledged. Publication has a bounded deadline. A transport failure keeps
 the accepted job and message recoverable. The ten-second recovery task is a
 backstop, rather than the normal admission path. Batch publication claims a
@@ -1363,3 +1367,34 @@ median 8.96 ms / maximum 66.63 ms; ten gateway health requests measured median
 4.84 ms / maximum 11.52 ms. These are sampled internal HTTP timings. Rollback
 requires draining active work and restoring the previous `31b8355` source images
 and private release markers; the unchanged additive schema is retained.
+
+
+### RabbitMQ task transport and Redis queue recovery
+
+The Redis stream previously retained acknowledged entries indefinitely. On the
+inspected host, 99,238 historical entries filled its 32 MiB no-eviction limit,
+rejecting new task publications despite green container health. Recovery removed
+only acknowledged entries with Redis 8.2 ACKED deletion; pending and unread
+messages were retained. Memory fell to approximately 1.8 MiB and consumption
+resumed. This is a transport-capacity failure, not an extractor speed benchmark.
+
+Native Papilio RabbitBroker/RabbitRegistrar/RabbitScheduler now carry download,
+Spotify advancement, archive and recovery work. The durable quorum queue uses
+publisher confirmations, native acknowledgements and prefetch two. Existing
+MySQL outbox/inbox, attempt tokens, unknown-send handling, quota and heavy-source
+concurrency are unchanged. Redis retains scheduling and 300-second results;
+the old stream volume is preserved for rollback, not used for new downloads.
+
+The RabbitMQ 4.2.4 image is digest-pinned. Its dedicated container exposes no host
+ports, has stable node identity and a private data volume, a 256 MiB container
+limit, a 128 MiB broker memory watermark and a 1 GB free-disk watermark. Private
+credentials belong in ignored rabbitmq.conf and config.yml. RabbitMQ may apply
+backpressure during an outage; MySQL intents remain recoverable.
+
+The existing framework pins are unchanged. Added adapter pins are
+taskiq-aio-pika 0.6.0, aio-pika 10.1.1, aiormq 7.2.2, aiostream 0.8.1 and pamqp
+4.0.1. deploy/api-rabbit.Dockerfile adds only these pinned dependencies to a
+verified parent runtime; ordinary source-only overlays still require unchanged
+manifests. Local component integration verified that a confirmed task survived a
+real RabbitMQ restart and that the actual beat/worker executed a scheduled task.
+Production cutover and post-deployment download evidence are still pending.

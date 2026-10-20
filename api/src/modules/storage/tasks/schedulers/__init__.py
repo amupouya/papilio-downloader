@@ -1,6 +1,6 @@
 import asyncio
 
-from papilio_tasks.apps.schedulers.backends.redis import RedisScheduler
+from papilio_tasks.apps.schedulers.backends.rabbit import RabbitScheduler
 
 from src.modules.downloads.interfaces import JobData
 from src.modules.messaging.inbox.public import (
@@ -18,7 +18,7 @@ from src.modules.storage.domain.messages import (
 from src.modules.storage.interfaces import IArtifactArchive, IArtifactCleanup
 
 
-class ArchiveAttemptTask(RedisScheduler):
+class ArchiveAttemptTask(RabbitScheduler):
     def __init__(
         self,
         inbox: IInbox,
@@ -61,7 +61,7 @@ class ArchiveAttemptTask(RedisScheduler):
                 await self.inbox.extend(id, ARCHIVE_GROUP, token, 900)
 
 
-class ArchiveOldAttempts(RedisScheduler):
+class ArchiveOldAttempts(RabbitScheduler):
     schedule = [{"interval": 60}]
 
     def __init__(

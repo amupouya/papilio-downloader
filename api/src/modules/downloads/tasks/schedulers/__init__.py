@@ -1,5 +1,5 @@
 from papilio.infra.db.tools.decorators import transactional
-from papilio_tasks.apps.schedulers.backends.redis import RedisScheduler
+from papilio_tasks.apps.schedulers.backends.rabbit import RabbitScheduler
 
 from src.modules.downloads.app.spotify_collections import SpotifyCollections
 from src.modules.downloads.domain.messages import DOWNLOAD_GROUP, DOWNLOAD_KIND
@@ -12,7 +12,7 @@ from src.modules.messaging.inbox.public import (
 from src.modules.messaging.outbox.public import IOutbox
 
 
-class Download(RedisScheduler):
+class Download(RabbitScheduler):
     def __init__(
         self,
         worker: IDownloadWorker,
@@ -54,7 +54,7 @@ class Download(RedisScheduler):
         }
 
 
-class Recover(RedisScheduler):
+class Recover(RabbitScheduler):
     schedule = [{"interval": 10}]
 
     def __init__(self, worker: IDownloadWorker, outbox: IOutbox):
@@ -65,7 +65,7 @@ class Recover(RedisScheduler):
         await self.outbox.flush()
 
 
-class CleanArtifacts(RedisScheduler):
+class CleanArtifacts(RabbitScheduler):
     schedule = [{"interval": 300}]
 
     def __init__(self, worker: IDownloadWorker):
@@ -75,7 +75,7 @@ class CleanArtifacts(RedisScheduler):
         await self.worker.clean_artifacts()
 
 
-class SpotifyCollectionTask(RedisScheduler):
+class SpotifyCollectionTask(RabbitScheduler):
     def __init__(self, collections: "SpotifyCollections", inbox: IInbox):
         self.collections, self.inbox = collections, inbox
 

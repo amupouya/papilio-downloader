@@ -34,3 +34,5 @@ dist/
 /downloads/
 /artifacts/
 /assets/
+
+rabbitmq.conf

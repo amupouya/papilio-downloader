@@ -1,0 +1,6 @@
+# Adapter additions only; existing Papilio/Tasks/dependency pins are unchanged.
+aio-pika==10.1.1
+aiormq==7.2.2
+aiostream==0.8.1
+pamqp==4.0.1
+taskiq-aio-pika==0.6.0

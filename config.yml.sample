@@ -65,6 +65,7 @@ source_engine:
   release: development
   port: 8091
 tasks:
+  broker_url: amqp://downloader:replace@rabbitmq:5672/papilio-downloader
   url: redis://redis:6379/0
   queue_name: pd:jobs
   schedule_prefix: pd:schedules
