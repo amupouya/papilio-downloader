@@ -14,6 +14,7 @@ def failure_code(error: Exception) -> str:
         "matching_track_unavailable",
         "source_auth_unavailable",
         "spotify_unavailable",
+        "music_source_unavailable",
         "transfer_failed",
         "incomplete_catalogue",
     }

@@ -15,7 +15,12 @@ class BudgetFormats:
         self.require_video = require_video
 
     def __call__(self, context: dict):
-        raw = [f for f in context["formats"] if not f.get("has_drm")]
+        raw = [
+            f
+            for f in context["formats"]
+            if not f.get("has_drm")
+            and "preview" not in str(f.get("format_id", "")).lower()
+        ]
         if self.audio_only:
             raw = [f for f in raw if f.get("acodec") != "none"]
             raw = [f for f in raw if f.get("vcodec") == "none"] or raw

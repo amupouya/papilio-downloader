@@ -155,6 +155,9 @@ def main() -> dict:
     }
     if request.get("music_query"):
         query = str(request["music_query"])[:200]
+        # Search metadata first; one unavailable recording must not abort
+        # discovery or fetch formats for every result before selection.
+        options["extract_flat"] = "in_playlist"
         catalogue = SpotifyCatalogue(
             lambda: PublicDownloader(cast(Any, options))
         )

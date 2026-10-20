@@ -240,3 +240,83 @@ async def test_disabled_recognition_does_not_upload_or_admit_a_file():
     samples.file.assert_not_called()
     remote.recognize_file.assert_not_called()
     assert " /music " in message.answer.call_args.args[0]
+
+
+def test_music_discovery_does_not_resolve_unavailable_recordings_first(
+    monkeypatch, tmp_path
+):
+    import io
+    import json
+
+    import yt_dlp
+
+    from src.modules.sources.infra import extract_child
+
+    class CatalogueOnly:
+        def __init__(self, params):
+            self.params = params
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def extract_info(self, query, download):
+            if self.params.get("extract_flat") != "in_playlist":
+                raise ValueError("First recording has no available formats")
+            return {
+                "entries": [
+                    {
+                        "title": "Available song",
+                        "uploader": "Artist",
+                        "duration": 180,
+                        "webpage_url": "https://soundcloud.com/artist/song",
+                    }
+                ]
+            }
+
+    monkeypatch.setattr(yt_dlp, "YoutubeDL", CatalogueOnly)
+    monkeypatch.setattr(
+        extract_child.resource, "setrlimit", lambda *args: None
+    )
+    monkeypatch.setattr(extract_child, "install_public_network", lambda: None)
+    monkeypatch.setattr(
+        extract_child.sys,
+        "stdin",
+        io.StringIO(
+            json.dumps(
+                {
+                    "url": "https://soundcloud.com/",
+                    "root": str(tmp_path),
+                    "max_bytes": 2000000,
+                    "music_query": "Artist Song",
+                }
+            )
+        ),
+    )
+    result = extract_child.main()
+    assert len(result["tracks"]) == 1
+    assert result["tracks"][0]["title"] == "Available song"
+
+
+def test_preview_cannot_be_selected_in_place_of_a_full_recording():
+    from src.modules.sources.infra.failures import failure_code
+    from src.modules.sources.infra.formats import BudgetFormats
+
+    preview = {
+        "format_id": "http_mp3_preview",
+        "has_drm": False,
+        "acodec": "mp3",
+        "vcodec": "none",
+        "filesize": 100000,
+    }
+    full = {**preview, "format_id": "http_mp3_full", "filesize": 3000000}
+    select = BudgetFormats(5000000, 180, audio_only=True)
+    assert list(select({"formats": [full, preview]})) == [full]
+    with pytest.raises(ValueError):
+        list(select({"formats": [preview]}))
+    assert (
+        failure_code(ValueError("music_source_unavailable"))
+        == "music_source_unavailable"
+    )
