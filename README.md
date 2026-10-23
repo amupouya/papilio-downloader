@@ -1454,3 +1454,14 @@ production download throughput. Current limits remain two worker tasks, one heav
 extractor and one Telegram upload. The shared 2 GiB host is not validated for
 5,000 concurrent downloads; queue limits and worker resources must be sized from
 measured arrival rates and real transfer times before raising these limits.
+
+Production verification on the shared VPS exercised all output profiles, direct
+video-to-MP3, SoundCloud MP3, Spotify album handoff, and same-profile YouTube share
+link reuse. A controlled same-video comparison measured 20.16 s with JavaScript
+JIT disabled versus 12.36 s enabled, with peak container memory 463.0/490.3 MiB
+and no OOM. The server and sample config now use `source_js_jitless: false` within
+the existing 768 MiB worker limit and one-heavy-extractor slot. Actual cold HD
+requests took 15.7–17.7 s through Telegram; cached samples took 3.1–7.6 s. These
+are sampled source/host observations, not guarantees for arbitrary videos or
+5,000 simultaneous transfers. An unavailable upstream test video remained a typed
+failure; no preview, substitute file or automatic uncertain-send retry was used.

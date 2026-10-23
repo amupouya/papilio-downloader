@@ -37,7 +37,8 @@ downloader:
   max_bytes: 50000000
   transfer_seconds: 600
   delivery_seconds: 620
-  source_js_jitless: true
+  # Measured on the 768 MiB worker; retain one heavy extractor.
+  source_js_jitless: false
   artifact_cache_seconds: 86400
   source_js_concurrency: 1
   source_fragment_concurrency: 2
