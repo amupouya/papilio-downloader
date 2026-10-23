@@ -271,6 +271,13 @@ def job_screen(job: JobView) -> Screen:
         if job.status == "planning" and job.progress.total_items
         else STATUSES.get(job.status, "🔎 در حال بررسی"),
     ]
+    if job.profile.value != "auto":
+        label = (
+            "🎵 MP3 · " + digits(job.profile.audio_kbps) + " kbps"
+            if job.profile.audio_only
+            else "🎬 MP4 · تا " + digits(job.profile.max_height) + "p"
+        )
+        lines.append(label)
     progress = job.progress
     if job.cancel_requested and job.status == "downloading":
         lines += ["", "✋ درخواست لغو ثبت شد؛ دریافت در حال توقف است."]

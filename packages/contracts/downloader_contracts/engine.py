@@ -6,9 +6,11 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 
 from downloader_contracts.api import TransferProgress
+from downloader_contracts.quality import DownloadProfile
 
 
 class ExtractionRequest(BaseModel):
+    profile: DownloadProfile = DownloadProfile.AUTO
     id: UUID
     token: UUID
     url: str = Field(min_length=8, max_length=2048)

@@ -48,7 +48,11 @@ async def history(
 async def admit(body: Admission, commands: FromDishka[IDownloadCommands]):
     try:
         job = await commands.admit(
-            body.owner_id, body.request_key, body.url, body.status_message_id
+            body.owner_id,
+            body.request_key,
+            body.url,
+            body.status_message_id,
+            body.profile,
         )
     except Rejected as error:
         raise HTTPException(409, str(error)) from None

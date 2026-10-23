@@ -7,9 +7,11 @@ from pydantic import BaseModel, Field
 
 from downloader_contracts.jobs import JobStatus
 from downloader_contracts.media import MediaMetadata
+from downloader_contracts.quality import DownloadProfile
 
 
 class Admission(BaseModel):
+    profile: DownloadProfile = DownloadProfile.AUTO
     owner_id: int = Field(gt=0)
     request_key: str = Field(min_length=1, max_length=100)
     url: str = Field(min_length=8, max_length=2048)
@@ -27,6 +29,7 @@ class TransferProgress(BaseModel):
 
 
 class JobView(BaseModel):
+    profile: DownloadProfile = DownloadProfile.AUTO
     id: UUID
     status: JobStatus
     bytes: int = 0

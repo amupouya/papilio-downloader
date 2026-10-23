@@ -193,6 +193,7 @@ def job_view(job: JobRecord) -> JobView:
         {
             "id": job.id,
             "status": job.status,
+            "profile": job.profile,
             "bytes": job.bytes,
             "error": job.error,
             "filename": job.filename,

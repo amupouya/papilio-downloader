@@ -7,6 +7,7 @@ from pydantic import SecretBytes
 from downloader_contracts.api import TransferProgress
 from downloader_contracts.media import MediaMetadata
 from downloader_contracts.music import MusicTrack
+from downloader_contracts.quality import DownloadProfile
 from src.modules.sources.domain.artifacts import SourceFile
 from src.modules.sources.domain.artifacts import SourceMember as SourceMember
 from src.modules.sources.domain.catalogue import (
@@ -40,7 +41,12 @@ class ISourceTransfers(Protocol):
     def validate(self, url: str) -> str: ...
 
     async def download(
-        self, id: str, token: str, url: str, progress: Progress
+        self,
+        id: str,
+        token: str,
+        url: str,
+        progress: Progress,
+        profile: DownloadProfile = DownloadProfile.AUTO,
     ) -> SourceFile: ...
 
 
@@ -58,6 +64,7 @@ class ExtractorEngine(Protocol):
         url: str,
         progress: Progress,
         cookies: SecretBytes | None = None,
+        profile: DownloadProfile = DownloadProfile.AUTO,
     ) -> SourceFile: ...
 
 
@@ -67,7 +74,12 @@ class RemoteExtractorEngine(ExtractorEngine, Protocol):
 
 class MediaNormalizer(Protocol):
     async def normalize(
-        self, id: str, token: str, file: SourceFile, progress: Progress
+        self,
+        id: str,
+        token: str,
+        file: SourceFile,
+        progress: Progress,
+        profile: DownloadProfile = DownloadProfile.AUTO,
     ) -> SourceFile: ...
 
 

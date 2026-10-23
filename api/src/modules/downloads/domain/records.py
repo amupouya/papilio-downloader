@@ -32,6 +32,7 @@ class JobRecord:
     parent_id: str | None = None
     parent_position: int | None = None
     media: dict | None = None
+    profile: str = "auto"
 
     @property
     def is_collection(self) -> bool:

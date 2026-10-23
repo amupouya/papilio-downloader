@@ -9,8 +9,12 @@ class BudgetFormats:
         *,
         audio_only: bool = False,
         require_video: bool = False,
+        max_height: int = 480,
+        prefer_quality: bool = False,
     ):
         self.limit, self.duration = limit, duration
+        self.max_height = max_height
+        self.prefer_quality = prefer_quality
         self.audio_only = audio_only
         self.require_video = require_video
 
@@ -46,7 +50,9 @@ class BudgetFormats:
         )
         if self.require_video and not any(f.video for f in models):
             raise ValueError("source_unavailable")
-        ids = choose_formats(models, self.limit)
+        ids = choose_formats(
+            models, self.limit, self.max_height, self.prefer_quality
+        )
         selected = [
             next(f for f in raw if str(f["format_id"]) == id) for id in ids
         ]

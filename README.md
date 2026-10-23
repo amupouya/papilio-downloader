@@ -1434,3 +1434,23 @@ Production verification on 2a52677 delivered an owned MP3 and MP4 in order in 8.
 The music search/discovery section was removed at the user's request. No catalogue index or ranked search session schema was deployed. Its menu entries, commands, result selection and text-input mode are retired; old buttons receive an explicit retired-feature response. Direct downloads, playlist operations and audio identity are retained. Audio recognition remains unverified on this host (provider HTTP 403) and is not offered as an available user feature.
 
 A diagnostic run inside the bot container during df7826d caused one restart; the bot recovered and subsequent probes ran outside that container. The later 2a52677 processes were healthy with zero restarts at their check. Search-removal release a4c6b50 is active on all four application processes. API/gateway health passed; no restarts or OOM were observed on that release. Telegram default and Persian command menus were read back and contain no discovery commands; the removed search endpoint returns 404. Regression: 415 passed, one separately covered live broker test skipped; Ruff and Pyright passed. The removal introduced no schema change.
+
+### Output quality and capacity
+
+Sending a link opens an output selector: MP4 ceilings of 360p, 480p, 720p or
+1080p, or MP3 audio at 128, 192 or 320 kbps. Source availability and existing
+byte/time limits still apply. A higher MP3 bitrate does not recover missing
+source detail. Saved preferences apply through the default button. The most
+recent unsubmitted selection card stays active; accepted downloads remain durable.
+Output intent persists through recovery, replay and Spotify child jobs, and cached
+artifacts are matched by owner, source and profile. Equivalent YouTube share/watch
+links without content-changing options share a canonical cache identity.
+
+A controlled local ASGI/MySQL/native Rabbit producer benchmark used 5,000 owners
+and 50 concurrent requests: 5,000 status reads succeeded (p95 642 ms); admission
+accepted 20 and rejected 4,980 at the existing global capacity guard (p95 792 ms).
+The test ran without transfer workers or Telegram sends and does not establish
+production download throughput. Current limits remain two worker tasks, one heavy
+extractor and one Telegram upload. The shared 2 GiB host is not validated for
+5,000 concurrent downloads; queue limits and worker resources must be sized from
+measured arrival rates and real transfer times before raising these limits.

@@ -17,6 +17,7 @@ from pydantic import SecretBytes
 
 from downloader_contracts.api import TransferProgress
 from downloader_contracts.media import MediaMetadata
+from downloader_contracts.quality import DownloadProfile
 from src.config.settings import Runtime
 from src.modules.sources.domain.artifacts import SourceFile, SourceMember
 from src.modules.sources.domain.errors import TransferFailed
@@ -40,6 +41,7 @@ class ExtractorProcess:
         url: str,
         progress: Callable[[TransferProgress], Awaitable[bool]],
         cookies: SecretBytes | None = None,
+        profile: DownloadProfile = DownloadProfile.AUTO,
     ) -> SourceFile:
         validate_url(url)
         platform = source_platform(url)
@@ -52,12 +54,22 @@ class ExtractorProcess:
                         url,
                         progress,
                         cookies,
+                        profile=profile,
                         attempts=self.config.spotify_transfer_attempts,
                         delay=self.config.spotify_retry_seconds,
                     )
                     return file
                 return await self._run(
-                    id, token, url, progress, cookies=cookies
+                    id,
+                    token,
+                    url,
+                    progress,
+                    cookies=cookies,
+                    **(
+                        {"profile": profile}
+                        if profile != DownloadProfile.AUTO
+                        else {}
+                    ),
                 )
         if platform == "instagram":
             return await self._retry(
@@ -66,10 +78,20 @@ class ExtractorProcess:
                 url,
                 progress,
                 cookies,
+                profile=profile,
                 attempts=self.config.instagram_transfer_attempts,
                 delay=self.config.instagram_retry_seconds,
             )
-        return await self._run(id, token, url, progress, cookies=cookies)
+        return await self._run(
+            id,
+            token,
+            url,
+            progress,
+            cookies=cookies,
+            **(
+                {"profile": profile} if profile != DownloadProfile.AUTO else {}
+            ),
+        )
 
     async def _retry(
         self,
@@ -81,13 +103,23 @@ class ExtractorProcess:
         *,
         attempts: int,
         delay: float,
+        profile: DownloadProfile = DownloadProfile.AUTO,
     ) -> SourceFile:
         # Source-only retries occur before any delivery intent. The caller's
         # transfer deadline covers all tries. Spotify retains its heavy slot.
         for attempt in range(attempts):
             try:
                 file = await self._run(
-                    id, token, url, progress, cookies=cookies
+                    id,
+                    token,
+                    url,
+                    progress,
+                    cookies=cookies,
+                    **(
+                        {"profile": profile}
+                        if profile != DownloadProfile.AUTO
+                        else {}
+                    ),
                 )
                 return file
             except TransferFailed as error:
@@ -105,8 +137,11 @@ class ExtractorProcess:
         token: str,
         file: SourceFile,
         progress: Callable[[TransferProgress], Awaitable[bool]],
+        profile: DownloadProfile = DownloadProfile.AUTO,
     ) -> SourceFile:
-        result = await self._run(id, token, "", progress, file.filename)
+        result = await self._run(
+            id, token, "", progress, file.filename, profile=profile
+        )
         return result
 
     async def _run(
@@ -117,6 +152,7 @@ class ExtractorProcess:
         progress: Callable[[TransferProgress], Awaitable[bool]],
         filename: str | None = None,
         cookies: SecretBytes | None = None,
+        profile: DownloadProfile = DownloadProfile.AUTO,
     ) -> SourceFile:
         stem = f"{UUID(id)}-{UUID(token)}"
         stop = threading.Event()
@@ -146,7 +182,14 @@ class ExtractorProcess:
 
         pending = asyncio.create_task(
             asyncio.to_thread(
-                self._extract, stem, url, stop, checkpoint, filename, cookies
+                self._extract,
+                stem,
+                url,
+                stop,
+                checkpoint,
+                filename,
+                cookies,
+                profile,
             )
         )
         try:
@@ -168,6 +211,7 @@ class ExtractorProcess:
         checkpoint: Callable[[TransferProgress, float], bool],
         filename: str | None = None,
         cookies: SecretBytes | None = None,
+        profile: DownloadProfile = DownloadProfile.AUTO,
     ) -> SourceFile:
         root = self.config.artifact_root
         root.mkdir(parents=True, exist_ok=True)
@@ -204,6 +248,7 @@ class ExtractorProcess:
         request = json.dumps(
             {
                 "url": url,
+                "profile": DownloadProfile(profile).value,
                 "root": str(scratch),
                 "max_bytes": self.config.max_bytes,
                 "fragment_concurrency": (

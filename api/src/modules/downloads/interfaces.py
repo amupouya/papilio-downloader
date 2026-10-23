@@ -8,6 +8,7 @@ from downloader_contracts.api import (
     TransferProgress,
 )
 from downloader_contracts.playlists import PlaylistMemberView
+from downloader_contracts.quality import DownloadProfile
 from src.modules.downloads.domain.changes import JobChange, RecoveryChange
 from src.modules.downloads.domain.records import JobRecord, PlaylistInput
 from src.modules.downloads.domain.reports import DeliveredSource
@@ -73,7 +74,7 @@ class JobData(Protocol):
     async def collection_settlements(self, limit: int) -> list[JobRecord]: ...
 
     async def cache_candidates(
-        self, owner: int, url: str, since: datetime
+        self, owner: int, url: str, since: datetime, profile: str = "auto"
     ) -> list[JobRecord]: ...
 
     async def protected_artifacts(self) -> tuple[str, ...]: ...
@@ -112,6 +113,7 @@ class IDownloadCommands(Protocol):
         key: str,
         playlist: PlaylistInput,
         status_message_id: int | None = None,
+        profile: DownloadProfile = DownloadProfile.AUTO,
     ) -> JobRecord: ...
     async def admit(
         self,
@@ -119,6 +121,7 @@ class IDownloadCommands(Protocol):
         key: str,
         url: str,
         status_message_id: int | None = None,
+        profile: DownloadProfile = DownloadProfile.AUTO,
     ) -> JobRecord: ...
     async def replay(
         self,

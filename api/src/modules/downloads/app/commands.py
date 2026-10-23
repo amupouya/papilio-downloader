@@ -2,6 +2,7 @@ from uuid import uuid4
 
 from papilio.infra.db.tools.decorators import transactional
 
+from downloader_contracts.quality import DownloadProfile
 from src.modules.billing.interfaces import QuotaExceeded, Quotas
 from src.modules.downloads.app.publishers import (
     publish_admission,
@@ -16,7 +17,11 @@ from src.modules.downloads.domain.records import (
 from src.modules.downloads.interfaces import Jobs
 from src.modules.messaging.outbox.public import IOutbox
 from src.modules.sources.interfaces import ISourceTransfers
-from src.modules.sources.public import source_platform, spotify_collection
+from src.modules.sources.public import (
+    canonical_download_url,
+    source_platform,
+    spotify_collection,
+)
 
 
 class Commands:
@@ -47,6 +52,7 @@ class Commands:
         key: str,
         playlist: PlaylistInput,
         status_message_id: int | None = None,
+        profile: DownloadProfile = DownloadProfile.AUTO,
     ) -> JobRecord:
         if not 1 <= len(playlist.urls) <= 50:
             raise Rejected("playlist_empty")
@@ -56,7 +62,7 @@ class Commands:
             except ValueError:
                 raise Rejected("unsafe_url") from None
         return await self._admit(
-            owner, key, playlist.urls[0], status_message_id, playlist
+            owner, key, playlist.urls[0], status_message_id, playlist, profile
         )
 
     @publish_admission
@@ -68,8 +74,11 @@ class Commands:
         key: str,
         url: str,
         status_message_id: int | None = None,
+        profile: DownloadProfile = DownloadProfile.AUTO,
     ) -> JobRecord:
-        return await self._admit(owner, key, url, status_message_id)
+        return await self._admit(
+            owner, key, url, status_message_id, profile=profile
+        )
 
     @publish_admission
     @transactional
@@ -95,22 +104,41 @@ class Commands:
         ):
             raise Rejected("not_found")
         if previous is not None:
-            if previous.url != original.url or (
-                not spotify_collection(original.url)
-                and previous.playlist != original.playlist
+            if (
+                previous.profile != original.profile
+                or canonical_download_url(previous.url)
+                != canonical_download_url(original.url)
+                or (
+                    not spotify_collection(original.url)
+                    and previous.playlist != original.playlist
+                )
             ):
                 raise Rejected("idempotency_conflict")
             return previous
         if spotify_collection(original.url) and original.parent_id is None:
             job = await self._admit(
-                owner, key, original.url, status_message_id
+                owner,
+                key,
+                original.url,
+                status_message_id,
+                profile=DownloadProfile(original.profile),
             )
             return job
         if original.playlist is not None:
             return await self.admit_playlist(
-                owner, key, original.playlist, status_message_id
+                owner,
+                key,
+                original.playlist,
+                status_message_id,
+                DownloadProfile(original.profile),
             )
-        return await self._admit(owner, key, original.url, status_message_id)
+        return await self._admit(
+            owner,
+            key,
+            original.url,
+            status_message_id,
+            profile=DownloadProfile(original.profile),
+        )
 
     async def _admit(
         self,
@@ -119,16 +147,23 @@ class Commands:
         url: str,
         status_message_id: int | None,
         playlist: PlaylistInput | None = None,
+        profile: DownloadProfile = DownloadProfile.AUTO,
     ) -> JobRecord:
         try:
             self.sources.validate(url)
         except ValueError:
             raise Rejected("unsafe_url") from None
+        url = canonical_download_url(url)
         await self.repository.gate()
         previous = await self.repository.by_key(owner, key)
         if previous:
-            if previous.url != url or (
-                not spotify_collection(url) and previous.playlist != playlist
+            if (
+                previous.profile != profile.value
+                or canonical_download_url(previous.url) != url
+                or (
+                    not spotify_collection(url)
+                    and previous.playlist != playlist
+                )
             ):
                 raise Rejected("idempotency_conflict")
             return previous
@@ -153,6 +188,7 @@ class Commands:
             "planning" if collection else "queued",
             status_message_id=status_message_id,
             playlist=playlist,
+            profile=profile.value,
         )
         await self.repository.insert(job, key)
         return job

@@ -23,6 +23,7 @@ from src.modules.downloads.infra.tables import (
 def record(row: DownloadJobModel) -> JobRecord:
     return JobRecord(
         id=row.id,
+        profile=row.profile,
         owner_id=row.owner_id,
         url=row.url,
         status=row.status,
@@ -135,13 +136,14 @@ class JobRepository(MySQLRepository[DownloadJobModel]):
         return [record(row) for row in result.scalars()]
 
     async def cache_candidates(
-        self, owner: int, url: str, since: datetime
+        self, owner: int, url: str, since: datetime, profile: str = "auto"
     ) -> list[JobRecord]:
         result = await self.uow.execute(
             select(self.table)
             .where(
                 col(self.table.owner_id) == owner,
                 col(self.table.url) == url,
+                col(self.table.profile) == profile,
                 col(self.table.status) == "completed",
                 col(self.table.receipt) > 0,
                 col(self.table.token).is_not(None),
@@ -250,6 +252,7 @@ class JobRepository(MySQLRepository[DownloadJobModel]):
         await self.create(
             DownloadJobModel(
                 id=job.id,
+                profile=job.profile,
                 owner_id=job.owner_id,
                 request_key=key,
                 parent_id=job.parent_id,

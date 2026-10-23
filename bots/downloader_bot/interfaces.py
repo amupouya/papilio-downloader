@@ -21,6 +21,7 @@ from downloader_contracts.playlists import (
     PlaylistRetry,
     PlaylistView,
 )
+from downloader_contracts.quality import DownloadProfile
 from downloader_contracts.tips import (
     TipCheckout,
     TipCreate,
@@ -119,6 +120,7 @@ class IDownloadRequests(Protocol):
         message_id: int | str,
         text: str,
         status_message_id: int | None = None,
+        profile: DownloadProfile = DownloadProfile.AUTO,
     ) -> JobView: ...
     async def jobs(self, owner: int) -> list[JobView]: ...
     async def usage(self, owner: int) -> dict[str, int]: ...

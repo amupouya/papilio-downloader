@@ -10,6 +10,7 @@ from downloader_contracts.api import (
     TransferProgress,
 )
 from downloader_contracts.messaging import Message
+from downloader_contracts.quality import DownloadProfile
 from src.modules.billing.interfaces import Quotas
 from src.modules.delivery.interfaces import (
     DeliveryEvidence,
@@ -273,7 +274,17 @@ class Worker:
             members = ()
             cached = (
                 await self.cache.get(
-                    job.owner_id, id, token, job.url, progress, job.playlist
+                    job.owner_id,
+                    id,
+                    token,
+                    job.url,
+                    progress,
+                    job.playlist,
+                    **(
+                        {"profile": DownloadProfile(job.profile)}
+                        if job.profile != "auto"
+                        else {}
+                    ),
                 )
                 if self.cache is not None
                 else None
@@ -283,20 +294,40 @@ class Worker:
             elif job.playlist is not None:
                 if self.playlist_transfer is None:
                     raise ValueError("transfer_failed")
-                file, members = await self.playlist_transfer.download(
-                    id,
-                    token,
-                    job.playlist,
-                    progress,
-                    **(
-                        {"owner_id": job.owner_id}
+                if job.profile != "auto":
+                    file, members = await self.playlist_transfer.download(
+                        id,
+                        token,
+                        job.playlist,
+                        progress,
+                        owner_id=job.owner_id
                         if self.cache is not None
-                        else {}
-                    ),
-                )
+                        else None,
+                        profile=DownloadProfile(job.profile),
+                    )
+                elif self.cache is not None:
+                    file, members = await self.playlist_transfer.download(
+                        id,
+                        token,
+                        job.playlist,
+                        progress,
+                        owner_id=job.owner_id,
+                    )
+                else:
+                    file, members = await self.playlist_transfer.download(
+                        id, token, job.playlist, progress
+                    )
             else:
                 file = await self.transfer.download(
-                    id, token, job.url, progress
+                    id,
+                    token,
+                    job.url,
+                    progress,
+                    **(
+                        {"profile": DownloadProfile(job.profile)}
+                        if job.profile != "auto"
+                        else {}
+                    ),
                 )
             if file.members and not members:
                 if self.collections is None or self.ordered is None:

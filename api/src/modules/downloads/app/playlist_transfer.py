@@ -2,6 +2,7 @@ import asyncio
 from pathlib import Path
 
 from downloader_contracts.api import TransferProgress
+from downloader_contracts.quality import DownloadProfile
 from src.config.settings import Runtime
 from src.modules.downloads.app.cached import CachedDownloads
 from src.modules.downloads.domain.records import PlaylistInput
@@ -34,11 +35,21 @@ class PlaylistTransfer:
         playlist: PlaylistInput,
         progress: Progress,
         owner_id: int | None = None,
+        profile: DownloadProfile = DownloadProfile.AUTO,
     ) -> tuple[SourceFile, tuple[StoredMember, ...]]:
         if len(playlist.urls) == 1:
             cached = (
                 await self.cache.get(
-                    owner_id, id, token, playlist.urls[0], progress
+                    owner_id,
+                    id,
+                    token,
+                    playlist.urls[0],
+                    progress,
+                    **(
+                        {"profile": profile}
+                        if profile != DownloadProfile.AUTO
+                        else {}
+                    ),
                 )
                 if self.cache is not None and owner_id is not None
                 else None
@@ -47,7 +58,15 @@ class PlaylistTransfer:
                 file, _ = cached
             else:
                 file = await self.sources.download(
-                    id, token, playlist.urls[0], progress
+                    id,
+                    token,
+                    playlist.urls[0],
+                    progress,
+                    **(
+                        {"profile": profile}
+                        if profile != DownloadProfile.AUTO
+                        else {}
+                    ),
                 )
             if file.members:
                 raise ValueError("nested_playlist_unsupported")
@@ -86,7 +105,16 @@ class PlaylistTransfer:
 
                     cached = (
                         await self.cache.get(
-                            owner_id, id, token, url, checkpoint
+                            owner_id,
+                            id,
+                            token,
+                            url,
+                            checkpoint,
+                            **(
+                                {"profile": profile}
+                                if profile != DownloadProfile.AUTO
+                                else {}
+                            ),
                         )
                         if self.cache is not None and owner_id is not None
                         else None
@@ -95,7 +123,15 @@ class PlaylistTransfer:
                         file, _ = cached
                     else:
                         file = await self.sources.download(
-                            id, token, url, checkpoint
+                            id,
+                            token,
+                            url,
+                            checkpoint,
+                            **(
+                                {"profile": profile}
+                                if profile != DownloadProfile.AUTO
+                                else {}
+                            ),
                         )
                     if file.members:
                         raise ValueError("nested_playlist_unsupported")

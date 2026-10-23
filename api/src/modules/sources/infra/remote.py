@@ -10,6 +10,7 @@ import aiohttp
 from pydantic import SecretBytes
 
 from downloader_contracts.engine import ExtractionEvent, ExtractionRequest
+from downloader_contracts.quality import DownloadProfile
 from src.config.settings import Runtime
 from src.modules.sources.domain.artifacts import SourceFile, SourceMember
 from src.modules.sources.domain.errors import TransferFailed
@@ -37,6 +38,7 @@ class RemoteExtractor:
         url: str,
         progress: Progress,
         cookies: SecretBytes | None = None,
+        profile: DownloadProfile = DownloadProfile.AUTO,
     ) -> SourceFile:
         validate_url(url)
         if (
@@ -48,6 +50,7 @@ class RemoteExtractor:
             id=UUID(id),
             token=UUID(token),
             url=url,
+            profile=profile,
             max_bytes=self.config.max_bytes,
             fragment_concurrency=self.config.source_fragment_concurrency,
             cookies=base64.b64encode(cookies.get_secret_value()).decode()

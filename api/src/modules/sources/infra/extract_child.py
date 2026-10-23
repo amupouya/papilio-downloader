@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 from uuid import uuid4
 from zipfile import ZIP_STORED, ZipFile
 
+from downloader_contracts.quality import DownloadProfile
 from src.modules.sources.app.spotify import SpotifyResolution
 from src.modules.sources.domain.platforms import source_platform
 from src.modules.sources.domain.urls import safe_media_filename, validate_url
@@ -44,6 +45,7 @@ class QuietLog:
 
 def main() -> dict:
     request = json.load(sys.stdin)
+    profile = DownloadProfile(request.get("profile", "auto"))
     root = Path(request["root"])
     limit = request["max_bytes"]
     resource.setrlimit(resource.RLIMIT_FSIZE, (limit, limit + 65536))
@@ -71,6 +73,7 @@ def main() -> dict:
             limit,
             required=Path(original).suffix.lower() in MEDIA_EXTENSIONS,
             progress=report_normalization,
+            profile=profile,
         )
         name = (
             original
@@ -129,7 +132,12 @@ def main() -> dict:
         "extractor_retries": 1,
         "noplaylist": urlsplit(url).path.rstrip("/") != "/playlist",
         "skip_download": True,
-        "format": "bv*[height<=480]+ba/b[height<=480]/ba/b",
+        "format": "ba/b"
+        if profile.audio_only
+        else (
+            f"bv*[height<={profile.max_height}]+ba/"
+            f"b[height<={profile.max_height}]/b"
+        ),
         "outtmpl": str(root / "media.%(ext)s"),
         "max_filesize": limit,
         "match_filter": check,
@@ -382,9 +390,12 @@ def main() -> dict:
                 selector = BudgetFormats(
                     limit // len(entries),
                     entry.get("duration"),
-                    audio_only=spotify,
+                    audio_only=spotify or profile.audio_only,
+                    max_height=profile.max_height,
+                    prefer_quality=profile.value.startswith("v"),
                     require_video=source_platform(url) == "youtube"
-                    and not spotify,
+                    and not spotify
+                    and not profile.audio_only,
                 )
                 cast(Any, downloader).format_selector = selector
                 entry.pop("requested_formats", None)
@@ -407,6 +418,8 @@ def main() -> dict:
         for index, entry in enumerate(entries, 1):
             progress.current = index - 1
             check(entry)
+            if entry.get("papilio_image") and profile.audio_only:
+                raise ValueError("unsupported_source")
             if entry.get("papilio_image"):
                 path = root / f"media-{index}.{entry['ext']}"
                 download_image(
@@ -423,6 +436,7 @@ def main() -> dict:
                     lambda fraction, current=index - 1: progress.processing(
                         current, fraction
                     ),
+                    profile=profile,
                 )
             total += path.stat().st_size
             if not path.stat().st_size or total > limit:
@@ -537,6 +551,7 @@ def download_media(
     limit: int,
     audio_only: bool,
     progress,
+    profile: DownloadProfile = DownloadProfile.AUTO,
 ) -> Path:
     for selected in entry.get("requested_formats") or [entry]:
         if selected.get("protocol") not in {
@@ -571,7 +586,8 @@ def download_media(
         path,
         limit,
         required=True,
-        audio_only=audio_only,
+        audio_only=audio_only or profile.audio_only,
+        profile=profile,
         progress=progress,
         metadata={
             key: value

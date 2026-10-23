@@ -3,6 +3,7 @@ from dataclasses import replace
 
 from downloader_contracts.api import TransferProgress
 from downloader_contracts.media import MediaMetadata
+from downloader_contracts.quality import DownloadProfile
 from src.config.settings import Runtime
 from src.modules.source_auth.interfaces import ISourceSessions
 from src.modules.sources.domain.artifacts import SourceFile
@@ -39,17 +40,29 @@ class SourceTransfers:
         return source_platform(url) or "direct"
 
     async def download(
-        self, id: str, token: str, url: str, progress: Progress
+        self,
+        id: str,
+        token: str,
+        url: str,
+        progress: Progress,
+        profile: DownloadProfile = DownloadProfile.AUTO,
     ) -> SourceFile:
         try:
             async with asyncio.timeout(self.config.transfer_seconds):
-                result = await self._download(id, token, url, progress)
+                result = await self._download(
+                    id, token, url, progress, DownloadProfile(profile)
+                )
                 return result
         except TimeoutError:
             raise TransferFailed("transfer_failed") from None
 
     async def _download(
-        self, id: str, token: str, url: str, progress: Progress
+        self,
+        id: str,
+        token: str,
+        url: str,
+        progress: Progress,
+        profile: DownloadProfile = DownloadProfile.AUTO,
     ) -> SourceFile:
         self.validate(url)
         platform = source_platform(url)
@@ -93,7 +106,14 @@ class SourceTransfers:
                 # Only a non-file response starts page extraction. Security,
                 # integrity and uncertain outcomes never trigger another path.
                 engine = self.extractor
-                result = await engine.download(id, token, url, progress)
+                if profile == DownloadProfile.AUTO:
+                    result = await self.extractor.download(
+                        id, token, url, progress
+                    )
+                else:
+                    result = await self.extractor.download(
+                        id, token, url, progress, profile=profile
+                    )
         else:
             try:
                 selected = self.extractor
@@ -111,6 +131,11 @@ class SourceTransfers:
                     url,
                     progress,
                     credential.cookies if credential is not None else None,
+                    **(
+                        {"profile": profile}
+                        if profile != DownloadProfile.AUTO
+                        else {}
+                    ),
                 )
             except ValueError as error:
                 if str(error) == "login_required" and credential is not None:
@@ -132,7 +157,15 @@ class SourceTransfers:
         )
         if engine is self.direct:
             result = await self.normalizer.normalize(
-                id, token, result, progress
+                id,
+                token,
+                result,
+                progress,
+                **(
+                    {"profile": profile}
+                    if profile != DownloadProfile.AUTO
+                    else {}
+                ),
             )
             continuing = await progress(
                 TransferProgress(
@@ -145,6 +178,12 @@ class SourceTransfers:
             )
             if not continuing:
                 raise TransferFailed("cancelled")
+        if profile.audio_only:
+            names = [member.filename for member in result.members] or [
+                result.filename
+            ]
+            if any(not name.lower().endswith(".mp3") for name in names):
+                raise TransferFailed("unsupported_source")
         return replace(
             result,
             media=result.media

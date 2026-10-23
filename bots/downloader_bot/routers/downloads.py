@@ -1,10 +1,17 @@
-from uuid import UUID
+import re
+from uuid import UUID, uuid4
 
 from aiogram import F, Router
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
-from aiogram.types import CallbackQuery, Message
+from aiogram.types import (
+    CallbackQuery,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    Message,
+)
 
+from downloader_bot.app.preferences import IPreferenceRequests
 from downloader_bot.domain.errors import DownloadRequestFailed
 from downloader_bot.infra.screens import answer_screen, edit_screen
 from downloader_bot.infra.telegram import keyboard
@@ -22,14 +29,20 @@ from downloader_bot.presentation import (
 )
 from downloader_bot.resources import mascot
 from downloader_contracts.api import ProgressNotice
+from downloader_contracts.preferences import MediaMode
+from downloader_contracts.quality import DownloadProfile
 
 
 class Updates:
     def __init__(
-        self, requests: IDownloadRequests, progress: IProgressMessages
+        self,
+        requests: IDownloadRequests,
+        progress: IProgressMessages,
+        preferences: IPreferenceRequests | None = None,
     ):
         self.requests = requests
         self.progress = progress
+        self.preferences = preferences
         self.router = Router()
         self.router.message.filter(F.chat.type == "private")
         self.router.callback_query.filter(F.message.chat.type == "private")
@@ -51,6 +64,9 @@ class Updates:
         self.router.callback_query.register(
             self.cancel, F.data.startswith("cancel:")
         )
+        self.router.callback_query.register(
+            self.select, F.data.startswith("dlq:")
+        )
         self.router.message.register(self.link, F.text)
 
     async def start(self, message: Message, state: FSMContext):
@@ -65,24 +81,106 @@ class Updates:
         await state.clear()
         await answer_screen(message, about_screen())
 
-    async def link(self, message: Message):
+    async def link(self, message: Message, state: FSMContext):
         if not message.from_user or not message.text:
             return
+        urls = re.findall(r"https?://[^\s<>]+", message.text)
+        if len(urls) != 1:
+            await answer_screen(message, error_screen("single_link_required"))
+            return
+        nonce = uuid4().hex[:12]
+        options = [
+            ("⚡ پیش‌فرض من", "saved"),
+            ("🎬 تا ۳۶۰p", "v360"),
+            ("🎬 تا ۴۸۰p", "v480"),
+            ("🎬 تا ۷۲۰p", "v720"),
+            ("🎬 تا ۱۰۸۰p", "v1080"),
+            ("🎵 MP3 · 128", "a128"),
+            ("🎵 MP3 · 192", "a192"),
+            ("🎵 MP3 · 320", "a320"),
+        ]
+        buttons = [
+            InlineKeyboardButton(
+                text=label, callback_data=f"dlq:{nonce}:{profile}"
+            )
+            for label, profile in options
+        ]
         pending = await message.reply(
-            "🔎 <b>لینکت رسید</b>\nدر حال بررسی و آماده‌کردن دانلود…",
+            "🦋 <b>چطور دریافتش می‌کنی؟</b>\n\n"
+            "🎬 ویدیو: MP4 تا سقف کیفیت انتخابی و کیفیت موجود منبع\n"
+            "🎵 فقط صدا: MP3 با نرخ ۱۲۸، ۱۹۲ یا ۳۲۰ kbps\n\n"
+            "کیفیت اصلی منبع و محدودیت حجم همچنان مؤثرند.",
+            parse_mode="HTML",
+            reply_markup=InlineKeyboardMarkup(
+                inline_keyboard=[
+                    buttons[:1],
+                    buttons[1:3],
+                    buttons[3:5],
+                    buttons[5:],
+                ]
+            ),
+        )
+        await state.clear()
+        await state.update_data(
+            nonce=nonce,
+            url=urls[0],
+            source_message=message.message_id,
+            card=pending.message_id,
+        )
+
+    async def select(self, callback: CallbackQuery, state: FSMContext):
+        await callback.answer()
+        pending = callback.message
+        if (
+            not isinstance(pending, Message)
+            or pending.chat.id != callback.from_user.id
+        ):
+            return
+        data = await state.get_data()
+        parts = (callback.data or "").split(":")
+        if (
+            len(parts) != 3
+            or data.get("nonce") != parts[1]
+            or data.get("card") != pending.message_id
+        ):
+            await pending.answer(
+                "این انتخاب منقضی شده؛ لینک را دوباره بفرست 🦋"
+            )
+            return
+        try:
+            if parts[2] == "saved":
+                profile = DownloadProfile.AUTO
+                if self.preferences is not None:
+                    preference = await self.preferences.preferences(
+                        callback.from_user.id
+                    )
+                    if preference.mode == MediaMode.AUDIO:
+                        profile = DownloadProfile.AUDIO_192
+                    elif preference.max_height is not None:
+                        profile = DownloadProfile(
+                            f"v{int(preference.max_height)}"
+                        )
+            else:
+                profile = DownloadProfile(parts[2])
+        except (ValueError, DownloadRequestFailed):
+            await answer_screen(pending, error_screen("invalid_request"))
+            return
+        await pending.edit_text(
+            "🔎 <b>انتخابت ثبت شد</b>\nدر حال آماده‌کردن دانلود…",
             parse_mode="HTML",
         )
         try:
             job = await self.requests.submit(
-                message.from_user.id,
-                message.message_id,
-                message.text,
+                callback.from_user.id,
+                int(data["source_message"]),
+                data["url"],
                 pending.message_id,
+                profile,
             )
             if job.status_message_id is not None:
                 await self.progress.update(
                     ProgressNotice(
-                        owner_id=message.from_user.id,
+                        owner_id=callback.from_user.id,
                         message_id=job.status_message_id,
                         job=job,
                     ),

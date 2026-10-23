@@ -57,7 +57,9 @@ def compose(
     dispatcher.include_router(
         PlaylistUpdates(playlist_requests, progress).router
     )
-    dispatcher.include_router(Updates(download_requests, progress).router)
+    dispatcher.include_router(
+        Updates(download_requests, progress, backend).router
+    )
     gateway = Gateway(
         DocumentDelivery(
             SharedArtifactReader(settings),

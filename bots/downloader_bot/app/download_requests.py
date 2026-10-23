@@ -11,6 +11,7 @@ from downloader_contracts.api import (
     ReplayRequest,
     SourceReport,
 )
+from downloader_contracts.quality import DownloadProfile
 
 
 class DownloadRequests:
@@ -26,6 +27,7 @@ class DownloadRequests:
         message_id: int | str,
         text: str,
         status_message_id: int | None = None,
+        profile: DownloadProfile = DownloadProfile.AUTO,
     ) -> JobView:
         urls = re.findall(r"https?://[^\s<>]+", text)
         if len(urls) != 1:
@@ -34,6 +36,7 @@ class DownloadRequests:
             owner_id=owner,
             request_key=f"tg:{self.bot_id}:{message_id}",
             url=urls[0],
+            profile=profile,
             status_message_id=status_message_id,
         )
         try:

@@ -16,6 +16,7 @@ class AdmissionGuardModel(BaseEntity):
 
 
 class DownloadJobModel(BaseEntity):
+    profile: str = CharField(8, default="auto", server_default="auto")
     id: str = CharField(36, primary_key=True)
     owner_id: int = BigIntField()
     parent_id: str | None = CharField(36, default=None, nullable=True)

@@ -32,14 +32,20 @@ class CachedDownloads:
         return cached[0] if cached is not None else None
 
     @transactional
-    async def _candidates(self, owner, url, playlist):
+    async def _candidates(self, owner, url, playlist, profile="auto"):
         values = []
         since = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(
             seconds=self.config.artifact_cache_seconds
         )
-        for job in await self.repository.cache_candidates(owner, url, since):
+        candidates = (
+            await self.repository.cache_candidates(owner, url, since, profile)
+            if profile != "auto"
+            else await self.repository.cache_candidates(owner, url, since)
+        )
+        for job in candidates:
             if (
-                job.owner_id != owner
+                job.profile != profile
+                or job.owner_id != owner
                 or job.url != url
                 or job.status != "completed"
                 or not job.receipt
@@ -71,10 +77,14 @@ class CachedDownloads:
             values.append((job, members))
         return values
 
-    async def get(self, owner, id, token, url, progress, playlist=None):
+    async def get(
+        self, owner, id, token, url, progress, playlist=None, profile="auto"
+    ):
         if self.config.artifact_cache_seconds == 0:
             return None
-        for previous, items in await self._candidates(owner, url, playlist):
+        for previous, items in await self._candidates(
+            owner, url, playlist, profile
+        ):
             sizes = (
                 tuple(x.bytes for x in items) if items else (previous.bytes,)
             )

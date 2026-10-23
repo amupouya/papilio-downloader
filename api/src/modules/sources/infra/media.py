@@ -6,8 +6,10 @@ import signal
 import subprocess
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 
+from downloader_contracts.quality import DownloadProfile
 from src.modules.sources.domain.media import input_container, output_plan
 
 MEDIA_EXTENSIONS = {
@@ -68,10 +70,13 @@ def normalize_media(
     audio_only: bool = False,
     progress: Callable[[float], None] | None = None,
     metadata: dict[str, str] | None = None,
+    profile: DownloadProfile = DownloadProfile.AUTO,
 ) -> Path:
     with path.open("rb") as source:
         container = input_container(source.read(4096))
     if container is None:
+        if profile.audio_only:
+            raise ValueError("unsupported_source")
         if required:
             raise ValueError("incomplete_file")
         return path
@@ -87,12 +92,25 @@ def normalize_media(
         None,
     )
     audio = next((s for s in streams if s.get("codec_type") == "audio"), None)
-    if audio_only:
+    if profile.value.startswith("v") and video is None:
+        raise ValueError("unsupported_source")
+    if audio_only or profile.audio_only:
+        if audio is None:
+            raise ValueError("unsupported_source")
         video = None
     plan = output_plan(
         video.get("codec_name") if video else None,
         audio.get("codec_name") if audio else None,
     )
+    scaled = (
+        video is not None
+        and profile.value.startswith("v")
+        and int(video.get("height") or 0) > profile.max_height
+    )
+    if scaled:
+        plan = replace(plan, video_codec="libx264")
+    if profile.audio_only:
+        plan = replace(plan, audio_codec="libmp3lame")
     output = path.with_name(path.stem + "-ready" + plan.extension)
     duration = float(media.get("format", {}).get("duration") or 0)
     args = [
@@ -126,6 +144,8 @@ def normalize_media(
                 "-pix_fmt",
                 "yuv420p",
             ]
+        if scaled:
+            args += ["-vf", f"scale=-2:{profile.max_height}"]
         args += ["-movflags", "+faststart"]
     else:
         args += ["-vn"]
@@ -144,7 +164,7 @@ def normalize_media(
     if audio:
         args += ["-map", f"0:{audio['index']}", "-c:a", plan.audio_codec]
         if plan.audio_codec != "copy":
-            args += ["-b:a", "192k" if not video else "128k"]
+            args += ["-b:a", f"{profile.audio_kbps}k" if not video else "128k"]
             if plan.audio_codec == "libmp3lame":
                 # Speed up long AAC/Opus-to-MP3 conversions without changing
                 # the established 192 kbps output bitrate.

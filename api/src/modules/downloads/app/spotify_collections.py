@@ -233,6 +233,7 @@ class SpotifyCollections:
             playlist.urls[index],
             "queued",
             parent_id=root.id,
+            profile=root.profile,
             parent_position=index,
         )
         await self.repository.insert(

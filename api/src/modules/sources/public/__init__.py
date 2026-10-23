@@ -6,6 +6,7 @@ from src.modules.sources.infra.direct import PublicResolver
 from src.modules.sources.infra.network import install_public_network
 
 __all__ = [
+    "canonical_download_url",
     "TrackCollection",
     "source_platform",
     "spotify_collection",
@@ -13,3 +14,7 @@ __all__ = [
     "install_public_network",
     "PublicResolver",
 ]
+
+from src.modules.sources.domain.identities import (
+    canonical_download_url as canonical_download_url,
+)

@@ -33,6 +33,15 @@ class EdgeExtraction:
                 raise TransferFailed("source_auth_unavailable")
             cookies = SecretBytes(raw)
         result = await self.engine.download(
-            str(request.id), str(request.token), request.url, progress, cookies
+            str(request.id),
+            str(request.token),
+            request.url,
+            progress,
+            cookies,
+            **(
+                {"profile": request.profile}
+                if request.profile.value != "auto"
+                else {}
+            ),
         )
         return result
