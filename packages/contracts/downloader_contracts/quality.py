@@ -1,6 +1,9 @@
 """Bounded output profiles; these are ceilings, not source-quality claims."""
 
 from enum import StrEnum
+from typing import Literal
+
+from pydantic import BaseModel, Field
 
 
 class DownloadProfile(StrEnum):
@@ -24,3 +27,13 @@ class DownloadProfile(StrEnum):
     @property
     def audio_kbps(self) -> int:
         return int(self.value[1:]) if self.audio_only else 192
+
+
+class MediaOptionsRequest(BaseModel):
+    url: str = Field(min_length=1, max_length=2048)
+
+
+class MediaOptions(BaseModel):
+    kind: Literal["audio", "image", "video", "unknown"]
+    profiles: list[DownloadProfile]
+    recommended: DownloadProfile

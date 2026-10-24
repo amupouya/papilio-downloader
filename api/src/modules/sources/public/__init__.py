@@ -6,6 +6,7 @@ from src.modules.sources.infra.direct import PublicResolver
 from src.modules.sources.infra.network import install_public_network
 
 __all__ = [
+    "media_options",
     "canonical_download_url",
     "TrackCollection",
     "source_platform",
@@ -18,3 +19,4 @@ __all__ = [
 from src.modules.sources.domain.identities import (
     canonical_download_url as canonical_download_url,
 )
+from src.modules.sources.domain.profiles import media_options as media_options

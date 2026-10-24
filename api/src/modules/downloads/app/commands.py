@@ -19,6 +19,7 @@ from src.modules.messaging.outbox.public import IOutbox
 from src.modules.sources.interfaces import ISourceTransfers
 from src.modules.sources.public import (
     canonical_download_url,
+    media_options,
     source_platform,
     spotify_collection,
 )
@@ -153,6 +154,9 @@ class Commands:
             self.sources.validate(url)
         except ValueError:
             raise Rejected("unsafe_url") from None
+        urls = playlist.urls if playlist is not None else (url,)
+        if any(profile not in media_options(value).profiles for value in urls):
+            raise Rejected("invalid_request")
         url = canonical_download_url(url)
         await self.repository.gate()
         previous = await self.repository.by_key(owner, key)

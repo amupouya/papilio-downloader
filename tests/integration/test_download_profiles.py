@@ -77,3 +77,26 @@ async def test_cached_variant_cannot_return_video_for_audio(container):
         assert replay.profile == "v720"
         duplicate = await commands.replay(123, job.id, "replay:quality")
         assert duplicate.id == replay.id
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://soundcloud.com/forss/flickermood",
+        "https://open.spotify.com/track/abc",
+        "https://example.com/song.mp3",
+        "https://example.com/photo.jpg",
+    ],
+)
+async def test_incompatible_profile_never_creates_a_job(container, url):
+    async with container() as scope:
+        commands = await scope.get(Commands)
+        with pytest.raises(Rejected, match="invalid_request"):
+            await commands.admit(
+                123, "invalid:media", url, profile=DownloadProfile.VIDEO_720
+            )
+    async with container() as scope:
+        assert (
+            await (await scope.get(JobData)).by_key(123, "invalid:media")
+            is None
+        )

@@ -88,6 +88,11 @@ class Updates:
         if len(urls) != 1:
             await answer_screen(message, error_screen("single_link_required"))
             return
+        try:
+            media = await self.requests.media_options(urls[0])
+        except DownloadRequestFailed as error:
+            await answer_screen(message, error_screen(str(error)))
+            return
         nonce = uuid4().hex[:12]
         options = [
             ("⚡ پیش‌فرض من", "saved"),
@@ -99,30 +104,47 @@ class Updates:
             ("🎵 MP3 · 192", "a192"),
             ("🎵 MP3 · 320", "a320"),
         ]
+        if media.kind == "audio":
+            options[0] = ("⭐ پیشنهادی · MP3 192", "saved")
+        elif media.kind == "image":
+            options[0] = ("🖼 دریافت تصویر", "saved")
         buttons = [
             InlineKeyboardButton(
                 text=label, callback_data=f"dlq:{nonce}:{profile}"
             )
             for label, profile in options
+            if profile == "saved" or profile in media.profiles
         ]
-        pending = await message.reply(
+        description = {
+            "audio": "🎵 <b>کیفیت آهنگ را انتخاب کن</b>\n\n"
+            "خروجی MP3 · پیشنهاد: ۱۹۲ kbps\n"
+            "۳۲۰ فقط وقتی منبع کیفیت کافی داشته باشد بهتر است.",
+            "image": (
+                "🖼 <b>دریافت تصویر</b>\n\n"
+                "تصویر با کیفیت موجود منبع دریافت می‌شود."
+            ),
+        }.get(
+            media.kind,
             "🦋 <b>چطور دریافتش می‌کنی؟</b>\n\n"
-            "🎬 ویدیو: MP4 تا سقف کیفیت انتخابی و کیفیت موجود منبع\n"
-            "🎵 فقط صدا: MP3 با نرخ ۱۲۸، ۱۹۲ یا ۳۲۰ kbps\n\n"
-            "کیفیت اصلی منبع و محدودیت حجم همچنان مؤثرند.",
+            "🎬 ویدیو: MP4 تا سقف کیفیت موجود منبع\n"
+            "🎵 فقط صدا: MP3 با نرخ ۱۲۸، ۱۹۲ یا ۳۲۰ kbps",
+        )
+        pending = await message.reply(
+            description,
             parse_mode="HTML",
             reply_markup=InlineKeyboardMarkup(
                 inline_keyboard=[
                     buttons[:1],
-                    buttons[1:3],
-                    buttons[3:5],
-                    buttons[5:],
+                    *[buttons[i : i + 2] for i in range(1, len(buttons), 2)],
                 ]
             ),
         )
         await state.clear()
         await state.update_data(
             nonce=nonce,
+            profiles=[profile.value for profile in media.profiles],
+            recommended=media.recommended.value,
+            kind=media.kind,
             url=urls[0],
             source_message=message.message_id,
             card=pending.message_id,
@@ -150,7 +172,9 @@ class Updates:
         try:
             if parts[2] == "saved":
                 profile = DownloadProfile.AUTO
-                if self.preferences is not None:
+                if data.get("kind") in {"audio", "image"}:
+                    profile = DownloadProfile(data["recommended"])
+                elif self.preferences is not None:
                     preference = await self.preferences.preferences(
                         callback.from_user.id
                     )
@@ -162,6 +186,8 @@ class Updates:
                         )
             else:
                 profile = DownloadProfile(parts[2])
+            if profile.value not in data.get("profiles", []):
+                raise ValueError("invalid_request")
         except (ValueError, DownloadRequestFailed):
             await answer_screen(pending, error_screen("invalid_request"))
             return

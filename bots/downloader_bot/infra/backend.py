@@ -36,6 +36,7 @@ from downloader_contracts.preferences import (
     PreferenceQualityUpdate,
     PreferenceView,
 )
+from downloader_contracts.quality import MediaOptions
 from downloader_contracts.tips import (
     TipCheckout,
     TipCreate,
@@ -46,6 +47,15 @@ from downloader_contracts.tips import (
 
 
 class Backend:
+    async def media_options(self, url: str) -> MediaOptions:
+        return MediaOptions.model_validate(
+            await self.request(
+                "POST",
+                "/internal/sources/media-options",
+                json={"url": url},
+            )
+        )
+
     async def music_sources(
         self, owner: int, query: str, key: str, message_id: int
     ) -> RecognitionView:

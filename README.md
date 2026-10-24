@@ -1465,3 +1465,13 @@ requests took 15.7–17.7 s through Telegram; cached samples took 3.1–7.6 s. T
 are sampled source/host observations, not guarantees for arbitrary videos or
 5,000 simultaneous transfers. An unavailable upstream test video remained a typed
 failure; no preview, substitute file or automatic uncertain-send retry was used.
+
+Quality cards use a lightweight, authenticated source-options endpoint before
+admission. Spotify/SoundCloud, recognized Radio Javan audio paths and explicit
+audio-file links offer MP3 128/192/320 only (recommended 192); explicit image
+links offer original-image retrieval. Video links retain MP4 ceilings and audio
+extraction. Opaque/mixed links remain unclassified until extraction; URL hints do
+not promise upstream streams or improve source fidelity. Saved video defaults
+cannot override an audio card, and admission rejects incompatible known-input
+profiles before reserving quota or staging durable work. Existing accepted jobs
+and their persisted profile identities are preserved.

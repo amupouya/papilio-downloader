@@ -11,10 +11,13 @@ from downloader_contracts.api import (
     ReplayRequest,
     SourceReport,
 )
-from downloader_contracts.quality import DownloadProfile
+from downloader_contracts.quality import DownloadProfile, MediaOptions
 
 
 class DownloadRequests:
+    async def media_options(self, url: str) -> MediaOptions:
+        return await self.remote.media_options(url)
+
     async def source_report(self, owner: int) -> SourceReport:
         return await self.remote.source_report(owner)
 
