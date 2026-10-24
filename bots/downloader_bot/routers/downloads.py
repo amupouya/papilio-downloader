@@ -12,6 +12,7 @@ from aiogram.types import (
 )
 
 from downloader_bot.app.preferences import IPreferenceRequests
+from downloader_bot.app.reminders import IReminderRequests
 from downloader_bot.domain.errors import DownloadRequestFailed
 from downloader_bot.infra.screens import answer_screen, edit_screen
 from downloader_bot.infra.telegram import keyboard
@@ -39,7 +40,9 @@ class Updates:
         requests: IDownloadRequests,
         progress: IProgressMessages,
         preferences: IPreferenceRequests | None = None,
+        reminders: IReminderRequests | None = None,
     ):
+        self.reminders = reminders
         self.requests = requests
         self.progress = progress
         self.preferences = preferences
@@ -71,6 +74,8 @@ class Updates:
 
     async def start(self, message: Message, state: FSMContext):
         await state.clear()
+        if message.from_user:
+            await self.register_reminders(message.from_user.id)
         await answer_screen(message, home_screen())
 
     async def help(self, message: Message, state: FSMContext):
@@ -93,6 +98,7 @@ class Updates:
         except DownloadRequestFailed as error:
             await answer_screen(message, error_screen(str(error)))
             return
+        await self.register_reminders(message.from_user.id)
         nonce = uuid4().hex[:12]
         options = [
             ("⚡ پیش‌فرض من", "saved"),
@@ -327,3 +333,10 @@ class Updates:
             await edit_screen(callback.message, screen)
         except (ValueError, DownloadRequestFailed) as error:
             await answer_screen(callback.message, error_screen(str(error)))
+
+    async def register_reminders(self, owner: int):
+        if self.reminders is not None:
+            try:
+                await self.reminders.register_reminders(owner)
+            except DownloadRequestFailed:
+                pass

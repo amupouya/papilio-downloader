@@ -22,6 +22,11 @@ from downloader_contracts.playlists import (
     PlaylistView,
 )
 from downloader_contracts.quality import DownloadProfile, MediaOptions
+from downloader_contracts.reminders import (
+    MembershipResult,
+    ReminderRequest,
+    ReminderResult,
+)
 from downloader_contracts.tips import (
     TipCheckout,
     TipCreate,
@@ -203,3 +208,10 @@ class StarLedger(Protocol):
 
 class IStarRecovery(Protocol):
     async def recover_once(self) -> None: ...
+
+
+class IReminderTransport(Protocol):
+    async def membership(
+        self, owner: int, channel: str
+    ) -> MembershipResult: ...
+    async def send(self, request: ReminderRequest) -> ReminderResult: ...

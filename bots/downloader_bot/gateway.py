@@ -8,12 +8,14 @@ from downloader_bot.config.settings import BotSettings
 from downloader_bot.interfaces import (
     IDocumentDelivery,
     IProgressMessages,
+    IReminderTransport,
     IStarRecovery,
     IUserNotices,
 )
 from downloader_bot.music_interfaces import IMusicCards
 from downloader_contracts.api import DeliveryRequest, Notice, ProgressNotice
 from downloader_contracts.music import RecognitionNotice
+from downloader_contracts.reminders import MembershipRequest, ReminderRequest
 
 
 class Gateway:
@@ -25,7 +27,9 @@ class Gateway:
         progress: IProgressMessages,
         stars: IStarRecovery | None = None,
         music_cards: IMusicCards | None = None,
+        reminders: IReminderTransport | None = None,
     ):
+        self.reminders = reminders
         self.delivery, self.notices, self.settings = (
             delivery,
             notices,
@@ -40,6 +44,10 @@ class Gateway:
         self.app.add_routes(
             [
                 web.get("/health", self.health),
+                web.post(
+                    "/internal/reminders/membership", self.reminder_membership
+                ),
+                web.post("/internal/reminders/send", self.reminder_send),
                 web.post("/internal/stars/reconcile", self.reconcile_stars),
                 web.post("/internal/deliver", self.send),
                 web.post("/internal/notice", self.notice),
@@ -127,3 +135,25 @@ class Gateway:
         except Exception:
             return web.json_response({"reconciled": False}, status=503)
         return web.json_response({"reconciled": True})
+
+    async def reminder_membership(self, request: web.Request):
+        self.authenticate(request)
+        if self.reminders is None:
+            raise web.HTTPServiceUnavailable()
+        try:
+            body = MembershipRequest.model_validate(await request.json())
+        except ValueError:
+            raise web.HTTPBadRequest() from None
+        result = await self.reminders.membership(body.owner_id, body.channel)
+        return web.json_response(result.model_dump())
+
+    async def reminder_send(self, request: web.Request):
+        self.authenticate(request)
+        if self.reminders is None:
+            raise web.HTTPServiceUnavailable()
+        try:
+            body = ReminderRequest.model_validate(await request.json())
+        except ValueError:
+            raise web.HTTPBadRequest() from None
+        result = await self.reminders.send(body)
+        return web.json_response(result.model_dump())

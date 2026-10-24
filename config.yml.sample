@@ -13,6 +13,16 @@ run:
   workers: 1
 db:
   dsn: mysql+aiomysql://downloader:replace@mysql:3306/papilio_downloader
+  reminders:
+    enabled: false
+    channel: '@amupouya_portal'
+    timezone: Asia/Tehran
+    hour: 21
+    weekly_weekday: 4 # Friday; Monday is 0
+    batch_size: 1000
+    batch_pause_seconds: 60
+    per_tick: 10
+    send_interval_seconds: 0.5
   test_dsn: mysql+aiomysql://root:downloader-test-only@127.0.0.1:13376/downloader_test
   pool_size: 2
   max_overflow: 0

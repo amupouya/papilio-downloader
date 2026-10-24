@@ -7,6 +7,8 @@ from papilio.core.config import Settings, get_settings
 from papilio_tasks.apps.taskiq import RedisSettings
 from pydantic import BaseModel, Field, SecretStr, model_validator
 
+from downloader_contracts.reminders import ReminderPolicy
+
 
 @dataclass(frozen=True, kw_only=True)
 class TaskSettings(RedisSettings):
@@ -14,6 +16,7 @@ class TaskSettings(RedisSettings):
 
 
 class Runtime(BaseModel):
+    reminders: ReminderPolicy = Field(default_factory=ReminderPolicy)
     recognition_upload_bytes: int = Field(
         default=16_000_000, ge=1024, le=50_000_000
     )

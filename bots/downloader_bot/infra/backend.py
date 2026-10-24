@@ -37,6 +37,7 @@ from downloader_contracts.preferences import (
     PreferenceView,
 )
 from downloader_contracts.quality import MediaOptions
+from downloader_contracts.reminders import ReminderPreference
 from downloader_contracts.tips import (
     TipCheckout,
     TipCreate,
@@ -47,6 +48,22 @@ from downloader_contracts.tips import (
 
 
 class Backend:
+    async def register_reminders(self, owner: int) -> ReminderPreference:
+        return ReminderPreference.model_validate(
+            await self.request("POST", f"/internal/reminders/{owner}")
+        )
+
+    async def reminder_preference(
+        self, owner: int, enabled: bool
+    ) -> ReminderPreference:
+        return ReminderPreference.model_validate(
+            await self.request(
+                "PATCH",
+                f"/internal/reminders/{owner}",
+                json={"enabled": enabled},
+            )
+        )
+
     async def media_options(self, url: str) -> MediaOptions:
         return MediaOptions.model_validate(
             await self.request(

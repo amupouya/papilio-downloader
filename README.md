@@ -1475,3 +1475,37 @@ not promise upstream streams or improve source fidelity. Saved video defaults
 cannot override an audio card, and admission rejects incompatible known-input
 profiles before reserving quota or staging durable work. Existing accepted jobs
 and their persisted profile identities are preserved.
+
+
+### Optional channel and support reminders
+
+The engagement capability stores opt-out preferences, daily/weekly campaigns,
+batches and per-recipient delivery evidence in MySQL. `downloader.reminders`
+is disabled by default. The production policy invites non-members of
+`@amupouya_portal` nightly at 21:00 Asia/Tehran and sends a separate voluntary
+Stars support reminder on Fridays at that time. Channel membership is optional
+and never gates downloads. The bot must be a channel administrator to check
+membership reliably; an unavailable membership check postpones the invitation.
+Membership is checked again immediately before sending.
+
+Each campaign snapshots an audience ceiling and plans at most 1,000 recipients
+per batch, with a 60-second pause between batches. Small audiences use one batch.
+Messages are paced individually (default 0.5 seconds apart), with bounded native
+Papilio Tasks jobs on the existing RabbitMQ transport. Bot network calls run
+outside database transactions. Concurrent claims use database row locks and
+attempt tokens; a crashed or timed-out send becomes unknown and is never
+silently retried. Explicit Telegram rate-limit rejections can be postponed.
+Blocked private chats are suppressed until the user interacts again.
+
+Every reminder offers a stop button. `/reminders_off` disables both reminder
+types; `/reminders_on` enables them again. Starting the bot preserves an existing
+opt-out. Existing registered users are seeded by the additive Alembic migration;
+new start/link interactions register an audience record through the authenticated
+backend port. No downloader, quality, quota or payment rules are changed.
+
+Reminder verification: 459 tests passed with one optional live-provider test
+skipped, including native MySQL concurrent planning, a 1,001-recipient two-batch
+campaign, concurrent claims, persisted opt-out, stale tokens and unknown-send
+recovery. Telegram adapter tests cover members, non-members, unavailable checks,
+blocked chats, rate limits, ambiguous sends and authenticated gateway access.
+These tests do not claim that a future scheduled broadcast has already run.

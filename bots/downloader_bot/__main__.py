@@ -18,6 +18,7 @@ from downloader_bot.infra.artifacts import SharedArtifactReader
 from downloader_bot.infra.backend import Backend
 from downloader_bot.infra.bot import create_bot
 from downloader_bot.infra.branding import BotBranding
+from downloader_bot.infra.reminders import ReminderTransport
 from downloader_bot.infra.stars import TelegramStarLedger
 from downloader_bot.infra.telegram import TelegramClient
 from downloader_bot.presentation import (
@@ -31,6 +32,7 @@ from downloader_bot.routers.library import LibraryUpdates
 from downloader_bot.routers.media import MediaUpdates
 from downloader_bot.routers.playlists import PlaylistUpdates
 from downloader_bot.routers.preferences import PreferenceUpdates
+from downloader_bot.routers.reminders import ReminderUpdates
 from downloader_bot.routers.retired_music import RetiredMusicUpdates
 from downloader_bot.routers.sharing import SharingUpdates
 from downloader_bot.routers.tips import TipUpdates
@@ -49,6 +51,7 @@ def compose(
     download_requests = DownloadRequests(backend, bot_id)
     playlist_requests = PlaylistRequests(backend, bot_id)
     music_cards = MusicCards(telegram)
+    dispatcher.include_router(ReminderUpdates(backend).router)
     dispatcher.include_router(RetiredMusicUpdates().router)
     dispatcher.include_router(
         LibraryUpdates(download_requests, playlist_requests, progress).router
@@ -58,7 +61,7 @@ def compose(
         PlaylistUpdates(playlist_requests, progress).router
     )
     dispatcher.include_router(
-        Updates(download_requests, progress, backend).router
+        Updates(download_requests, progress, backend, backend).router
     )
     gateway = Gateway(
         DocumentDelivery(
@@ -72,6 +75,7 @@ def compose(
         progress,
         tips,
         music_cards,
+        ReminderTransport(bot, settings),
     )
     return dispatcher, gateway
 
