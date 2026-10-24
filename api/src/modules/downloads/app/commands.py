@@ -154,9 +154,6 @@ class Commands:
             self.sources.validate(url)
         except ValueError:
             raise Rejected("unsafe_url") from None
-        urls = playlist.urls if playlist is not None else (url,)
-        if any(profile not in media_options(value).profiles for value in urls):
-            raise Rejected("invalid_request")
         url = canonical_download_url(url)
         await self.repository.gate()
         previous = await self.repository.by_key(owner, key)
@@ -171,6 +168,9 @@ class Commands:
             ):
                 raise Rejected("idempotency_conflict")
             return previous
+        urls = playlist.urls if playlist is not None else (url,)
+        if any(profile not in media_options(value).profiles for value in urls):
+            raise Rejected("invalid_request")
         await self.repository.capacity(owner)
         id = str(uuid4())
         collection = playlist is None and spotify_collection(url)

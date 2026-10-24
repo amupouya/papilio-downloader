@@ -100,3 +100,29 @@ async def test_incompatible_profile_never_creates_a_job(container, url):
             await (await scope.get(JobData)).by_key(123, "invalid:media")
             is None
         )
+
+
+async def test_legacy_accepted_audio_intent_remains_idempotent(container):
+    url = "https://soundcloud.com/forss/flickermood"
+    async with container() as scope:
+        job = await (await scope.get(Commands)).admit(123, "legacy:audio", url)
+
+        @transactional
+        async def legacy_profile():
+            await (await scope.get(MySQLUnitOfWork)).execute(
+                update(DownloadJobTable)
+                .where(DownloadJobTable.id == job.id)
+                .values(profile="v720")
+            )
+
+        await legacy_profile()
+    async with container() as scope:
+        commands = await scope.get(Commands)
+        retried = await commands.admit(
+            123, "legacy:audio", url, profile=DownloadProfile.VIDEO_720
+        )
+        assert retried.id == job.id and retried.profile == "v720"
+        with pytest.raises(Rejected, match="invalid_request"):
+            await commands.admit(
+                123, "new:audio", url, profile=DownloadProfile.VIDEO_720
+            )
