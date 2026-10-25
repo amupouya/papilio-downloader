@@ -38,6 +38,11 @@ from downloader_contracts.preferences import (
 )
 from downloader_contracts.quality import MediaOptions
 from downloader_contracts.reminders import ReminderPreference
+from downloader_contracts.search import (
+    SearchQuery,
+    SearchSelection,
+    SearchView,
+)
 from downloader_contracts.tips import (
     TipCheckout,
     TipCreate,
@@ -48,6 +53,34 @@ from downloader_contracts.tips import (
 
 
 class Backend:
+    async def search(self, owner: int, body: SearchQuery) -> SearchView:
+        result = await self.request(
+            "POST",
+            f"/internal/search/{owner}",
+            json=body.model_dump(mode="json"),
+            timeout=16,
+        )
+        return SearchView.model_validate(result)
+
+    async def search_page(
+        self, owner: int, id: str, offset: int
+    ) -> SearchView:
+        result = await self.request(
+            "GET",
+            f"/internal/search/{owner}/{id}",
+            params={"offset": offset},
+            timeout=16,
+        )
+        return SearchView.model_validate(result)
+
+    async def search_selection(
+        self, owner: int, id: str, index: int
+    ) -> SearchSelection:
+        result = await self.request(
+            "GET", f"/internal/search/{owner}/{id}/selection/{index}"
+        )
+        return SearchSelection.model_validate(result)
+
     async def register_reminders(self, owner: int) -> ReminderPreference:
         return ReminderPreference.model_validate(
             await self.request("POST", f"/internal/reminders/{owner}")
@@ -364,7 +397,10 @@ class Backend:
                 headers={"X-Service-Key": key},
                 **kwargs,
             )
-            if response.status_code in {404, 409}:
+            if response.status_code in {404, 409} or (
+                path.startswith("/internal/search/")
+                and response.status_code in {400, 429, 503}
+            ):
                 payload = response.json()
                 envelope = payload.get("error")
                 code = payload.get("detail") or (

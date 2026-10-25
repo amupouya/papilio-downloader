@@ -93,12 +93,21 @@ class Updates:
         if len(urls) != 1:
             await answer_screen(message, error_screen("single_link_required"))
             return
+        await self.offer(message, state, urls[0], message.message_id)
+
+    async def offer(
+        self,
+        message: Message,
+        state: FSMContext,
+        url: str,
+        source_message: int | None = None,
+    ):
         try:
-            media = await self.requests.media_options(urls[0])
+            media = await self.requests.media_options(url)
         except DownloadRequestFailed as error:
             await answer_screen(message, error_screen(str(error)))
             return
-        await self.register_reminders(message.from_user.id)
+        await self.register_reminders(message.chat.id)
         nonce = uuid4().hex[:12]
         options = [
             ("⚡ پیش‌فرض من", "saved"),
@@ -151,8 +160,8 @@ class Updates:
             profiles=[profile.value for profile in media.profiles],
             recommended=media.recommended.value,
             kind=media.kind,
-            url=urls[0],
-            source_message=message.message_id,
+            url=url,
+            source_message=source_message or pending.message_id,
             card=pending.message_id,
         )
 

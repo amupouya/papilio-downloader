@@ -8,6 +8,7 @@ from downloader_contracts.api import TransferProgress
 from downloader_contracts.media import MediaMetadata
 from downloader_contracts.music import MusicTrack
 from downloader_contracts.quality import DownloadProfile
+from downloader_contracts.search import SourceSearchPage, SourceSearchRequest
 from src.modules.sources.domain.artifacts import SourceFile
 from src.modules.sources.domain.artifacts import SourceMember as SourceMember
 from src.modules.sources.domain.catalogue import (
@@ -89,3 +90,9 @@ class TrackCatalogue(Protocol):
     def search(
         self, track: Track, source: Literal["youtube", "soundcloud"]
     ) -> list[Candidate]: ...
+
+
+class IPlatformSearch(Protocol):
+    async def page(
+        self, request: "SourceSearchRequest"
+    ) -> "SourceSearchPage": ...

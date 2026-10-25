@@ -7,11 +7,13 @@ from src.modules.sources.infra.catalogue import CatalogueProcess
 from src.modules.sources.infra.direct import DirectTransfer
 from src.modules.sources.infra.extract import ExtractorProcess
 from src.modules.sources.infra.remote import RemoteExtractor
+from src.modules.sources.infra.search_http import SearchEngineClient
 from src.modules.sources.interfaces import (
     DirectFileEngine,
     ExtractorEngine,
     IHeavySourceWork,
     IMusicSources,
+    IPlatformSearch,
     ISourceCatalogue,
     ISourceMetadata,
     ISourceTransfers,
@@ -22,6 +24,7 @@ from src.modules.sources.interfaces import (
 
 class SourceProvider(Provider):
     scope = Scope.APP
+    search = provide(SearchEngineClient, provides=IPlatformSearch)
 
     @provide
     def catalogue_process(self, process: ExtractorProcess) -> CatalogueProcess:

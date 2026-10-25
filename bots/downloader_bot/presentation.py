@@ -144,6 +144,7 @@ STATUSES = {
 
 HOME_BUTTONS = (
     (Button("🔗 دانلود جدید", "menu:new", "primary"),),
+    (Button("🔎 جست‌وجو", "menu:search"),),
     (Button("🎶 پلی‌لیست‌های من", "menu:playlists"),),
     (Button("📚 کتابخانهٔ من", "lib:open"),),
     (Button("⚙️ تنظیمات دانلود", "menu:settings"),),

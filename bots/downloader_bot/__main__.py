@@ -34,6 +34,7 @@ from downloader_bot.routers.playlists import PlaylistUpdates
 from downloader_bot.routers.preferences import PreferenceUpdates
 from downloader_bot.routers.reminders import ReminderUpdates
 from downloader_bot.routers.retired_music import RetiredMusicUpdates
+from downloader_bot.routers.search import SearchUpdates
 from downloader_bot.routers.sharing import SharingUpdates
 from downloader_bot.routers.tips import TipUpdates
 
@@ -60,9 +61,9 @@ def compose(
     dispatcher.include_router(
         PlaylistUpdates(playlist_requests, progress).router
     )
-    dispatcher.include_router(
-        Updates(download_requests, progress, backend, backend).router
-    )
+    updates = Updates(download_requests, progress, backend, backend)
+    dispatcher.include_router(SearchUpdates(backend, updates.offer).router)
+    dispatcher.include_router(updates.router)
     gateway = Gateway(
         DocumentDelivery(
             SharedArtifactReader(settings),

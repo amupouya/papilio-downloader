@@ -38,6 +38,8 @@ storage:
   max_file_size: 50000000
   allowed_extensions: []
 downloader:
+  search_engine_url: http://search-engine:8092
+  search_seconds: 12
   # Enable only with migrated DB, matching bot ID and split task workers.
   pipeline_enabled: false
   telegram_file_cache_enabled: false

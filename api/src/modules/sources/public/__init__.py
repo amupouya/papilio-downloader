@@ -22,3 +22,6 @@ from src.modules.sources.domain.identities import (
     canonical_download_url as canonical_download_url,
 )
 from src.modules.sources.domain.profiles import media_options as media_options
+from src.modules.sources.domain.search import (
+    search_download_url as search_download_url,
+)

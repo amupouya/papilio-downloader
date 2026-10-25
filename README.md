@@ -82,6 +82,50 @@ This is a test slice. Spotify originals and Instagram photo-only collections, re
 paid subscriptions, automatic unknown-send reconciliation and source benchmarks
 are pending. An ordinary website page is not treated as a downloadable file.
 
+## Platform search
+
+`/search` provides native YouTube, SoundCloud and Pinterest results without a
+user-supplied API key. Select a platform, enter a phrase, browse five results per
+screen, then choose a result and its download quality. Platform order is retained;
+no synthetic relevance scores or sample results are inserted. Spotify and TikTok
+search are not enabled: the tested free search endpoints returned HTTP 403 on
+this deployment network. Their existing link download paths remain independent.
+The earlier music recognition/lyrics/discovery UI remains retired.
+
+Search metadata runs in a separate private `search-engine` process on port 8092
+with no host publication, one isolated child at a time, a 12-second deadline and
+a 192 MiB container limit. It does not acquire the transfer extractor semaphore,
+download media, hold database transactions during network calls or patch API/bot
+network sockets. Only the child installs the public-address socket boundary.
+The pinned integrations are yt-dlp 2026.8.19 and gallery-dl 1.32.16.
+
+Immutable MySQL pages are owner-bound, cached for five minutes and selectable for
+15 minutes. Continuation data stays server-side. Five-result UI pages reuse the
+same upstream snapshot; further upstream pages use native continuation tokens,
+without fetching the preceding pages again. Concurrent successor inserts retain
+one immutable winner. Old pages are pruned in bounded batches during new page
+persistence, after an additional one-hour retention grace. Cache hits do not
+contact the metadata engine. A busy engine returns a retryable failure; there is
+no unbounded in-process search queue.
+
+Anonymous Pinterest search may return opaque pin IDs. Single-media results use
+the platform-supplied, validated pinimg.com file through the ordinary download
+path; those direct CDN requests currently appear under Other in download history.
+Opaque multi-file pins fail explicitly rather than sending a partial carousel.
+Quality ceilings and ordinary admission, quota, integrity, archive and delivery
+rules still apply to selections.
+
+Candidate verification on 2026-10-25 (497 tests passed, two optional checks
+skipped; Ruff and Pyright passed): two real upstream pages returned for each
+of the three platforms on the server. A separate private metadata engine measured
+2.859 s for YouTube, 6.882 s for SoundCloud and 5.172 s for Pinterest, with a
+130,420,736-byte cgroup memory peak and no OOM. These are individual metadata
+measurements, not concurrent-download or end-to-end Telegram benchmarks. Native
+MySQL/HTTP checks cover caching, ownership, expiry, concurrent continuation and
+the bot's existing quality-selection flow. Production activation and selection
+to real Telegram delivery still require verification before this feature is
+reported as deployed.
+
 ## Architecture
 
 The backend uses Papilio API/bootstrap/DI, MySQLProvider, request-scoped

@@ -1,0 +1,276 @@
+"""One upstream search page in an isolated public-network-only process.
+
+Pinned extractor pagination is used directly: fetching the next page does not
+repeat the preceding pages, resolve each result, or download media.
+"""
+
+import json
+import logging
+import resource
+import sys
+from typing import Any, cast
+from urllib.parse import urlencode, urlsplit
+
+from downloader_contracts.search import (
+    SearchMedia,
+    SearchPlatform,
+    SearchResult,
+    SourceSearchPage,
+    SourceSearchRequest,
+)
+from src.modules.sources.domain.urls import validate_url
+from src.modules.sources.infra.network import install_public_network
+
+
+class QuietLog:
+    def debug(self, *args):
+        pass
+
+    warning = error = debug
+
+
+def result(info: dict, platform: SearchPlatform) -> SearchResult:
+    url = validate_url(info.get("webpage_url") or info["url"])
+    host = urlsplit(url).hostname
+    expected = {
+        SearchPlatform.YOUTUBE: {"www.youtube.com", "youtube.com"},
+        SearchPlatform.SOUNDCLOUD: {"soundcloud.com", "www.soundcloud.com"},
+    }[platform]
+    if host not in expected:
+        raise ValueError("invalid_search_result")
+    return SearchResult(
+        id=str(info["id"]),
+        title=str(info.get("title") or "Untitled")[:500],
+        webpage_url=url,
+        creator=str(info.get("uploader") or info.get("channel") or "")[:200]
+        or None,
+        duration=info.get("duration"),
+        views=info.get("view_count"),
+    )
+
+
+def youtube(client: Any, request: SourceSearchRequest) -> SourceSearchPage:
+    from yt_dlp.extractor.youtube import YoutubeSearchIE
+    from yt_dlp.utils import variadic
+    from yt_dlp.utils.traversal import traverse_obj
+
+    extractor = YoutubeSearchIE(client)
+    cursor = request.continuation or {}
+    config = cursor.get("config") or extractor._download_ytcfg("web", "search")
+    config = {
+        key: value
+        for key, value in config.items()
+        if key
+        in {
+            "INNERTUBE_CONTEXT",
+            "INNERTUBE_CONTEXT_CLIENT_NAME",
+            "INNERTUBE_CLIENT_VERSION",
+            "INNERTUBE_API_KEY",
+            "VISITOR_DATA",
+            "SESSION_INDEX",
+            "LOGGED_IN",
+        }
+    }
+    query = {"query": request.query, "params": extractor._SEARCH_PARAMS}
+    query.update(cursor.get("continuation") or {})
+    headers = extractor.generate_api_headers(
+        ytcfg=config, visitor_data=cursor.get("visitor"), default_client="web"
+    )
+    response = extractor._extract_response(
+        item_id="search",
+        ep="search",
+        query=query,
+        default_client="web",
+        ytcfg=config,
+        headers=headers,
+        check_get_keys=("contents", "onResponseReceivedCommands"),
+    )
+    if not isinstance(response, dict):
+        raise ValueError("search_unavailable")
+    # The pinned helper accepts tuple paths; its bundled stub omits them.
+    contents = cast(Any, traverse_obj)(
+        response,
+        (
+            "contents",
+            "twoColumnSearchResultsRenderer",
+            "primaryContents",
+            "sectionListRenderer",
+            "contents",
+        ),
+        (
+            "onResponseReceivedCommands",
+            0,
+            "appendContinuationItemsAction",
+            "continuationItems",
+        ),
+    )
+    continuation = [None]
+    entries = list(
+        extractor._extract_entries(
+            {"contents": list(variadic(contents))}, continuation
+        )
+    )
+    rows = [
+        result(row, request.platform)
+        for row in entries
+        if row.get("ie_key") == "Youtube"
+    ]
+    return SourceSearchPage(
+        results=rows,
+        continuation={
+            "config": config,
+            "continuation": continuation[0],
+            "visitor": extractor._extract_visitor_data(response),
+        }
+        if continuation[0]
+        else None,
+    )
+
+
+def soundcloud(client: Any, request: SourceSearchRequest) -> SourceSearchPage:
+    from yt_dlp.extractor.soundcloud import SoundcloudSearchIE
+
+    extractor = SoundcloudSearchIE(client)
+    extractor.initialize()
+    cursor = request.continuation or {}
+    url = cursor.get("url") or (
+        "https://api-v2.soundcloud.com/search/tracks?"
+        + urlencode(
+            {
+                "q": request.query,
+                "limit": 50,
+                "linked_partitioning": 1,
+                "offset": 0,
+            }
+        )
+    )
+    parsed = urlsplit(validate_url(url))
+    if (
+        parsed.hostname != "api-v2.soundcloud.com"
+        or parsed.path != "/search/tracks"
+    ):
+        raise ValueError("invalid_search_cursor")
+    response = extractor._call_api(
+        url, "search", "Searching SoundCloud", headers=extractor._HEADERS
+    )
+    if not isinstance(response, dict):
+        raise ValueError("search_unavailable")
+    rows = [
+        result(
+            extractor._extract_info_dict(item, extract_flat=True),
+            request.platform,
+        )
+        for item in response.get("collection") or []
+        if item
+    ]
+    next_url = response.get("next_href")
+    return SourceSearchPage(
+        results=rows, continuation={"url": next_url} if next_url else None
+    )
+
+
+def pinterest(request: SourceSearchRequest) -> SourceSearchPage:
+    from gallery_dl import config, extractor
+
+    config.set(("extractor",), "timeout", 6)
+    config.set(("extractor",), "retries", 0)
+    source = extractor.find(
+        "https://www.pinterest.com/search/pins/?"
+        + urlencode({"q": request.query})
+    )
+    if source is None:
+        raise ValueError("search_unavailable")
+    source.initialize()
+    options = {"query": request.query, "scope": "pins", "rs": "typed"}
+    options.update(request.continuation or {})
+    response = source.api._call("BaseSearch", options)
+    data = response["resource_response"]["data"]
+    pins = data["results"] if isinstance(data, dict) else data
+    rows = []
+    for pin in pins:
+        if not isinstance(pin, dict) or pin.get("type") != "pin":
+            continue
+        files = source._extract_files(pin)
+        rows.append(
+            SearchResult(
+                id=str(pin["id"]),
+                title=str(
+                    pin.get("title")
+                    or pin.get("grid_title")
+                    or pin.get("description")
+                    or "Pinterest"
+                )[:500],
+                webpage_url="https://www.pinterest.com/pin/"
+                + str(pin["id"])
+                + "/",
+                creator=str((pin.get("pinner") or {}).get("full_name") or "")[
+                    :200
+                ]
+                or None,
+                media=[
+                    SearchMedia(
+                        url=validate_url(file["url"]),
+                        kind="video"
+                        if ".mp4" in urlsplit(file["url"]).path
+                        else "image",
+                    )
+                    for file in files
+                    if file.get("url") and not file["url"].startswith("text:")
+                ],
+            )
+        )
+    bookmarks = (
+        response.get("resource", {}).get("options", {}).get("bookmarks")
+    )
+    end = (
+        not bookmarks
+        or bookmarks[0] == "-end-"
+        or bookmarks[0].startswith("Y2JOb25lO")
+    )
+    return SourceSearchPage(
+        results=rows, continuation=None if end else {"bookmarks": bookmarks}
+    )
+
+
+def main() -> SourceSearchPage:
+    resource.setrlimit(resource.RLIMIT_CPU, (12, 12))
+    request = SourceSearchRequest.model_validate_json(
+        sys.stdin.buffer.read(65537)
+    )
+    install_public_network()
+    logging.disable(logging.CRITICAL)
+    if request.platform == SearchPlatform.PINTEREST:
+        return pinterest(request)
+    from yt_dlp import YoutubeDL
+
+    options: Any = {
+        "quiet": True,
+        "no_warnings": True,
+        "logger": QuietLog(),
+        "extract_flat": True,
+        "skip_download": True,
+        "socket_timeout": 5,
+        "retries": 0,
+        "extractor_retries": 0,
+        "cachedir": False,
+        "noplaylist": True,
+    }
+    with YoutubeDL(options) as client:
+        page = (
+            youtube
+            if request.platform == SearchPlatform.YOUTUBE
+            else soundcloud
+        )(client, request)
+    return page
+
+
+if __name__ == "__main__":
+    try:
+        payload = main().model_dump_json()
+        if len(payload.encode()) > 1_000_000:
+            raise ValueError("search_response_too_large")
+        print(payload)
+    except Exception:
+        # Neither upstream URLs, guest tokens nor library diagnostics leak.
+        print(json.dumps({"error": "search_unavailable"}))
+        sys.exit(1)

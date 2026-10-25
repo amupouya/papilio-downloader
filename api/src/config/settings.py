@@ -18,6 +18,8 @@ class TaskSettings(RedisSettings):
 
 
 class Runtime(BaseModel):
+    search_engine_url: str | None = None
+    search_seconds: int = Field(default=12, ge=5, le=20)
     telegram_file_cache_enabled: bool = False
     telegram_bot_id: int | None = Field(default=None, gt=0)
     pipeline_enabled: bool = False
