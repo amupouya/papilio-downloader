@@ -1553,3 +1553,59 @@ with 25 concurrent requests: 20.62 seconds total, 242.5 lookups/second,
 p50 93.5 ms, p95 160.3 ms, p99 331.1 ms. Event-loop lag p95 was 6.0 ms
 (maximum 272.3 ms). These are local database/cache measurements, not production
 provider throughput or proof of 5,000 simultaneous downloads.
+
+Server verification of runtime `827c9d892a3e6a3bf4750e593d2e82be7105d398`
+completed after the capacity cutover. The pre-cutover empty-queue worker used
+127.3 MiB anonymous memory, with 737.4 MiB available before that probe. All six
+application processes matched the release, were running without restart/OOM,
+and API/bot health passed. All six new native queues had one consumer and zero
+ready/unacknowledged messages at the final check; the empty legacy queue was
+retained. The source worker's observed cgroup memory peak was 513.6 MiB within
+its 768 MiB limit. No other host application was redeployed.
+
+Real admission, workers, production providers and Telegram delivery to the
+owner's authorized test chat produced these sampled end-to-end timings:
+
+| Case | Result | Seconds |
+| --- | --- | ---: |
+| TikTok `vt.tiktok.com` short link, MP4 | Complete, 696,937 bytes | 32.06 |
+| Concurrent same-link request | Telegram reference, no second artifact | 31.93 from its admission |
+| Repeat TikTok MP4 | Telegram reference | 1.21 |
+| Unlisted direct video, MP4 | Complete, 11,053,548 bytes | 9.76 |
+| Unlisted HTML video page, MP4 | Complete, 563,284 bytes | 16.54 |
+| Public YouTube video, MP4 | Complete, 744,360 bytes | 18.21 |
+| Same YouTube video, MP3 192 | Complete, 457,413 bytes | 12.82 |
+| Same-profile YouTube share-link repeat | Telegram reference | 0.83 |
+| SoundCloud, MP3 128 | Complete, 3,423,586 bytes | 20.90 |
+| Spotify album | All members delivered, 5,586,155 bytes | 25.07 |
+| Personal playlist, two valid videos | Both delivered in order | 18.30 |
+| Repeat personal playlist | Both reference sends in order | 1.86 |
+
+A separate older YouTube test URL returned `source_unavailable`; a collection
+containing it correctly ended partial. These failures remain recorded and were
+not substituted with another video. The successful YouTube video/audio cases
+used a different available public video. This is a sample matrix, not universal
+provider availability or a sustained bandwidth guarantee.
+
+Evidence checks covered 22 parent/member jobs: 18 successful states, three
+explicit unavailable-source failures and their partial parent. Ten archived
+media files (31,340,934 bytes) were restored from Arvan and independently checked
+against SHA-256, byte counts, duration and real MP3/H.264 streams. Six reference
+sends had no new artifact or archive manifest. Completed materialized jobs had
+positive receipts and acknowledged preparation, delivery-step and outbox records.
+The native Rabbit integration additionally verified that a cached reference can
+finish while a cold Telegram upload remains blocked.
+
+For this split deployment, retain all three Compose files on future operations:
+`docker compose -f compose.yml -f deploy/compose.local-bot-api.yml -f deploy/compose.capacity.yml up -d`.
+Production's private `COMPOSE_FILE` records this selection. Rollback retains the
+additive schema and must drain or migrate accepted pipeline work before returning
+to an older worker. Private configuration, database backups and operational proof
+files remain outside Git and deployment archives.
+
+Duplicate coalescing also covers collection members, including an overlapping
+member in two independently owned personal playlists. Its native database test
+checks a single preparation/upload, an independent reference delivery, ordered
+advancement and separate parent quota evidence. The current full regression run
+passes 485 tests, with the opt-in cache load test and separately covered broker
+restart test skipped in that ordinary run; Ruff and Pyright pass.

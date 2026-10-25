@@ -13,6 +13,7 @@ from src.modules.delivery.interfaces import (
     IDeliveryCommands,
     ITelegramReferences,
 )
+from src.modules.downloads.app.coalescing import TransferCoalescing
 from src.modules.downloads.app.publishers import admitted_message
 from src.modules.downloads.app.queries import job_view
 from src.modules.downloads.domain.changes import (
@@ -53,11 +54,13 @@ class SpotifyCollections:
         config: Runtime,
         delivery: IDeliveryCommands,
         references: ITelegramReferences,
+        coalescing: TransferCoalescing,
     ):
         self.repository, self.catalogue = repository, catalogue
         self.quotas, self.outbox, self.config = quotas, outbox, config
         self.delivery = delivery
         self.references = references
+        self.coalescing = coalescing
 
     @transactional
     async def _read(self, id: str) -> JobRecord | None:
@@ -254,6 +257,7 @@ class SpotifyCollections:
                 root.owner_id, playlist.urls[index], root.profile
             ),
         )
+        child = await self.coalescing.join(child)
         await self.repository.insert(
             child, "spotify:" + root.id + ":" + str(index)
         )

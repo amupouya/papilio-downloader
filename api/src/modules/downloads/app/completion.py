@@ -125,11 +125,7 @@ class DownloadCompletion:
         )
         job = await self.jobs.get(id) if changed else None
         following = advance_message(job) if job is not None else None
-        wake = (
-            coalesce_message(job.id)
-            if job and job.pipeline and job.parent_id is None
-            else None
-        )
+        wake = coalesce_message(job.id) if job and job.pipeline else None
         return FinishResult(changed, message, following, wake)
 
     async def finish(

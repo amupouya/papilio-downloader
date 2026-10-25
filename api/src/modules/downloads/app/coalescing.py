@@ -38,7 +38,6 @@ class TransferCoalescing:
             and job.status == "queued"
             and not job.telegram_ready
             and job.playlist is None
-            and job.parent_id is None
         ):
             return job
         public = public_candidate(job.url, bool(self.config.youtube_account))

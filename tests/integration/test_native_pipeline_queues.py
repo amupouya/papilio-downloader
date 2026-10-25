@@ -10,6 +10,7 @@ from uuid import uuid4
 
 import pytest
 import yaml
+from aiogram.types import FSInputFile
 from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
 from pydantic import SecretStr
@@ -36,9 +37,11 @@ class SlowTelegram(TelegramDouble):
         self.started, self.release = asyncio.Event(), asyncio.Event()
 
     async def send_video(self, owner, video, **kwargs):
-        self.started.set()
-        await self.release.wait()
-        return await super().send_video(owner, video, **kwargs)
+        if isinstance(video, FSInputFile):
+            self.started.set()
+            await self.release.wait()
+        result = await super().send_video(owner, video, **kwargs)
+        return result
 
 
 async def eventually(operation, predicate, timeout=30):
@@ -142,6 +145,24 @@ async def test_native_transfer_progresses_during_blocked_upload(
                     stderr=asyncio.subprocess.STDOUT,
                 )
                 children.append(child)
+            seed_url = "https://www.youtube.com/watch?v=zzzzzzzzzzz"
+            telegram.release.set()
+            async with container() as scope:
+                seed = await (await scope.get(Commands)).admit(
+                    789, "native:seed", seed_url
+                )
+
+            async def read_job(id):
+                async with container() as scope:
+                    job = await (await scope.get(Jobs)).get(id)
+                    return job
+
+            await eventually(
+                lambda: read_job(seed.id),
+                lambda row: row.status == "completed",
+            )
+            telegram.release.clear()
+            telegram.started.clear()
             async with container() as scope:
                 first = await (await scope.get(Commands)).admit(
                     123,
@@ -158,13 +179,25 @@ async def test_native_transfer_progresses_during_blocked_upload(
 
             async def read_second():
                 async with container() as scope:
-                    return await (await scope.get(Jobs)).get(second.id)
+                    job = await (await scope.get(Jobs)).get(second.id)
+                    return job
 
             ready = await eventually(
                 read_second, lambda row: row.status == "delivery_queued"
             )
-            assert ready.bytes == len(body) and len(source_calls) == 2
-            assert telegram.calls == 0
+            assert ready.bytes == len(body) and len(source_calls) == 3
+            assert telegram.calls == 1
+            async with container() as scope:
+                replay = await (await scope.get(Commands)).admit(
+                    789, "native:replay", seed_url
+                )
+                assert replay.telegram_ready
+            await eventually(
+                lambda: read_job(replay.id),
+                lambda row: row.status == "completed",
+            )
+            assert telegram.replays == 1 and telegram.uploads == 1
+            assert len(source_calls) == 3
             telegram.release.set()
             await eventually(
                 read_second, lambda row: row.status == "completed"
@@ -173,7 +206,7 @@ async def test_native_transfer_progresses_during_blocked_upload(
                 assert (
                     await (await scope.get(Jobs)).get(first.id)
                 ).status == "completed"
-            assert telegram.uploads == 2
+            assert telegram.uploads == 3
     finally:
         telegram.release.set()
         for child in children:

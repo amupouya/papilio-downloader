@@ -114,7 +114,8 @@ def gateway(config, telegram):
 
 async def admit(container, key, owner=123, url=URL):
     async with container() as scope:
-        return await (await scope.get(Commands)).admit(owner, key, url)
+        job = await (await scope.get(Commands)).admit(owner, key, url)
+        return job
 
 
 async def prepare(container, job, source):
@@ -139,7 +140,8 @@ async def dispatch(container, event):
 
 async def read(container, job):
     async with container() as scope:
-        return await (await scope.get(Jobs)).get(job.id)
+        result = await (await scope.get(Jobs)).get(job.id)
+        return result
 
 
 async def test_preparation_does_not_send_and_confirmed_replay_uses_no_artifact(
@@ -546,3 +548,89 @@ async def test_cache_lookup_capacity_with_5000_distinct_users(
             json.dumps(result, indent=2)
         )
         assert all(hits) and source.calls == telegram.uploads == 1
+
+
+async def test_shared_members_of_two_personal_playlists_prepare_only_once(
+    container,
+):
+    from src.modules.billing.interfaces import Quotas
+    from src.modules.downloads.app.coalescing import TransferCoalescing
+    from src.modules.downloads.app.spotify_collections import (
+        SpotifyCollections,
+    )
+    from src.modules.downloads.domain.messages import (
+        advance_message,
+        member_id,
+    )
+    from src.modules.downloads.domain.records import PlaylistInput
+
+    config = await settings(container)
+    config.fair_playlists_enabled = config.public_coalescing_enabled = True
+    source, telegram = (
+        SourceEngineDouble(config.artifact_root),
+        TelegramDouble(),
+    )
+    shared = "https://vt.tiktok.com/ZS48Un7Ug/"
+    roots = []
+    async with TestClient(TestServer(gateway(config, telegram).app)) as server:
+        config.gateway_url = str(server.make_url("")).rstrip("/")
+        for owner in (123, 456):
+            async with container() as scope:
+                root = await (await scope.get(Commands)).admit_playlist(
+                    owner,
+                    f"overlap:{owner}",
+                    PlaylistInput(
+                        str(uuid4()),
+                        "Videos",
+                        1,
+                        (
+                            shared,
+                            f"https://www.youtube.com/watch?v={str(owner).zfill(11)}&token=private",
+                        ),
+                    ),
+                )
+                await (await scope.get(SpotifyCollections)).advance(root.id)
+                roots.append(root)
+        children = []
+        for root in roots:
+            async with container() as scope:
+                child = await (await scope.get(Jobs)).get(
+                    member_id(root.id, 0)
+                )
+                children.append(child)
+        first, second = children
+        assert first.status == "queued"
+        assert (
+            second.status == "waiting_transfer"
+            and second.waiting_for == first.id
+        )
+        event, _ = await prepare(container, first, source)
+        await dispatch(container, event)
+        async with container() as scope:
+            await (await scope.get(TransferCoalescing)).advance(first.id)
+        second = await read(container, second)
+        assert second.telegram_ready and second.status == "queued"
+        event, _ = await prepare(container, second, source)
+        await dispatch(container, event)
+        assert source.calls == telegram.uploads == telegram.replays == 1
+        for root, child in zip(roots, children, strict=True):
+            child = await read(container, child)
+            async with container() as scope:
+                await (await scope.get(SpotifyCollections)).advance(
+                    advance_message(child).id
+                )
+                remaining = await (await scope.get(Jobs)).get(
+                    member_id(root.id, 1)
+                )
+            event, _ = await prepare(container, remaining, source)
+            await dispatch(container, event)
+            remaining = await read(container, remaining)
+            async with container() as scope:
+                await (await scope.get(SpotifyCollections)).advance(
+                    advance_message(remaining).id
+                )
+                usage = await (await scope.get(Quotas)).usage(root.owner_id)
+                assert usage["consumed"] == 2 * len(
+                    b"controlled-external-source-video"
+                )
+            assert (await read(container, root)).status == "completed"

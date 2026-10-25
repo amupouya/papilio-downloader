@@ -72,7 +72,6 @@ class JobRepository(MySQLRepository[DownloadJobModel]):
             col(t.profile) == profile,
             col(t.pipeline).is_(True),
             col(t.playlist).is_(None),
-            col(t.parent_id).is_(None),
             col(t.status).in_(
                 ("queued", "downloading", "delivery_queued", "delivering")
             ),
