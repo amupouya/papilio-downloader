@@ -728,3 +728,45 @@ async def test_waiter_recovery_advances_past_a_full_hundred_member_batch(
             await (await scope.get(TransferCoalescing)).advance(next_trigger)
             assert not await fixture.triggers()
         assert source.calls == telegram.uploads == 1
+
+
+async def test_legacy_manifest_is_never_replayed_as_finished_media(container):
+    from papilio.infra.db.transaction import transaction
+    from papilio.infra.db.uow import MySQLUnitOfWork
+    from sqlalchemy import update
+    from sqlmodel import col
+
+    from src.modules.delivery.infra.tables import TelegramFileTable
+    from src.modules.downloads.app.cached import CachedDownloads
+    from src.modules.downloads.infra.tables import DownloadJobTable
+
+    config = await settings(container)
+    source, telegram = (
+        SourceEngineDouble(config.artifact_root),
+        TelegramDouble(),
+    )
+    async with TestClient(TestServer(gateway(config, telegram).app)) as server:
+        config.gateway_url = str(server.make_url("")).rstrip("/")
+        first = await admit(container, "manifest:legacy")
+        event, _ = await prepare(container, first, source)
+        await dispatch(container, event)
+        async with container() as scope:
+            uow = await scope.get(MySQLUnitOfWork)
+            async with transaction():
+                await uow.execute(
+                    update(TelegramFileTable)
+                    .where(col(TelegramFileTable.job_id) == first.id)
+                    .values(filename="video.m3u8")
+                )
+                await uow.execute(
+                    update(DownloadJobTable)
+                    .where(col(DownloadJobTable.id) == first.id)
+                    .values(filename="video.m3u8")
+                )
+            references = await scope.get(ITelegramReferences)
+            assert not await references.available(123, URL)
+            assert not await references.find(123, URL)
+            cached = await scope.get(CachedDownloads)
+            assert not await cached._candidates(123, URL, None)
+        second = await admit(container, "manifest:retry")
+        assert not second.telegram_ready

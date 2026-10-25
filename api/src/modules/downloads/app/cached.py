@@ -44,7 +44,8 @@ class CachedDownloads:
         )
         for job in candidates:
             if (
-                job.profile != profile
+                job.filename.lower().endswith((".m3u8", ".mpd"))
+                or job.profile != profile
                 or job.owner_id != owner
                 or job.url != url
                 or job.status != "completed"
@@ -60,7 +61,8 @@ class CachedDownloads:
                 continue
             members = await self.items.by_job(job.id)
             if members and any(
-                item.owner_id != owner
+                item.filename.lower().endswith((".m3u8", ".mpd"))
+                or item.owner_id != owner
                 or item.item_index != index
                 or item.status != "sent"
                 or not item.receipt

@@ -69,6 +69,7 @@ class TelegramReferences:
         if expected != len(rows) or any(
             row.total_items != expected
             or row.item_index != (index if expected > 1 else -1)
+            or row.filename.lower().endswith((".m3u8", ".mpd"))
             or row.bytes <= 0
             for index, row in enumerate(rows)
         ):

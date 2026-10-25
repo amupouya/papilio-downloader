@@ -37,6 +37,8 @@ class TelegramFileRepository(MySQLRepository[TelegramFileModel]):
                 col(t.profile) == profile,
                 col(t.bot_id) == bot,
                 col(t.valid).is_(True),
+                ~func.lower(col(t.filename)).like("%.m3u8"),
+                ~func.lower(col(t.filename)).like("%.mpd"),
                 col(t.created_at) >= since,
                 col(t.public).is_(True)
                 if public_only
@@ -70,6 +72,8 @@ class TelegramFileRepository(MySQLRepository[TelegramFileModel]):
             col(t.profile) == profile,
             col(t.bot_id) == bot,
             col(t.valid).is_(True),
+            ~func.lower(col(t.filename)).like("%.m3u8"),
+            ~func.lower(col(t.filename)).like("%.mpd"),
             col(t.created_at) >= since,
             or_(col(t.owner_id) == owner, col(t.public).is_(True)),
             col(DownloadJobTable.status) == "completed",
