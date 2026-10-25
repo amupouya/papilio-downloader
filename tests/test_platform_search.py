@@ -99,3 +99,23 @@ def test_pinterest_never_turns_an_incomplete_carousel_into_a_single_file():
     pin.media = [SearchMedia(url="https://evil.test/photo.jpg", kind="image")]
     with pytest.raises(ValueError, match="search_unavailable"):
         search_download_url(SearchPlatform.PINTEREST, pin)
+
+
+def test_pinterest_hls_uses_the_real_mp4_and_never_a_playlist_document():
+    from src.modules.sources.infra.search_child import pinterest_media
+
+    hls = "https://v1.pinimg.com/videos/hls/example.m3u8"
+    mp4 = "https://v1.pinimg.com/videos/720p/example.mp4"
+    media = pinterest_media({"url": hls, "_fallback": [mp4]})
+    assert media.url == mp4 and media.kind == "video"
+    pin = SearchResult(
+        id="e1_video",
+        title="Video",
+        webpage_url="https://www.pinterest.com/pin/e1_video/",
+        media=[media],
+    )
+    assert search_download_url(SearchPlatform.PINTEREST, pin) == mp4
+    pin.media = [pinterest_media({"url": hls})]
+    assert pin.media[0].kind == "video"
+    with pytest.raises(ValueError, match="search_unavailable"):
+        search_download_url(SearchPlatform.PINTEREST, pin)

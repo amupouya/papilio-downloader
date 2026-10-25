@@ -169,6 +169,29 @@ def soundcloud(client: Any, request: SourceSearchRequest) -> SourceSearchPage:
     )
 
 
+def pinterest_media(file: dict) -> SearchMedia:
+    url = validate_url(file["url"])
+    suffix = urlsplit(url).path.rsplit(".", 1)[-1].lower()
+    if suffix in {"m3u8", "mpd"}:
+        # gallery-dl prefers HLS and includes the native progressive MP4
+        # fallback. A playlist document is never the requested video.
+        url = next(
+            (
+                validate_url(candidate)
+                for candidate in file.get("_fallback", ())
+                if urlsplit(candidate).path.lower().endswith(".mp4")
+            ),
+            url,
+        )
+        suffix = urlsplit(url).path.rsplit(".", 1)[-1].lower()
+    kind = (
+        "video" if suffix in {"mp4", "m3u8", "mpd", "webm", "mov"} else "image"
+    )
+    if suffix in {"mp3", "m4a", "aac", "ogg"}:
+        kind = "audio"
+    return SearchMedia(url=url, kind=kind)
+
+
 def pinterest(request: SourceSearchRequest) -> SourceSearchPage:
     from gallery_dl import config, extractor
 
@@ -208,12 +231,7 @@ def pinterest(request: SourceSearchRequest) -> SourceSearchPage:
                 ]
                 or None,
                 media=[
-                    SearchMedia(
-                        url=validate_url(file["url"]),
-                        kind="video"
-                        if ".mp4" in urlsplit(file["url"]).path
-                        else "image",
-                    )
+                    pinterest_media(file)
                     for file in files
                     if file.get("url") and not file["url"].startswith("text:")
                 ],

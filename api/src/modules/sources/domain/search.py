@@ -13,7 +13,10 @@ def search_download_url(platform: SearchPlatform, result: SearchResult) -> str:
         # A partial carousel is never presented as a complete download.
         raise ValueError("search_collection_unavailable")
     url = validate_url(result.media[0].url)
-    host = (urlsplit(url).hostname or "").lower()
+    parts = urlsplit(url)
+    if parts.path.lower().endswith((".m3u8", ".mpd")):
+        raise ValueError("search_unavailable")
+    host = (parts.hostname or "").lower()
     if host != "pinimg.com" and not host.endswith(".pinimg.com"):
         raise ValueError("search_unavailable")
     return url

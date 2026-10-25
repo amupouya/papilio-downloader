@@ -26,7 +26,9 @@ class Discovery:
 
     async def start(self, owner: int, query: SearchQuery) -> SearchView:
         key = sha256(
-            (query.platform + ":" + query.query.casefold()).encode()
+            (
+                "search.v2:" + query.platform + ":" + query.query.casefold()
+            ).encode()
         ).hexdigest()
         cached = await self.cached(owner, key)
         if cached is None:
