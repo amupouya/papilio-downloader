@@ -11,7 +11,7 @@ from aiogram.types import (
 
 from downloader_bot.domain.live_search import PREFIXES
 from downloader_bot.presentation import digits
-from downloader_contracts.search import SearchPlatform, SearchView
+from downloader_contracts.search import SearchHit, SearchPlatform, SearchView
 
 PLATFORMS = {
     SearchPlatform.YOUTUBE: "▶️ YouTube",
@@ -112,6 +112,15 @@ def search_error(code: str) -> str:
     }.get(code, "☁️ منبع جست‌وجو فعلاً پاسخ نداد؛ کمی بعد دوباره امتحان کن.")
 
 
+def inline_description(row: SearchHit, platform: SearchPlatform) -> str:
+    facts = [row.creator[:65]] if row.creator else []
+    if row.duration is not None and row.duration <= 604800:
+        minutes, seconds = divmod(int(row.duration), 60)
+        facts.append(f"⏱ {minutes}:{seconds:02}")
+    facts.append(PLATFORMS[platform])
+    return " · ".join(facts)
+
+
 def inline_results(
     page: SearchView, username: str
 ) -> list[InlineQueryResultArticle]:
@@ -120,15 +129,8 @@ def inline_results(
         InlineQueryResultArticle(
             id=f"{id}_{index}",
             title=row.title[:180],
-            description=" · ".join(
-                value
-                for value in [
-                    row.creator,
-                    PLATFORMS[page.platform],
-                    "انتخاب کیفیت و دریافت در پاپیلیو",
-                ]
-                if value
-            )[:250],
+            thumbnail_url=row.cover_url,
+            description=inline_description(row, page.platform),
             input_message_content=InputTextMessageContent(
                 message_text=(
                     f"{PLATFORMS[page.platform]}\n\n"

@@ -167,3 +167,43 @@ async def test_inline_capacity_fails_fast_and_releases_after_cancellation():
     results = await asyncio.gather(*tasks, return_exceptions=True)
     assert isinstance(results[0], asyncio.CancelledError)
     assert not live.lanes and not live.capacity.locked()
+
+
+def test_inline_cover_rejects_private_urls():
+    from pydantic import ValidationError
+
+    from downloader_contracts.search import SearchCover
+
+    value = page()
+    value.results[0].cover_url = "https://i.ytimg.com/vi/abc/hqdefault.jpg"
+    assert (
+        inline_results(value, "test_bot")[0].thumbnail_url
+        == value.results[0].cover_url
+    )
+    for bad in [
+        "http://127.0.0.1/cover.jpg",
+        "https://ytimg.com.evil.test/a.jpg",
+        "https://user:secret@i.ytimg.com/a.jpg",
+    ]:
+        with pytest.raises(ValidationError):
+            SearchCover(cover_url=bad)
+
+
+def test_source_cover_selection_keeps_real_artwork_and_omits_unknown_hosts():
+    from src.modules.sources.infra.search_child import cover_url, result
+
+    image = "https://i1.sndcdn.com/artworks-real-t500x500.jpg"
+    found = result(
+        dict(
+            id="123",
+            title="Song",
+            webpage_url="https://soundcloud.com/artist/song",
+            thumbnail=image,
+        ),
+        SearchPlatform.SOUNDCLOUD,
+    )
+    assert found.cover_url == image
+    assert cover_url({"thumbnail": "https://private.test/art.jpg"}) is None
+    assert cover_url(
+        {"thumbnails": [{"url": "https://i.ytimg.com/vi/abc/hqdefault.jpg"}]}
+    )

@@ -33,6 +33,7 @@ def external(monkeypatch):
                 SearchResult(
                     id=str(i),
                     title=f"Song {i}",
+                    cover_url=f"https://i.ytimg.com/vi/abcdefgh{i:03}/hqdefault.jpg",
                     webpage_url=f"https://www.youtube.com/watch?v=abcdefgh{i:03}",
                 )
                 for i in range(start, start + 12)

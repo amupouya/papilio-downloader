@@ -83,6 +83,9 @@ async def test_inline_select_keeps_owner_check_and_existing_quality(
         answer = session.calls[-1]
         assert isinstance(answer, AnswerInlineQuery) and answer.is_personal
         assert len(answer.results) == 5
+        assert answer.results[0].thumbnail_url.startswith(
+            "https://i.ytimg.com/"
+        )
         token = (
             answer.results[0]
             .reply_markup.inline_keyboard[0][0]

@@ -84,6 +84,17 @@ are pending. An ordinary website page is not treated as a downloadable file.
 
 ## Platform search
 
+Search result snapshots now include an optional validated public CDN cover URL.
+The YouTube/SoundCloud extractors retain the thumbnail already returned in search
+metadata; Pinterest retains its original image/poster. No per-result metadata or
+image-download request is added on the server. Telegram inline articles use the
+cover as their native thumbnail, with creator and duration in the description.
+Untrusted/non-HTTPS image hosts are omitted. The optional field is stored in the
+existing JSON snapshot; no schema revision is required. The search cache key is
+versioned so earlier snapshots without artwork are not reused as new results.
+Current code verification: 513 passed, two optional checks skipped, Ruff/Pyright
+passed. Live cover retrieval and inline activation remain to be checked.
+
 The Telegram gateway also implements inline typeahead with a 600 ms debounce,
 latest-query fencing, at most three concurrent backend lookups, personal Telegram
 result caching and owner-bound pagination/deep links. Selection uses the existing

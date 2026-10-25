@@ -172,6 +172,14 @@ class SearchUpdates:
                 reply_markup=platform_picker(self.inline_enabled),
             )
             return
+        if len(parts) == 3 and parts[1] == "source" and self.inline_enabled:
+            await state.clear()
+            await message.edit_text(
+                SEARCH_INTRO,
+                parse_mode="HTML",
+                reply_markup=platform_picker(True),
+            )
+            return
         if len(parts) == 3 and parts[1] == "source":
             try:
                 platform = SearchPlatform(parts[2])

@@ -12,6 +12,7 @@ from typing import Any, cast
 from urllib.parse import urlencode, urlsplit
 
 from downloader_contracts.search import (
+    SearchCover,
     SearchMedia,
     SearchPlatform,
     SearchResult,
@@ -27,6 +28,23 @@ class QuietLog:
         pass
 
     warning = error = debug
+
+
+def cover_url(info: dict) -> str | None:
+    candidates = [info.get("thumbnail")]
+    candidates.extend(
+        row.get("url")
+        for row in reversed(info.get("thumbnails") or [])
+        if isinstance(row, dict)
+    )
+    for url in candidates:
+        if not isinstance(url, str):
+            continue
+        try:
+            return SearchCover(cover_url=url).cover_url
+        except ValueError:
+            continue
+    return None
 
 
 def result(info: dict, platform: SearchPlatform) -> SearchResult:
@@ -46,6 +64,7 @@ def result(info: dict, platform: SearchPlatform) -> SearchResult:
         or None,
         duration=info.get("duration"),
         views=info.get("view_count"),
+        cover_url=cover_url(info),
     )
 
 
@@ -230,6 +249,14 @@ def pinterest(request: SourceSearchRequest) -> SourceSearchPage:
                     :200
                 ]
                 or None,
+                cover_url=cover_url(
+                    {
+                        "thumbnail": (
+                            (pin.get("images") or {}).get("orig") or {}
+                        ).get("url"),
+                        "thumbnails": list((pin.get("images") or {}).values()),
+                    }
+                ),
                 media=[
                     pinterest_media(file)
                     for file in files

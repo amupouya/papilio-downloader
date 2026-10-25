@@ -2,6 +2,7 @@
 
 from enum import StrEnum
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -31,7 +32,34 @@ class SearchMedia(BaseModel):
     kind: Literal["audio", "video", "image"]
 
 
-class SearchResult(BaseModel):
+class SearchCover(BaseModel):
+    cover_url: str | None = Field(default=None, max_length=2048, repr=False)
+
+    @field_validator("cover_url")
+    @classmethod
+    def public_image(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        parts = urlsplit(value)
+        host = (parts.hostname or "").lower()
+        domains = ("ytimg.com", "sndcdn.com", "pinimg.com")
+        if (
+            parts.scheme != "https"
+            or parts.username
+            or parts.password
+            or parts.port not in (None, 443)
+            or parts.fragment
+            or any(ord(char) < 33 for char in value)
+            or not any(
+                host == domain or host.endswith("." + domain)
+                for domain in domains
+            )
+        ):
+            raise ValueError("invalid_search_cover")
+        return value
+
+
+class SearchResult(SearchCover):
     id: str = Field(min_length=1, max_length=256)
     title: str = Field(max_length=500)
     webpage_url: str = Field(max_length=4096)
@@ -51,7 +79,7 @@ class SourceSearchRequest(SearchQuery):
     continuation: dict | None = None
 
 
-class SearchHit(BaseModel):
+class SearchHit(SearchCover):
     title: str
     webpage_url: str
     creator: str | None = None
