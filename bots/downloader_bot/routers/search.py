@@ -2,7 +2,7 @@ from uuid import UUID
 
 from aiogram import F, Router
 from aiogram.exceptions import TelegramBadRequest
-from aiogram.filters import Command, StateFilter
+from aiogram.filters import Command, CommandObject, CommandStart, StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, LinkPreviewOptions, Message
@@ -10,8 +10,10 @@ from pydantic import ValidationError
 
 from downloader_bot.app.search import ISearchRequests, OfferDownload
 from downloader_bot.domain.errors import DownloadRequestFailed
+from downloader_bot.domain.live_search import selection, selection_link
 from downloader_bot.presentation_search import (
     PLATFORMS,
+    SEARCH_INTRO,
     platform_picker,
     results_card,
     search_error,
@@ -24,12 +26,36 @@ class SearchState(StatesGroup):
 
 
 class SearchUpdates:
-    def __init__(self, requests: ISearchRequests, offer: OfferDownload):
+    def __init__(
+        self,
+        requests: ISearchRequests,
+        offer: OfferDownload,
+        inline_enabled: bool = False,
+        bot_id: int | None = None,
+        username: str | None = None,
+    ):
         self.requests, self.offer = requests, offer
+        self.inline_enabled, self.bot_id, self.username = (
+            inline_enabled,
+            bot_id,
+            username,
+        )
         self.router = Router(name="platform_search")
         self.router.message.filter(F.chat.type == "private")
         self.router.callback_query.filter(F.message.chat.type == "private")
         self.router.message.register(self.start, Command("search"))
+        self.router.message.register(
+            self.start, CommandStart(deep_link=True, magic=F.args == "search")
+        )
+        self.router.message.register(
+            self.selected_start,
+            CommandStart(deep_link=True, magic=F.args.startswith("sp_")),
+        )
+        if bot_id is not None and username:
+            self.router.message.register(
+                self.selected_message, F.via_bot.id == bot_id, F.entities
+            )
+
         self.router.callback_query.register(
             self.callback, F.data.startswith("ps:") | (F.data == "menu:search")
         )
@@ -39,17 +65,64 @@ class SearchUpdates:
             StateFilter(SearchState.query),
             F.text,
             ~F.text.startswith("/"),
-            ~F.text.contains("http"),
+            ~F.text.regexp(r"https?://"),
         )
 
     async def start(self, message: Message, state: FSMContext):
         await state.clear()
         await message.answer(
-            "🔎 <b>کجا بگردیم؟</b>\n\n"
-            "سرویس را انتخاب کن، بعد نام یا عبارت را بنویس.",
+            SEARCH_INTRO,
             parse_mode="HTML",
-            reply_markup=platform_picker(),
+            reply_markup=platform_picker(self.inline_enabled),
         )
+
+    async def selected_start(
+        self, message: Message, state: FSMContext, command: CommandObject
+    ):
+        try:
+            id, index = selection(command.args or "")
+        except ValueError:
+            await message.answer(search_error("search_expired"))
+            return
+        await self.open_selection(message, state, id, index)
+
+    async def selected_message(self, message: Message, state: FSMContext):
+        if not self.username:
+            return
+        link = next(
+            (
+                entity.url
+                for entity in message.entities or []
+                if entity.type == "text_link"
+                and entity.url
+                and "?start=sp_" in entity.url
+            ),
+            None,
+        )
+        if link is None:
+            return
+        try:
+            id, index = selection_link(link, self.username)
+        except ValueError:
+            await message.answer(search_error("search_expired"))
+            return
+        await self.open_selection(message, state, id, index)
+
+    async def open_selection(
+        self, message: Message, state: FSMContext, id: str, index: int
+    ):
+        if (
+            message.from_user is None
+            or message.chat.id != message.from_user.id
+        ):
+            return
+        try:
+            selected = await self.requests.search_selection(
+                message.from_user.id, id, index
+            )
+            await self.offer(message, state, selected.url)
+        except DownloadRequestFailed as error:
+            await message.answer(search_error(str(error)))
 
     async def query(self, message: Message, state: FSMContext):
         if message.from_user is None or message.text is None:
@@ -77,7 +150,8 @@ class SearchUpdates:
             )
         except DownloadRequestFailed as error:
             await pending.edit_text(
-                search_error(str(error)), reply_markup=platform_picker()
+                search_error(str(error)),
+                reply_markup=platform_picker(self.inline_enabled),
             )
 
     async def callback(self, callback: CallbackQuery, state: FSMContext):
@@ -93,9 +167,9 @@ class SearchUpdates:
         if callback.data in {"ps:home", "menu:search"}:
             await state.clear()
             await message.answer(
-                "🔎 <b>کجا بگردیم؟</b>",
+                SEARCH_INTRO,
                 parse_mode="HTML",
-                reply_markup=platform_picker(),
+                reply_markup=platform_picker(self.inline_enabled),
             )
             return
         if len(parts) == 3 and parts[1] == "source":
@@ -106,8 +180,13 @@ class SearchUpdates:
             await state.clear()
             await state.set_state(SearchState.query)
             await state.update_data(search_platform=platform.value)
-            await message.answer(
-                f"{PLATFORMS[platform]}\nنام آهنگ، ویدیو یا موضوع را بنویس ✨"
+            await message.edit_text(
+                f"{PLATFORMS[platform]}\n\n"
+                "<b>دنبال چی می‌گردی؟</b>\n"
+                "نام آهنگ، هنرمند یا موضوع را در یک پیام بنویس.\n\n"
+                "<i>بعد از انتخاب نتیجه، کیفیت دانلود را تعیین می‌کنی.</i>",
+                parse_mode="HTML",
+                reply_markup=platform_picker(self.inline_enabled),
             )
             return
         if len(parts) != 4:

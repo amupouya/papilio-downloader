@@ -7,6 +7,7 @@ from aiohttp import web
 
 from downloader_bot.app.delivery import DocumentDelivery
 from downloader_bot.app.download_requests import DownloadRequests
+from downloader_bot.app.live_search import LiveSearch
 from downloader_bot.app.music_cards import MusicCards
 from downloader_bot.app.notices import UserNotices
 from downloader_bot.app.playlists import PlaylistRequests
@@ -28,6 +29,7 @@ from downloader_bot.presentation import (
     job_screen,
 )
 from downloader_bot.routers.downloads import Updates
+from downloader_bot.routers.inline_search import InlineSearchUpdates
 from downloader_bot.routers.library import LibraryUpdates
 from downloader_bot.routers.media import MediaUpdates
 from downloader_bot.routers.playlists import PlaylistUpdates
@@ -40,7 +42,13 @@ from downloader_bot.routers.tips import TipUpdates
 
 
 def compose(
-    bot: Bot, backend: Backend, settings: BotSettings, bot_id: int
+    bot: Bot,
+    backend: Backend,
+    settings: BotSettings,
+    bot_id: int,
+    *,
+    inline_enabled: bool = False,
+    username: str | None = None,
 ) -> tuple[Dispatcher, Gateway]:
     dispatcher = Dispatcher()
     dispatcher.include_router(MediaUpdates(backend).router)
@@ -62,7 +70,15 @@ def compose(
         PlaylistUpdates(playlist_requests, progress).router
     )
     updates = Updates(download_requests, progress, backend, backend)
-    dispatcher.include_router(SearchUpdates(backend, updates.offer).router)
+    dispatcher.include_router(
+        SearchUpdates(
+            backend, updates.offer, inline_enabled, bot_id, username
+        ).router
+    )
+    if inline_enabled and username:
+        dispatcher.include_router(
+            InlineSearchUpdates(LiveSearch(backend), username).router
+        )
     dispatcher.include_router(updates.router)
     gateway = Gateway(
         DocumentDelivery(
@@ -92,7 +108,14 @@ async def main() -> None:
             backend = Backend(client, settings)
             me = await bot.get_me()
             await BotBranding(bot).configure()
-            dispatcher, gateway = compose(bot, backend, settings, me.id)
+            dispatcher, gateway = compose(
+                bot,
+                backend,
+                settings,
+                me.id,
+                inline_enabled=bool(me.supports_inline_queries),
+                username=me.username,
+            )
             runner = web.AppRunner(gateway.app, access_log=None)
             await runner.setup()
             try:
@@ -104,6 +127,7 @@ async def main() -> None:
                     handle_as_tasks=True,
                     tasks_concurrency_limit=16,
                     allowed_updates=[
+                        "inline_query",
                         "message",
                         "callback_query",
                         "pre_checkout_query",

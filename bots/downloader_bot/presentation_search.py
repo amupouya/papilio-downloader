@@ -2,8 +2,15 @@ from html import escape
 from uuid import UUID
 
 from aiogram.types import InlineKeyboardButton as Button
-from aiogram.types import InlineKeyboardMarkup
+from aiogram.types import (
+    InlineKeyboardMarkup,
+    InlineQueryResultArticle,
+    InputTextMessageContent,
+    LinkPreviewOptions,
+)
 
+from downloader_bot.domain.live_search import PREFIXES
+from downloader_bot.presentation import digits
 from downloader_contracts.search import SearchPlatform, SearchView
 
 PLATFORMS = {
@@ -13,36 +20,58 @@ PLATFORMS = {
 }
 
 
-def platform_picker() -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [Button(text=name, callback_data=f"ps:source:{platform}")]
-            for platform, name in PLATFORMS.items()
+SEARCH_INTRO = (
+    "🦋 <b>پاپیلیو • جست‌وجو</b>\n\n"
+    "آهنگ یا ویدیوی بعدیت رو پیدا کن.\n"
+    "<blockquote>نام آهنگ، هنرمند یا موضوع را بنویس؛\n"
+    "نتیجه را انتخاب کن و با کیفیت دلخواه بگیر.</blockquote>\n\n"
+    "از کجا شروع کنیم؟"
+)
+
+
+def platform_picker(inline_enabled: bool = False) -> InlineKeyboardMarkup:
+    prefixes = {value: key for key, value in PREFIXES.items()}
+    buttons = [
+        [
+            Button(
+                text=name,
+                style="primary",
+                switch_inline_query_current_chat=(
+                    prefixes[platform] + " " if inline_enabled else None
+                ),
+                callback_data=None
+                if inline_enabled
+                else f"ps:source:{platform}",
+            )
         ]
-        + [[Button(text="🦋 خانه", callback_data="menu:home")]]
-    )
+        for platform, name in PLATFORMS.items()
+    ]
+    buttons.append([Button(text="🦋 خانه", callback_data="menu:home")])
+    return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 
 def results_card(page: SearchView) -> tuple[str, InlineKeyboardMarkup]:
     title = (
-        f"🔎 <b>{PLATFORMS[page.platform]}</b>\n«{escape(page.query[:80])}»\n"
+        f"{PLATFORMS[page.platform]} • <b>نتایج جست‌وجو</b>\n"
+        f"<blockquote>{escape(page.query[:80])}</blockquote>"
     )
-    lines = []
-    buttons = []
+    lines, buttons = [], []
     id = UUID(page.id).hex
     for index, row in enumerate(page.results, page.offset):
         duration = ""
-        if row.duration is not None:
+        if row.duration is not None and row.duration <= 604800:
             minutes, seconds = divmod(int(row.duration), 60)
             duration = f" · {minutes}:{seconds:02}"
         creator = f"\n{escape(row.creator[:40])}" if row.creator else ""
         lines.append(
-            f"<b>{index + 1}. {escape(row.title[:65])}</b>{creator}{duration}"
+            f"<b>{digits(index + 1)} · {escape(row.title[:65])}</b>"
+            f"{creator}{duration}"
         )
         buttons.append(
             [
                 Button(
-                    text=f"⬇️ دریافت {index + 1}",
+                    text=f"{digits(index + 1)} · {row.title[:35]}",
+                    style="primary",
                     callback_data=f"ps:pick:{id}:{index}",
                 )
             ]
@@ -60,20 +89,13 @@ def results_card(page: SearchView) -> tuple[str, InlineKeyboardMarkup]:
     if page.has_next:
         next_offset = page.offset + 5 if page.results else page.offset
         navigation.append(
-            Button(
-                text="▶️ بعدی",
-                callback_data=f"ps:page:{id}:{next_offset}",
-            )
+            Button(text="▶️ بعدی", callback_data=f"ps:page:{id}:{next_offset}")
         )
     if navigation:
         buttons.append(navigation)
     buttons.append([Button(text="🔎 جست‌وجوی تازه", callback_data="ps:home")])
-    text = (
-        title
-        + "\n"
-        + "\n\n".join(lines)
-        + "\n\nکیفیت را پس از انتخاب نتیجه تعیین کن ✨"
-    )
+    text = title + "\n\n" + "\n\n".join(lines)
+    text += "\n\n🎚 یک نتیجه را انتخاب کن؛ کیفیت در گام بعدی."
     return text, InlineKeyboardMarkup(inline_keyboard=buttons)
 
 
@@ -88,3 +110,47 @@ def search_error(code: str) -> str:
         ),
         "search_disabled": "🔎 جست‌وجو هنوز روی سرور فعال نشده است.",
     }.get(code, "☁️ منبع جست‌وجو فعلاً پاسخ نداد؛ کمی بعد دوباره امتحان کن.")
+
+
+def inline_results(
+    page: SearchView, username: str
+) -> list[InlineQueryResultArticle]:
+    id = UUID(page.id).hex
+    return [
+        InlineQueryResultArticle(
+            id=f"{id}_{index}",
+            title=row.title[:180],
+            description=" · ".join(
+                value
+                for value in [
+                    row.creator,
+                    PLATFORMS[page.platform],
+                    "انتخاب کیفیت و دریافت در پاپیلیو",
+                ]
+                if value
+            )[:250],
+            input_message_content=InputTextMessageContent(
+                message_text=(
+                    f"{PLATFORMS[page.platform]}\n\n"
+                    f"<b>{escape(row.title[:240])}</b>\n"
+                    f"{escape((row.creator or '')[:80])}\n\n"
+                    f'<a href="https://t.me/{username}?start=sp_{id}_{index}">'
+                    "🎚 انتخاب کیفیت و دریافت</a>"
+                ),
+                parse_mode="HTML",
+                link_preview_options=LinkPreviewOptions(is_disabled=True),
+            ),
+            reply_markup=InlineKeyboardMarkup(
+                inline_keyboard=[
+                    [
+                        Button(
+                            text="🎚 انتخاب کیفیت و دریافت",
+                            style="primary",
+                            url=f"https://t.me/{username}?start=sp_{id}_{index}",
+                        )
+                    ]
+                ]
+            ),
+        )
+        for index, row in enumerate(page.results, page.offset)
+    ]

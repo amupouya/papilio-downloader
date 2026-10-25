@@ -84,6 +84,25 @@ are pending. An ordinary website page is not treated as a downloadable file.
 
 ## Platform search
 
+The Telegram gateway also implements inline typeahead with a 600 ms debounce,
+latest-query fencing, at most three concurrent backend lookups, personal Telegram
+result caching and owner-bound pagination/deep links. Selection uses the existing
+quality menu; it does not start a download or bypass admission. This requires
+`/setinline` in BotFather. On 2026-10-25 `getMe.supports_inline_queries` was false
+and the owner could not access BotFather, so inline remains **inactive**. The
+redesigned ordinary search remains available. Polling accepts `inline_query`;
+the live router and inline picker buttons activate only when Telegram reports
+support on bot startup. No inline-feedback setting is required.
+
+The home menu, source picker and result cards were redesigned together. Result
+buttons carry titles; direct-link and collection flows retain their existing
+callbacks. A user-approved broadcast is pending; no announcement has been sent.
+Pre-deployment verification: 511 tests passed, two optional checks skipped;
+Ruff and Pyright passed. Native DB/HTTP/Telegram-update-shape checks cover inline
+selection through the ordinary quality flow and rejection by a different owner.
+Typing races, cancellation cleanup and capacity rejection were also tested.
+These checks do not prove an actual Telegram inline session while it is disabled.
+
 `/search` provides native YouTube, SoundCloud and Pinterest results without a
 user-supplied API key. Select a platform, enter a phrase, browse five results per
 screen, then choose a result and its download quality. Platform order is retained;

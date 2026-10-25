@@ -143,24 +143,23 @@ STATUSES = {
 }
 
 HOME_BUTTONS = (
-    (Button("🔗 دانلود جدید", "menu:new", "primary"),),
-    (Button("🔎 جست‌وجو", "menu:search"),),
-    (Button("🎶 پلی‌لیست‌های من", "menu:playlists"),),
-    (Button("📚 کتابخانهٔ من", "lib:open"),),
-    (Button("⚙️ تنظیمات دانلود", "menu:settings"),),
+    (
+        Button("🔎 جست‌وجو", "menu:search", "primary"),
+        Button("🔗 دانلود لینک", "menu:new", "primary"),
+    ),
+    (
+        Button("🎶 پلی‌لیست‌ها", "menu:playlists"),
+        Button("📚 کتابخانه", "lib:open"),
+    ),
     (
         Button("📂 دانلودهای من", "menu:jobs"),
-        Button("📊 گزارش من", "menu:stats"),
+        Button("⚙️ تنظیمات", "menu:settings"),
     ),
-    (
-        Button("◉ سهمیه", "menu:usage"),
-        Button("💡 راهنما", "menu:help"),
-    ),
-    (
-        Button("⭐ حمایت از پاپیلیو", "menu:support"),
-        Button("🦋 دربارهٔ ما", "menu:about"),
-    ),
+    (Button("💎 سهمیه", "menu:usage"), Button("📊 گزارش من", "menu:stats")),
+    (Button("⭐ حمایت", "menu:support"), Button("💡 راهنما", "menu:help")),
+    (Button("🦋 دربارهٔ پاپیلیو", "menu:about"),),
 )
+
 BACK_HOME = (Button("🦋 خانه", "menu:home"),)
 
 
@@ -190,11 +189,12 @@ def error_screen(code: str) -> Screen:
 
 def home_screen() -> Screen:
     return Screen(
-        "<b>هر لینک، یک فایل آماده</b>\n\n"
-        "لینک آهنگ، ویدیو یا پست را همین‌جا بفرست.\n"
-        "🎧 MP3  ·  🎬 MP4\n\n"
-        "<blockquote>پیشرفت زنده · ارسال به ترتیب\n"
-        "بدون ZIP · دریافت تک‌تک فایل‌ها</blockquote>",
+        "🦋 <b>پاپیلیو</b>\n"
+        "موسیقی و ویدیو، به سلیقهٔ تو.\n\n"
+        "🔎 نامش رو می‌دونی؟ جست‌وجو کن.\n"
+        "🔗 لینکش رو داری؟ همین‌جا بفرست.\n\n"
+        "<blockquote>🎧 آهنگ MP3 · 🎬 ویدیو MP4\n"
+        "کیفیت دلخواه · پلی‌لیست‌های شخصی</blockquote>",
         HOME_BUTTONS,
         "header",
     )
