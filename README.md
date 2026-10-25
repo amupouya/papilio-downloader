@@ -93,14 +93,24 @@ Untrusted/non-HTTPS image hosts are omitted. The optional field is stored in the
 existing JSON snapshot; no schema revision is required. The search cache key is
 versioned so earlier snapshots without artwork are not reused as new results.
 Current code verification: 513 passed, two optional checks skipped, Ruff/Pyright
-passed. Live cover retrieval and inline activation remain to be checked.
+passed. Live verification on application release
+`a0ebca51b5b94bc4d4fd91180f879dbb64e3b8f4`: all five returned hits for each
+of YouTube, SoundCloud and Pinterest retained covers. One image per provider was
+fetched through the isolated public-socket boundary with a bounded range read;
+all three returned valid image bodies (WebP/JPEG, HTTP 200/206). All seven roles
+were healthy with zero restarts/OOM. This proves metadata/image retrieval, not a
+real Telegram inline session. After the owner reported enabling inline, both the
+local and official cloud `getMe` still returned `supports_inline_queries=false`
+for `@amu_downloader_bot`; activation is awaiting clarification of BotFather's
+final response. No public announcement was sent.
 
 The Telegram gateway also implements inline typeahead with a 600 ms debounce,
 latest-query fencing, at most three concurrent backend lookups, personal Telegram
 result caching and owner-bound pagination/deep links. Selection uses the existing
 quality menu; it does not start a download or bypass admission. This requires
-`/setinline` in BotFather. On 2026-10-25 `getMe.supports_inline_queries` was false
-and the owner could not access BotFather, so inline remains **inactive**. The
+`/setinline` in BotFather. On 2026-10-25 the owner first lacked BotFather access, then reported enabling
+inline. Subsequent local and cloud `getMe.supports_inline_queries` checks still
+returned false, so inline remains **inactive** pending activation confirmation. The
 redesigned ordinary search remains available. Polling accepts `inline_query`;
 the live router and inline picker buttons activate only when Telegram reports
 support on bot startup. No inline-feedback setting is required.
@@ -1742,3 +1752,10 @@ Latest platform-search runtime verification (2026-10-25):
 `b2351fd2d27f279121953650082242649a1cf772`; see **Platform search** above.
 This supersedes earlier search-removal UI status only for the newly requested
 platform search. The old music recognition/lyrics/discovery routes remain retired.
+
+
+Latest cover-search runtime verification (2026-10-25):
+`a0ebca51b5b94bc4d4fd91180f879dbb64e3b8f4`, unchanged schema `k1f793d64c02`.
+The updated native inline renderer has not been exercised with a real inline
+query because Telegram still reports that feature disabled. No claim of live
+inline completion or permission to broadcast is implied by passing tests.
