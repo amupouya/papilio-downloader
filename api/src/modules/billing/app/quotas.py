@@ -91,6 +91,15 @@ class QuotaCommands:
         )
 
     @transactional
+    async def remaining_reservation(self, job_id: str) -> int:
+        reservation = await self.reservations.get(job_id)
+        return (
+            reservation.amount - reservation.consumed
+            if reservation.state == "held"
+            else 0
+        )
+
+    @transactional
     async def usage(self, owner_id: int) -> dict[str, int]:
         bucket = await self._bucket(owner_id)
         return {

@@ -16,6 +16,11 @@ class AdmissionGuardModel(BaseEntity):
 
 
 class DownloadJobModel(BaseEntity):
+    waiting_for: str | None = CharField(36, default=None, nullable=True)
+    collection_kind: str | None = CharField(8, default=None, nullable=True)
+    pipeline: bool = BoolField(default=False, server_default="0")
+    telegram_ready: bool = BoolField(default=False, server_default="0")
+    prepare_event_id: str | None = CharField(36, default=None, nullable=True)
     profile: str = CharField(8, default="auto", server_default="auto")
     id: str = CharField(36, primary_key=True)
     owner_id: int = BigIntField()

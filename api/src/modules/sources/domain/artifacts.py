@@ -24,3 +24,4 @@ class SourceFile:
     )
     members: tuple[SourceMember, ...] = ()
     media: MediaMetadata | None = None
+    public: bool = False

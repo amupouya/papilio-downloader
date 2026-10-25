@@ -29,6 +29,7 @@ from src.modules.sources.infra.pinterest import pinterest
 from src.modules.sources.infra.progress import ExtractionProgress
 from src.modules.sources.infra.radiojavan import radiojavan
 from src.modules.sources.infra.spotify import SpotifyCatalogue
+from src.modules.sources.infra.tiktok import tiktok
 from src.modules.sources.infra.twitter import twitter
 
 
@@ -343,6 +344,14 @@ def main() -> dict:
     with PublicDownloader(cast(Any, options)) as downloader:
         social_info = None
         platform = source_platform(url)
+        if platform == "tiktok" and request.get("tiktok_resolver_url"):
+            try:
+                social_info = tiktok(
+                    downloader, url, request["tiktok_resolver_url"]
+                )
+            except ValueError as error:
+                if str(error) != "source_unavailable":
+                    raise
         if platform == "instagram":
             from src.modules.sources.infra.instagram import instagram
 
@@ -496,7 +505,7 @@ def main() -> dict:
     result["media"] = (
         members[0]["media"]
         if len(outputs) == 1
-        else public_metadata(platform or "direct", info)
+        else public_metadata(platform or "other", info)
     )
     if len(outputs) > 1:
         result["members"] = members

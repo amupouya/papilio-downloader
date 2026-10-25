@@ -1,6 +1,9 @@
 import asyncio
 
-from papilio_tasks.apps.schedulers.backends.rabbit import RabbitScheduler
+from papilio_tasks.apps.schedulers.backends.rabbit import (
+    RabbitQueue,
+    RabbitScheduler,
+)
 
 from src.modules.downloads.interfaces import JobData
 from src.modules.messaging.inbox.public import (
@@ -37,6 +40,8 @@ class SweepRecognitionInputs(RabbitScheduler):
 
 
 class ArchiveAttemptTask(RabbitScheduler):
+    queue = RabbitQueue(name="archive")
+
     def __init__(
         self,
         inbox: IInbox,
@@ -80,6 +85,7 @@ class ArchiveAttemptTask(RabbitScheduler):
 
 
 class ArchiveOldAttempts(RabbitScheduler):
+    queue = RabbitQueue(name="archive")
     schedule = [{"interval": 60}]
 
     def __init__(

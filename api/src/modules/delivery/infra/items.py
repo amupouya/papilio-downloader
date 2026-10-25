@@ -48,9 +48,7 @@ class ItemRepository(MySQLRepository[DeliveryItemModel]):
         )
         return tuple(url for url in result.scalars() if url is not None)
 
-    async def retryable_origins(
-        self, owner: int, job: str
-    ) -> tuple[str, ...]:
+    async def retryable_origins(self, owner: int, job: str) -> tuple[str, ...]:
         result = await self.uow.execute(
             select(col(self.table.origin_url))
             .where(

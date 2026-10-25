@@ -43,10 +43,11 @@ class TelegramClient:
     async def send_file(
         self,
         owner: int,
-        path: Path,
+        path: Path | None,
         filename: str,
         caption: str,
         *,
+        file_id: str | None = None,
         media: MediaMetadata | None = None,
         details_action: str | None = None,
     ) -> DeliveryResult:
@@ -55,7 +56,7 @@ class TelegramClient:
                 BufferedInputFile(
                     base64.b64decode(media.cover_jpeg), filename="cover.jpg"
                 )
-                if media is not None and media.cover_jpeg
+                if file_id is None and media is not None and media.cover_jpeg
                 else None
             )
             markup = (
@@ -90,7 +91,13 @@ class TelegramClient:
                             )
                         ]
                     )
-            upload = FSInputFile(path, filename=filename)
+            if file_id is None and path is None:
+                return DeliveryResult(outcome="rejected")
+            if file_id is not None:
+                upload = file_id
+            else:
+                assert path is not None
+                upload = FSInputFile(path, filename=filename)
             if filename.lower().endswith(".mp3"):
                 message = await self.bot.send_audio(
                     owner,
@@ -123,11 +130,35 @@ class TelegramClient:
                     reply_markup=markup,
                     request_timeout=self.upload_seconds,
                 )
+            uploaded = (
+                getattr(message, "audio", None)
+                or getattr(message, "video", None)
+                or getattr(message, "document", None)
+            )
+            identity = getattr(self.bot, "id", None)
+            reference = getattr(uploaded, "file_id", None)
             return DeliveryResult(
-                outcome="sent", message_id=message.message_id
+                outcome="sent",
+                message_id=message.message_id,
+                telegram_file_id=reference
+                if isinstance(reference, str)
+                else None,
+                bot_id=identity if isinstance(identity, int) else None,
+            )
+        except TelegramBadRequest as error:
+            invalid_reference = file_id is not None and any(
+                text in str(error).lower()
+                for text in (
+                    "wrong file identifier",
+                    "wrong remote file identifier",
+                    "file reference expired",
+                    "file_id is invalid",
+                )
+            )
+            return DeliveryResult(
+                outcome="cache_miss" if invalid_reference else "rejected"
             )
         except (
-            TelegramBadRequest,
             TelegramForbiddenError,
             TelegramRetryAfter,
             FileNotFoundError,

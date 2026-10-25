@@ -13,9 +13,20 @@ from downloader_contracts.reminders import ReminderPolicy
 @dataclass(frozen=True, kw_only=True)
 class TaskSettings(RedisSettings):
     broker_url: SecretStr
+    separate_queues: bool = False
+    consumer_lanes: tuple[str, ...] = ()
 
 
 class Runtime(BaseModel):
+    telegram_file_cache_enabled: bool = False
+    telegram_bot_id: int | None = Field(default=None, gt=0)
+    pipeline_enabled: bool = False
+    public_coalescing_enabled: bool = False
+    fair_playlists_enabled: bool = False
+    queue_capacity: int = Field(default=20, ge=2, le=10000)
+    owner_queue_capacity: int = Field(default=2, ge=1, le=20)
+    tiktok_resolver_url: str | None = None
+    tiktok_resolver_interval_seconds: float = Field(default=1.1, ge=1, le=60)
     reminders: ReminderPolicy = Field(default_factory=ReminderPolicy)
     recognition_upload_bytes: int = Field(
         default=16_000_000, ge=1024, le=50_000_000
@@ -62,6 +73,10 @@ class Runtime(BaseModel):
 
     @model_validator(mode="after")
     def authenticated_source_requires_key(self) -> Self:
+        if self.telegram_file_cache_enabled and self.telegram_bot_id is None:
+            raise ValueError(
+                "Telegram reference cache requires a bot identity"
+            )
         if self.youtube_account and self.source_session_key is None:
             raise ValueError(
                 "Configured YouTube account requires source_session_key"

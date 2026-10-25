@@ -1509,3 +1509,47 @@ campaign, concurrent claims, persisted opt-out, stale tokens and unknown-send
 recovery. Telegram adapter tests cover members, non-members, unavailable checks,
 blocked chats, rate limits, ambiguous sends and authenticated gateway access.
 These tests do not claim that a future scheduled broadcast has already run.
+
+### Bounded capacity pipeline (2026-10-25)
+
+The optional pipeline separates native RabbitMQ transfer, delivery, fast-reference,
+archive, notification and background lanes. Enable `tasks.separate_queues` with
+`deploy/compose.capacity.yml` during a drained cutover. Preparation commits a
+separate delivery intent before acknowledging its inbox attempt. Each ordered
+member has an immutable step envelope. A started send with a lost response stays
+unknown; recovery never automatically repeats it. Legacy envelopes remain valid.
+
+Confirmed Telegram file references are scoped to bot identity, output profile,
+cache lifetime and positive completed delivery evidence. A reference hit skips
+source extraction, object restore, local hashing and re-upload. An explicit
+invalid-reference rejection can start a fresh source attempt; transport ambiguity
+cannot. Reference-only receipts do not displace materialized Arvan cache entries.
+Signed/authenticated inputs remain owner-scoped. Cross-owner reuse requires
+conservative public input eligibility and proven unauthenticated extraction.
+Concurrent duplicates retain separate jobs, quota reservations and receipts;
+failed or cancelled leaders promote one durable waiter. Recovery repairs waiters
+without retrying the original uncertain send.
+
+Personal playlists can advance one member per task, preserving order and parent
+quota while allowing other downloads between members. Spotify retains its
+explicit collection-size and account-quota exemption. Host limits still permit
+only one heavy extractor and one Telegram upload; additional lanes do not imply
+additional heavy extraction slots.
+
+Unlisted public video pages use guarded generic extraction and appear under
+**Other**. This is an attempt capability, not a guarantee for every site, login,
+DRM-protected stream or removed URL. TikTok short links can use a configurable
+public resolver through the same DNS/redirect/connection boundary, with at least
+1.1 seconds between starts. The resolver is an external availability dependency;
+failed responses do not become preview or dummy files.
+
+Verification includes native MySQL handoffs, concurrent duplicate admission,
+owner/profile isolation, reference expiry, unknown sends, cancellation and fair
+personal playlist advancement. A real Rabbit worker test held an external
+Telegram response open while a second transfer reached durable delivery readiness.
+Only the external media source and Telegram were doubled in that test.
+An opt-in local load test performed **5,000 successful public reference lookups**
+with 25 concurrent requests: 20.62 seconds total, 242.5 lookups/second,
+p50 93.5 ms, p95 160.3 ms, p99 331.1 ms. Event-loop lag p95 was 6.0 ms
+(maximum 272.3 ms). These are local database/cache measurements, not production
+provider throughput or proof of 5,000 simultaneous downloads.

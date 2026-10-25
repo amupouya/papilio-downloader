@@ -15,6 +15,7 @@ from src.modules.delivery.domain.collections import (
 )
 from src.modules.delivery.domain.evidence import DeliveryEvidence
 from src.modules.delivery.interfaces import (
+    ITelegramReferences,
     ItemData,
     ReceiptObserver,
     TelegramGateway,
@@ -22,7 +23,13 @@ from src.modules.delivery.interfaces import (
 
 
 class OrderedDelivery:
-    def __init__(self, repository: ItemData, gateway: TelegramGateway):
+    def __init__(
+        self,
+        repository: ItemData,
+        gateway: TelegramGateway,
+        references: ITelegramReferences | None = None,
+    ):
+        self.references = references
         self.repository, self.gateway = repository, gateway
 
     @transactional
@@ -179,6 +186,8 @@ class OrderedDelivery:
                 outcome, await self.confirmed(str(request.id))
             )
         response = await self.gateway.send(request)
+        if self.references is not None:
+            await self.references.remember(request, response)
         evidence = DeliveryEvidence.from_response(
             response.outcome, response.message_id
         )

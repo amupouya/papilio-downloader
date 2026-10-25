@@ -9,6 +9,7 @@ from src.modules.downloads.domain.changes import (
     CollectionProgress,
     DeliveryCount,
     DeliveryPreparation,
+    DeliveryStarted,
     DownloadClaim,
     DownloadCompletion,
     DownloadProgress,
@@ -23,6 +24,10 @@ from src.modules.downloads.interfaces import JobData
 class JobService:
     def __init__(self, repository: JobData, config: Runtime | None = None):
         self.repository = repository
+        self.queue_capacity = config.queue_capacity if config else 20
+        self.owner_queue_capacity = (
+            config.owner_queue_capacity if config else 2
+        )
         self.transfer_seconds = config.transfer_seconds if config else 180
         self.delivery_seconds = config.delivery_seconds if config else 130
 
@@ -34,16 +39,22 @@ class JobService:
         return job
 
     async def capacity(self, owner: int) -> None:
-        owners = await self.repository.active_owners(
+        load = await self.repository.admission_load(
+            owner,
             (
                 "planning",
                 "queued",
                 "downloading",
                 "delivering",
+                "delivery_queued",
+                "waiting_transfer",
                 "delivery_unknown",
-            )
+            ),
         )
-        if len(owners) >= 20 or owners.count(owner) >= 2:
+        if (
+            load.total >= self.queue_capacity
+            or load.owner >= self.owner_queue_capacity
+        ):
             raise Rejected("busy")
 
     async def insert(self, job: JobRecord, key: str) -> None:
@@ -134,6 +145,25 @@ class JobService:
         return True
 
     @transactional
+    async def start_delivery(self, id: str, token: str) -> JobRecord | None:
+        job = await self.repository.get(id, lock=True)
+        if (
+            job is None
+            or job.token != token
+            or job.status != "delivery_queued"
+        ):
+            return None
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        await self.repository.change(
+            id,
+            DeliveryStarted(
+                lease_until=now + timedelta(seconds=self.delivery_seconds + 60)
+            ),
+        )
+        current = await self.repository.get(id)
+        return current
+
+    @transactional
     async def delivery_progress(
         self, id: str, token: str, sent_items: int
     ) -> bool:
@@ -188,7 +218,12 @@ class JobService:
         job = await self.repository.get(id, lock=True)
         if not job or job.owner_id != owner:
             raise Rejected("not_found")
-        if job.status in {"queued", "planning"}:
+        if job.status in {
+            "queued",
+            "planning",
+            "delivery_queued",
+            "waiting_transfer",
+        }:
             await self.repository.change(id, QueuedCancellation())
             return "cancelled"
         if job.status == "downloading":

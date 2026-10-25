@@ -131,6 +131,8 @@ STATUSES = {
     "accepted": "🔎 بررسی لینک",
     "planning": "🔎 بررسی لینک",
     "queued": "⏳ در صف دانلود",
+    "waiting_transfer": "⚡ آماده‌سازی مشترک فایل",
+    "delivery_queued": "📤 آمادهٔ ارسال",
     "downloading": "⬇️ در حال دانلود",
     "delivering": "📤 در حال ارسال",
     "completed": "✅ فایل ارسال شد",
@@ -202,7 +204,7 @@ def new_download_screen() -> Screen:
         "🔗 <b>لینکت را بفرست</b>\n\n"
         "یک لینک عمومی در هر پیام کافی است.\n"
         "پیشرفت دانلود را در کارت همان درخواست می‌بینی.\n\n"
-        "<i>مجموعه‌ها: حداکثر ۵۰ فایل، جدا و به ترتیب.</i>",
+        "<i>فایل‌های مجموعه، جدا و به ترتیب ارسال می‌شوند.</i>",
         (BACK_HOME,),
         "header",
     )
@@ -215,6 +217,7 @@ def about_screen() -> Screen:
         "فایل کامل، با فرمت آمادهٔ پخش.\n\n"
         "<blockquote>YouTube · Instagram · X · Pinterest\n"
         "SoundCloud · Spotify · TikTok · RadioJavan</blockquote>\n"
+        "🌐 لینک سایر صفحه‌های ویدیویی و فایل مستقیم را هم بفرست.\n"
         "<i>دسترسی هر لینک به شرایط منبع بستگی دارد.</i>",
         (
             (Button("✨ پروانهٔ متحرک", "menu:mascot"),),
@@ -257,7 +260,14 @@ def source_report_screen(report: SourceReport) -> Screen:
 
 
 def job_screen(job: JobView) -> Screen:
-    active = job.status in {"planning", "queued", "downloading", "delivering"}
+    active = job.status in {
+        "planning",
+        "queued",
+        "downloading",
+        "delivering",
+        "waiting_transfer",
+        "delivery_queued",
+    }
     title = (
         job.filename
         if job.filename != "download.dat"
@@ -284,6 +294,7 @@ def job_screen(job: JobView) -> Screen:
     if job.status in {
         "planning",
         "downloading",
+        "delivery_queued",
         "delivering",
         "completed",
         "delivery_unknown",
@@ -372,7 +383,14 @@ def job_screen(job: JobView) -> Screen:
     if active:
         buttons.append((Button("↻ بررسی وضعیت", f"job:{job.id}"),))
     if (
-        job.status in {"planning", "queued", "downloading"}
+        job.status
+        in {
+            "planning",
+            "queued",
+            "downloading",
+            "waiting_transfer",
+            "delivery_queued",
+        }
         and not job.cancel_requested
     ):
         buttons.append(

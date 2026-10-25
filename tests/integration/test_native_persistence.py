@@ -1600,7 +1600,7 @@ async def test_artifact_sweep_reads_mysql_active_attempts(container, tmp_path):
         assert await worker._claim(job.id, token)
         assert await worker.clean_artifacts() == 0
         assert path.exists()
-        assert await worker._finish(
+        assert await worker.completion.finish(
             job.id, token, "failed", "transfer_failed", consumed=0
         )
         assert await worker.clean_artifacts() == 1

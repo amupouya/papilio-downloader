@@ -61,7 +61,12 @@ class OutboxRepository(MySQLRepository[OutboxModel]):
         )
 
     async def claim(
-        self, now: datetime, until: datetime, limit: int, id: str | None = None
+        self,
+        now: datetime,
+        until: datetime,
+        limit: int,
+        id: str | None = None,
+        ids: tuple[str, ...] | None = None,
     ) -> tuple[Message, ...]:
         statement = select(self.table).where(
             col(self.table.acknowledged).is_(False),
@@ -69,6 +74,8 @@ class OutboxRepository(MySQLRepository[OutboxModel]):
         )
         if id is not None:
             statement = statement.where(col(self.table.id) == id)
+        if ids is not None:
+            statement = statement.where(col(self.table.id).in_(ids))
         result = await self.uow.execute(
             statement.order_by(
                 col(self.table.next_attempt_at), col(self.table.id)

@@ -1,0 +1,41 @@
+# Enable tasks.separate_queues alongside this override, after a drained cutover.
+x-lane: &lane
+  image: papilio-downloader-api:${PD_RELEASE:-development}
+  environment: &lane-environment
+    PAPILIO_CONFIG: /run/papilio/config.yml
+  networks: [default, shared-mysql]
+  volumes:
+    - artifacts:/artifacts
+    - ./config.yml:/run/papilio/config.yml:ro
+  init: true
+  read_only: true
+  tmpfs: ['/tmp:size=16m,mode=1777']
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  restart: unless-stopped
+  mem_limit: 192m
+  depends_on:
+    bots: {condition: service_healthy}
+  logging:
+    driver: local
+    options: {max-size: 5m, max-file: '2'}
+
+services:
+  worker:
+    environment:
+      PD_TASK_LANES: transfer
+    command: [taskiq, worker, src.apps.scheduler:broker, --workers, '1', --max-async-tasks, '1', --log-level, WARNING]
+
+  delivery-worker:
+    <<: *lane
+    environment:
+      <<: *lane-environment
+      PD_TASK_LANES: delivery,fast
+    command: [taskiq, worker, src.apps.scheduler:broker, --workers, '1', --max-async-tasks, '2', --log-level, WARNING]
+
+  background-worker:
+    <<: *lane
+    environment:
+      <<: *lane-environment
+      PD_TASK_LANES: background,archive,notifications
+    command: [taskiq, worker, src.apps.scheduler:broker, --workers, '1', --max-async-tasks, '1', --log-level, WARNING]

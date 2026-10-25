@@ -29,6 +29,8 @@ class ExtractorProcess:
     def __init__(self, config: Runtime):
         self.config = config
         self._js_slots = asyncio.Semaphore(config.source_js_concurrency)
+        self._tiktok_slot = asyncio.Semaphore(1)
+        self._tiktok_next_start = 0.0
 
     @property
     def heavy_slots(self) -> asyncio.Semaphore:
@@ -71,6 +73,19 @@ class ExtractorProcess:
                         else {}
                     ),
                 )
+        if platform == "tiktok" and self.config.tiktok_resolver_url:
+            async with self._tiktok_slot:
+                delay = self._tiktok_next_start - time.monotonic()
+                if delay > 0:
+                    await asyncio.sleep(delay)
+                self._tiktok_next_start = (
+                    time.monotonic()
+                    + self.config.tiktok_resolver_interval_seconds
+                )
+                result = await self._run(
+                    id, token, url, progress, profile=profile
+                )
+                return result
         if platform == "instagram":
             return await self._retry(
                 id,
@@ -255,6 +270,7 @@ class ExtractorProcess:
                     self.config.source_fragment_concurrency
                 ),
                 "js_jitless": self.config.source_js_jitless,
+                "tiktok_resolver_url": self.config.tiktok_resolver_url,
                 "spotify_primary_source": self.config.spotify_primary_source,
                 "spotify_youtube_fallback": (
                     self.config.spotify_youtube_fallback

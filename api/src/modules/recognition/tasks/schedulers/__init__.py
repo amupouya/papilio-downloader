@@ -1,4 +1,7 @@
-from papilio_tasks.apps.schedulers.backends.rabbit import RabbitScheduler
+from papilio_tasks.apps.schedulers.backends.rabbit import (
+    RabbitQueue,
+    RabbitScheduler,
+)
 
 from src.modules.messaging.inbox.public import (
     IInbox,
@@ -11,6 +14,8 @@ from src.modules.recognition.domain.records import GROUP, KIND
 
 
 class RecognizeAudioTask(RabbitScheduler):
+    queue = RabbitQueue(name="transfer")
+
     def __init__(
         self, inbox: IInbox, outbox: IOutbox, worker: RecognitionWorker
     ):

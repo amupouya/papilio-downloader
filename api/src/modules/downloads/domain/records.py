@@ -33,6 +33,11 @@ class JobRecord:
     parent_position: int | None = None
     media: dict | None = None
     profile: str = "auto"
+    collection_kind: str | None = None
+    pipeline: bool = False
+    telegram_ready: bool = False
+    prepare_event_id: str | None = None
+    waiting_for: str | None = None
 
     @property
     def is_collection(self) -> bool:
@@ -41,3 +46,9 @@ class JobRecord:
 
 class Rejected(ValueError):
     """A stable product error code, without source URLs or secrets."""
+
+
+@dataclass(frozen=True, slots=True)
+class AdmissionLoad:
+    total: int
+    owner: int

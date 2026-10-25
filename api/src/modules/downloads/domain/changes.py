@@ -65,6 +65,33 @@ class InterruptedTransfer(BaseModel):
     token: None = None
 
 
+class DeliveryWaiting(BaseModel):
+    status: Literal["delivery_queued"] = "delivery_queued"
+    lease_until: None = None
+    telegram_ready: bool = False
+
+
+class DeliveryStarted(BaseModel):
+    status: Literal["delivering"] = "delivering"
+    lease_until: datetime
+
+
+class PrepareRetry(BaseModel):
+    prepare_event_id: str
+    status: Literal["queued"] = "queued"
+    telegram_ready: Literal[False] = False
+    token: None = None
+    lease_until: None = None
+    error: str | None = None
+
+
+class ReferenceRetry(BaseModel):
+    status: Literal["queued"] = "queued"
+    token: None = None
+    lease_until: None = None
+    error: Literal["telegram_reference_expired"] = "telegram_reference_expired"
+
+
 class AmbiguousDelivery(BaseModel):
     status: Literal["delivery_unknown"] = "delivery_unknown"
     error: Literal["delivery_unknown"] = "delivery_unknown"
@@ -88,10 +115,27 @@ class SpotifyCollectionSnapshot(SpotifyCollectionChange):
     playlist: dict
 
 
+class TransferWaiting(BaseModel):
+    status: Literal["waiting_transfer"] = "waiting_transfer"
+    waiting_for: str
+
+
+class TransferReleased(BaseModel):
+    status: Literal["queued"] = "queued"
+    waiting_for: None = None
+    telegram_ready: bool
+
+
 JobChange = (
-    SpotifyCollectionSnapshot
+    TransferWaiting
+    | TransferReleased
+    | SpotifyCollectionSnapshot
     | SpotifyCollectionChange
     | DownloadClaim
+    | ReferenceRetry
+    | DeliveryWaiting
+    | DeliveryStarted
+    | PrepareRetry
     | DownloadProgress
     | DeliveryPreparation
     | DownloadCompletion

@@ -156,10 +156,11 @@ class TelegramDocuments(Protocol):
     async def send_file(
         self,
         owner: int,
-        path: Path,
+        path: Path | None,
         filename: str,
         caption: str,
         *,
+        file_id: str | None = None,
         media: MediaMetadata | None = None,
         details_action: str | None = None,
     ) -> DeliveryResult: ...

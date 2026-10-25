@@ -49,6 +49,35 @@ class Outbox:
         messages = await self._claim()
         await asyncio.gather(*(self._send(message) for message in messages))
 
+    @transactional
+    async def _claim_many(self, ids: tuple[str, ...]) -> tuple[Message, ...]:
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        messages = await self.data.claim(
+            now, now + timedelta(seconds=30), len(ids), ids=ids
+        )
+        return messages
+
+    async def publish_many(self, ids: tuple[str, ...]) -> None:
+        if not ids:
+            return
+        if len(ids) > 100:
+            raise ValueError("outbox_publication_batch_too_large")
+        # One claim transaction on the request UOW.
+        # Only external transport I/O runs in parallel.
+        try:
+            messages = await self._claim_many(ids)
+            slots = asyncio.Semaphore(8)
+
+            async def send(message: Message) -> None:
+                async with slots:
+                    await self._send(message)
+
+            await asyncio.gather(*(send(message) for message in messages))
+        except Exception as error:
+            logger.warning(
+                "Committed outbox batch retained: %s", type(error).__name__
+            )
+
     async def _send(self, message: Message) -> None:
         try:
             async with asyncio.timeout(2):

@@ -20,6 +20,7 @@ STYLES = {
     "tiktok": ("TikTok", "#65e4ee"),
     "radiojavan": ("RadioJavan", "#ad8bff"),
     "direct": ("لینک مستقیم", "#8390b7"),
+    "other": ("سایر", "#8390b7"),
 }
 _render_slot = asyncio.Semaphore(1)
 

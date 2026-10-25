@@ -1,4 +1,4 @@
-"""Durable, ordered per-track transfers for a Spotify collection."""
+"""Durable member advancement for Spotify and personal collections."""
 
 from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
@@ -9,7 +9,11 @@ from downloader_contracts.api import ProgressNotice
 from downloader_contracts.messaging import Message
 from src.config.settings import Runtime
 from src.modules.billing.interfaces import QuotaExceeded, Quotas
-from src.modules.delivery.interfaces import IDeliveryCommands
+from src.modules.delivery.interfaces import (
+    IDeliveryCommands,
+    ITelegramReferences,
+)
+from src.modules.downloads.app.publishers import admitted_message
 from src.modules.downloads.app.queries import job_view
 from src.modules.downloads.domain.changes import (
     SpotifyCollectionChange,
@@ -18,8 +22,8 @@ from src.modules.downloads.domain.changes import (
 from src.modules.downloads.domain.messages import (
     COLLECTION_GROUP,
     COLLECTION_KIND,
-    DOWNLOAD_GROUP,
-    DOWNLOAD_KIND,
+    PERSONAL_GROUP,
+    PERSONAL_KIND,
     advance_message,
     member_id,
 )
@@ -48,10 +52,12 @@ class SpotifyCollections:
         outbox: IOutbox,
         config: Runtime,
         delivery: IDeliveryCommands,
+        references: ITelegramReferences,
     ):
         self.repository, self.catalogue = repository, catalogue
         self.quotas, self.outbox, self.config = quotas, outbox, config
         self.delivery = delivery
+        self.references = references
 
     @transactional
     async def _read(self, id: str) -> JobRecord | None:
@@ -86,11 +92,10 @@ class SpotifyCollections:
 
     async def advance(self, id: str) -> None:
         message = await self.outbox.get(id)
-        if (
-            message is None
-            or message.group != COLLECTION_GROUP
-            or message.kind != COLLECTION_KIND
-        ):
+        if message is None or (message.group, message.kind) not in {
+            (COLLECTION_GROUP, COLLECTION_KIND),
+            (PERSONAL_GROUP, PERSONAL_KIND),
+        }:
             raise ValueError("invalid_collection_message")
         root = await self._read(message.aggregate_id)
         if root is not None and root.parent_id is not None:
@@ -171,7 +176,13 @@ class SpotifyCollections:
                 return None
             if expected is None or message.id != expected.id:
                 return None
-            if child.status in {"queued", "downloading", "delivering"}:
+            if child.status in {
+                "queued",
+                "downloading",
+                "delivering",
+                "delivery_queued",
+                "waiting_transfer",
+            }:
                 raise RuntimeError("collection_member_unfinished")
             if child.status == "delivery_unknown":
                 await self._change(
@@ -235,6 +246,13 @@ class SpotifyCollections:
             parent_id=root.id,
             profile=root.profile,
             parent_position=index,
+            pipeline=root.pipeline,
+            prepare_event_id=id,
+            collection_kind=root.collection_kind,
+            telegram_ready=root.pipeline
+            and await self.references.available(
+                root.owner_id, playlist.urls[index], root.profile
+            ),
         )
         await self.repository.insert(
             child, "spotify:" + root.id + ":" + str(index)
@@ -242,7 +260,7 @@ class SpotifyCollections:
         await self._change(
             root, playlist, "planning", None, index, sent, size, receipt
         )
-        return Message(id, DOWNLOAD_GROUP, DOWNLOAD_KIND, id)
+        return admitted_message(child)
 
     async def _change(
         self,
@@ -273,3 +291,8 @@ class SpotifyCollections:
                 {**change.model_dump(), "playlist": asdict(playlist)}
             )
         await self.repository.change(root.id, change)
+        if root.collection_kind == "personal":
+            delivered = root.bytes if size is None else size
+            await self.quotas.record_delivery(root.id, delivered)
+            if status in {"completed", "partial", "failed", "cancelled"}:
+                await self.quotas.settle(root.id, delivered)

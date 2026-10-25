@@ -39,6 +39,7 @@ class Reservations(Protocol):
 
 
 class Quotas(Protocol):
+    async def remaining_reservation(self, job_id: str) -> int: ...
     async def reserve(
         self, job_id: str, owner_id: int, amount: int, *, exempt: bool = False
     ) -> None: ...

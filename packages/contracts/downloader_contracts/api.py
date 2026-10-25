@@ -78,6 +78,7 @@ class SourceUsage(BaseModel):
         "tiktok",
         "radiojavan",
         "direct",
+        "other",
     ]
     files: int = Field(ge=0)
     percent_tenths: int = Field(ge=0, le=1000)
@@ -85,7 +86,7 @@ class SourceUsage(BaseModel):
 
 class SourceReport(BaseModel):
     total_files: int = Field(ge=0)
-    sources: list[SourceUsage] = Field(max_length=9)
+    sources: list[SourceUsage] = Field(max_length=10)
     period: Literal["all_time"] = "all_time"
 
 
@@ -96,6 +97,13 @@ class ProgressNotice(BaseModel):
 
 
 class DeliveryRequest(BaseModel):
+    cache_url: str | None = Field(default=None, max_length=2048)
+    telegram_file_id: str | None = Field(
+        default=None, min_length=1, max_length=512, repr=False
+    )
+    sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    profile: DownloadProfile = DownloadProfile.AUTO
+    public_cache: bool = False
     id: UUID
     token: UUID
     owner_id: int = Field(gt=0)
@@ -109,6 +117,11 @@ class DeliveryRequest(BaseModel):
 
 
 class DeliveryResult(BaseModel):
+    telegram_file_id: str | None = Field(
+        default=None, min_length=1, max_length=512, repr=False
+    )
+    bot_id: int | None = Field(default=None, gt=0)
+    sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     outcome: str
     message_id: int | None = None
 

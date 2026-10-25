@@ -1,28 +1,43 @@
 import logging
-from dataclasses import dataclass
-from uuid import UUID, uuid4
+from uuid import UUID, uuid4, uuid5
 
 from papilio.infra.db.tools.decorators import transactional
 
 from downloader_contracts.api import (
     DeliveryRequest,
-    ProgressNotice,
     TransferProgress,
 )
 from downloader_contracts.messaging import Message
 from downloader_contracts.quality import DownloadProfile
 from src.modules.billing.interfaces import Quotas
+from src.modules.delivery.domain.references import TelegramArtifact
 from src.modules.delivery.interfaces import (
     DeliveryEvidence,
     IDeliveryCommands,
     IOrderedDelivery,
+    IQueuedDelivery,
+    ITelegramReferences,
 )
 from src.modules.downloads.app.cached import CachedDownloads
+from src.modules.downloads.app.completion import DownloadCompletion
+from src.modules.downloads.app.delivery_requests import (
+    cached_artifacts,
+    delivery_requests,
+)
 from src.modules.downloads.app.playlist_transfer import PlaylistTransfer
-from src.modules.downloads.app.queries import job_view
+from src.modules.downloads.app.publishers import (
+    admitted_message,
+    message_result,
+)
+from src.modules.downloads.domain.changes import (
+    DeliveryWaiting,
+    PrepareRetry,
+    ReferenceRetry,
+)
 from src.modules.downloads.domain.messages import (
     DOWNLOAD_GROUP,
-    DOWNLOAD_KIND,
+    PREPARE_GROUP,
+    PREPARE_KIND,
     advance_message,
 )
 from src.modules.downloads.domain.records import JobRecord
@@ -34,7 +49,6 @@ from src.modules.messaging.outbox.public import (
     stage_message,
 )
 from src.modules.sources.interfaces import ISourceTransfers
-from src.modules.storage.domain.messages import archive_message
 from src.modules.storage.interfaces import (
     CollectionMember,
     IArtifactArchive,
@@ -43,21 +57,6 @@ from src.modules.storage.interfaces import (
 )
 
 logger = logging.getLogger(__name__)
-
-
-@dataclass(frozen=True)
-class FinishResult:
-    changed: bool
-    message: Message | None = None
-    next_message: Message | None = None
-
-
-def finish_message(result: FinishResult) -> Message | None:
-    return result.message
-
-
-def next_message(result: FinishResult) -> Message | None:
-    return result.next_message
 
 
 class Worker:
@@ -77,11 +76,18 @@ class Worker:
         outbox: IOutbox | None = None,
         archive: IArtifactArchive | None = None,
         cache: CachedDownloads | None = None,
+        references: ITelegramReferences | None = None,
+        queued: IQueuedDelivery | None = None,
     ):
         self.data, self.inbox = data, inbox
         self.delivery_seconds, self.outbox = delivery_seconds, outbox
         self.archive = archive
+        self.completion = DownloadCompletion(
+            jobs, quotas, delivery, archive, outbox
+        )
         self.cache = cache
+        self.references = references
+        self.queued = queued
         self.collections, self.ordered = collections, ordered
         self.playlist_transfer = playlist_transfer
         self.jobs, self.quotas = jobs, quotas
@@ -106,22 +112,6 @@ class Worker:
     ) -> bool:
         updated = await self.jobs.progress(id, token, size, snapshot)
         return updated
-
-    @transactional
-    async def _read(self, id: str) -> JobRecord | None:
-        job = await self.jobs.get(id)
-        return job
-
-    async def _report(self, id: str) -> None:
-        job = await self._read(id)
-        if job is not None and job.status_message_id is not None:
-            await self.delivery.progress(
-                ProgressNotice(
-                    owner_id=job.owner_id,
-                    message_id=job.status_message_id,
-                    job=job_view(job),
-                )
-            )
 
     @transactional
     async def _prepare(
@@ -166,49 +156,67 @@ class Worker:
             )
         return active
 
-    @publish_message(next_message)
-    @publish_message(finish_message)
+    @publish_message(message_result)
     @transactional
-    @stage_message(next_message)
-    @stage_message(finish_message)
-    async def _commit_finish(
-        self,
-        id: str,
-        token: str,
-        status: str,
-        error: str | None,
-        receipt: int | None = None,
-        consumed: int | None = None,
-    ) -> FinishResult:
-        changed = await self.jobs.finish(id, token, status, error, receipt)
-        if changed and consumed is not None:
-            await self.quotas.settle(id, consumed)
-        message = (
-            archive_message(id, token)
-            if changed
-            and status in {"completed", "partial"}
-            and self.archive is not None
-            and self.archive.enabled
-            and self.outbox is not None
-            else None
+    @stage_message(message_result)
+    async def _handoff(
+        self, id, token, size, filename, file, members, references
+    ):
+        if self.queued is None or self.data is None:
+            raise RuntimeError("Delivery queue port is missing")
+        job = await self._prepare(
+            id,
+            token,
+            size,
+            filename,
+            file.source_url,
+            file.media.model_dump(mode="json") if file.media else None,
         )
-        job = await self.jobs.get(id) if changed else None
-        following = advance_message(job) if job is not None else None
-        return FinishResult(changed, message, following)
+        if job is None:
+            return None
+        requests = delivery_requests(job, file, members, references)
+        if members:
+            if self.ordered is None:
+                raise RuntimeError("Ordered receipt port is missing")
+            await self.ordered.prepare(requests)
+        refs = {
+            str(r.item_index if r.item_index is not None else -1): {
+                "file_id": r.telegram_file_id,
+                "sha256": r.sha256,
+            }
+            for r in requests
+            if r.telegram_file_id
+        }
+        await self.data.change(id, DeliveryWaiting(telegram_ready=bool(refs)))
+        message = await self.queued.stage(
+            id, token, len(requests), refs or None, public_cache=file.public
+        )
+        return message
 
-    async def _finish(
-        self,
-        id: str,
-        token: str,
-        status: str,
-        error: str | None,
-        receipt: int | None = None,
-        consumed: int | None = None,
-    ) -> bool:
-        result = await self._commit_finish(
-            id, token, status, error, receipt, consumed
-        )
-        return result.changed
+    @publish_message(message_result)
+    @transactional
+    @stage_message(message_result)
+    async def _defer_source(self, id: str, token: str):
+        if self.data is None:
+            raise RuntimeError("Download data port is missing")
+        job = await self.jobs.get(id, lock=True)
+        if job is None or job.token != token or job.status != "downloading":
+            return None
+        event_id = str(uuid5(UUID(token), "source-needed"))
+        await self.data.change(id, PrepareRetry(prepare_event_id=event_id))
+        return Message(event_id, PREPARE_GROUP, PREPARE_KIND, event_id)
+
+    @transactional
+    async def _retry_reference(self, id: str, token: str) -> None:
+        if self.data is None:
+            raise RuntimeError("Download data port is missing")
+        job = await self.jobs.get(id, lock=True)
+        if (
+            job is not None
+            and job.token == token
+            and job.status == "delivering"
+        ):
+            await self.data.change(id, ReferenceRetry())
 
     @transactional
     async def pending(self) -> list[str]:
@@ -222,11 +230,13 @@ class Worker:
             )
             if messages:
                 await self.outbox.add(messages)
-        if self.outbox is not None and pending:
+        if self.outbox is not None and self.data is not None and pending:
+            records = await self.data.by_ids(tuple(pending))
             await self.outbox.add(
                 tuple(
-                    Message(id, DOWNLOAD_GROUP, DOWNLOAD_KIND, id)
-                    for id in pending
+                    message
+                    for job in records
+                    if (message := admitted_message(job)) is not None
                 )
             )
         return pending
@@ -253,7 +263,26 @@ class Worker:
             and self.outbox is not None
         )
 
-    async def process(self, id: str, token: str | None = None) -> None:
+    @transactional
+    async def _verify_parent_budget(self, job: JobRecord, size: int) -> None:
+        if job.parent_id is None:
+            return
+        parent = await self.jobs.get(job.parent_id, lock=True)
+        if parent is None or parent.owner_id != job.owner_id:
+            raise ValueError("transfer_failed")
+        if parent.collection_kind == "personal":
+            available = await self.quotas.remaining_reservation(parent.id)
+            if size > available:
+                raise ValueError("too_large")
+
+    async def process(
+        self,
+        id: str,
+        token: str | None = None,
+        *,
+        queued_delivery: bool = False,
+        fast_only: bool = False,
+    ) -> Message | None:
         token = token or str(uuid4())
         job = await self._claim(id, token)
         if not job:
@@ -267,10 +296,22 @@ class Worker:
             )
             updated = await self._progress(id, token, report.bytes, report)
             if updated:
-                await self._report(id)
+                await self.completion.report(id)
             return updated
 
+        references: tuple[TelegramArtifact, ...] = ()
         try:
+            if (
+                self.references is not None
+                and job.playlist is None
+                and job.error != "telegram_reference_expired"
+            ):
+                references = await self.references.find(
+                    job.owner_id, job.url, job.profile
+                )
+            if fast_only and not references:
+                message = await self._defer_source(id, token)
+                return message
             members = ()
             cached = (
                 await self.cache.get(
@@ -286,10 +327,12 @@ class Worker:
                         else {}
                     ),
                 )
-                if self.cache is not None
+                if self.cache is not None and not references
                 else None
             )
-            if cached is not None:
+            if references:
+                file, members = cached_artifacts(references)
+            elif cached is not None:
                 file, members = cached
             elif job.playlist is not None:
                 if self.playlist_transfer is None:
@@ -341,6 +384,9 @@ class Worker:
                         for m in file.members
                     ),
                 )
+            await self._verify_parent_budget(
+                job, sum(m.bytes for m in members) if members else file.bytes
+            )
         except (ValueError, OSError) as error:
             allowed = {
                 "unsafe_url",
@@ -364,7 +410,7 @@ class Worker:
                 "playlist_media_required",
             }
             code = str(error) if str(error) in allowed else "transfer_failed"
-            changed = await self._finish(
+            changed = await self.completion.finish(
                 id,
                 token,
                 "cancelled" if code == "cancelled" else "failed",
@@ -373,7 +419,7 @@ class Worker:
             )
             await self.artifacts.remove(id, token)
             if changed:
-                await self._report(id)
+                await self.completion.report(id)
                 if job.status_message_id is None:
                     await self.delivery.notice(job.owner_id, code)
             return
@@ -388,6 +434,12 @@ class Worker:
             if members
             else file.filename
         )
+        if queued_delivery:
+            message = await self._handoff(
+                id, token, size, filename, file, members, references
+            )
+            await self.completion.report(id)
+            return message
         prepared = await self._prepare(
             id,
             token,
@@ -401,7 +453,7 @@ class Worker:
             return
         if prepared.token is None:
             raise ValueError("Missing delivery token")
-        await self._report(id)
+        await self.completion.report(id)
         if members:
             assert self.ordered is not None
 
@@ -409,7 +461,7 @@ class Worker:
                 request: DeliveryRequest, evidence: DeliveryEvidence
             ) -> bool:
                 active = await self._ack_collection(request, evidence)
-                await self._report(id)
+                await self.completion.report(id)
                 return active
 
             requests = tuple(
@@ -420,6 +472,15 @@ class Worker:
                     filename=member.filename,
                     bytes=member.bytes,
                     media=file.members[member.index].media or file.media,
+                    telegram_file_id=references[member.index].file_id
+                    if references
+                    else None,
+                    sha256=references[member.index].sha256
+                    if references
+                    else None,
+                    cache_url=job.url if job.playlist is None else None,
+                    profile=DownloadProfile(job.profile),
+                    public_cache=file.public,
                     item_index=member.index,
                     total_items=len(members),
                     origin_url=job.playlist.urls[member.index]
@@ -453,16 +514,17 @@ class Worker:
                 if rejected
                 else "collection_delivery_unknown"
             )
-            changed = await self._finish(
+            changed = await self.completion.finish(
                 id,
                 token,
                 status,
                 error,
                 evidence.confirmed.last_receipt,
                 evidence.confirmed.bytes if sent or rejected else None,
+                archive_local=not references,
             )
             if changed:
-                await self._report(id)
+                await self.completion.report(id)
                 if (
                     status in {"completed", "partial"}
                     and not self._archive_available()
@@ -481,8 +543,16 @@ class Worker:
                 bytes=prepared.bytes,
                 source_url=prepared.source_url,
                 media=file.media,
+                telegram_file_id=references[0].file_id if references else None,
+                sha256=references[0].sha256 if references else None,
+                cache_url=job.url if job.playlist is None else None,
+                profile=DownloadProfile(job.profile),
+                public_cache=file.public,
             )
         )
+        if references and evidence.cache_miss:
+            await self._retry_reference(id, token)
+            return
         receipt = evidence.receipt
         sent = evidence.outcome == "sent"
         known_failure = evidence.outcome == "rejected"
@@ -501,11 +571,17 @@ class Worker:
             else "delivery_unknown"
         )
         consumed = size if sent else 0 if known_failure else None
-        changed = await self._finish(
-            id, token, status, error_code, receipt if sent else None, consumed
+        changed = await self.completion.finish(
+            id,
+            token,
+            status,
+            error_code,
+            receipt if sent else None,
+            consumed,
+            archive_local=not references,
         )
         if changed:
-            await self._report(id)
+            await self.completion.report(id)
             if error_code and prepared.status_message_id is None:
                 await self.delivery.notice(prepared.owner_id, error_code)
         if changed and (

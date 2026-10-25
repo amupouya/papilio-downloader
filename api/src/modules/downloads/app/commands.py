@@ -3,7 +3,10 @@ from uuid import uuid4
 from papilio.infra.db.tools.decorators import transactional
 
 from downloader_contracts.quality import DownloadProfile
+from src.config.settings import Runtime
 from src.modules.billing.interfaces import QuotaExceeded, Quotas
+from src.modules.delivery.interfaces import ITelegramReferences
+from src.modules.downloads.app.coalescing import TransferCoalescing
 from src.modules.downloads.app.publishers import (
     publish_admission,
     stage_admission,
@@ -33,9 +36,14 @@ class Commands:
         max_bytes: int,
         sources: ISourceTransfers,
         outbox: IOutbox,
+        config: Runtime | None = None,
+        references: ITelegramReferences | None = None,
+        coalescing: TransferCoalescing | None = None,
     ):
         self.repository, self.quotas, self.max_bytes = jobs, quotas, max_bytes
         self.sources, self.outbox = sources, outbox
+        self.config, self.references = config, references
+        self.coalescing = coalescing
 
     @transactional
     async def find_request(self, owner: int, key: str) -> JobRecord | None:
@@ -185,15 +193,39 @@ class Commands:
                     await self.quotas.reserve(id, owner, self.max_bytes)
         except QuotaExceeded:
             raise Rejected("quota_exceeded") from None
+        cached = False
+        if (
+            self.config
+            and self.config.pipeline_enabled
+            and self.references
+            and playlist is None
+        ):
+            cached = await self.references.available(owner, url, profile.value)
+        personal = bool(
+            playlist
+            and len(playlist.urls) > 1
+            and self.config
+            and self.config.fair_playlists_enabled
+        )
         job = JobRecord(
             id,
             owner,
             url,
-            "planning" if collection else "queued",
+            "planning" if collection or personal else "queued",
             status_message_id=status_message_id,
             playlist=playlist,
             profile=profile.value,
+            pipeline=bool(self.config and self.config.pipeline_enabled),
+            telegram_ready=bool(cached),
+            prepare_event_id=id,
+            collection_kind="personal"
+            if personal
+            else "spotify"
+            if collection
+            else None,
         )
+        if self.coalescing is not None:
+            job = await self.coalescing.join(job)
         await self.repository.insert(job, key)
         return job
 
@@ -204,15 +236,31 @@ class Commands:
             child = await self.repository.get(
                 member_id(id, job.completed_items)
             )
+            if (
+                job.collection_kind == "personal"
+                and child is not None
+                and child.status == "completed"
+            ):
+                raise Rejected("cannot_cancel")
             if child is not None and child.status in {
                 "queued",
                 "downloading",
                 "delivering",
+                "delivery_queued",
+                "waiting_transfer",
             }:
                 result = await self.repository.cancel(child.id, owner)
                 if result == "cancelled":
                     await self.quotas.settle(child.id, 0)
         result = await self.repository.cancel(id, owner)
-        if result == "cancelled" and (job is None or job.status != "planning"):
+        if (
+            result == "cancelled"
+            and job is not None
+            and job.collection_kind == "personal"
+        ):
+            await self.quotas.settle(id, job.bytes)
+        elif result == "cancelled" and (
+            job is None or job.status != "planning"
+        ):
             await self.quotas.settle(id, 0)
         return result

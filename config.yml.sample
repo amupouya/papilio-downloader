@@ -38,6 +38,16 @@ storage:
   max_file_size: 50000000
   allowed_extensions: []
 downloader:
+  # Enable only with migrated DB, matching bot ID and split task workers.
+  pipeline_enabled: false
+  telegram_file_cache_enabled: false
+  telegram_bot_id: null
+  public_coalescing_enabled: false
+  fair_playlists_enabled: false
+  queue_capacity: 20
+  owner_queue_capacity: 2
+  tiktok_resolver_url: null
+  tiktok_resolver_interval_seconds: 1.1
   recognition_upload_bytes: 16000000
   recognition_sample_seconds: 12
   recognition_process_seconds: 30
@@ -79,6 +89,8 @@ source_engine:
   release: development
   port: 8091
 tasks:
+  separate_queues: false
+  consumer_lanes: []
   broker_url: amqp://downloader:replace@rabbitmq:5672/papilio-downloader
   url: redis://redis:6379/0
   queue_name: pd:jobs

@@ -83,7 +83,7 @@ class DownloadQueries:
             "spotify",
             "tiktok",
             "radiojavan",
-            "direct",
+            "other",
         )
         counts: dict[str, int] = dict.fromkeys(names, 0)
         for row in rows:
@@ -179,6 +179,10 @@ class DownloadQueries:
             raise Rejected("playlist_retry_not_available")
         if self.origins is None:
             raise RuntimeError("Delivery receipt port is not configured")
+        if job.collection_kind == "personal" and self.data is not None:
+            urls = await self.data.retryable_children(owner, job_id)
+            if urls:
+                return urls
         urls = await self.origins.retryable_origins(owner, job_id)
         selected = tuple(url for url in urls if url in job.playlist.urls)
         if selected:

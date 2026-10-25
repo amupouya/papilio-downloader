@@ -105,7 +105,7 @@ async def finish_member(
     assert await worker._progress(id, token, size)
     if status in {"completed", "delivery_unknown"}:
         assert await worker._prepare(id, token, size, "Track.mp3")
-    assert await worker._finish(
+    assert await worker.completion.finish(
         id,
         token,
         status,

@@ -12,7 +12,11 @@ from src.modules.downloads.domain.changes import (
     RecoveryChange,
 )
 from src.modules.downloads.domain.models import DownloadJobModel
-from src.modules.downloads.domain.records import JobRecord, PlaylistInput
+from src.modules.downloads.domain.records import (
+    AdmissionLoad,
+    JobRecord,
+    PlaylistInput,
+)
 from src.modules.downloads.domain.reports import DeliveredSource
 from src.modules.downloads.infra.tables import (
     AdmissionGuardTable,
@@ -24,6 +28,11 @@ def record(row: DownloadJobModel) -> JobRecord:
     return JobRecord(
         id=row.id,
         profile=row.profile,
+        pipeline=row.pipeline,
+        collection_kind=row.collection_kind,
+        telegram_ready=row.telegram_ready,
+        prepare_event_id=row.prepare_event_id,
+        waiting_for=row.waiting_for,
         owner_id=row.owner_id,
         url=row.url,
         status=row.status,
@@ -53,6 +62,99 @@ def record(row: DownloadJobModel) -> JobRecord:
 
 class JobRepository(MySQLRepository[DownloadJobModel]):
     table = DownloadJobTable
+
+    async def active_transfer(
+        self, owner: int, url: str, profile: str, public: bool
+    ) -> JobRecord | None:
+        t = self.table
+        statement = select(t).where(
+            col(t.url) == url,
+            col(t.profile) == profile,
+            col(t.pipeline).is_(True),
+            col(t.playlist).is_(None),
+            col(t.parent_id).is_(None),
+            col(t.status).in_(
+                ("queued", "downloading", "delivery_queued", "delivering")
+            ),
+        )
+        if not public:
+            statement = statement.where(col(t.owner_id) == owner)
+        result = await self.uow.execute(
+            statement.order_by(col(t.created_at), col(t.id))
+            .limit(1)
+            .with_for_update()
+        )
+        row = result.scalar_one_or_none()
+        return record(row) if row else None
+
+    async def followers(self, leader: str) -> tuple[JobRecord, ...]:
+        result = await self.uow.execute(
+            select(self.table)
+            .where(
+                col(self.table.status) == "waiting_transfer",
+                col(self.table.waiting_for) == leader,
+            )
+            .order_by(col(self.table.created_at), col(self.table.id))
+            .limit(100)
+            .with_for_update()
+        )
+        return tuple(record(row) for row in result.scalars())
+
+    async def waiting_leaders(self) -> tuple[str, ...]:
+        leader = aliased(self.table)
+        result = await self.uow.execute(
+            select(func.min(col(self.table.id)))
+            .join(leader, col(leader.id) == col(self.table.waiting_for))
+            .where(
+                col(self.table.status) == "waiting_transfer",
+                col(leader.status).in_(
+                    (
+                        "completed",
+                        "partial",
+                        "failed",
+                        "cancelled",
+                        "delivery_unknown",
+                    )
+                ),
+            )
+            .group_by(col(self.table.waiting_for))
+            .limit(20)
+        )
+        return tuple(result.scalars())
+
+    async def release_followers(
+        self, ids: tuple[str, ...], ready: bool
+    ) -> None:
+        if ids:
+            await self.uow.execute(
+                update(self.table)
+                .where(
+                    col(self.table.id).in_(ids),
+                    col(self.table.status) == "waiting_transfer",
+                )
+                .values(
+                    status="queued", waiting_for=None, telegram_ready=ready
+                )
+                .execution_options(synchronize_session=False)
+            )
+
+    async def move_followers(self, previous: str, leader: str) -> None:
+        await self.uow.execute(
+            update(self.table)
+            .where(
+                col(self.table.status) == "waiting_transfer",
+                col(self.table.waiting_for) == previous,
+            )
+            .values(waiting_for=leader)
+            .execution_options(synchronize_session=False)
+        )
+
+    async def by_prepare_event(self, event: str) -> JobRecord | None:
+        result = await self.uow.execute(
+            select(self.table).where(col(self.table.prepare_event_id) == event)
+        )
+        row = result.scalar_one_or_none()
+        return record(row) if row is not None else None
 
     async def library_members(
         self, owner: int, urls: tuple[str, ...]
@@ -144,6 +246,7 @@ class JobRepository(MySQLRepository[DownloadJobModel]):
                 col(self.table.owner_id) == owner,
                 col(self.table.url) == url,
                 col(self.table.profile) == profile,
+                col(self.table.telegram_ready).is_(False),
                 col(self.table.status) == "completed",
                 col(self.table.receipt) > 0,
                 col(self.table.token).is_not(None),
@@ -157,7 +260,14 @@ class JobRepository(MySQLRepository[DownloadJobModel]):
     async def protected_artifacts(self) -> tuple[str, ...]:
         result = await self.uow.execute(
             select(col(self.table.id), col(self.table.token)).where(
-                col(self.table.status).in_(("downloading", "delivering")),
+                col(self.table.status).in_(
+                    (
+                        "downloading",
+                        "delivering",
+                        "delivery_queued",
+                        "delivery_unknown",
+                    )
+                ),
                 col(self.table.token).is_not(None),
             )
         )
@@ -237,6 +347,45 @@ class JobRepository(MySQLRepository[DownloadJobModel]):
             .with_for_update()
         )
 
+    async def admission_load(
+        self, owner: int, statuses: tuple[str, ...]
+    ) -> AdmissionLoad:
+        counts = (
+            await self.uow.execute(
+                select(
+                    func.count(),
+                    func.coalesce(
+                        func.sum(
+                            case(
+                                (col(self.table.owner_id) == owner, 1), else_=0
+                            )
+                        ),
+                        0,
+                    ),
+                ).where(
+                    col(self.table.status).in_(statuses),
+                    col(self.table.parent_id).is_(None),
+                )
+            )
+        ).one()
+        return AdmissionLoad(int(counts[0]), int(counts[1]))
+
+    async def retryable_children(
+        self, owner: int, parent: str
+    ) -> tuple[str, ...]:
+        rows = (
+            await self.uow.execute(
+                select(col(self.table.url))
+                .where(
+                    col(self.table.owner_id) == owner,
+                    col(self.table.parent_id) == parent,
+                    col(self.table.status).in_(("failed", "cancelled")),
+                )
+                .order_by(col(self.table.parent_position))
+            )
+        ).scalars()
+        return tuple(rows)
+
     async def active_owners(self, statuses: tuple[str, ...]) -> list[int]:
         result = await self.uow.execute(
             select(col(self.table.owner_id))
@@ -248,11 +397,26 @@ class JobRepository(MySQLRepository[DownloadJobModel]):
         )
         return list(result.scalars())
 
+    async def by_ids(self, ids: tuple[str, ...]) -> tuple[JobRecord, ...]:
+        if not ids:
+            return ()
+        rows = (
+            await self.uow.execute(
+                select(self.table).where(col(self.table.id).in_(ids))
+            )
+        ).scalars()
+        return tuple(record(row) for row in rows)
+
     async def insert(self, job: JobRecord, key: str) -> None:
         await self.create(
             DownloadJobModel(
                 id=job.id,
                 profile=job.profile,
+                pipeline=job.pipeline,
+                collection_kind=job.collection_kind,
+                telegram_ready=job.telegram_ready,
+                prepare_event_id=job.prepare_event_id,
+                waiting_for=job.waiting_for,
                 owner_id=job.owner_id,
                 request_key=key,
                 parent_id=job.parent_id,

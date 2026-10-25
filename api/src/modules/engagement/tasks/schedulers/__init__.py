@@ -1,4 +1,7 @@
-from papilio_tasks.apps.schedulers.backends.rabbit import RabbitScheduler
+from papilio_tasks.apps.schedulers.backends.rabbit import (
+    RabbitQueue,
+    RabbitScheduler,
+)
 
 from src.modules.engagement.app.commands import EngagementCommands
 from src.modules.engagement.app.runner import ReminderRunner
@@ -15,6 +18,7 @@ class PlanReminders(RabbitScheduler):
 
 
 class SendReminders(RabbitScheduler):
+    queue = RabbitQueue(name="notifications")
     schedule = [{"interval": 5}]
 
     def __init__(self, runner: ReminderRunner):

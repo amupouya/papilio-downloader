@@ -9,6 +9,7 @@ from src.modules.source_auth.interfaces import ISourceSessions
 from src.modules.sources.domain.artifacts import SourceFile
 from src.modules.sources.domain.errors import TransferFailed
 from src.modules.sources.domain.platforms import source_platform
+from src.modules.sources.domain.sharing import public_candidate
 from src.modules.sources.domain.urls import validate_url
 from src.modules.sources.interfaces import (
     DirectFileEngine,
@@ -37,7 +38,7 @@ class SourceTransfers:
         return validate_url(url)
 
     def source(self, url: str) -> str:
-        return source_platform(url) or "direct"
+        return source_platform(url) or "other"
 
     async def download(
         self,
@@ -186,8 +187,10 @@ class SourceTransfers:
                 raise TransferFailed("unsupported_source")
         return replace(
             result,
+            public=credential is None
+            and public_candidate(url, bool(self.config.youtube_account)),
             media=result.media
             or MediaMetadata(
-                provider=platform or "direct", title=result.filename
+                provider=platform or "other", title=result.filename
             ),
         )

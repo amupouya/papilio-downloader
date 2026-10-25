@@ -1,4 +1,5 @@
 from collections.abc import Awaitable, Callable
+from datetime import datetime
 from typing import Protocol
 
 from downloader_contracts.api import (
@@ -7,6 +8,7 @@ from downloader_contracts.api import (
     Notice,
     ProgressNotice,
 )
+from downloader_contracts.messaging import Message
 from src.modules.delivery.domain.collections import (
     CollectionEvidence,
     CollectionReceipts,
@@ -16,6 +18,12 @@ from src.modules.delivery.domain.collections import (
     ItemRecord,
 )
 from src.modules.delivery.domain.evidence import DeliveryEvidence
+from src.modules.delivery.domain.models import (
+    DeliveryWorkModel,
+    TelegramFileModel,
+)
+from src.modules.delivery.domain.queued import WorkChange
+from src.modules.delivery.domain.references import TelegramArtifact
 
 
 class IDeliveryCommands(Protocol):
@@ -36,6 +44,10 @@ ReceiptObserver = Callable[
 
 
 class IOrderedDelivery(Protocol):
+    async def prepare(self, requests: tuple[DeliveryRequest, ...]) -> None: ...
+    async def claim(
+        self, request: DeliveryRequest
+    ) -> tuple[ItemRecord, bool]: ...
     async def send_collection(
         self,
         requests: tuple[DeliveryRequest, ...],
@@ -71,3 +83,72 @@ class IReceiptOrigins(Protocol):
     async def retryable_origins(
         self, owner: int, job: str
     ) -> tuple[str, ...]: ...
+
+
+class ITelegramFileData(Protocol):
+    async def available(
+        self,
+        owner: int,
+        origin: str,
+        profile: str,
+        bot: int,
+        since: datetime,
+        max_bytes: int,
+        public_only: bool = False,
+    ) -> bool: ...
+    async def find(
+        self, owner: int, origin: str, profile: str, bot: int, since: datetime
+    ) -> tuple[TelegramFileModel, ...]: ...
+    async def remember(self, row: TelegramFileModel) -> None: ...
+    async def invalidate(self, file_id: str, bot: int) -> None: ...
+
+
+class ITelegramReferences(Protocol):
+    async def available(
+        self,
+        owner: int,
+        url: str,
+        profile: str = "auto",
+        public_only: bool = False,
+    ) -> bool: ...
+    async def find(
+        self, owner: int, url: str, profile: str = "auto"
+    ) -> tuple[TelegramArtifact, ...]: ...
+    async def remember(
+        self, request: DeliveryRequest, result: DeliveryResult
+    ) -> None: ...
+
+
+class IDeliveryWorkData(Protocol):
+    async def stage_step(self, id: str, work: str, cursor: int) -> None: ...
+    async def resolve(self, step: str) -> str | None: ...
+    async def read(
+        self, id: str, lock: bool = False
+    ) -> DeliveryWorkModel | None: ...
+    async def stage(self, row: DeliveryWorkModel) -> None: ...
+    async def change(self, id: str, change: WorkChange) -> None: ...
+    async def stale(self, now: datetime) -> tuple[DeliveryWorkModel, ...]: ...
+    async def expire(self, ids: tuple[str, ...]) -> None: ...
+
+
+class IQueuedDelivery(Protocol):
+    async def committed(self, job: str, token: str) -> Message | None: ...
+    async def resolve(
+        self, step: str, lock: bool = False
+    ) -> DeliveryWorkModel | None: ...
+    async def stage(
+        self,
+        job: str,
+        artifact_token: str,
+        item_count: int,
+        references: dict | None,
+        public_cache: bool = False,
+    ) -> Message: ...
+    async def get(
+        self, id: str, lock: bool = False
+    ) -> DeliveryWorkModel | None: ...
+    async def claim(self, id: str, token: str) -> DeliveryWorkModel | None: ...
+    async def finish_item(
+        self, id: str, token: str, outcome: str
+    ) -> Message | None: ...
+    async def recover(self) -> None: ...

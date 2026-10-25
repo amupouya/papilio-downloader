@@ -7,10 +7,15 @@ from downloader_contracts.api import (
     SourceReport,
     TransferProgress,
 )
+from downloader_contracts.messaging import Message
 from downloader_contracts.playlists import PlaylistMemberView
 from downloader_contracts.quality import DownloadProfile
 from src.modules.downloads.domain.changes import JobChange, RecoveryChange
-from src.modules.downloads.domain.records import JobRecord, PlaylistInput
+from src.modules.downloads.domain.records import (
+    AdmissionLoad,
+    JobRecord,
+    PlaylistInput,
+)
 from src.modules.downloads.domain.reports import DeliveredSource
 from src.modules.sources.interfaces import Progress, SourceFile
 
@@ -47,6 +52,9 @@ class Jobs(Protocol):
         source_url: str | None = None,
         media: dict | None = None,
     ) -> bool: ...
+    async def start_delivery(
+        self, id: str, token: str
+    ) -> JobRecord | None: ...
     async def delivery_progress(
         self, id: str, token: str, sent_items: int
     ) -> bool: ...
@@ -64,6 +72,23 @@ class Jobs(Protocol):
 
 
 class JobData(Protocol):
+    async def active_transfer(
+        self, owner: int, url: str, profile: str, public: bool
+    ) -> JobRecord | None: ...
+    async def followers(self, leader: str) -> tuple[JobRecord, ...]: ...
+    async def waiting_leaders(self) -> tuple[str, ...]: ...
+    async def release_followers(
+        self, ids: tuple[str, ...], ready: bool
+    ) -> None: ...
+    async def move_followers(self, previous: str, leader: str) -> None: ...
+    async def by_prepare_event(self, event: str) -> JobRecord | None: ...
+    async def admission_load(
+        self, owner: int, statuses: tuple[str, ...]
+    ) -> AdmissionLoad: ...
+    async def retryable_children(
+        self, owner: int, parent: str
+    ) -> tuple[str, ...]: ...
+    async def by_ids(self, ids: tuple[str, ...]) -> tuple[JobRecord, ...]: ...
     async def library_members(
         self, owner: int, urls: tuple[str, ...]
     ) -> list[JobRecord]: ...
@@ -157,5 +182,12 @@ class IDownloadQueries(Protocol):
 class IDownloadWorker(Protocol):
     async def clean_artifacts(self) -> int: ...
 
-    async def process(self, id: str, token: str | None = None) -> None: ...
+    async def process(
+        self,
+        id: str,
+        token: str | None = None,
+        *,
+        queued_delivery: bool = False,
+        fast_only: bool = False,
+    ) -> Message | None: ...
     async def pending(self) -> list[str]: ...

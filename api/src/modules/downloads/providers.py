@@ -5,11 +5,15 @@ from src.modules.billing.interfaces import Quotas
 from src.modules.delivery.interfaces import (
     IDeliveryCommands,
     IOrderedDelivery,
+    IQueuedDelivery,
     IReceiptOrigins,
+    ITelegramReferences,
     ItemData,
 )
 from src.modules.downloads.app.cached import CachedDownloads
+from src.modules.downloads.app.coalescing import TransferCoalescing
 from src.modules.downloads.app.commands import Commands
+from src.modules.downloads.app.dispatch import DownloadDelivery
 from src.modules.downloads.app.jobs import JobService
 from src.modules.downloads.app.playlist_transfer import PlaylistTransfer
 from src.modules.downloads.app.queries import DownloadQueries
@@ -27,7 +31,15 @@ from src.modules.downloads.interfaces import (
 from src.modules.downloads.tasks.schedulers import (
     CleanArtifacts,
     Download,
+    PersonalCollectionTask,
+    PrepareCachedDownload,
+    PrepareDownload,
     Recover,
+    RecoverPreparedDelivery,
+    RecoverTransferFollowers,
+    ReleaseTransferFollowers,
+    SendPreparedDownload,
+    SendReferencedDownload,
     SpotifyCollectionTask,
 )
 from src.modules.messaging.inbox.public import IInbox
@@ -44,10 +56,14 @@ from src.modules.storage.interfaces import (
 
 class DownloadProvider(Provider):
     scope = Scope.REQUEST
+    coalescing = provide(TransferCoalescing)
+    release_followers = provide(ReleaseTransferFollowers)
+    recover_followers = provide(RecoverTransferFollowers)
     cached_media_contract = alias(CachedDownloads, provides=ICachedMedia)
     repository = provide(JobRepository)
     spotify_collections = provide(SpotifyCollections)
     spotify_task = provide(SpotifyCollectionTask)
+    personal_task = provide(PersonalCollectionTask)
     data_contract = alias(JobRepository, provides=JobData)
 
     @provide(provides=Jobs)
@@ -91,6 +107,12 @@ class DownloadProvider(Provider):
 
     queries_contract = alias(DownloadQueries, provides=IDownloadQueries)
 
+    dispatch = provide(DownloadDelivery)
+    prepare_download = provide(PrepareDownload)
+    prepare_cached = provide(PrepareCachedDownload)
+    send_prepared = provide(SendPreparedDownload)
+    send_referenced = provide(SendReferencedDownload)
+    recover_delivery = provide(RecoverPreparedDelivery)
     download = provide(Download)
     recover = provide(Recover)
     clean_artifacts = provide(CleanArtifacts)
@@ -103,8 +125,19 @@ class DownloadProvider(Provider):
         settings: Runtime,
         sources: ISourceTransfers,
         outbox: IOutbox,
+        references: ITelegramReferences,
+        coalescing: TransferCoalescing,
     ) -> Commands:
-        return Commands(jobs, quotas, settings.max_bytes, sources, outbox)
+        return Commands(
+            jobs,
+            quotas,
+            settings.max_bytes,
+            sources,
+            outbox,
+            settings,
+            references,
+            coalescing,
+        )
 
     @provide
     def worker(
@@ -123,6 +156,8 @@ class DownloadProvider(Provider):
         outbox: IOutbox,
         archive: IArtifactArchive,
         cache: CachedDownloads,
+        references: ITelegramReferences,
+        queued: IQueuedDelivery,
     ) -> Worker:
         return Worker(
             jobs,
@@ -139,4 +174,6 @@ class DownloadProvider(Provider):
             outbox,
             archive,
             cache,
+            references,
+            queued,
         )
