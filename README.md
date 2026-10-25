@@ -115,16 +115,47 @@ Opaque multi-file pins fail explicitly rather than sending a partial carousel.
 Quality ceilings and ordinary admission, quota, integrity, archive and delivery
 rules still apply to selections.
 
-Candidate verification on 2026-10-25 (497 tests passed, two optional checks
-skipped; Ruff and Pyright passed): two real upstream pages returned for each
-of the three platforms on the server. A separate private metadata engine measured
-2.859 s for YouTube, 6.882 s for SoundCloud and 5.172 s for Pinterest, with a
-130,420,736-byte cgroup memory peak and no OOM. These are individual metadata
-measurements, not concurrent-download or end-to-end Telegram benchmarks. Native
-MySQL/HTTP checks cover caching, ownership, expiry, concurrent continuation and
-the bot's existing quality-selection flow. Production activation and selection
-to real Telegram delivery still require verification before this feature is
-reported as deployed.
+Production verification on 2026-10-25: application release
+`b2351fd2d27f279121953650082242649a1cf772`, schema `k1f793d64c02`.
+All seven application roles were healthy with zero restarts/OOM. All six active
+Rabbit lanes had one consumer and no pending or unacknowledged messages at the
+check. Full regression: **504 passed, two optional checks skipped**; Ruff and
+Pyright passed. Telegram's default and Persian command menus both include
+`/search`; retired music/lyrics/recognition commands remain absent.
+
+Real selections produced a 744,360-byte YouTube MP4 and a 5,914,684-byte
+SoundCloud MP3 with positive Telegram receipts. On the final release their
+confirmed-reference repeats completed in 1.139 s and 1.453 s. Pinterest video
+selection produced a verified 564,797-byte MP4 in 21.330 s; the previously
+incorrect manifest URL then produced a 671,212-byte MP4 in 12.321 s, both with
+positive receipts. The initial manifest document is **not** counted as successful
+video verification. HLS/DASH descriptors now enter the bounded native extractor;
+they are not delivered as completed media documents. Legacy manifest filenames
+are excluded from both Telegram-reference and materialized artifact reuse,
+including the metadata-only fast-lane admission hint.
+
+These are individual server measurements, not concurrent-search capacity claims:
+
+| Platform | Uncached metadata | Same-query cache | Next cached UI page |
+| --- | ---: | ---: | ---: |
+| YouTube | 4.955 s | 0.030 s | 0.057 s |
+| SoundCloud | 4.705 s on retry | 0.013 s | 0.017 s |
+| Pinterest | 3.868 s | 0.026 s | 0.023 s |
+
+One uncached SoundCloud request returned a typed HTTP 503; its retry succeeded.
+An earlier cold YouTube request took 13.096 s. Upstream availability and initial
+lookup latency are not guaranteed. API readiness answered in 0.033 s while the
+uncached YouTube request was still running; network search did not block that
+API request. The isolated metadata-engine resource probe used a
+130,420,736-byte cgroup memory peak without OOM. Transfer concurrency, heavy
+extractor and upload limits were retained.
+
+Two real upstream pages were also verified for each platform. API/MySQL tests
+cover ownership, immutable continuation races, expiry and quality-selection
+routing; they do not establish that every platform query or media link succeeds.
+Rollback retains the additive search table and accepted download intents; queues
+and receipt evidence must not be purged. Spotify/TikTok search and complete
+opaque Pinterest carousels remain pending.
 
 ## Architecture
 
@@ -1675,3 +1706,9 @@ previously stored Arvan object hashes despite the different page URL. The source
 report returned nonzero **Other** usage. Only the four playlists created by these
 probes were removed afterward; existing playlists, delivery evidence and archived
 media were retained.
+
+
+Latest platform-search runtime verification (2026-10-25):
+`b2351fd2d27f279121953650082242649a1cf772`; see **Platform search** above.
+This supersedes earlier search-removal UI status only for the newly requested
+platform search. The old music recognition/lyrics/discovery routes remain retired.
