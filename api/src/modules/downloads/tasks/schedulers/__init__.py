@@ -4,13 +4,13 @@ from papilio_tasks.apps.schedulers.backends.rabbit import (
     RabbitScheduler,
 )
 
-from src.modules.delivery.domain.queued import (
+from src.modules.delivery.interfaces import IQueuedDelivery
+from src.modules.delivery.public import (
     DELIVERY_GROUP,
     DELIVERY_KIND,
     REFERENCE_DELIVERY_KIND,
     delivery_event,
 )
-from src.modules.delivery.interfaces import IQueuedDelivery
 from src.modules.downloads.app.coalescing import TransferCoalescing
 from src.modules.downloads.app.dispatch import DownloadDelivery
 from src.modules.downloads.app.spotify_collections import SpotifyCollections

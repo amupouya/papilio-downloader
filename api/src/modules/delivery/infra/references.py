@@ -11,6 +11,11 @@ from src.modules.downloads.infra.tables import DownloadJobTable
 
 
 class TelegramFileRepository(MySQLRepository[TelegramFileModel]):
+    """Delivery read shape joins committed download receipts for authorization.
+
+    Download rows are read only; mutations belong to the downloads capability.
+    """
+
     table = TelegramFileTable
 
     async def available(

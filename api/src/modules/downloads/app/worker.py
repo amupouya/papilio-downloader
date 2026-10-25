@@ -10,7 +10,6 @@ from downloader_contracts.api import (
 from downloader_contracts.messaging import Message
 from downloader_contracts.quality import DownloadProfile
 from src.modules.billing.interfaces import Quotas
-from src.modules.delivery.domain.references import TelegramArtifact
 from src.modules.delivery.interfaces import (
     DeliveryEvidence,
     IDeliveryCommands,
@@ -18,6 +17,7 @@ from src.modules.delivery.interfaces import (
     IQueuedDelivery,
     ITelegramReferences,
 )
+from src.modules.delivery.public import TelegramArtifact
 from src.modules.downloads.app.cached import CachedDownloads
 from src.modules.downloads.app.completion import DownloadCompletion
 from src.modules.downloads.app.delivery_requests import (

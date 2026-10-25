@@ -1,5 +1,5 @@
 from downloader_contracts.messaging import Message
-from src.modules.delivery.domain.queued import (
+from src.modules.delivery.public import (
     DELIVERY_GROUP,
     DELIVERY_KIND,
     REFERENCE_DELIVERY_KIND,

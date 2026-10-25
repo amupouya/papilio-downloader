@@ -1609,3 +1609,11 @@ checks a single preparation/upload, an independent reference delivery, ordered
 advancement and separate parent quota evidence. The current full regression run
 passes 485 tests, with the opt-in cache load test and separately covered broker
 restart test skipped in that ordinary run; Ruff and Pyright pass.
+
+Recovery was additionally tested with 205 simultaneous duplicate waiters. It
+releases bounded batches of 100/100/5 and selects the oldest remaining dependency
+as the next cursor, so an acknowledged cursor cannot strand later batches. A
+controlled database ordering fixture failed with the previous lexical-ID query
+and passes with the native MySQL window query. The latest full regression is
+486 passed, two optional tests skipped. Delivery's shared evidence and dispatch
+vocabulary are deliberate exports from its public facade.

@@ -101,8 +101,16 @@ class JobRepository(MySQLRepository[DownloadJobModel]):
 
     async def waiting_leaders(self) -> tuple[str, ...]:
         leader = aliased(self.table)
-        result = await self.uow.execute(
-            select(func.min(col(self.table.id)))
+        ranked = (
+            select(
+                col(self.table.id).label("id"),
+                func.row_number()
+                .over(
+                    partition_by=col(self.table.waiting_for),
+                    order_by=(col(self.table.created_at), col(self.table.id)),
+                )
+                .label("position"),
+            )
             .join(leader, col(leader.id) == col(self.table.waiting_for))
             .where(
                 col(self.table.status) == "waiting_transfer",
@@ -116,8 +124,10 @@ class JobRepository(MySQLRepository[DownloadJobModel]):
                     )
                 ),
             )
-            .group_by(col(self.table.waiting_for))
-            .limit(20)
+            .subquery()
+        )
+        result = await self.uow.execute(
+            select(ranked.c.id).where(ranked.c.position == 1).limit(20)
         )
         return tuple(result.scalars())
 

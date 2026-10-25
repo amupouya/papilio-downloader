@@ -10,14 +10,13 @@ from downloader_contracts.media import MediaMetadata
 from downloader_contracts.messaging import Message
 from downloader_contracts.quality import DownloadProfile
 from src.modules.billing.interfaces import Quotas
-from src.modules.delivery.domain.evidence import DeliveryEvidence
-from src.modules.delivery.domain.queued import delivery_event
 from src.modules.delivery.interfaces import (
     IDeliveryCommands,
     IOrderedDelivery,
     IQueuedDelivery,
     ItemData,
 )
+from src.modules.delivery.public import DeliveryEvidence, delivery_event
 from src.modules.downloads.app.completion import (
     DownloadCompletion,
     FinishResult,

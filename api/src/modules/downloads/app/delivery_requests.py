@@ -4,7 +4,7 @@ from uuid import UUID
 
 from downloader_contracts.api import DeliveryRequest
 from downloader_contracts.quality import DownloadProfile
-from src.modules.delivery.domain.references import TelegramArtifact
+from src.modules.delivery.public import TelegramArtifact
 from src.modules.downloads.domain.records import JobRecord
 from src.modules.sources.domain.artifacts import SourceFile, SourceMember
 from src.modules.storage.interfaces import StoredMember

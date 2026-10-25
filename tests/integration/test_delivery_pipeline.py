@@ -634,3 +634,97 @@ async def test_shared_members_of_two_personal_playlists_prepare_only_once(
                     b"controlled-external-source-video"
                 )
             assert (await read(container, root)).status == "completed"
+
+
+async def test_waiter_recovery_advances_past_a_full_hundred_member_batch(
+    container,
+):
+    from datetime import datetime
+
+    from papilio.infra.db.tools.decorators import transactional
+    from sqlalchemy import update
+
+    from src.modules.downloads.app.coalescing import TransferCoalescing
+    from src.modules.downloads.infra.mysql import JobRepository
+    from src.modules.downloads.infra.tables import DownloadJobTable
+
+    config = await settings(container)
+    config.public_coalescing_enabled = True
+    config.queue_capacity = 250
+    url = "https://vt.tiktok.com/ZS48Un7Ug/"
+    source, telegram = (
+        SourceEngineDouble(config.artifact_root),
+        TelegramDouble(),
+    )
+    async with TestClient(TestServer(gateway(config, telegram).app)) as server:
+        config.gateway_url = str(server.make_url("")).rstrip("/")
+        leader = await admit(container, "batch:leader", 123, url)
+        slots = asyncio.Semaphore(10)
+
+        async def follower(index):
+            async with slots:
+                job = await admit(
+                    container, f"batch:{index}", 10_000 + index, url
+                )
+                return job
+
+        followers = await asyncio.gather(*(follower(i) for i in range(205)))
+        assert all(row.status == "waiting_transfer" for row in followers)
+        event, _ = await prepare(container, leader, source)
+        await dispatch(container, event)
+        async with container() as scope:
+            await (await scope.get(TransferCoalescing)).advance(leader.id)
+
+        class OrderFixture:
+            def __init__(self, repo):
+                self.repo = repo
+
+            @transactional
+            async def newest(self, id):
+                # Controlled native DB fixture: lexical UUID order must not
+                # determine which dependency becomes the recovery cursor.
+                await self.repo.uow.execute(
+                    update(DownloadJobTable)
+                    .where(DownloadJobTable.id == id)
+                    .values(created_at=datetime(2050, 1, 1))
+                )
+
+            @transactional
+            async def waiting(self):
+                rows = await self.repo.followers(leader.id)
+                return rows
+
+            @transactional
+            async def triggers(self):
+                rows = await self.repo.waiting_leaders()
+                return rows
+
+            @transactional
+            async def snapshot(self):
+                rows = await self.repo.by_ids(
+                    tuple(row.id for row in followers)
+                )
+                return rows
+
+        async with container() as scope:
+            fixture = OrderFixture(await scope.get(JobRepository))
+            remaining = tuple(
+                row
+                for row in await fixture.snapshot()
+                if row.status == "waiting_transfer"
+            )
+            assert len(remaining) == 105
+            lexical_first = min(row.id for row in remaining)
+            await fixture.newest(lexical_first)
+            trigger = (await fixture.triggers())[0]
+            expected = (await fixture.waiting())[0].id
+            assert trigger == expected and trigger != lexical_first
+            await (await scope.get(TransferCoalescing)).advance(trigger)
+            assert (
+                await (await scope.get(Jobs)).get(trigger)
+            ).status == "queued"
+            next_trigger = (await fixture.triggers())[0]
+            assert next_trigger != trigger
+            await (await scope.get(TransferCoalescing)).advance(next_trigger)
+            assert not await fixture.triggers()
+        assert source.calls == telegram.uploads == 1
