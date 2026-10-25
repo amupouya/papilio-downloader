@@ -55,3 +55,24 @@ def output_plan(
             ".mp3", None, "copy" if audio_codec == "mp3" else "libmp3lame"
         )
     raise ValueError("incomplete_file")
+
+
+def requires_extraction(url: str, content_type: str, encoding: str) -> bool:
+    """Pages and stream manifests describe media; they are not final files."""
+    from urllib.parse import urlsplit
+
+    return (
+        content_type.lower()
+        in {
+            "text/html",
+            "application/xhtml+xml",
+            "application/json",
+            "application/vnd.apple.mpegurl",
+            "application/x-mpegurl",
+            "audio/mpegurl",
+            "audio/x-mpegurl",
+            "application/dash+xml",
+        }
+        or encoding != "identity"
+        or urlsplit(url).path.lower().endswith((".m3u8", ".mpd"))
+    )

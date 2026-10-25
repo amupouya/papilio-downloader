@@ -15,6 +15,7 @@ from downloader_contracts.api import TransferProgress
 from src.config.settings import Runtime
 from src.modules.sources.domain.artifacts import SourceFile
 from src.modules.sources.domain.errors import TransferFailed
+from src.modules.sources.domain.media import requires_extraction
 from src.modules.sources.domain.urls import (
     public_address,
     safe_filename,
@@ -124,15 +125,10 @@ class DirectTransfer:
             ) as response:
                 if response.status != 200:
                     raise TransferFailed("source_unavailable")
-                if (
-                    response.content_type
-                    in {
-                        "text/html",
-                        "application/xhtml+xml",
-                        "application/json",
-                    }
-                    or response.headers.get("Content-Encoding", "identity")
-                    != "identity"
+                if requires_extraction(
+                    str(response.url),
+                    response.content_type,
+                    response.headers.get("Content-Encoding", "identity"),
                 ):
                     raise TransferFailed("direct_link_required")
                 expected = response.content_length

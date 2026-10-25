@@ -14,8 +14,6 @@ def search_download_url(platform: SearchPlatform, result: SearchResult) -> str:
         raise ValueError("search_collection_unavailable")
     url = validate_url(result.media[0].url)
     parts = urlsplit(url)
-    if parts.path.lower().endswith((".m3u8", ".mpd")):
-        raise ValueError("search_unavailable")
     host = (parts.hostname or "").lower()
     if host != "pinimg.com" and not host.endswith(".pinimg.com"):
         raise ValueError("search_unavailable")

@@ -10,7 +10,14 @@ from src.modules.sources.domain.artifacts import SourceFile
 from src.modules.sources.domain.errors import TransferFailed
 
 
-async def test_video_page_uses_extractor_without_normalizing_twice():
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://vimeo.com/76979871",
+        "https://v1.pinimg.com/videos/hls/example.m3u8",
+    ],
+)
+async def test_video_page_uses_extractor_without_normalizing_twice(url):
     direct = AsyncMock()
     direct.download.side_effect = TransferFailed("direct_link_required")
     extractor = AsyncMock()
@@ -20,7 +27,6 @@ async def test_video_page_uses_extractor_without_normalizing_twice():
         direct, extractor, normalizer, Runtime(service_key=SecretStr("x" * 32))
     )
     id, token = str(uuid4()), str(uuid4())
-    url = "https://vimeo.com/76979871"
     progress = AsyncMock(return_value=True)
     result = await sources.download(id, token, url, progress)
     assert result.filename == "Video.mp4"
@@ -54,3 +60,24 @@ async def test_direct_failure_does_not_start_another_transfer(error):
         )
     extractor.download.assert_not_awaited()
     normalizer.normalize.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    "url,mime",
+    [
+        ("https://v1.pinimg.com/video.m3u8", "application/octet-stream"),
+        ("https://v1.pinimg.com/video", "application/vnd.apple.mpegurl"),
+        ("https://example.org/video.mpd", "application/octet-stream"),
+        ("https://example.org/video", "application/dash+xml"),
+    ],
+)
+def test_manifests_are_extracted_instead_of_sent_as_documents(url, mime):
+    from src.modules.sources.domain.media import requires_extraction
+
+    assert requires_extraction(url, mime, "identity")
+    assert not requires_extraction(
+        "https://example.org/video.mp4", "video/mp4", "identity"
+    )
+    assert not requires_extraction(
+        "https://example.org/picture.jpg", "image/jpeg", "identity"
+    )
