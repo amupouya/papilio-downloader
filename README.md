@@ -1617,3 +1617,17 @@ controlled database ordering fixture failed with the previous lexical-ID query
 and passes with the native MySQL window query. The latest full regression is
 486 passed, two optional tests skipped. Delivery's shared evidence and dispatch
 vocabulary are deliberate exports from its public facade.
+
+The final running release is
+`dcbbf1b7958da9d41714bfcc2b1ecd91e39be0ff` (schema `j9e682c53b01`).
+All six process revisions and health checks passed with zero restarts/OOM;
+each lane had one consumer and every queue was empty at the final check.
+A fresh server test completed two overlapping personal playlists in 25.66/26.62 s.
+Their four URL members produced six MP4 sends because the shared HTML member
+contained two videos. That shared bundle was prepared only once; four file sends
+reused Telegram references. Per-step inbox/outbox acknowledgements, positive
+receipts and all ordered member hashes matched. The common media matched the
+previously stored Arvan object hashes despite the different page URL. The source
+report returned nonzero **Other** usage. Only the four playlists created by these
+probes were removed afterward; existing playlists, delivery evidence and archived
+media were retained.
