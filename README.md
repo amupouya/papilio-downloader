@@ -99,10 +99,13 @@ of YouTube, SoundCloud and Pinterest retained covers. One image per provider was
 fetched through the isolated public-socket boundary with a bounded range read;
 all three returned valid image bodies (WebP/JPEG, HTTP 200/206). All seven roles
 were healthy with zero restarts/OOM. This proves metadata/image retrieval, not a
-real Telegram inline session. After the owner reported enabling inline, both the
-local and official cloud `getMe` still returned `supports_inline_queries=false`
-for `@amu_downloader_bot`; activation is awaiting clarification of BotFather's
-final response. No public announcement was sent.
+real Telegram inline session. After the initial activation report on 2026-10-25, local and cloud `getMe`
+returned false. On 2026-10-26 both returned `supports_inline_queries=true` for
+`@amu_downloader_bot`. Accepted jobs and transport queues were drained before
+restarting the gateway to refresh its startup capability. All seven roles were
+then checked healthy. Owner-only native inline launcher buttons were delivered;
+a real client query/rendering confirmation is still pending. No public
+announcement was sent.
 
 The Telegram gateway also implements inline typeahead with a 600 ms debounce,
 latest-query fencing, at most three concurrent backend lookups, personal Telegram
@@ -110,8 +113,9 @@ result caching and owner-bound pagination/deep links. Selection uses the existin
 quality menu; it does not start a download or bypass admission. This requires
 `/setinline` in BotFather. On 2026-10-25 the owner first lacked BotFather access, then reported enabling
 inline. Subsequent local and cloud `getMe.supports_inline_queries` checks still
-returned false, so inline remains **inactive** pending activation confirmation. The
-redesigned ordinary search remains available. Polling accepts `inline_query`;
+returned false on that date. On 2026-10-26 both APIs confirmed activation and
+the gateway was reloaded after an idle-work cutover. The source picker now opens
+native inline input; legacy source callbacks redirect to that picker. Polling accepts `inline_query`;
 the live router and inline picker buttons activate only when Telegram reports
 support on bot startup. No inline-feedback setting is required.
 
@@ -1756,6 +1760,6 @@ platform search. The old music recognition/lyrics/discovery routes remain retire
 
 Latest cover-search runtime verification (2026-10-25):
 `a0ebca51b5b94bc4d4fd91180f879dbb64e3b8f4`, unchanged schema `k1f793d64c02`.
-The updated native inline renderer has not been exercised with a real inline
-query because Telegram still reports that feature disabled. No claim of live
-inline completion or permission to broadcast is implied by passing tests.
+Telegram confirmed inline activation on 2026-10-26 and the gateway capability
+was refreshed. Live client query/rendering still requires confirmation from the
+owner; passing tests or enabling the Telegram flag does not authorize a broadcast.
