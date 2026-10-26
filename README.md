@@ -1814,10 +1814,25 @@ This confirms real inline answer acceptance, while visual satisfaction still
 requires the owner; it does not prove every cold source query is subsecond.
 
 
-Search title presentation update (2026-10-26, rollout pending): native inline
+Search title presentation update (2026-10-26): native inline
 article cards retain the title, creator/duration and cover thumbnail in the result
 list; selection retains a large image preview above the owner-bound quality
 link. This replaces the photo gallery, whose titles Telegram may hide.
 YouTube buttons use Telegram red, Pinterest blue, and SoundCloud uses an orange
 marker with the default button background because Telegram supports no orange
 button style. Spotify search remains pending and is not advertised as available.
+
+Runtime `bc56f29ebc4e5698a80529e400803f9dc7add841` is deployed with
+unchanged schema `k1f793d64c02`. All seven roles were healthy, no restarts/OOM,
+and every configured queue lane retained one consumer. Seventeen relevant tests
+passed; Ruff and Pyright passed. The built gateway image returned five titled
+article cards with cover thumbnails, large selected previews and red YouTube
+actions against the real API (Telegram answer doubled). Cold source latency is
+still variable; the presentation change makes no new speed guarantee.
+
+The user-authorized feature announcement was sent after runtime verification.
+Telegram returned positive message receipts for all five eligible recipients;
+none failed or remained unknown. Registered notification opt-outs/blocked flags
+were excluded. The private campaign ledger fences interrupted sends as unknown
+and avoids automatic resends; sends are paced and split into at most 1,000
+recipients per batch. Spotify search was not included in the announcement.
