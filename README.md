@@ -84,7 +84,7 @@ are pending. An ordinary website page is not treated as a downloadable file.
 
 ## Platform search
 
-Current verified runtime (2026-10-26):
+Platform-search verification runtime (2026-10-26):
 `12acc4a96197e9378cebf41299f2418b51a9543c`, unchanged schema
 `k1f793d64c02`. All seven roles are healthy, with zero restarts/OOM and one
 consumer per configured task lane. The existing capacity/upload/heavy-transfer
@@ -1936,7 +1936,7 @@ track-search results. No native Spotify search feature is enabled. Current
 require an active Premium subscription for the app owner; official access has not
 been configured or tested here. Existing Spotify download code is unchanged.
 
-Latest deployed search runtime: `12acc4a96197e9378cebf41299f2418b51a9543c`.
+Earlier search-specific verified runtime: `12acc4a96197e9378cebf41299f2418b51a9543c`.
 Live verification includes source queries, source continuation, guarded selection,
 positive Telegram delivery evidence and the 130-second ready-child check above.
 Native Spotify search remains unavailable under the current free/no-key setup.
@@ -1962,4 +1962,22 @@ public DNS/socket checks. Unknown original inputs remain owner-scoped; resolving
 to a public provider cannot grant cross-owner artifact sharing. Unsafe redirects
 and other failures never trigger extractor fallback. No heavy-slot/upload limits
 are raised. This is URL-form support, not a claim that inaccessible media becomes
-available. Live server verification of this release is pending.
+available. Live server verification is recorded below.
+
+Deployed application runtime (2026-10-26):
+`357f42340e8ef04005e7bc0e8a524a2a5d6e6632`, unchanged schema
+`k1f793d64c02`. All seven roles passed installed-release/health checks with zero
+restarts/OOM and one consumer per configured task lane. Full suite: 543 passed,
+two optional skips; Ruff and Pyright passed.
+
+Six actual owner-scoped API admissions completed Telegram MP4 delivery for
+mobile/watch with a time parameter, youtu.be sharing, mobile Shorts, nocookie
+embed, music.youtube and a public HTTP redirect to mobile YouTube. Each delivered
+`Me at the zoo.mp4` (744,360 bytes) with a positive persisted Telegram receipt.
+Aliases may reuse confirmed references after canonicalization; this does not
+claim six independent upstream transfers. The generic redirect case completed
+and its Telegram reference was explicitly verified non-public. The installed
+gateway image also normalized a bare mobile URL and obtained video options from
+the real API; that boundary check used a synthetic incoming message. No public
+announcement was sent. Metadata search regression probes for all three existing
+search providers passed before cutover.
