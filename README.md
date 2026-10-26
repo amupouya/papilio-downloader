@@ -1812,3 +1812,12 @@ five results each, observed handler times 3,905 ms then 672, 829 and 686 ms
 new gateway logged no cover AttributeError or traceback during this observation.
 This confirms real inline answer acceptance, while visual satisfaction still
 requires the owner; it does not prove every cold source query is subsecond.
+
+
+Search title presentation update (2026-10-26, rollout pending): native inline
+article cards retain the title, creator/duration and cover thumbnail in the result
+list; selection retains a large image preview above the owner-bound quality
+link. This replaces the photo gallery, whose titles Telegram may hide.
+YouTube buttons use Telegram red, Pinterest blue, and SoundCloud uses an orange
+marker with the default button background because Telegram supports no orange
+button style. Spotify search remains pending and is not advertised as available.

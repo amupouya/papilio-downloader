@@ -1,12 +1,10 @@
 from html import escape
-from urllib.parse import urlsplit
 from uuid import UUID
 
 from aiogram.types import InlineKeyboardButton as Button
 from aiogram.types import (
     InlineKeyboardMarkup,
     InlineQueryResultArticle,
-    InlineQueryResultPhoto,
     InputTextMessageContent,
     LinkPreviewOptions,
 )
@@ -16,9 +14,16 @@ from downloader_bot.presentation import digits
 from downloader_contracts.search import SearchHit, SearchPlatform, SearchView
 
 PLATFORMS = {
-    SearchPlatform.YOUTUBE: "▶️ YouTube",
-    SearchPlatform.SOUNDCLOUD: "☁️ SoundCloud",
-    SearchPlatform.PINTEREST: "📌 Pinterest",
+    SearchPlatform.YOUTUBE: "🔴 YouTube",
+    SearchPlatform.SOUNDCLOUD: "🟠 SoundCloud",
+    SearchPlatform.PINTEREST: "🔵 Pinterest",
+}
+
+
+PLATFORM_STYLES = {
+    SearchPlatform.YOUTUBE: "danger",
+    SearchPlatform.SOUNDCLOUD: None,
+    SearchPlatform.PINTEREST: "primary",
 }
 
 
@@ -37,7 +42,7 @@ def platform_picker(inline_enabled: bool = False) -> InlineKeyboardMarkup:
         [
             Button(
                 text=name,
-                style="primary",
+                style=PLATFORM_STYLES[platform],
                 switch_inline_query_current_chat=(
                     prefixes[platform] + " " if inline_enabled else None
                 ),
@@ -73,7 +78,7 @@ def results_card(page: SearchView) -> tuple[str, InlineKeyboardMarkup]:
             [
                 Button(
                     text=f"{digits(index + 1)} · {row.title[:35]}",
-                    style="primary",
+                    style=PLATFORM_STYLES[page.platform],
                     callback_data=f"ps:pick:{id}:{index}",
                 )
             ]
@@ -125,7 +130,7 @@ def inline_description(row: SearchHit, platform: SearchPlatform) -> str:
 
 def inline_results(
     page: SearchView, username: str
-) -> list[InlineQueryResultArticle | InlineQueryResultPhoto]:
+) -> list[InlineQueryResultArticle]:
     return [
         inline_result(page, row, index, username)
         for index, row in enumerate(page.results, page.offset)
@@ -134,7 +139,7 @@ def inline_results(
 
 def inline_result(
     page: SearchView, row: SearchHit, index: int, username: str
-) -> InlineQueryResultArticle | InlineQueryResultPhoto:
+) -> InlineQueryResultArticle:
     id = UUID(page.id).hex
     content = InputTextMessageContent(
         message_text=(
@@ -156,25 +161,13 @@ def inline_result(
         inline_keyboard=[
             [
                 Button(
-                    text="🎚 انتخاب کیفیت و دریافت",
-                    style="primary",
+                    text=f"{PLATFORMS[page.platform]} · انتخاب کیفیت",
+                    style=PLATFORM_STYLES[page.platform],
                     url=f"https://t.me/{username}?start=sp_{id}_{index}",
                 )
             ]
         ]
     )
-    if row.cover_url and urlsplit(row.cover_url).path.lower().endswith(
-        (".jpg", ".jpeg")
-    ):
-        return InlineQueryResultPhoto(
-            id=f"{id}_{index}",
-            photo_url=row.cover_url,
-            thumbnail_url=row.cover_url,
-            title=row.title[:180],
-            description=inline_description(row, page.platform),
-            input_message_content=content,
-            reply_markup=markup,
-        )
     return InlineQueryResultArticle(
         id=f"{id}_{index}",
         title=row.title[:180],

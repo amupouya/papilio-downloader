@@ -223,18 +223,21 @@ def test_selected_result_requests_large_cover_without_changing_selection():
     ].input_message_content.link_preview_options.is_disabled
 
 
-def test_jpeg_results_use_native_photo_gallery_and_other_formats_keep_titles():
-    from aiogram.types import InlineQueryResultArticle, InlineQueryResultPhoto
+def test_result_list_keeps_visible_titles_and_all_cover_formats():
+    from aiogram.types import InlineQueryResultArticle
 
     value = page()
-    value.results[0].cover_url = "https://i.ytimg.com/vi/abc/hqdefault.jpg"
-    photo = inline_results(value, "test_bot")[0]
-    assert isinstance(photo, InlineQueryResultPhoto)
-    assert photo.input_message_content.message_text
-    assert photo.reply_markup.inline_keyboard[0][0].url.endswith("_0")
-    value.results[
-        0
-    ].cover_url = "https://i.ytimg.com/vi_webp/abc/hqdefault.webp"
-    assert isinstance(
-        inline_results(value, "test_bot")[0], InlineQueryResultArticle
-    )
+    for image in [
+        "https://i.ytimg.com/vi/abc/hqdefault.jpg",
+        "https://i.ytimg.com/vi_webp/abc/hqdefault.webp",
+    ]:
+        value.results[0].cover_url = image
+        card = inline_results(value, "test_bot")[0]
+        assert isinstance(card, InlineQueryResultArticle)
+        assert card.title == "<Song>"
+        assert card.thumbnail_url == image
+        assert "Artist" in card.description
+        assert (
+            card.input_message_content.link_preview_options.prefer_large_media
+        )
+        assert card.reply_markup.inline_keyboard[0][0].url.endswith("_0")
