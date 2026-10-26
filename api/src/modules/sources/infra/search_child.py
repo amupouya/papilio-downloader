@@ -6,10 +6,13 @@ repeat the preceding pages, resolve each result, or download media.
 
 import json
 import logging
+import math
 import os
 import re
 import resource
+import select
 import sys
+import time
 from typing import Any, cast
 from urllib.parse import urlencode, urlsplit
 
@@ -322,18 +325,8 @@ def pinterest(request: SourceSearchRequest) -> SourceSearchPage:
     )
 
 
-def main() -> SourceSearchPage:
-    resource.setrlimit(resource.RLIMIT_CPU, (12, 12))
-    request = SourceSearchRequest.model_validate_json(
-        sys.stdin.buffer.read(65537)
-    )
-    install_public_network()
-    logging.disable(logging.CRITICAL)
-    if request.platform == SearchPlatform.PINTEREST:
-        return pinterest(request)
-    from yt_dlp import YoutubeDL
-
-    options: Any = {
+def search_options() -> Any:
+    return {
         "quiet": True,
         "no_warnings": True,
         "logger": QuietLog(),
@@ -346,27 +339,75 @@ def main() -> SourceSearchPage:
         # homepage/JS bundle for every new phrase. No account/session is used.
         "cachedir": os.environ.get(
             "PD_SEARCH_CACHE_ROOT", "/tmp/papilio-search-cache"
-        )
-        if request.platform == SearchPlatform.SOUNDCLOUD
-        else False,
+        ),
         "noplaylist": True,
     }
-    with YoutubeDL(options) as client:
-        page = (
-            youtube
-            if request.platform == SearchPlatform.YOUTUBE
-            else soundcloud
-        )(client, request)
-    return page
+
+
+def search_page(client: Any, request: SourceSearchRequest) -> SourceSearchPage:
+    if request.platform == SearchPlatform.PINTEREST:
+        return pinterest(request)
+    adapter = (
+        youtube if request.platform == SearchPlatform.YOUTUBE else soundcloud
+    )
+    return adapter(client, request)
+
+
+def main() -> SourceSearchPage:
+    resource.setrlimit(resource.RLIMIT_CPU, (12, 12))
+    request = SourceSearchRequest.model_validate_json(
+        sys.stdin.buffer.read(65537)
+    )
+    install_public_network()
+    logging.disable(logging.CRITICAL)
+    from yt_dlp import YoutubeDL
+
+    with YoutubeDL(search_options()) as client:
+        return search_page(client, request)
+
+
+def serve():
+    # All source work remains outside the async engine's event loop. Reuse only
+    # anonymous metadata connections; never authenticated transfer state.
+    install_public_network()
+    logging.disable(logging.CRITICAL)
+    from yt_dlp import YoutubeDL
+    from yt_dlp.extractor.soundcloud import SoundcloudSearchIE
+    from yt_dlp.extractor.youtube import YoutubeSearchIE
+
+    with YoutubeDL(search_options()) as client:
+        # Load pinned extractor modules before declaring this child ready.
+        assert SoundcloudSearchIE and YoutubeSearchIE
+        print('{"ready":true}', flush=True)
+        for _ in range(128):
+            if not select.select([sys.stdin], [], [], 120)[0]:
+                break
+            line = sys.stdin.buffer.readline(65537)
+            if not line:
+                break
+            if len(line) > 65536 or not line.endswith(b"\n"):
+                raise ValueError("search_request_too_large")
+            resource.setrlimit(
+                resource.RLIMIT_CPU,
+                (math.ceil(time.process_time()) + 12, resource.RLIM_INFINITY),
+            )
+            request = SourceSearchRequest.model_validate_json(line)
+            payload = search_page(client, request).model_dump_json()
+            if len(payload.encode()) > 1_000_000:
+                raise ValueError("search_response_too_large")
+            print(payload, flush=True)
 
 
 if __name__ == "__main__":
     try:
-        payload = main().model_dump_json()
-        if len(payload.encode()) > 1_000_000:
-            raise ValueError("search_response_too_large")
-        print(payload)
+        if sys.argv[1:] == ["--serve"]:
+            serve()
+        else:
+            payload = main().model_dump_json()
+            if len(payload.encode()) > 1_000_000:
+                raise ValueError("search_response_too_large")
+            print(payload)
     except Exception:
         # Neither upstream URLs, guest tokens nor library diagnostics leak.
-        print(json.dumps({"error": "search_unavailable"}))
+        print(json.dumps({"error": "search_unavailable"}), flush=True)
         sys.exit(1)

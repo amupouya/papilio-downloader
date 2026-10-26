@@ -84,6 +84,35 @@ are pending. An ordinary website page is not treated as a downloadable file.
 
 ## Platform search
 
+SoundCloud verification and search-engine optimization (2026-10-26, deployment
+pending): five real API queries (English/Persian) returned five covered hits each;
+selection and the boundary from result 50 into the native continuation succeeded.
+Cold API latency was 5.737–11.469 s, which is unsuitable for responsive typeahead.
+The engine now prewarms and reuses one isolated anonymous metadata child, retaining
+public HTTP connections/imports; it recycles after 128 responses or 120 s idle.
+Each request retains its wall deadline, bounded input/output, public-socket
+boundary and CPU budget. Timeout/cancellation kills and reaps the process before
+a new request; shutdown closes it. No worker/extractor/upload capacity is raised.
+
+A real isolated server probe returned 50 SoundCloud hits per query in
+1.747–2.370 s, 20 YouTube hits in 0.578 s and 18 Pinterest hits in 1.648 s;
+child prewarm was 3.392 s before requests. Container peak was 142,094,336 bytes
+within its existing 192 MiB budget. These are source probes, not load percentiles
+or Telegram rendering times; deployed API verification follows rollout.
+
+A selected SoundCloud result, Forss / Flickermood, completed delivery as a
+5,135,338-byte MP3 in 22.760 s. Another search result, Bonobo / Cycles, failed:
+the pinned extractor identified DRM. A successful catalogue query does not prove
+every listed track is downloadable; DRM restrictions are not bypassed.
+
+Spotify search remains unavailable without developer access. Actual server
+probes found the public web shell contains no initial results, while anonymous
+Web API search returned HTTP 403; the embed page did not grant usable search
+access. The official Web API [requires authorization](https://developer.spotify.com/documentation/web-api/concepts/api-calls). No unrelated-platform
+results, previews or cached local catalogue are advertised as native Spotify
+search; existing Spotify download workflows are unchanged.
+
+
 A real inline attempt on 2026-10-26 exposed a deployment defect in the earlier
 cover release: the API had the new `cover_url` contract but the gateway overlay
 image retained the older installed contracts. API health and artwork probes did
@@ -1836,3 +1865,7 @@ none failed or remained unknown. Registered notification opt-outs/blocked flags
 were excluded. The private campaign ledger fences interrupted sends as unknown
 and avoids automatic resends; sends are paced and split into at most 1,000
 recipients per batch. Spotify search was not included in the announcement.
+
+Warm-child verification before deployment: 519 tests passed, two optional
+checks skipped; 19 focused transport/typeahead tests passed. Timeout, cancellation,
+process recycling, slot release and fresh-child recovery are covered.

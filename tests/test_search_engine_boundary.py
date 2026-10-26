@@ -147,3 +147,89 @@ def test_youtube_fast_context_fallback_keeps_native_continuation(monkeypatch):
     assert refreshes == [True] and len(calls) == 2
     assert all(call["continuation"] == "native-next-page" for call in calls)
     assert page.results == []
+
+
+async def test_warm_child_reuses_imports_and_restarts_after_timeout(
+    monkeypatch,
+):
+    import asyncio
+    import sys
+
+    from downloader_contracts.search import SourceSearchRequest
+    from src.modules.sources.infra.search_process import SearchProcess
+
+    spawn = asyncio.create_subprocess_exec
+    children = []
+    script = """import json,sys,time
+print('{"ready":true}',flush=True)
+for line in sys.stdin:
+ q=json.loads(line)
+ if q['query']=='hang':time.sleep(30)
+ print('{"results":[]}',flush=True)
+"""
+
+    async def child(*args, **kwargs):
+        process = await spawn(sys.executable, "-u", "-c", script, **kwargs)
+        children.append(process)
+        return process
+
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
+    engine = SearchProcess(Runtime(search_seconds=5, service_key="x" * 32))
+    request = SourceSearchRequest(platform="soundcloud", query="real phrase")
+    try:
+        await engine.warm()
+        await engine.page(request)
+        await engine.page(request)
+        assert len(children) == 1
+        engine.seconds = 0.05
+        with pytest.raises(ValueError, match="^search_unavailable$"):
+            await engine.page(request.model_copy(update={"query": "hang"}))
+        assert children[0].returncode is not None
+        engine.seconds = 2
+        await engine.page(request)
+        assert len(children) == 2
+        engine.used = 127
+        await engine.page(request)
+        assert engine.process is None
+        await engine.page(request)
+        assert len(children) == 3
+    finally:
+        await engine.close()
+    assert all(process.returncode is not None for process in children)
+
+
+async def test_warm_child_cancellation_releases_slot_without_stale_reply(
+    monkeypatch,
+):
+    import asyncio
+    import sys
+
+    from downloader_contracts.search import SourceSearchRequest
+    from src.modules.sources.infra.search_process import SearchProcess
+
+    spawn = asyncio.create_subprocess_exec
+    script = """import sys,time
+print('{"ready":true}',flush=True)
+for line in sys.stdin:time.sleep(30)
+"""
+
+    async def child(*args, **kwargs):
+        return await spawn(sys.executable, "-u", "-c", script, **kwargs)
+
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
+    engine = SearchProcess(Runtime(search_seconds=5, service_key="x" * 32))
+    await engine.warm()
+    child_process = engine.process
+    task = asyncio.create_task(
+        engine.page(SourceSearchRequest(platform="soundcloud", query="hang"))
+    )
+    await asyncio.sleep(0.02)
+    with pytest.raises(ValueError, match="^search_busy$"):
+        await engine.page(
+            SourceSearchRequest(platform="youtube", query="other")
+        )
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert child_process.returncode is not None
+    assert engine.process is None and not engine.capacity.locked()

@@ -20,8 +20,11 @@ async def compose(config: Runtime):
         SearchProvider(), context={Runtime: config}
     )
     gateway = await container.get(SearchGateway)
+    process = await container.get(SearchProcess)
+    await process.warm()
 
     async def close(app):
+        await process.close()
         await container.close()
 
     gateway.app.on_cleanup.append(close)
