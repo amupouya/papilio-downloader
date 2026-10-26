@@ -1805,3 +1805,10 @@ Latest inline rendering repair runtime (2026-10-26):
 `cc948ba9aba14965be43d6c604ccbbcb69651f66`; unchanged schema
 `k1f793d64c02`. See **Platform search** for the installed-image gates, actual
 latencies and the remaining real-client confirmation.
+
+Production Telegram accepted multiple actual inline answers after rollout:
+five results each, observed handler times 3,905 ms then 672, 829 and 686 ms
+(including typing debounce). Safe logs record counts/outcomes/timing only. The
+new gateway logged no cover AttributeError or traceback during this observation.
+This confirms real inline answer acceptance, while visual satisfaction still
+requires the owner; it does not prove every cold source query is subsecond.
