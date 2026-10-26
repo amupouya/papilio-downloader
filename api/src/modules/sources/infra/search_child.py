@@ -10,7 +10,6 @@ import math
 import os
 import re
 import resource
-import select
 import sys
 import time
 from typing import Any, cast
@@ -407,8 +406,6 @@ def serve():
         assert SoundcloudSearchIE and YoutubeSearchIE
         print('{"ready":true}', flush=True)
         for _ in range(128):
-            if not select.select([sys.stdin], [], [], 120)[0]:
-                break
             line = sys.stdin.buffer.readline(65537)
             if not line:
                 break

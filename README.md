@@ -108,7 +108,7 @@ first warm-child release deployed as `7f854f3`, see correction above): five real
 selection and the boundary from result 50 into the native continuation succeeded.
 Cold API latency was 5.737–11.469 s, which is unsuitable for responsive typeahead.
 The engine now prewarms and reuses one isolated anonymous metadata child, retaining
-public HTTP connections/imports; it recycles after 128 responses or 120 s idle.
+public HTTP connections/imports; it recycles after 128 responses or shutdown.
 Each request retains its wall deadline, bounded input/output, public-socket
 boundary and CPU budget. Timeout/cancellation kills and reaps the process before
 a new request; shutdown closes it. No worker/extractor/upload capacity is raised.
@@ -1888,3 +1888,13 @@ recipients per batch. Spotify search was not included in the announcement.
 Warm-child verification before deployment: 519 tests passed, two optional
 checks skipped; 19 focused transport/typeahead tests passed. Timeout, cancellation,
 process recycling, slot release and fresh-child recovery are covered.
+
+Deployed correction `4b04adc434626cc45679627a1a339aa475cc6853` passed all
+five real API phrases, covers, native continuation, cached-repeat identity and
+restricted-selection rejection. Emancipator/Persian/Bonobo/Forss queries took
+0.393–0.647 s; the first cold Tycho call took 10.071 s. Its cached repeat was
+32 ms. The idle-child exit is removed in the follow-up so routine inactivity
+does not discard the ready interpreter/connections. It still has one process,
+128-response recycling, per-request deadlines, CPU/input/output bounds and the
+same 192 MiB cgroup. No transfer concurrency or host memory limit is raised.
+Full correction verification: 521 passed, two optional skips, Ruff/Pyright clean.
