@@ -84,7 +84,37 @@ are pending. An ordinary website page is not treated as a downloadable file.
 
 ## Platform search
 
-SoundCloud catalogue correction (2026-10-26, rollout pending): post-deployment
+Current verified runtime (2026-10-26):
+`12acc4a96197e9378cebf41299f2418b51a9543c`, unchanged schema
+`k1f793d64c02`. All seven roles are healthy, with zero restarts/OOM and one
+consumer per configured task lane. The existing capacity/upload/heavy-transfer
+limits remain unchanged.
+
+Five real SoundCloud API phrases returned five covered, titled hits each:
+Tycho, Emancipator, a Persian phrase, Bonobo and Forss Flickermood. Native
+continuation returned distinct results beyond the first ten, cached-repeat
+identity held, public selection worked and restricted selection returned the
+explicit typed failure. Observed API times were 0.408–0.703 s after the first
+3.188 s request; the cached repeat was 19 ms. These individual measurements are
+not load percentiles and exclude Telegram typing debounce/rendering.
+
+A real search selection completed a new Telegram delivery of
+`Flickermood.mp3` (5,135,338 bytes) in 8.604 s with a positive persisted Telegram
+message receipt. Earlier uncached delivery of the same source took 22.760 s;
+this is not an isolated network download benchmark. The actual gateway image
+against the current API generated five titled SoundCloud articles/covers, a
+large selected preview and a restricted-result label. That controller check used
+a Telegram answer double; a separate real `getMe` confirmed inline is enabled.
+Owner visual confirmation for SoundCloud is pending. No new announcement was
+sent during this repair.
+
+Full correction suite: 521 passed, two optional skips; the final idle-lifetime
+adjustment passed 20 focused tests, Ruff and Pyright. The 130-second readiness check preserved the same child and returned five
+covered results for a fresh SoundCloud phrase in 3.437 s. This confirms ready
+process retention, not a universal subsecond latency guarantee.
+
+
+SoundCloud catalogue correction (2026-10-26, deployed; see current runtime above): post-deployment
 checks of warm-child release `7f854f3` still found source errors for Tycho and
 Emancipator and inconsistent latency. Those checks did not establish a healthy
 SoundCloud feature. Search was invoking the pinned media-format helper for every
@@ -100,7 +130,7 @@ are retained. New snapshots use cache version `search.v5`; no database migration
 A real isolated server check returned ten covered SoundCloud hits for each of
 Tycho, Emancipator, a Persian phrase, Bonobo and Forss in 0.433–1.557 s with no
 page failures; restricted items were explicitly flagged. YouTube and Pinterest
-also passed that same check. Deployed API/pagination/delivery checks remain pending.
+also passed that same check. Subsequent deployed API/pagination/delivery checks are recorded above.
 
 
 SoundCloud verification and search-engine optimization (2026-10-26;
@@ -1898,3 +1928,15 @@ does not discard the ready interpreter/connections. It still has one process,
 128-response recycling, per-request deadlines, CPU/input/output bounds and the
 same 192 MiB cgroup. No transfer concurrency or host memory limit is raised.
 Full correction verification: 521 passed, two optional skips, Ruff/Pyright clean.
+
+Spotify investigation also tested anonymous public web API query paths v1 and
+v2: both returned HTTP 403 on this server. The web shell contains no initial
+track-search results. No native Spotify search feature is enabled. Current
+[Spotify development-mode rules](https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide)
+require an active Premium subscription for the app owner; official access has not
+been configured or tested here. Existing Spotify download code is unchanged.
+
+Latest deployed search runtime: `12acc4a96197e9378cebf41299f2418b51a9543c`.
+Live verification includes source queries, source continuation, guarded selection,
+positive Telegram delivery evidence and the 130-second ready-child check above.
+Native Spotify search remains unavailable under the current free/no-key setup.
