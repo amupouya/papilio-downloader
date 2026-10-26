@@ -84,8 +84,27 @@ are pending. An ordinary website page is not treated as a downloadable file.
 
 ## Platform search
 
-SoundCloud verification and search-engine optimization (2026-10-26, deployment
-pending): five real API queries (English/Persian) returned five covered hits each;
+SoundCloud catalogue correction (2026-10-26, rollout pending): post-deployment
+checks of warm-child release `7f854f3` still found source errors for Tycho and
+Emancipator and inconsistent latency. Those checks did not establish a healthy
+SoundCloud feature. Search was invoking the pinned media-format helper for every
+hit; its geo/DRM policy may reject a blocked track even during flat extraction,
+which failed the entire search page. Catalogue mapping now reads metadata only.
+Blocked, preview-only and exclusively DRM-format hits remain visible with a lock
+label and cannot be selected for download. No media restrictions are bypassed.
+
+SoundCloud requests now fetch ten source hits at a time with the provider's real
+continuation, instead of fetching fifty before showing the first five. This is a
+page-size change, not a total-result cap. Public user/track/artwork/duration fields
+are retained. New snapshots use cache version `search.v5`; no database migration.
+A real isolated server check returned ten covered SoundCloud hits for each of
+Tycho, Emancipator, a Persian phrase, Bonobo and Forss in 0.433–1.557 s with no
+page failures; restricted items were explicitly flagged. YouTube and Pinterest
+also passed that same check. Deployed API/pagination/delivery checks remain pending.
+
+
+SoundCloud verification and search-engine optimization (2026-10-26;
+first warm-child release deployed as `7f854f3`, see correction above): five real API queries (English/Persian) returned five covered hits each;
 selection and the boundary from result 50 into the native continuation succeeded.
 Cold API latency was 5.737–11.469 s, which is unsuitable for responsive typeahead.
 The engine now prewarms and reuses one isolated anonymous metadata child, retaining

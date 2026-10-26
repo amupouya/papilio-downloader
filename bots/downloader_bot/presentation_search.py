@@ -69,6 +69,8 @@ def results_card(page: SearchView) -> tuple[str, InlineKeyboardMarkup]:
         if row.duration is not None and row.duration <= 604800:
             minutes, seconds = divmod(int(row.duration), 60)
             duration = f" · {minutes}:{seconds:02}"
+        if row.download_restricted:
+            duration += " · 🔒 محدودیت منبع"
         creator = f"\n{escape(row.creator[:40])}" if row.creator else ""
         lines.append(
             f"<b>{digits(index + 1)} · {escape(row.title[:65])}</b>"
@@ -111,6 +113,9 @@ def search_error(code: str) -> str:
         "search_busy": (
             "⏳ جست‌وجوی دیگری در حال انجام است؛ چند ثانیه بعد دوباره بزن."
         ),
+        "search_media_restricted": (
+            "🔒 منبع برای این آهنگ محدودیت پخش دارد؛ نتیجهٔ دیگری انتخاب کن."
+        ),
         "search_expired": "⌛ این نتیجه منقضی شده؛ دوباره جست‌وجو کن.",
         "search_collection_unavailable": (
             "📌 دریافت کامل این پین چندفایلی فعلاً در دسترس نیست."
@@ -124,6 +129,8 @@ def inline_description(row: SearchHit, platform: SearchPlatform) -> str:
     if row.duration is not None and row.duration <= 604800:
         minutes, seconds = divmod(int(row.duration), 60)
         facts.append(f"⏱ {minutes}:{seconds:02}")
+    if row.download_restricted:
+        facts.append("🔒 محدودیت منبع")
     facts.append(PLATFORMS[platform])
     return " · ".join(facts)
 

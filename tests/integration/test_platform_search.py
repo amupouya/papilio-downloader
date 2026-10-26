@@ -254,3 +254,33 @@ async def test_bot_search_selection_reuses_the_existing_quality_flow(
     finally:
         await dispatcher.storage.close()
         await bot.session.close()
+
+
+async def test_restricted_soundcloud_hit_survives_snapshot_but_cannot_admit(
+    client, monkeypatch
+):
+    async def catalogue(self, request):
+        return SourceSearchPage(
+            results=[
+                SearchResult(
+                    id="1",
+                    title="Restricted song",
+                    webpage_url="https://soundcloud.com/artist/song",
+                    download_restricted=True,
+                )
+            ]
+        )
+
+    monkeypatch.setattr(SearchEngineClient, "page", catalogue)
+    found = await client.post(
+        "/internal/search/123",
+        json={"platform": "soundcloud", "query": "restricted music"},
+    )
+    assert found.status_code == 200
+    page = found.json()
+    assert page["results"][0]["download_restricted"] is True
+    selected = await client.get(
+        f"/internal/search/123/{page['id']}/selection/0"
+    )
+    assert selected.status_code == 400
+    assert selected.json()["error"]["message"] == "search_media_restricted"

@@ -81,6 +81,7 @@ def result(info: dict, platform: SearchPlatform) -> SearchResult:
         or None,
         duration=info.get("duration"),
         views=info.get("view_count"),
+        download_restricted=bool(info.get("download_restricted")),
         cover_url=(
             f"https://i.ytimg.com/vi/{info['id']}/hqdefault.jpg"
             if platform == SearchPlatform.YOUTUBE
@@ -205,7 +206,7 @@ def soundcloud(client: Any, request: SourceSearchRequest) -> SourceSearchPage:
         + urlencode(
             {
                 "q": request.query,
-                "limit": 50,
+                "limit": 10,
                 "linked_partitioning": 1,
                 "offset": 0,
             }
@@ -224,7 +225,7 @@ def soundcloud(client: Any, request: SourceSearchRequest) -> SourceSearchPage:
         raise ValueError("search_unavailable")
     rows = [
         result(
-            extractor._extract_info_dict(item, extract_flat=True),
+            soundcloud_metadata(extractor, item),
             request.platform,
         )
         for item in response.get("collection") or []
@@ -234,6 +235,32 @@ def soundcloud(client: Any, request: SourceSearchRequest) -> SourceSearchPage:
     return SourceSearchPage(
         results=rows, continuation={"url": next_url} if next_url else None
     )
+
+
+def soundcloud_metadata(extractor: Any, item: dict) -> dict:
+    # Catalogue rendering must not invoke format/DRM/geo extraction. A blocked
+    # track remains a labelled search hit instead of failing the entire page.
+    user = item.get("user") or {}
+    protocols = [
+        str(row.get("format", {}).get("protocol", ""))
+        for row in (item.get("media") or {}).get("transcodings", [])
+    ]
+    restricted = item.get("policy") in {"BLOCK", "SNIP"} or bool(
+        protocols and all(p.startswith(("ctr-", "cbc-")) for p in protocols)
+    )
+    duration = item.get("duration")
+    return {
+        "id": item["id"],
+        "title": item.get("title"),
+        "webpage_url": item.get("permalink_url"),
+        "uploader": user.get("username"),
+        "duration": duration / 1000
+        if isinstance(duration, (int, float)) and duration >= 0
+        else None,
+        "view_count": item.get("playback_count"),
+        "thumbnails": extractor._extract_thumbnails(item),
+        "download_restricted": restricted,
+    }
 
 
 def pinterest_media(file: dict) -> SearchMedia:

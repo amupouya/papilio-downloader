@@ -60,6 +60,7 @@ class SearchCover(BaseModel):
 
 
 class SearchResult(SearchCover):
+    download_restricted: bool = False
     id: str = Field(min_length=1, max_length=256)
     title: str = Field(max_length=500)
     webpage_url: str = Field(max_length=4096)
@@ -80,6 +81,7 @@ class SourceSearchRequest(SearchQuery):
 
 
 class SearchHit(SearchCover):
+    download_restricted: bool = False
     title: str
     webpage_url: str
     creator: str | None = None

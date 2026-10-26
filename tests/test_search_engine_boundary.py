@@ -233,3 +233,54 @@ for line in sys.stdin:time.sleep(30)
         await task
     assert child_process.returncode is not None
     assert engine.process is None and not engine.capacity.locked()
+
+
+def test_soundcloud_catalogue_keeps_restricted_hits_without_format_extraction(
+    monkeypatch,
+):
+    from urllib.parse import parse_qs, urlsplit
+
+    from yt_dlp import YoutubeDL
+    from yt_dlp.extractor.soundcloud import SoundcloudSearchIE
+
+    from downloader_contracts.search import SourceSearchRequest
+    from src.modules.sources.infra.search_child import soundcloud
+
+    calls = []
+
+    def api(self, url, *args, **kwargs):
+        calls.append(url)
+        return {
+            "collection": [
+                {
+                    "id": i,
+                    "title": "Protected" if i == 1 else "Public",
+                    "permalink_url": f"https://soundcloud.com/artist/track-{i}",
+                    "user": {"username": "Artist"},
+                    "duration": 21000,
+                    "policy": "BLOCK" if i == 1 else "ALLOW",
+                    "artwork_url": "https://i1.sndcdn.com/artworks-test-large.jpg",
+                }
+                for i in (1, 2)
+            ],
+            "next_href": "https://api-v2.soundcloud.com/search/tracks?offset=10",
+        }
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Metadata search must not extract media formats")
+
+    monkeypatch.setattr(SoundcloudSearchIE, "initialize", lambda self: None)
+    monkeypatch.setattr(SoundcloudSearchIE, "_call_api", api)
+    monkeypatch.setattr(SoundcloudSearchIE, "_extract_info_dict", forbidden)
+    with YoutubeDL({"quiet": True, "cachedir": False}) as client:
+        page = soundcloud(
+            client, SourceSearchRequest(platform="soundcloud", query="music")
+        )
+    assert parse_qs(urlsplit(calls[0]).query)["limit"] == ["10"]
+    assert len(page.results) == 2 and page.continuation
+    assert page.results[0].download_restricted
+    assert not page.results[1].download_restricted
+    assert page.results[1].duration == 21
+    assert all(
+        row.cover_url and row.creator == "Artist" for row in page.results
+    )

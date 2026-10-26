@@ -27,7 +27,7 @@ class Discovery:
     async def start(self, owner: int, query: SearchQuery) -> SearchView:
         key = sha256(
             (
-                "search.v4:" + query.platform + ":" + query.query.casefold()
+                "search.v5:" + query.platform + ":" + query.query.casefold()
             ).encode()
         ).hexdigest()
         cached = await self.cached(owner, key)
@@ -135,6 +135,8 @@ class Discovery:
         if index < 0 or index >= len(page.results):
             raise ValueError("search_expired")
         row = SearchResult.model_validate(page.results[index])
+        if row.download_restricted:
+            raise ValueError("search_media_restricted")
         url = search_download_url(SearchPlatform(page.platform), row)
         return SearchSelection(
             url=url, webpage_url=row.webpage_url, title=row.title
