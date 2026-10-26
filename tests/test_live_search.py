@@ -207,3 +207,34 @@ def test_source_cover_selection_keeps_real_artwork_and_omits_unknown_hosts():
     assert cover_url(
         {"thumbnails": [{"url": "https://i.ytimg.com/vi/abc/hqdefault.jpg"}]}
     )
+
+
+def test_selected_result_requests_large_cover_without_changing_selection():
+    value = page()
+    value.results[0].cover_url = "https://i.ytimg.com/vi/abc/hqdefault.jpg"
+    card = inline_results(value, "test_bot")[0]
+    preview = card.input_message_content.link_preview_options
+    assert preview.url == value.results[0].cover_url
+    assert preview.prefer_large_media and preview.show_above_text
+    assert card.reply_markup.inline_keyboard[0][0].url.endswith("_0")
+    value.results[0].cover_url = None
+    assert inline_results(value, "test_bot")[
+        0
+    ].input_message_content.link_preview_options.is_disabled
+
+
+def test_jpeg_results_use_native_photo_gallery_and_other_formats_keep_titles():
+    from aiogram.types import InlineQueryResultArticle, InlineQueryResultPhoto
+
+    value = page()
+    value.results[0].cover_url = "https://i.ytimg.com/vi/abc/hqdefault.jpg"
+    photo = inline_results(value, "test_bot")[0]
+    assert isinstance(photo, InlineQueryResultPhoto)
+    assert photo.input_message_content.message_text
+    assert photo.reply_markup.inline_keyboard[0][0].url.endswith("_0")
+    value.results[
+        0
+    ].cover_url = "https://i.ytimg.com/vi_webp/abc/hqdefault.webp"
+    assert isinstance(
+        inline_results(value, "test_bot")[0], InlineQueryResultArticle
+    )

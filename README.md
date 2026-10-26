@@ -84,6 +84,27 @@ are pending. An ordinary website page is not treated as a downloadable file.
 
 ## Platform search
 
+A real inline attempt on 2026-10-26 exposed a deployment defect in the earlier
+cover release: the API had the new `cover_url` contract but the gateway overlay
+image retained the older installed contracts. API health and artwork probes did
+not catch that renderer failure. The gateway builder now overlays the shared
+contracts as well as gateway code. Release verification must compare the actual
+contract sources in both images and run the new gateway image against the real
+API before cutover; source-tree tests alone are insufficient.
+
+The repaired renderer uses native inline photo results for compatible JPEG
+covers (with article thumbnails retained for other image formats). Selection
+still sends the owner-bound text/deep link into the existing quality flow,
+rather than accidentally downloading the cover. The selected message requests a
+large image preview above its text. Layout remains controlled by Telegram.
+YouTube uses its native anonymous default search context first, with one bounded
+fresh-context fallback that retains continuation. SoundCloud's native public
+client-id cache lives in the search container's bounded temporary filesystem,
+so a new phrase does not repeat homepage/JS bootstrap. No account session or
+worker concurrency increase is involved. New local regression: 517 passed, two
+optional checks skipped; deployment and real-client verification are pending.
+
+
 Search result snapshots now include an optional validated public CDN cover URL.
 The YouTube/SoundCloud extractors retain the thumbnail already returned in search
 metadata; Pinterest retains its original image/poster. No per-result metadata or

@@ -78,3 +78,72 @@ async def test_engine_client_rejects_redirects_large_and_invalid_replies(kind):
             await engine.page(
                 SourceSearchRequest(platform="youtube", query="test")
             )
+
+
+def test_native_soundcloud_cache_avoids_repeated_public_bootstrap(
+    tmp_path, monkeypatch
+):
+    from yt_dlp import YoutubeDL
+    from yt_dlp.extractor.soundcloud import SoundcloudSearchIE
+
+    bootstraps = []
+
+    def public_bootstrap(extractor):
+        bootstraps.append(True)
+        extractor._CLIENT_ID = "public-test-client-id"
+        extractor._store_client_id(extractor._CLIENT_ID)
+
+    monkeypatch.setattr(
+        SoundcloudSearchIE, "_update_client_id", public_bootstrap
+    )
+    with YoutubeDL({"cachedir": str(tmp_path), "quiet": True}) as first:
+        SoundcloudSearchIE(first).initialize()
+    with YoutubeDL({"cachedir": str(tmp_path), "quiet": True}) as second:
+        SoundcloudSearchIE(second).initialize()
+    assert bootstraps == [True]
+
+
+def test_youtube_fast_context_fallback_keeps_native_continuation(monkeypatch):
+    from yt_dlp import YoutubeDL
+    from yt_dlp.extractor.youtube import YoutubeSearchIE
+    from yt_dlp.utils import ExtractorError
+
+    from downloader_contracts.search import SourceSearchRequest
+    from src.modules.sources.infra.search_child import youtube
+
+    calls, refreshes = [], []
+
+    def response(self, **kwargs):
+        calls.append(dict(kwargs["query"]))
+        if len(calls) == 1:
+            raise ExtractorError("public context expired")
+        return {
+            "contents": {
+                "twoColumnSearchResultsRenderer": {
+                    "primaryContents": {
+                        "sectionListRenderer": {"contents": []}
+                    }
+                }
+            }
+        }
+
+    def refresh(self, *args):
+        refreshes.append(True)
+        return self._get_default_ytcfg("web")
+
+    monkeypatch.setattr(YoutubeSearchIE, "_extract_response", response)
+    monkeypatch.setattr(YoutubeSearchIE, "_download_ytcfg", refresh)
+    with YoutubeDL({"quiet": True, "cachedir": False}) as client:
+        page = youtube(
+            client,
+            SourceSearchRequest(
+                platform="youtube",
+                query="real phrase",
+                continuation={
+                    "continuation": {"continuation": "native-next-page"}
+                },
+            ),
+        )
+    assert refreshes == [True] and len(calls) == 2
+    assert all(call["continuation"] == "native-next-page" for call in calls)
+    assert page.results == []

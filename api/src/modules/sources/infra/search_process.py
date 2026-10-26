@@ -12,6 +12,7 @@ from src.config.settings import Runtime
 class SearchProcess:
     def __init__(self, config: Runtime):
         self.seconds = config.search_seconds
+        self.cache_root = config.search_cache_root
         self.capacity = asyncio.Lock()
 
     async def page(self, request: SourceSearchRequest) -> SourceSearchPage:
@@ -28,14 +29,17 @@ class SearchProcess:
                 start_new_session=True,
                 limit=1_000_001,
                 env={
-                    key: os.environ[key]
-                    for key in (
-                        "PATH",
-                        "PYTHONPATH",
-                        "SSL_CERT_FILE",
-                        "PYTHONDONTWRITEBYTECODE",
-                    )
-                    if key in os.environ
+                    "PD_SEARCH_CACHE_ROOT": str(self.cache_root),
+                    **{
+                        key: os.environ[key]
+                        for key in (
+                            "PATH",
+                            "PYTHONPATH",
+                            "SSL_CERT_FILE",
+                            "PYTHONDONTWRITEBYTECODE",
+                        )
+                        if key in os.environ
+                    },
                 },
             )
             try:

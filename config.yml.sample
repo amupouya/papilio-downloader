@@ -40,6 +40,7 @@ storage:
 downloader:
   search_engine_url: http://search-engine:8092
   search_seconds: 12
+  search_cache_root: /tmp/papilio-search-cache
   # Enable only with migrated DB, matching bot ID and split task workers.
   pipeline_enabled: false
   telegram_file_cache_enabled: false

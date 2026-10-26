@@ -6,6 +6,8 @@ repeat the preceding pages, resolve each result, or download media.
 
 import json
 import logging
+import os
+import re
 import resource
 import sys
 from typing import Any, cast
@@ -31,7 +33,19 @@ class QuietLog:
 
 
 def cover_url(info: dict) -> str | None:
-    candidates = [info.get("thumbnail")]
+    # Prefer a native medium-size image over multi-megabyte originals.
+    medium = [
+        row
+        for row in info.get("thumbnails") or []
+        if isinstance(row, dict)
+        and isinstance(row.get("width"), (int, float))
+        and 0 < row["width"] <= 736
+    ]
+    candidates = [
+        row.get("url")
+        for row in sorted(medium, key=lambda row: row["width"], reverse=True)
+    ]
+    candidates.append(info.get("thumbnail"))
     candidates.extend(
         row.get("url")
         for row in reversed(info.get("thumbnails") or [])
@@ -64,18 +78,39 @@ def result(info: dict, platform: SearchPlatform) -> SearchResult:
         or None,
         duration=info.get("duration"),
         views=info.get("view_count"),
-        cover_url=cover_url(info),
+        cover_url=(
+            f"https://i.ytimg.com/vi/{info['id']}/hqdefault.jpg"
+            if platform == SearchPlatform.YOUTUBE
+            and re.fullmatch(r"[A-Za-z0-9_-]{11}", str(info["id"]))
+            else cover_url(info)
+        ),
+    )
+
+
+def youtube_response(extractor: Any, query: dict, config: dict, cursor: dict):
+    return extractor._extract_response(
+        item_id="search",
+        ep="search",
+        query=query,
+        default_client="web",
+        ytcfg=config,
+        headers=extractor.generate_api_headers(
+            ytcfg=config,
+            visitor_data=cursor.get("visitor"),
+            default_client="web",
+        ),
+        check_get_keys=("contents", "onResponseReceivedCommands"),
     )
 
 
 def youtube(client: Any, request: SourceSearchRequest) -> SourceSearchPage:
     from yt_dlp.extractor.youtube import YoutubeSearchIE
-    from yt_dlp.utils import variadic
+    from yt_dlp.utils import ExtractorError, variadic
     from yt_dlp.utils.traversal import traverse_obj
 
     extractor = YoutubeSearchIE(client)
     cursor = request.continuation or {}
-    config = cursor.get("config") or extractor._download_ytcfg("web", "search")
+    config = cursor.get("config") or extractor._get_default_ytcfg("web")
     config = {
         key: value
         for key, value in config.items()
@@ -92,18 +127,14 @@ def youtube(client: Any, request: SourceSearchRequest) -> SourceSearchPage:
     }
     query = {"query": request.query, "params": extractor._SEARCH_PARAMS}
     query.update(cursor.get("continuation") or {})
-    headers = extractor.generate_api_headers(
-        ytcfg=config, visitor_data=cursor.get("visitor"), default_client="web"
-    )
-    response = extractor._extract_response(
-        item_id="search",
-        ep="search",
-        query=query,
-        default_client="web",
-        ytcfg=config,
-        headers=headers,
-        check_get_keys=("contents", "onResponseReceivedCommands"),
-    )
+    try:
+        response = youtube_response(extractor, query, config, cursor)
+    except ExtractorError:
+        # Native anonymous defaults avoid a homepage request for each phrase.
+        # If the upstream defaults have changed, retry with fresh web context,
+        # retaining the same continuation under the outer process deadline.
+        config = extractor._download_ytcfg("web", "search")
+        response = youtube_response(extractor, query, config, cursor)
     if not isinstance(response, dict):
         raise ValueError("search_unavailable")
     # The pinned helper accepts tuple paths; its bundled stub omits them.
@@ -134,6 +165,20 @@ def youtube(client: Any, request: SourceSearchRequest) -> SourceSearchPage:
         for row in entries
         if row.get("ie_key") == "Youtube"
     ]
+    config = {
+        key: value
+        for key, value in config.items()
+        if key
+        in {
+            "INNERTUBE_CONTEXT",
+            "INNERTUBE_CONTEXT_CLIENT_NAME",
+            "INNERTUBE_CLIENT_VERSION",
+            "INNERTUBE_API_KEY",
+            "VISITOR_DATA",
+            "SESSION_INDEX",
+            "LOGGED_IN",
+        }
+    }
     return SourceSearchPage(
         results=rows,
         continuation={
@@ -297,7 +342,13 @@ def main() -> SourceSearchPage:
         "socket_timeout": 5,
         "retries": 0,
         "extractor_retries": 0,
-        "cachedir": False,
+        # Native SoundCloud public client-id caching avoids fetching its
+        # homepage/JS bundle for every new phrase. No account/session is used.
+        "cachedir": os.environ.get(
+            "PD_SEARCH_CACHE_ROOT", "/tmp/papilio-search-cache"
+        )
+        if request.platform == SearchPlatform.SOUNDCLOUD
+        else False,
         "noplaylist": True,
     }
     with YoutubeDL(options) as client:

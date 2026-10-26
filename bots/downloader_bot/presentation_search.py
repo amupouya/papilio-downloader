@@ -1,10 +1,12 @@
 from html import escape
+from urllib.parse import urlsplit
 from uuid import UUID
 
 from aiogram.types import InlineKeyboardButton as Button
 from aiogram.types import (
     InlineKeyboardMarkup,
     InlineQueryResultArticle,
+    InlineQueryResultPhoto,
     InputTextMessageContent,
     LinkPreviewOptions,
 )
@@ -123,36 +125,61 @@ def inline_description(row: SearchHit, platform: SearchPlatform) -> str:
 
 def inline_results(
     page: SearchView, username: str
-) -> list[InlineQueryResultArticle]:
-    id = UUID(page.id).hex
+) -> list[InlineQueryResultArticle | InlineQueryResultPhoto]:
     return [
-        InlineQueryResultArticle(
-            id=f"{id}_{index}",
-            title=row.title[:180],
-            thumbnail_url=row.cover_url,
-            description=inline_description(row, page.platform),
-            input_message_content=InputTextMessageContent(
-                message_text=(
-                    f"{PLATFORMS[page.platform]}\n\n"
-                    f"<b>{escape(row.title[:240])}</b>\n"
-                    f"{escape((row.creator or '')[:80])}\n\n"
-                    f'<a href="https://t.me/{username}?start=sp_{id}_{index}">'
-                    "🎚 انتخاب کیفیت و دریافت</a>"
-                ),
-                parse_mode="HTML",
-                link_preview_options=LinkPreviewOptions(is_disabled=True),
-            ),
-            reply_markup=InlineKeyboardMarkup(
-                inline_keyboard=[
-                    [
-                        Button(
-                            text="🎚 انتخاب کیفیت و دریافت",
-                            style="primary",
-                            url=f"https://t.me/{username}?start=sp_{id}_{index}",
-                        )
-                    ]
-                ]
-            ),
-        )
+        inline_result(page, row, index, username)
         for index, row in enumerate(page.results, page.offset)
     ]
+
+
+def inline_result(
+    page: SearchView, row: SearchHit, index: int, username: str
+) -> InlineQueryResultArticle | InlineQueryResultPhoto:
+    id = UUID(page.id).hex
+    content = InputTextMessageContent(
+        message_text=(
+            f"{PLATFORMS[page.platform]}\n\n"
+            f"<b>{escape(row.title[:240])}</b>\n"
+            f"{escape((row.creator or '')[:80])}\n\n"
+            f'<a href="https://t.me/{username}?start=sp_{id}_{index}">'
+            "🎚 انتخاب کیفیت و دریافت</a>"
+        ),
+        parse_mode="HTML",
+        link_preview_options=LinkPreviewOptions(
+            is_disabled=row.cover_url is None,
+            url=row.cover_url,
+            prefer_large_media=bool(row.cover_url),
+            show_above_text=bool(row.cover_url),
+        ),
+    )
+    markup = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                Button(
+                    text="🎚 انتخاب کیفیت و دریافت",
+                    style="primary",
+                    url=f"https://t.me/{username}?start=sp_{id}_{index}",
+                )
+            ]
+        ]
+    )
+    if row.cover_url and urlsplit(row.cover_url).path.lower().endswith(
+        (".jpg", ".jpeg")
+    ):
+        return InlineQueryResultPhoto(
+            id=f"{id}_{index}",
+            photo_url=row.cover_url,
+            thumbnail_url=row.cover_url,
+            title=row.title[:180],
+            description=inline_description(row, page.platform),
+            input_message_content=content,
+            reply_markup=markup,
+        )
+    return InlineQueryResultArticle(
+        id=f"{id}_{index}",
+        title=row.title[:180],
+        thumbnail_url=row.cover_url,
+        description=inline_description(row, page.platform),
+        input_message_content=content,
+        reply_markup=markup,
+    )
