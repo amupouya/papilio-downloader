@@ -14,8 +14,12 @@ from papilio.infra.files.writer import FileWriter
 from downloader_contracts.api import TransferProgress
 from src.config.settings import Runtime
 from src.modules.sources.domain.artifacts import SourceFile
-from src.modules.sources.domain.errors import TransferFailed
+from src.modules.sources.domain.errors import (
+    ExtractionRequired,
+    TransferFailed,
+)
 from src.modules.sources.domain.media import requires_extraction
+from src.modules.sources.domain.platforms import source_platform
 from src.modules.sources.domain.urls import (
     public_address,
     safe_filename,
@@ -130,7 +134,7 @@ class DirectTransfer:
                     response.content_type,
                     response.headers.get("Content-Encoding", "identity"),
                 ):
-                    raise TransferFailed("direct_link_required")
+                    raise ExtractionRequired(str(response.url))
                 expected = response.content_length
                 if expected is not None and expected > self.config.max_bytes:
                     raise TransferFailed("too_large")
@@ -217,9 +221,13 @@ async def validate_redirect(
     if not location:
         raise TransferFailed("transfer_failed")
     try:
-        validate_url(urljoin(str(params.url), location))
+        target = validate_url(urljoin(str(params.url), location))
     except ValueError:
         raise TransferFailed("unsafe_url") from None
+    if source_platform(target) is not None:
+        # The selected extractor will validate DNS/connection again. Do not
+        # fetch a provider landing page through the unauthenticated file path.
+        raise ExtractionRequired(target)
 
 
 def fingerprint(path) -> str:

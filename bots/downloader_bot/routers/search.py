@@ -10,6 +10,7 @@ from pydantic import ValidationError
 
 from downloader_bot.app.search import ISearchRequests, OfferDownload
 from downloader_bot.domain.errors import DownloadRequestFailed
+from downloader_bot.domain.links import message_links
 from downloader_bot.domain.live_search import selection, selection_link
 from downloader_bot.presentation_search import (
     PLATFORMS,
@@ -65,7 +66,7 @@ class SearchUpdates:
             StateFilter(SearchState.query),
             F.text,
             ~F.text.startswith("/"),
-            ~F.text.regexp(r"https?://"),
+            ~F.text.func(message_links),
         )
 
     async def start(self, message: Message, state: FSMContext):

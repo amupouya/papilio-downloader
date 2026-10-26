@@ -3,7 +3,7 @@
 from urllib.parse import urlsplit
 
 PLATFORMS = {
-    "youtube": ("youtube.com", "youtu.be"),
+    "youtube": ("youtube.com", "youtu.be", "youtube-nocookie.com"),
     "instagram": ("instagram.com",),
     "soundcloud": ("soundcloud.com",),
     "spotify": ("spotify.com", "spotify.link"),

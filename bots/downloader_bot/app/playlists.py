@@ -1,7 +1,7 @@
-import re
 from uuid import UUID
 
 from downloader_bot.domain.errors import DownloadRequestFailed
+from downloader_bot.domain.links import playlist_links
 from downloader_bot.interfaces import RemotePlaylists
 from downloader_contracts.api import JobView
 from downloader_contracts.playlists import (
@@ -39,16 +39,10 @@ class PlaylistRequests:
     async def add(
         self, owner: int, id: str, revision: int, text: str
     ) -> PlaylistView:
-        lines = [line.strip() for line in text.splitlines() if line.strip()]
-        if (
-            not lines
-            or len(lines) > 50
-            or any(
-                not re.fullmatch(r"https?://[^\s<>]{1,2040}", line)
-                for line in lines
-            )
-        ):
-            raise DownloadRequestFailed("playlist_links_required")
+        try:
+            lines = playlist_links(text)
+        except ValueError:
+            raise DownloadRequestFailed("playlist_links_required") from None
         return await self.remote.playlist_change(
             owner, str(UUID(id)), "add", {"revision": revision, "urls": lines}
         )

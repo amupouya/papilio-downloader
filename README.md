@@ -1940,3 +1940,26 @@ Latest deployed search runtime: `12acc4a96197e9378cebf41299f2418b51a9543c`.
 Live verification includes source queries, source continuation, guarded selection,
 positive Telegram delivery evidence and the 130-second ready-child check above.
 Native Spotify search remains unavailable under the current free/no-key setup.
+
+
+## Input URL variants
+
+The Telegram boundary accepts public domain/path links without an explicit
+scheme, URL/text-link entities and surrounding message text. Personal/shared
+playlist input uses the same parser. Active search prompts do not consume bare
+download links. The backend still validates URL structure and public addresses.
+
+YouTube mobile/music/watch, youtu.be, Shorts, embed (including youtube-nocookie),
+live and legacy v paths share canonical video identities where safe. Playlist,
+time and index options remain intact; opaque signed/credentialed URLs and
+lookalike domains are not folded into public identities.
+
+When an unknown link redirects to a supported provider, the bounded direct
+transport hands the validated destination to the normal provider route before
+requesting its landing page. This preserves source authentication, configured
+private-engine routing and selected quality. Every actual connection still uses
+public DNS/socket checks. Unknown original inputs remain owner-scoped; resolving
+to a public provider cannot grant cross-owner artifact sharing. Unsafe redirects
+and other failures never trigger extractor fallback. No heavy-slot/upload limits
+are raised. This is URL-form support, not a claim that inaccessible media becomes
+available. Live server verification of this release is pending.

@@ -10,6 +10,7 @@ from pydantic import ValidationError
 
 from downloader_bot.app.sharing import IShareRequests
 from downloader_bot.domain.errors import DownloadRequestFailed
+from downloader_bot.domain.links import playlist_links
 from downloader_bot.infra.screens import answer_screen, edit_screen
 from downloader_bot.interfaces import IProgressMessages
 from downloader_bot.presentation import error_screen
@@ -188,20 +189,12 @@ class SharingUpdates:
             )
             return
         try:
-            lines = [
-                line.strip()
-                for line in message.text.splitlines()
-                if line.strip()
-            ]
-            if (
-                not lines
-                or len(lines) > 50
-                or any(
-                    not re.fullmatch(r"https?://[^\s<>]{1,2040}", line)
-                    for line in lines
-                )
-            ):
-                raise DownloadRequestFailed("playlist_links_required")
+            try:
+                lines = playlist_links(message.text)
+            except ValueError:
+                raise DownloadRequestFailed(
+                    "playlist_links_required"
+                ) from None
             body = PlaylistAdd(revision=data["revision"], urls=lines)
             value = await self.requests.shared_add(
                 message.from_user.id, data["token"], body

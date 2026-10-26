@@ -1,4 +1,3 @@
-import re
 from uuid import UUID, uuid4
 
 from aiogram import F, Router
@@ -14,6 +13,7 @@ from aiogram.types import (
 from downloader_bot.app.preferences import IPreferenceRequests
 from downloader_bot.app.reminders import IReminderRequests
 from downloader_bot.domain.errors import DownloadRequestFailed
+from downloader_bot.domain.links import message_links
 from downloader_bot.infra.screens import answer_screen, edit_screen
 from downloader_bot.infra.telegram import keyboard
 from downloader_bot.interfaces import IDownloadRequests, IProgressMessages
@@ -89,7 +89,14 @@ class Updates:
     async def link(self, message: Message, state: FSMContext):
         if not message.from_user or not message.text:
             return
-        urls = re.findall(r"https?://[^\s<>]+", message.text)
+        entities = [
+            entity.url
+            if entity.type == "text_link"
+            else entity.extract_from(message.text)
+            for entity in message.entities or []
+            if entity.type in {"url", "text_link"}
+        ]
+        urls = message_links(message.text, [url for url in entities if url])
         if len(urls) != 1:
             await answer_screen(message, error_screen("single_link_required"))
             return

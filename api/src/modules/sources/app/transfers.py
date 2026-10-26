@@ -7,7 +7,11 @@ from downloader_contracts.quality import DownloadProfile
 from src.config.settings import Runtime
 from src.modules.source_auth.interfaces import ISourceSessions
 from src.modules.sources.domain.artifacts import SourceFile
-from src.modules.sources.domain.errors import TransferFailed
+from src.modules.sources.domain.errors import (
+    ExtractionRequired,
+    TransferFailed,
+)
+from src.modules.sources.domain.identities import canonical_download_url
 from src.modules.sources.domain.platforms import source_platform
 from src.modules.sources.domain.sharing import public_candidate
 from src.modules.sources.domain.urls import validate_url
@@ -66,6 +70,7 @@ class SourceTransfers:
         profile: DownloadProfile = DownloadProfile.AUTO,
     ) -> SourceFile:
         self.validate(url)
+        url = canonical_download_url(url)
         platform = source_platform(url)
         engine = self.extractor if platform is not None else self.direct
 
@@ -104,6 +109,17 @@ class SourceTransfers:
             except TransferFailed as error:
                 if str(error) != "direct_link_required":
                     raise
+                if (
+                    isinstance(error, ExtractionRequired)
+                    and error.resolved_url != url
+                    and source_platform(error.resolved_url) is not None
+                ):
+                    # Resolve through the same guarded routing/authentication
+                    # path. The unknown original input remains owner-scoped.
+                    resolved = await self._download(
+                        id, token, error.resolved_url, progress, profile
+                    )
+                    return replace(resolved, public=False)
                 # Only a non-file response starts page extraction. Security,
                 # integrity and uncertain outcomes never trigger another path.
                 engine = self.extractor

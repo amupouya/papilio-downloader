@@ -1,7 +1,7 @@
-import re
 from uuid import UUID
 
 from downloader_bot.domain.errors import DownloadRequestFailed
+from downloader_bot.domain.links import message_links
 from downloader_bot.interfaces import RemoteDownloads
 from downloader_contracts.api import (
     Admission,
@@ -32,7 +32,7 @@ class DownloadRequests:
         status_message_id: int | None = None,
         profile: DownloadProfile = DownloadProfile.AUTO,
     ) -> JobView:
-        urls = re.findall(r"https?://[^\s<>]+", text)
+        urls = message_links(text)
         if len(urls) != 1:
             raise DownloadRequestFailed("single_link_required")
         request = Admission(
