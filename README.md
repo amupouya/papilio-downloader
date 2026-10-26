@@ -102,7 +102,22 @@ fresh-context fallback that retains continuation. SoundCloud's native public
 client-id cache lives in the search container's bounded temporary filesystem,
 so a new phrase does not repeat homepage/JS bootstrap. No account session or
 worker concurrency increase is involved. New local regression: 517 passed, two
-optional checks skipped; deployment and real-client verification are pending.
+optional checks skipped; Ruff and Pyright passed. The repair was deployed on
+2026-10-26 as `cc948ba9aba14965be43d6c604ccbbcb69651f66`. Both built
+images passed an installed-contract checksum comparison; the new gateway image
+returned five covered results against the real API using a Telegram answer test
+double before cutover. All seven roles were healthy, with no restarts/OOM and
+one consumer per configured task lane. Live API checks returned five covered
+results per provider; bounded public-network reads confirmed JPEG bodies for all
+three providers. These checks still require a real Telegram client query to
+confirm inline rendering; no public announcement has been sent.
+
+Measured API latency on this shared host: repeated YouTube query 12 ms; next
+page 40 ms; uncached YouTube queries 2.795–8.974 s; Pinterest 2.832–2.951 s;
+uncached SoundCloud 9.658–10.566 s. A cached SoundCloud phrase took 38 ms.
+These are individual real-source probes, not load-test percentiles or client
+rendering times; cold search remains slower than desired. The 600 ms typing
+debounce and Telegram delivery/rendering time are additional.
 
 
 Search result snapshots now include an optional validated public CDN cover URL.
@@ -147,7 +162,7 @@ Pre-deployment verification: 511 tests passed, two optional checks skipped;
 Ruff and Pyright passed. Native DB/HTTP/Telegram-update-shape checks cover inline
 selection through the ordinary quality flow and rejection by a different owner.
 Typing races, cancellation cleanup and capacity rejection were also tested.
-These checks do not prove an actual Telegram inline session while it is disabled.
+These checks do not prove an actual Telegram inline session.
 
 `/search` provides native YouTube, SoundCloud and Pinterest results without a
 user-supplied API key. Select a platform, enter a phrase, browse five results per
@@ -1784,3 +1799,9 @@ Latest cover-search runtime verification (2026-10-25):
 Telegram confirmed inline activation on 2026-10-26 and the gateway capability
 was refreshed. Live client query/rendering still requires confirmation from the
 owner; passing tests or enabling the Telegram flag does not authorize a broadcast.
+
+
+Latest inline rendering repair runtime (2026-10-26):
+`cc948ba9aba14965be43d6c604ccbbcb69651f66`; unchanged schema
+`k1f793d64c02`. See **Platform search** for the installed-image gates, actual
+latencies and the remaining real-client confirmation.
