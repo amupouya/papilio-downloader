@@ -3,7 +3,8 @@ from uuid import UUID
 
 from src.modules.recognition.interfaces import IRecognitionMaintenance
 from src.modules.storage.domain.collections import ArtifactAttempt
-from src.modules.storage.interfaces import ArtifactFiles
+from src.modules.storage.domain.retention import ArtifactDisposition
+from src.modules.storage.interfaces import ArtifactFiles, IArtifactRetention
 
 
 class ArtifactCleanup:
@@ -11,9 +12,11 @@ class ArtifactCleanup:
         self,
         files: ArtifactFiles,
         recognition: IRecognitionMaintenance | None = None,
+        retention: IArtifactRetention | None = None,
     ):
         self.files = files
         self.recognition = recognition
+        self.retention = retention
 
     async def _protected(self, given: tuple[str, ...]) -> tuple[str, ...]:
         if self.recognition is None:
@@ -39,10 +42,41 @@ class ArtifactCleanup:
         self, protected: tuple[str, ...], *, preserve_media: bool = False
     ) -> int:
         protected = await self._protected(protected)
-        removed = await asyncio.to_thread(
-            self.files.sweep, protected, preserve_media
+        loop = asyncio.get_running_loop()
+
+        async def permitted(id: str, token: str) -> bool:
+            if self.recognition is not None:
+                active = await self.recognition.protected_artifacts()
+                if f"{id}-{token}" in active:
+                    return False
+            if self.retention is None:
+                return True
+            disposition = await self.retention.disposition(id, token)
+            return disposition != ArtifactDisposition.RETAIN
+
+        def can_remove(id: str, token: str) -> bool:
+            future = asyncio.run_coroutine_threadsafe(
+                permitted(id, token), loop
+            )
+            try:
+                return future.result(timeout=30)
+            finally:
+                if not future.done():
+                    future.cancel()
+
+        pending = asyncio.create_task(
+            asyncio.to_thread(
+                self.files.sweep, protected, preserve_media, can_remove
+            )
         )
-        return removed
+        try:
+            return await asyncio.shield(pending)
+        except asyncio.CancelledError:
+            try:
+                await pending
+            except Exception:
+                pass
+            raise
 
     async def stale(
         self, protected: tuple[str, ...], limit: int, age_seconds: int

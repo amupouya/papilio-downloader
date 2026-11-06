@@ -1,4 +1,4 @@
-from dishka import Provider, Scope, provide
+from dishka import Provider, Scope, alias, provide
 
 from src.modules.recognition.interfaces import IRecognitionMaintenance
 from src.modules.storage.app.archive import ArtifactArchive
@@ -18,10 +18,12 @@ from src.modules.storage.interfaces import (
     ArtifactFiles,
     ArtifactObjects,
     CollectionFiles,
+    IArtifactActivity,
     IArtifactArchive,
     IArtifactCleanup,
     IArtifactInspection,
     IArtifactRestore,
+    IArtifactRetention,
     ICollectionArtifacts,
     IPlaylistArtifacts,
     IRecognitionInputs,
@@ -42,7 +44,9 @@ class StorageProvider(Provider):
     inspection = provide(
         ArtifactInspection, provides=IArtifactInspection, scope=Scope.APP
     )
-    files = provide(LocalArtifacts, provides=ArtifactFiles, scope=Scope.APP)
+    local_files = provide(LocalArtifacts, scope=Scope.APP)
+    files = alias(LocalArtifacts, provides=ArtifactFiles)
+    activity = alias(LocalArtifacts, provides=IArtifactActivity)
     objects = provide(
         ContentAddressedObjects, provides=ArtifactObjects, scope=Scope.APP
     )
@@ -52,9 +56,12 @@ class StorageProvider(Provider):
 
     @provide(provides=IArtifactCleanup)
     def cleanup(
-        self, files: ArtifactFiles, recognition: IRecognitionMaintenance
+        self,
+        files: ArtifactFiles,
+        recognition: IRecognitionMaintenance,
+        retention: IArtifactRetention,
     ) -> ArtifactCleanup:
-        return ArtifactCleanup(files, recognition)
+        return ArtifactCleanup(files, recognition, retention)
 
     collection_files = provide(
         LocalCollections, provides=CollectionFiles, scope=Scope.APP

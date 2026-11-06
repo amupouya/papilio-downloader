@@ -268,6 +268,7 @@ class ExtractorProcess:
                 "url": url,
                 "profile": DownloadProfile(profile).value,
                 "root": str(scratch),
+                "artifact_attempt": stem,
                 "max_bytes": self.config.max_bytes,
                 "fragment_concurrency": (
                     self.config.source_fragment_concurrency

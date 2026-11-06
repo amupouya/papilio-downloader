@@ -15,6 +15,7 @@ from src.modules.recognition.interfaces import (
 )
 from src.modules.sources.interfaces import IMusicSources, ISourceTransfers
 from src.modules.storage.interfaces import (
+    IArtifactActivity,
     IArtifactCleanup,
     IArtifactInspection,
     IRecognitionInputs,
@@ -35,12 +36,14 @@ class RecognitionWorker:
         notices: RecognitionNotices,
         cache: ICachedMedia,
         catalogue: IMusicSources,
+        activity: IArtifactActivity,
     ):
         self.data, self.sources, self.audio = data, sources, audio
         self.inputs = inputs
         self.notices = notices
         self.cache = cache
         self.catalogue = catalogue
+        self.activity = activity
         self.files, self.cleanup, self.inbox, self.config = (
             files,
             cleanup,
@@ -89,7 +92,10 @@ class RecognitionWorker:
             return True
 
         try:
-            async with asyncio.timeout(self.config.transfer_seconds + 40):
+            async with (
+                asyncio.timeout(self.config.transfer_seconds + 40),
+                self.activity.hold(id, token),
+            ):
                 if value.input_kind == "sources":
                     matches = tuple(
                         await self.catalogue.search_music(value.input_value)

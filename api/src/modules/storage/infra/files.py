@@ -1,16 +1,27 @@
 import shutil
 import time
+from collections.abc import Callable
 from uuid import UUID
 
 from src.config.settings import Runtime
 from src.modules.storage.domain.collections import ArtifactAttempt
+from src.modules.storage.infra.activity import ArtifactActivity
 
 
 class LocalArtifacts:
     def __init__(self, config: Runtime):
         self.root = config.artifact_root
+        self.activity = ArtifactActivity(self.root)
+
+    def hold(self, id: str, token: str):
+        return self.activity.hold(id, token)
 
     def remove(self, id: str, token: str) -> None:
+        with self.activity.deleting(id, token) as allowed:
+            if allowed:
+                self._remove(id, token)
+
+    def _remove(self, id: str, token: str) -> None:
         stem = f"{UUID(id)}-{UUID(token)}"
         for suffix in ("part", "dat", "sha256"):
             (self.root / f"{stem}.{suffix}").unlink(missing_ok=True)
@@ -81,27 +92,33 @@ class LocalArtifacts:
             if stem != f"{job}-{token}" or stem in protected_set:
                 continue
             try:
-                attempt = self.find_attempt(token)
-                if attempt is None:
-                    continue
-                modified = path.stat().st_mtime
-                if path.is_dir():
-                    modified = max(
-                        (
-                            modified,
-                            *(p.stat().st_mtime for p in path.iterdir()),
+                with self.activity.deleting(job, token) as allowed:
+                    if not allowed:
+                        continue
+                    attempt = self.find_attempt(token)
+                    if attempt is None:
+                        continue
+                    modified = path.stat().st_mtime
+                    if path.is_dir():
+                        modified = max(
+                            (
+                                modified,
+                                *(p.stat().st_mtime for p in path.iterdir()),
+                            )
                         )
-                    )
-                if modified >= cutoff:
-                    continue
-                found[token] = (modified, attempt)
+                    if modified >= cutoff:
+                        continue
+                    found[token] = (modified, attempt)
             except (FileNotFoundError, ValueError):
                 continue
         ordered = sorted(found.values(), key=lambda item: item[0])[:limit]
         return tuple(attempt for _modified, attempt in ordered)
 
     def sweep(
-        self, protected: tuple[str, ...], preserve_media: bool = False
+        self,
+        protected: tuple[str, ...],
+        preserve_media: bool = False,
+        can_remove: Callable[[str, str], bool] | None = None,
     ) -> int:
         """Remove only owned, inactive attempts untouched for five minutes."""
         if not self.root.is_dir():
@@ -129,13 +146,16 @@ class LocalArtifacts:
             if stem != f"{job}-{attempt}" or stem in protected_set:
                 continue
             try:
-                if path.lstat().st_mtime >= cutoff:
-                    continue
-                if path.is_symlink() or not path.is_dir():
-                    path.unlink(missing_ok=True)
-                else:
-                    shutil.rmtree(path)
-                removed += 1
+                with self.activity.deleting(job, attempt) as allowed:
+                    if not allowed or path.lstat().st_mtime >= cutoff:
+                        continue
+                    if can_remove is not None and not can_remove(job, attempt):
+                        continue
+                    if path.is_symlink() or not path.is_dir():
+                        path.unlink(missing_ok=True)
+                    else:
+                        shutil.rmtree(path)
+                    removed += 1
             except FileNotFoundError:
                 continue
         return removed

@@ -158,7 +158,7 @@ async def test_unknown_ipc_has_separate_key_integrity_metadata_and_cleanup(
         assert (
             tmp_path / "worker" / f"{job}-{token}.dat"
         ).read_bytes() == data
-        assert not list(helper.iterdir())
+        assert not any(p.name != ".artifact-locks" for p in helper.iterdir())
         marker.unlink()
         async with aiohttp.ClientSession(
             connector=aiohttp.UnixConnector(path=str(socket)),
@@ -336,4 +336,4 @@ async def test_large_engine_wire_artifact_still_obeys_request_budget(tmp_path):
     )
     with pytest.raises(ValueError, match="too_large"):
         await receiver.receive(Stream(), command, AsyncMock())
-    assert not list(tmp_path.iterdir())
+    assert not any(p.name != ".artifact-locks" for p in tmp_path.iterdir())

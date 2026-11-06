@@ -5,6 +5,12 @@ import shutil
 from pathlib import Path
 from uuid import UUID
 
+from src.modules.storage.infra.activity import (
+    LOCK_DIRECTORY,
+    ArtifactActivity,
+    validate_lock_directory,
+)
+
 
 class TransientWorkspace:
     def __init__(self, root: Path):
@@ -32,6 +38,10 @@ class TransientWorkspace:
             elif marker.is_symlink() or marker.read_bytes() != signature:
                 raise ValueError("invalid_transient_workspace")
             paths = [p for p in paths if p != marker]
+            activity = self.root / LOCK_DIRECTORY
+            if activity in paths:
+                validate_lock_directory(activity)
+                paths.remove(activity)
             # Validate the complete top-level set before deleting any entry.
             for path in paths:
                 stem = path.stem
@@ -46,10 +56,16 @@ class TransientWorkspace:
                 if stem != f"{UUID(stem[:36])}-{UUID(stem[37:])}":
                     raise ValueError("invalid_transient_workspace")
             for path in paths:
-                if path.is_symlink() or not path.is_dir():
-                    path.unlink()
-                else:
-                    shutil.rmtree(path)
+                stem = path.stem
+                with ArtifactActivity(self.root).deleting(
+                    stem[:36], stem[37:]
+                ) as allowed:
+                    if not allowed:
+                        raise RuntimeError("transient_workspace_busy")
+                    if path.is_symlink() or not path.is_dir():
+                        path.unlink()
+                    else:
+                        shutil.rmtree(path)
         except BaseException:
             self.close()
             raise

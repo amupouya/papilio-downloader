@@ -84,7 +84,9 @@ async def test_private_socket_transport_auth_progress_integrity_cleanup(
         assert result.filename == "video.mp4"
         assert (worker_root / f"{job}-{token}.dat").read_bytes() == payload
         assert progress.call_args.args[0].percent == 30
-        assert list(helper_root.iterdir()) == []
+        assert not any(
+            p.name != ".artifact-locks" for p in helper_root.iterdir()
+        )
         async with gateway.capacity:
             async with aiohttp.ClientSession(
                 connector=aiohttp.UnixConnector(path=str(socket)),
@@ -146,7 +148,7 @@ async def test_incomplete_remote_artifacts_never_become_deliverable(
         asyncio.CancelledError if failure == "cancel" else ValueError
     ):
         await engine.receive(Stream(), request, AsyncMock(return_value=True))
-    assert list(tmp_path.iterdir()) == []
+    assert not any(p.name != ".artifact-locks" for p in tmp_path.iterdir())
 
 
 async def test_private_engine_rejects_other_hosts_before_extraction():

@@ -49,6 +49,7 @@ from src.modules.messaging.inbox.public import IInbox
 from src.modules.messaging.outbox.public import IOutbox
 from src.modules.sources.interfaces import ISourceMetadata, ISourceTransfers
 from src.modules.storage.interfaces import (
+    IArtifactActivity,
     IArtifactArchive,
     IArtifactCleanup,
     IArtifactRestore,
@@ -165,6 +166,7 @@ class DownloadProvider(Provider):
         cache: CachedDownloads,
         references: ITelegramReferences,
         queued: IQueuedDelivery,
+        activity: IArtifactActivity,
     ) -> Worker:
         return Worker(
             jobs,
@@ -183,4 +185,5 @@ class DownloadProvider(Provider):
             cache,
             references,
             queued,
+            activity,
         )

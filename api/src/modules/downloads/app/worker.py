@@ -1,4 +1,5 @@
 import logging
+from contextlib import nullcontext
 from uuid import UUID, uuid4, uuid5
 
 from papilio.infra.db.tools.decorators import transactional
@@ -51,6 +52,7 @@ from src.modules.messaging.outbox.public import (
 from src.modules.sources.interfaces import ISourceTransfers
 from src.modules.storage.interfaces import (
     CollectionMember,
+    IArtifactActivity,
     IArtifactArchive,
     IArtifactCleanup,
     ICollectionArtifacts,
@@ -78,6 +80,7 @@ class Worker:
         cache: CachedDownloads | None = None,
         references: ITelegramReferences | None = None,
         queued: IQueuedDelivery | None = None,
+        activity: IArtifactActivity | None = None,
     ):
         self.data, self.inbox = data, inbox
         self.delivery_seconds, self.outbox = delivery_seconds, outbox
@@ -88,6 +91,7 @@ class Worker:
         self.cache = cache
         self.references = references
         self.queued = queued
+        self.activity = activity
         self.collections, self.ordered = collections, ordered
         self.playlist_transfer = playlist_transfer
         self.jobs, self.quotas = jobs, quotas
@@ -294,92 +298,101 @@ class Worker:
 
         references: tuple[TelegramArtifact, ...] = ()
         try:
-            if (
-                self.references is not None
-                and job.playlist is None
-                and job.error != "telegram_reference_expired"
-            ):
-                references = await self.references.find(
-                    job.owner_id, job.url, job.profile
-                )
-            if fast_only and not references:
-                message = await self._defer_source(id, token)
-                return message
-            members = ()
-            cached = (
-                await self.cache.get(
-                    job.owner_id,
-                    id,
-                    token,
-                    job.url,
-                    progress,
-                    job.playlist,
-                    **(
-                        {"profile": DownloadProfile(job.profile)}
-                        if job.profile != "auto"
-                        else {}
-                    ),
-                )
-                if self.cache is not None and not references
-                else None
+            lease = (
+                self.activity.hold(id, token)
+                if self.activity is not None
+                else nullcontext()
             )
-            if references:
-                file, members = cached_artifacts(references)
-            elif cached is not None:
-                file, members = cached
-            elif job.playlist is not None:
-                if self.playlist_transfer is None:
-                    raise ValueError("transfer_failed")
-                if job.profile != "auto":
-                    file, members = await self.playlist_transfer.download(
+            async with lease:
+                if (
+                    self.references is not None
+                    and job.playlist is None
+                    and job.error != "telegram_reference_expired"
+                ):
+                    references = await self.references.find(
+                        job.owner_id, job.url, job.profile
+                    )
+                if fast_only and not references:
+                    message = await self._defer_source(id, token)
+                    return message
+                members = ()
+                cached = (
+                    await self.cache.get(
+                        job.owner_id,
                         id,
                         token,
-                        job.playlist,
+                        job.url,
                         progress,
-                        owner_id=job.owner_id
-                        if self.cache is not None
-                        else None,
-                        profile=DownloadProfile(job.profile),
-                    )
-                elif self.cache is not None:
-                    file, members = await self.playlist_transfer.download(
-                        id,
-                        token,
                         job.playlist,
-                        progress,
-                        owner_id=job.owner_id,
+                        **(
+                            {"profile": DownloadProfile(job.profile)}
+                            if job.profile != "auto"
+                            else {}
+                        ),
                     )
+                    if self.cache is not None and not references
+                    else None
+                )
+                if references:
+                    file, members = cached_artifacts(references)
+                elif cached is not None:
+                    file, members = cached
+                elif job.playlist is not None:
+                    if self.playlist_transfer is None:
+                        raise ValueError("transfer_failed")
+                    if job.profile != "auto":
+                        file, members = await self.playlist_transfer.download(
+                            id,
+                            token,
+                            job.playlist,
+                            progress,
+                            owner_id=job.owner_id
+                            if self.cache is not None
+                            else None,
+                            profile=DownloadProfile(job.profile),
+                        )
+                    elif self.cache is not None:
+                        file, members = await self.playlist_transfer.download(
+                            id,
+                            token,
+                            job.playlist,
+                            progress,
+                            owner_id=job.owner_id,
+                        )
+                    else:
+                        file, members = await self.playlist_transfer.download(
+                            id, token, job.playlist, progress
+                        )
                 else:
-                    file, members = await self.playlist_transfer.download(
-                        id, token, job.playlist, progress
+                    file = await self.transfer.download(
+                        id,
+                        token,
+                        job.url,
+                        progress,
+                        **(
+                            {"profile": DownloadProfile(job.profile)}
+                            if job.profile != "auto"
+                            else {}
+                        ),
                     )
-            else:
-                file = await self.transfer.download(
-                    id,
-                    token,
-                    job.url,
-                    progress,
-                    **(
-                        {"profile": DownloadProfile(job.profile)}
-                        if job.profile != "auto"
-                        else {}
-                    ),
+                if file.members and not members:
+                    if self.collections is None or self.ordered is None:
+                        raise ValueError("transfer_failed")
+                    members = await self.collections.materialize(
+                        id,
+                        token,
+                        file.bytes,
+                        tuple(
+                            CollectionMember(
+                                m.archive_name, m.filename, m.bytes
+                            )
+                            for m in file.members
+                        ),
+                    )
+                await self._verify_parent_budget(
+                    job,
+                    sum(m.bytes for m in members) if members else file.bytes,
                 )
-            if file.members and not members:
-                if self.collections is None or self.ordered is None:
-                    raise ValueError("transfer_failed")
-                members = await self.collections.materialize(
-                    id,
-                    token,
-                    file.bytes,
-                    tuple(
-                        CollectionMember(m.archive_name, m.filename, m.bytes)
-                        for m in file.members
-                    ),
-                )
-            await self._verify_parent_budget(
-                job, sum(m.bytes for m in members) if members else file.bytes
-            )
         except (ValueError, OSError) as error:
             allowed = {
                 "unsafe_url",
@@ -486,9 +499,15 @@ class Worker:
                 )
                 for member in members
             )
-            evidence = await self.ordered.send_collection(
-                requests, acknowledge_item
+            lease = (
+                self.activity.hold(id, token)
+                if self.activity is not None
+                else nullcontext()
             )
+            async with lease:
+                evidence = await self.ordered.send_collection(
+                    requests, acknowledge_item
+                )
             sent = evidence.outcome == "sent"
             rejected = evidence.outcome == "rejected"
             status = (
@@ -522,22 +541,30 @@ class Worker:
                 await self.artifacts.remove(id, token)
             return
 
-        evidence = await self.delivery.send(
-            DeliveryRequest(
-                id=UUID(prepared.id),
-                token=UUID(prepared.token),
-                owner_id=prepared.owner_id,
-                filename=prepared.filename,
-                bytes=prepared.bytes,
-                source_url=prepared.source_url,
-                media=file.media,
-                telegram_file_id=references[0].file_id if references else None,
-                sha256=references[0].sha256 if references else None,
-                cache_url=job.url if job.playlist is None else None,
-                profile=DownloadProfile(job.profile),
-                public_cache=file.public,
-            )
+        lease = (
+            self.activity.hold(id, token)
+            if self.activity is not None
+            else nullcontext()
         )
+        async with lease:
+            evidence = await self.delivery.send(
+                DeliveryRequest(
+                    id=UUID(prepared.id),
+                    token=UUID(prepared.token),
+                    owner_id=prepared.owner_id,
+                    filename=prepared.filename,
+                    bytes=prepared.bytes,
+                    source_url=prepared.source_url,
+                    media=file.media,
+                    telegram_file_id=references[0].file_id
+                    if references
+                    else None,
+                    sha256=references[0].sha256 if references else None,
+                    cache_url=job.url if job.playlist is None else None,
+                    profile=DownloadProfile(job.profile),
+                    public_cache=file.public,
+                )
+            )
         if references and evidence.cache_miss:
             await self._retry_reference(id, token)
             return

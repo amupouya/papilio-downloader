@@ -218,6 +218,29 @@ and the existing IPC contract, not arbitrary providers or worst-case 2 GB jobs.
 
 No uncertain Telegram send was retried.
 
+## Artifact cleanup
+
+Active attempts hold shared kernel file locks across source preparation,
+cache restoration, collection staging, recognition and Telegram delivery.
+Isolated extractor children hold their own leases, including after a worker
+exits. Cleanup and archive discovery skip a busy attempt; scheduler deletion acquires an
+exclusive nonblocking lock and rechecks authoritative download/recognition
+retention before touching the file. A stale scheduler snapshot, old directory
+timestamp or expired database lease cannot authorize deleting an active writer.
+Database errors fail closed, and cancellation waits for pending deletion work.
+Unknown Telegram sends remain retained. Completed temporary artifacts still
+clean up after confirmed sends, and abandoned attempts remain reclaimable.
+
+The existing artifact paths and five-minute cleanup grace remain compatible.
+`.artifact-locks/` contains at most 256 persistent lock files; they must not be
+unlinked while the application runs. Hash collisions only postpone cleanup.
+Transient-engine restart also refuses to clear a still-leased child workspace.
+No schema, dependency, quota or host concurrency limit changed.
+Verification: the full isolated suite passed 650 tests with two optional skips;
+26 subsequent focused tests also passed, including two added cancellation and
+unknown-send cases. Cross-process writer/cleaner races and native worker,
+delivery and MySQL retention behavior are covered. Ruff/Pyright passed.
+
 ## Platform search
 
 Platform-search verification runtime (2026-10-26):

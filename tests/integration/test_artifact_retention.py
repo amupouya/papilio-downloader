@@ -1,5 +1,6 @@
 """Archive policy through native transactions, workers and recovery."""
 
+import asyncio
 import hashlib
 import os
 import time
@@ -17,11 +18,18 @@ from src.modules.downloads.app.dispatch import DownloadDelivery
 from src.modules.downloads.app.worker import Worker
 from src.modules.downloads.interfaces import Jobs
 from src.modules.messaging.outbox.public import IOutbox
+from src.modules.sources.domain.artifacts import SourceFile
 from src.modules.sources.domain.errors import ExtractionRequired
 from src.modules.storage.domain.collections import ArchiveReceipt, StoredObject
 from src.modules.storage.domain.messages import archive_message
 from src.modules.storage.domain.retention import ArtifactDisposition
-from src.modules.storage.interfaces import IArtifactArchive, IArtifactRetention
+from src.modules.storage.interfaces import (
+    ArtifactFiles,
+    IArtifactActivity,
+    IArtifactArchive,
+    IArtifactCleanup,
+    IArtifactRetention,
+)
 from src.modules.storage.tasks.schedulers import (
     ArchiveAttemptTask,
     ArchiveOldAttempts,
@@ -214,3 +222,50 @@ async def test_missing_known_artifact_still_fails_integrity(
         with pytest.raises(ValueError, match="incomplete_file"):
             await archive.persist(token)
         backend.persist.assert_not_called()
+
+
+@pytest.mark.parametrize("outcome", ["sent", "unknown"])
+async def test_real_worker_and_dispatch_protect_files_against_stale_sweep(
+    container, tmp_path, outcome
+):
+    job = await setup(container, tmp_path)
+    token = str(uuid4())
+    path = tmp_path / f"{job.id}-{token}.dat"
+    data = b"controlled complete source"
+    async with container() as scope:
+        files = await scope.get(ArtifactFiles)
+        assert await scope.get(IArtifactActivity) is files
+        worker = await scope.get(Worker)
+
+        async def download(*args, **options):
+            path.write_bytes(data)
+            path.with_suffix(".sha256").write_text(
+                hashlib.sha256(data).hexdigest()
+            )
+            for artifact in (path, path.with_suffix(".sha256")):
+                os.utime(artifact, (time.time() - 601,) * 2)
+            # Check the real worker lease without DB protection masking it.
+            assert await asyncio.to_thread(files.sweep, ()) == 0
+            return SourceFile(len(data), "video.mp4")
+
+        async def send(request):
+            assert await asyncio.to_thread(files.sweep, ()) == 0
+            assert path.read_bytes() == data
+            return DeliveryResult(
+                outcome=outcome, message_id=99 if outcome == "sent" else None
+            )
+
+        worker.transfer = SimpleNamespace(download=download)
+        worker.delivery.gateway = SimpleNamespace(
+            send=AsyncMock(side_effect=send), notice=AsyncMock()
+        )
+        event = await worker.process(job.id, token, queued_delivery=True)
+        assert event is not None
+        # Durable state protects the handoff gap when the snapshot missed it.
+        cleanup = await scope.get(IArtifactCleanup)
+        assert await cleanup.sweep(()) == 0 and path.is_file()
+        await (await scope.get(DownloadDelivery)).dispatch(event, str(uuid4()))
+        if outcome == "sent":
+            assert not path.exists()
+        else:
+            assert await cleanup.sweep(()) == 0 and path.exists()

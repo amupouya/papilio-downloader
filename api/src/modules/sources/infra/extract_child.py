@@ -8,6 +8,7 @@ import resource
 import shutil
 import subprocess
 import sys
+from contextlib import nullcontext
 from itertools import islice
 from pathlib import Path
 from typing import Any, cast
@@ -44,8 +45,9 @@ class QuietLog:
         pass
 
 
-def main(*, native_http: bool = False) -> dict:
-    request = json.load(sys.stdin)
+def main(*, native_http: bool = False, request: dict | None = None) -> dict:
+    if request is None:
+        request = cast(dict, json.load(sys.stdin))
     profile = DownloadProfile(request.get("profile", "auto"))
     root = Path(request["root"])
     limit = request["max_bytes"]
@@ -661,7 +663,24 @@ def verify_media(path: Path, expected: float | None) -> None:
 
 def run(*, native_http: bool = False):
     try:
-        result = main(native_http=native_http)
+        request = json.load(sys.stdin)
+        stem = request.get("artifact_attempt")
+        if stem is not None:
+            # This isolated subprocess is its own composition root. Hold a
+            # storage-owned lease even if its spawning worker exits/crashes.
+            from src.modules.storage.public import ArtifactActivity
+
+            scratch = Path(request["root"])
+            if scratch.name != f"{stem}.work":
+                raise ValueError("incomplete_file")
+            lease = ArtifactActivity(scratch.parent).process_hold(
+                stem[:36], stem[37:]
+            )
+        else:
+            # Catalogue/metadata scratch is not an artifact attempt.
+            lease = nullcontext()
+        with lease:
+            result = main(native_http=native_http, request=request)
     except Exception as error:
         result = {
             "error": failure_code(error),

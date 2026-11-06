@@ -1,4 +1,5 @@
 from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import AbstractAsyncContextManager
 from pathlib import Path
 from typing import Protocol
 
@@ -46,6 +47,12 @@ class IArtifactCleanup(Protocol):
     ) -> tuple[ArtifactAttempt, ...]: ...
 
     async def remove(self, id: str, token: str) -> None: ...
+
+
+class IArtifactActivity(Protocol):
+    def hold(
+        self, id: str, token: str
+    ) -> AbstractAsyncContextManager[None]: ...
 
 
 class ArtifactObjects(Protocol):
@@ -101,7 +108,10 @@ class ArtifactFiles(Protocol):
         self, protected: tuple[str, ...], limit: int, age_seconds: int
     ) -> tuple[ArtifactAttempt, ...]: ...
     def sweep(
-        self, protected: tuple[str, ...], preserve_media: bool
+        self,
+        protected: tuple[str, ...],
+        preserve_media: bool,
+        can_remove: Callable[[str, str], bool] | None = None,
     ) -> int: ...
 
     def remove(self, id: str, token: str) -> None: ...

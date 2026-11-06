@@ -870,7 +870,10 @@ async def test_delivery_receipt_and_unknown_accounting(
     held = 50_000_000 if ambiguous else 0
     assert (await usage(container))["consumed"] == consumed
     assert (await usage(container))["reserved"] == held
-    assert bool(list(tmp_path.iterdir())) == ambiguous
+    assert (
+        any(p.name != ".artifact-locks" for p in tmp_path.iterdir())
+        == ambiguous
+    )
     async with container() as request:
         jobs = await request.get(Jobs)
         persisted = await jobs.get(job.id)
@@ -957,7 +960,7 @@ async def test_archive_event_is_durable_then_verified_before_local_removal(
         persisted = await (await request.get(Jobs)).get(job.id)
     assert persisted is not None and persisted.status == "completed"
     assert archive.tokens == [persisted.token]
-    assert not list(tmp_path.iterdir())
+    assert not any(p.name != ".artifact-locks" for p in tmp_path.iterdir())
 
 
 async def test_archive_scheduler_queues_old_local_attempts(
@@ -1122,7 +1125,7 @@ async def test_extractor_progress_uses_the_request_database_on_its_loop(
         assert persisted.error == "source_unavailable"
     quota = await usage(container)
     assert quota["reserved"] == quota["consumed"] == 0
-    assert not list(tmp_path.iterdir())
+    assert not any(p.name != ".artifact-locks" for p in tmp_path.iterdir())
 
 
 @pytest.mark.parametrize("second", ["sent", "rejected", "unknown"])

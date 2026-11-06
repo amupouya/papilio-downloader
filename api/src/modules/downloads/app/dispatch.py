@@ -29,7 +29,11 @@ from src.modules.messaging.outbox.public import (
     publish_message,
     stage_message,
 )
-from src.modules.storage.interfaces import IArtifactArchive, IArtifactCleanup
+from src.modules.storage.interfaces import (
+    IArtifactActivity,
+    IArtifactArchive,
+    IArtifactCleanup,
+)
 
 
 @dataclass(frozen=True)
@@ -69,6 +73,7 @@ class DownloadDelivery:
         artifacts: IArtifactCleanup,
         archive: IArtifactArchive,
         outbox: IOutbox,
+        activity: IArtifactActivity,
     ):
         self.jobs, self.data, self.queued, self.ordered = (
             jobs,
@@ -83,6 +88,7 @@ class DownloadDelivery:
             artifacts,
         )
         self.archive, self.outbox = archive, outbox
+        self.activity = activity
         self.completion = DownloadCompletion(
             jobs, quotas, delivery, archive, outbox
         )
@@ -268,8 +274,9 @@ class DownloadDelivery:
         request = await self._claim(event, attempt)
         if request is None:
             return
-        evidence = await self.delivery.send(request)
-        result = await self._record(event, attempt, request, evidence)
+        async with self.activity.hold(str(request.id), str(request.token)):
+            evidence = await self.delivery.send(request)
+            result = await self._record(event, attempt, request, evidence)
         if result.changed:
             await self.completion.report(str(request.id))
         if result.cleanup:
