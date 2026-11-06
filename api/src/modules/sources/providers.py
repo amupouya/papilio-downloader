@@ -6,7 +6,10 @@ from src.modules.sources.app.transfers import SourceTransfers
 from src.modules.sources.infra.catalogue import CatalogueProcess
 from src.modules.sources.infra.direct import DirectTransfer
 from src.modules.sources.infra.extract import ExtractorProcess
-from src.modules.sources.infra.remote import RemoteExtractor
+from src.modules.sources.infra.remote import (
+    RemoteExtractor,
+    UnknownRemoteExtractor,
+)
 from src.modules.sources.infra.search_http import SearchEngineClient
 from src.modules.sources.interfaces import (
     DirectFileEngine,
@@ -19,6 +22,7 @@ from src.modules.sources.interfaces import (
     ISourceTransfers,
     MediaNormalizer,
     RemoteExtractorEngine,
+    UnknownExtractorEngine,
 )
 
 
@@ -35,6 +39,7 @@ class SourceProvider(Provider):
     metadata = alias(CatalogueProcess, provides=ISourceMetadata)
     direct = provide(DirectTransfer, provides=DirectFileEngine)
     remote = provide(RemoteExtractor, provides=RemoteExtractorEngine)
+    unknown = provide(UnknownRemoteExtractor, provides=UnknownExtractorEngine)
     process = provide(ExtractorProcess)
     heavy = alias(ExtractorProcess, provides=IHeavySourceWork)
     extractor = alias(ExtractorProcess, provides=ExtractorEngine)
@@ -49,7 +54,16 @@ class SourceProvider(Provider):
         config: Runtime,
         sessions: ISourceSessions,
         remote: RemoteExtractorEngine,
+        unknown: UnknownExtractorEngine,
+        heavy: IHeavySourceWork,
     ) -> ISourceTransfers:
         return SourceTransfers(
-            direct, extractor, normalizer, config, sessions, remote
+            direct,
+            extractor,
+            normalizer,
+            config,
+            sessions,
+            remote,
+            unknown,
+            heavy,
         )

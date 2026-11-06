@@ -128,13 +128,10 @@ class DirectTransfer:
             async with client.get(
                 url, allow_redirects=True, max_redirects=6
             ) as response:
-                if response.status == 403 and response.content_type in {
-                    "text/html",
-                    "application/xhtml+xml",
-                }:
-                    # A page can refuse the plain file client while its
-                    # public extractor works. Hand off before reading bytes;
-                    # no credentials or network checks are bypassed.
+                if response.status == 403:
+                    # A refusal's Content-Type does not identify the media.
+                    # Try the bounded source route before reading any bytes;
+                    # credentials and network checks are never bypassed.
                     log_source_diagnostic(
                         id,
                         "direct_handoff",

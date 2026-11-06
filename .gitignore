@@ -36,3 +36,5 @@ dist/
 /assets/
 
 rabbitmq.conf
+
+unknown-engine.config.yml

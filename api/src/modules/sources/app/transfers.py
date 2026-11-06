@@ -18,9 +18,11 @@ from src.modules.sources.domain.urls import validate_url
 from src.modules.sources.interfaces import (
     DirectFileEngine,
     ExtractorEngine,
+    IHeavySourceWork,
     MediaNormalizer,
     Progress,
     RemoteExtractorEngine,
+    UnknownExtractorEngine,
 )
 
 
@@ -33,16 +35,43 @@ class SourceTransfers:
         config: Runtime,
         sessions: ISourceSessions | None = None,
         remote: RemoteExtractorEngine | None = None,
+        unknown: UnknownExtractorEngine | None = None,
+        heavy: IHeavySourceWork | None = None,
     ):
         self.direct, self.extractor = direct, extractor
         self.normalizer, self.config = normalizer, config
         self.sessions, self.remote = sessions, remote
+        self.unknown, self.heavy = unknown, heavy
 
     def validate(self, url: str) -> str:
         return validate_url(url)
 
     def source(self, url: str) -> str:
         return source_platform(url) or "other"
+
+    async def _unknown_page(
+        self,
+        id: str,
+        token: str,
+        url: str,
+        progress: Progress,
+        profile: DownloadProfile,
+    ) -> SourceFile:
+        async def extract(engine: ExtractorEngine) -> SourceFile:
+            if profile == DownloadProfile.AUTO:
+                return await engine.download(id, token, url, progress)
+            return await engine.download(
+                id, token, url, progress, profile=profile
+            )
+
+        if self.config.unknown_engine_socket is not None:
+            if self.unknown is None or self.heavy is None:
+                raise TransferFailed("source_engine_unavailable")
+            # The existing application heavy slot covers the remote operation
+            # and stream. Moving work off-process must not increase admission.
+            async with self.heavy.heavy_slots:
+                return await extract(self.unknown)
+        return await extract(self.extractor)
 
     async def download(
         self,
@@ -129,14 +158,9 @@ class SourceTransfers:
                 )
                 self.validate(extraction_url)
                 engine = self.extractor
-                if profile == DownloadProfile.AUTO:
-                    result = await self.extractor.download(
-                        id, token, extraction_url, progress
-                    )
-                else:
-                    result = await self.extractor.download(
-                        id, token, extraction_url, progress, profile=profile
-                    )
+                result = await self._unknown_page(
+                    id, token, extraction_url, progress, profile
+                )
         else:
             try:
                 selected = self.extractor

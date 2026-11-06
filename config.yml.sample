@@ -38,6 +38,9 @@ storage:
   max_file_size: 50000000
   allowed_extensions: []
 downloader:
+  # Enable only after the dedicated WARP engine passes route/health checks.
+  unknown_engine_socket: null
+  unknown_engine_key: null
   search_engine_url: http://search-engine:8092
   search_seconds: 12
   search_cache_root: /tmp/papilio-search-cache

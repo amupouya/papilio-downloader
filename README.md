@@ -87,8 +87,9 @@ attempt, including links without a filename extension. HTTP redirects are
 followed through the existing public-network checks; known destinations use
 their source adapter and other pages/manifests use yt-dlp extraction. Bare
 domains, internationalized domains and URL fragments are accepted as well.
-An HTML page refusing the plain file client with HTTP 403 is handed to the
-bounded extractor before any file bytes are read. Other non-200 responses still
+An HTTP 403 refusing the plain file client is handed to the bounded extractor
+before any file bytes are read, regardless of the refusal's Content-Type.
+Other non-200 responses still
 fail explicitly; network/integrity failures never trigger an extra transfer.
 Acceptance does not guarantee that a page contains downloadable media. DRM,
 login requirements, unsupported players and unavailable sources still return
@@ -103,6 +104,37 @@ admission, delivery or public error-code behavior, and cannot explain failures
 recorded before the diagnostic was installed. Verification: 488 tests outside
 the database integration suite passed, including controlled HTTP handoffs,
 wrapped HTTP errors and child-to-parent diagnostic privacy; Ruff/Pyright passed.
+
+The optional `deploy/compose.unknown-warp.yml` adds an isolated WARP network
+sidecar and a standalone unknown-page engine. Only unknown pages/manifests and
+HTTP 403 handoffs select it; ordinary direct files try their existing route
+first, and recognized providers/redirects keep their configured adapters. The
+worker retains its application heavy semaphore across remote extraction and
+artifact reception. A configured engine outage never falls back to local
+extraction. No paid WARP license, Worker, browser service or third-party proxy
+is configured by this integration.
+
+The engine has no database, bot, object-store or provider-session configuration.
+It exposes only authenticated Unix IPC with a separate key. Its unprivileged
+process shares only WARP's network namespace. Existing URL/DNS/socket checks
+remain active; a UID-specific firewall permits its network traffic only through
+the WARP interface, including public DNS. Missing/stale WARP readiness returns an
+unavailable result; a disconnected tunnel cannot leak a direct transfer. WARP
+control privileges apply only to the sidecar, never the host or application
+workers. The engine's 256 MiB scratch filesystem and 512 MiB memory cap bound
+temporary media; WARP has a separate 256 MiB cap and bounded logs. These are
+configuration limits, not a claim of measured source peak usage.
+
+To opt in, provision `/opt/papilio-downloader/unknown-engine/socket` as
+`10001:10001`, mode `0770`. Copy `deploy/unknown-engine.config.yml.sample` to the
+ignored `unknown-engine.config.yml`, provide a new random service key, and set
+the worker's matching `downloader.unknown_engine_key` and
+`downloader.unknown_engine_socket: /run/unknown-engine/engine.sock`. Include this
+override **after** the local Bot API and capacity overrides for every Compose
+operation. Start and verify the sidecar and engine before enabling worker
+routing. Recreate the engine if the sidecar's network namespace is replaced.
+Disable worker routing before stopping/removing the standalone services. Tunnel
+connectivity does not guarantee that an arbitrary site's video is extractable.
 
 Inputs outside the recognized source families are temporary: they do not create
 new Arvan archives, even when a short link resolves to a recognized platform.

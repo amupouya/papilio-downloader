@@ -7,7 +7,7 @@ from src.config.settings import Runtime, load_settings
 from src.modules.sources.app.edge import EdgeExtraction
 from src.modules.sources.infra.edge_http import EdgeGateway
 from src.modules.sources.infra.extract import ExtractorProcess
-from src.modules.sources.interfaces import ExtractorEngine
+from src.modules.sources.interfaces import ExtractorEngine, IEdgeExtraction
 from src.modules.storage.infra.files import LocalArtifacts
 from src.modules.storage.interfaces import ArtifactFiles
 
@@ -17,7 +17,7 @@ class EngineProvider(Provider):
     runtime = from_context(Runtime)
     engine = provide(ExtractorProcess, provides=ExtractorEngine)
     files = provide(LocalArtifacts, provides=ArtifactFiles)
-    extraction = provide(EdgeExtraction)
+    extraction = provide(EdgeExtraction, provides=IEdgeExtraction)
     gateway = provide(EdgeGateway)
 
 

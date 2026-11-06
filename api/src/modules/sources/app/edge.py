@@ -14,6 +14,9 @@ class EdgeExtraction:
     def __init__(self, engine: ExtractorEngine):
         self.engine = engine
 
+    def ready(self) -> bool:
+        return True
+
     async def execute(self, request: ExtractionRequest, progress: Progress):
         host = (urlsplit(request.url).hostname or "").lower().rstrip(".")
         if not any(

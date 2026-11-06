@@ -5,6 +5,7 @@ from typing import Literal, Protocol
 from pydantic import SecretBytes
 
 from downloader_contracts.api import TransferProgress
+from downloader_contracts.engine import ExtractionRequest
 from downloader_contracts.media import MediaMetadata
 from downloader_contracts.music import MusicTrack
 from downloader_contracts.quality import DownloadProfile
@@ -71,6 +72,22 @@ class ExtractorEngine(Protocol):
 
 class RemoteExtractorEngine(ExtractorEngine, Protocol):
     pass
+
+
+class UnknownExtractorEngine(ExtractorEngine, Protocol):
+    pass
+
+
+class IEdgeExtraction(Protocol):
+    def ready(self) -> bool: ...
+
+    async def execute(
+        self, request: ExtractionRequest, progress: Progress
+    ) -> SourceFile: ...
+
+
+class IExtractionRoute(Protocol):
+    def ready(self) -> bool: ...
 
 
 class MediaNormalizer(Protocol):

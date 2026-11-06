@@ -13,13 +13,16 @@ from downloader_contracts.engine import (
     ExtractionRequest,
 )
 from src.config.settings import Runtime
-from src.modules.sources.app.edge import EdgeExtraction
+from src.modules.sources.interfaces import IEdgeExtraction
 from src.modules.storage.interfaces import ArtifactFiles
 
 
 class EdgeGateway:
     def __init__(
-        self, config: Runtime, files: ArtifactFiles, extraction: EdgeExtraction
+        self,
+        config: Runtime,
+        files: ArtifactFiles,
+        extraction: IEdgeExtraction,
     ):
         self.config, self.files, self.extraction = config, files, extraction
         self.capacity = asyncio.Lock()
@@ -32,8 +35,10 @@ class EdgeGateway:
         )
 
     async def health(self, request):
+        ready = self.extraction.ready()
         return web.json_response(
-            {"ready": True, "release": self.config.release}
+            {"ready": ready, "release": self.config.release},
+            status=200 if ready else 503,
         )
 
     async def extract(self, request: web.Request):
@@ -57,6 +62,8 @@ class EdgeGateway:
             raise web.HTTPRequestEntityTooLarge(
                 max_size=self.config.max_bytes, actual_size=command.max_bytes
             )
+        if not self.extraction.ready():
+            raise web.HTTPServiceUnavailable()
         async with self.capacity:
             response = web.StreamResponse(
                 headers={"Content-Type": "application/octet-stream"}
@@ -86,6 +93,7 @@ class EdgeGateway:
                         filename=file.filename,
                         sha256=checksum.strip(),
                         source_url=file.source_url,
+                        media=file.media,
                         members=[
                             ExtractedMember(
                                 archive_name=m.archive_name,

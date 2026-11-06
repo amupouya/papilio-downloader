@@ -62,6 +62,8 @@ class Runtime(BaseModel):
     instagram_retry_seconds: float = Field(default=1, ge=0, le=30)
     source_engine_socket: Path | None = None
     source_engine_key: SecretStr | None = Field(default=None, min_length=32)
+    unknown_engine_socket: Path | None = None
+    unknown_engine_key: SecretStr | None = Field(default=None, min_length=32)
     youtube_account: str | None = Field(default=None, max_length=80)
     source_session_check_seconds: int = Field(default=3600, ge=60, le=86400)
     source_session_retry_seconds: int = Field(default=900, ge=60, le=14400)
@@ -76,6 +78,10 @@ class Runtime(BaseModel):
 
     @model_validator(mode="after")
     def authenticated_source_requires_key(self) -> Self:
+        if (self.unknown_engine_socket is None) != (
+            self.unknown_engine_key is None
+        ):
+            raise ValueError("Unknown-source engine requires socket and key")
         if self.telegram_file_cache_enabled and self.telegram_bot_id is None:
             raise ValueError(
                 "Telegram reference cache requires a bot identity"

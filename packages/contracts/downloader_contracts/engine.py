@@ -6,6 +6,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 
 from downloader_contracts.api import TransferProgress
+from downloader_contracts.media import MediaMetadata
 from downloader_contracts.quality import DownloadProfile
 
 
@@ -31,6 +32,7 @@ class ExtractedArtifact(BaseModel):
     filename: str = Field(min_length=1, max_length=120)
     sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
     source_url: str | None = Field(default=None, max_length=2048)
+    media: MediaMetadata | None = None
     members: list[ExtractedMember] = Field(default_factory=list, max_length=50)
     cookies: str | None = Field(default=None, repr=False, max_length=1_400_000)
 

@@ -183,6 +183,7 @@ class RemoteExtractor:
                     )
                     for m in artifact.members
                 ),
+                media=artifact.media,
             )
         except BaseException:
             await disk_call(output.close)
@@ -190,3 +191,17 @@ class RemoteExtractor:
             await disk_call(destination.unlink, True)
             await disk_call(checksum.unlink, True)
             raise
+
+
+class UnknownRemoteExtractor(RemoteExtractor):
+    """Use separate credentials and IPC without changing provider routing."""
+
+    def __init__(self, config: Runtime):
+        super().__init__(
+            config.model_copy(
+                update={
+                    "source_engine_socket": config.unknown_engine_socket,
+                    "source_engine_key": config.unknown_engine_key,
+                }
+            )
+        )
