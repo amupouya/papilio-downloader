@@ -72,6 +72,8 @@ class Jobs(Protocol):
 
 
 class JobData(Protocol):
+    async def by_artifact_token(self, token: str) -> JobRecord | None: ...
+
     async def active_transfer(
         self, owner: int, url: str, profile: str, public: bool
     ) -> JobRecord | None: ...

@@ -63,6 +63,13 @@ def record(row: DownloadJobModel) -> JobRecord:
 class JobRepository(MySQLRepository[DownloadJobModel]):
     table = DownloadJobTable
 
+    async def by_artifact_token(self, token: str) -> JobRecord | None:
+        result = await self.uow.execute(
+            select(self.table).where(col(self.table.token) == token).limit(2)
+        )
+        row = result.scalar_one_or_none()
+        return record(row) if row is not None else None
+
     async def active_transfer(
         self, owner: int, url: str, profile: str, public: bool
     ) -> JobRecord | None:

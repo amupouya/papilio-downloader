@@ -19,7 +19,6 @@ def validate_url(value: str) -> str:
             or not parts.hostname
             or parts.username is not None
             or parts.password is not None
-            or parts.fragment
             or len(value) > 2048
             or any(ord(char) < 33 for char in value)
         ):

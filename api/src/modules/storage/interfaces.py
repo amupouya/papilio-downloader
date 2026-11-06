@@ -8,6 +8,7 @@ from src.modules.storage.domain.collections import (
     CollectionMember,
     StoredMember,
 )
+from src.modules.storage.domain.retention import ArtifactDisposition
 
 
 class PlaylistFiles(Protocol):
@@ -85,7 +86,13 @@ class IArtifactArchive(Protocol):
     @property
     def enabled(self) -> bool: ...
 
-    async def persist(self, token: str) -> ArchiveReceipt: ...
+    async def persist(self, token: str) -> ArchiveReceipt | None: ...
+
+
+class IArtifactRetention(Protocol):
+    async def disposition(
+        self, id: str | None, token: str
+    ) -> ArtifactDisposition: ...
 
 
 class ArtifactFiles(Protocol):

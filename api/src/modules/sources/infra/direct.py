@@ -127,6 +127,14 @@ class DirectTransfer:
             async with client.get(
                 url, allow_redirects=True, max_redirects=6
             ) as response:
+                if response.status == 403 and response.content_type in {
+                    "text/html",
+                    "application/xhtml+xml",
+                }:
+                    # A page can refuse the plain file client while its
+                    # public extractor works. Hand off before reading bytes;
+                    # no credentials or network checks are bypassed.
+                    raise ExtractionRequired(str(response.url))
                 if response.status != 200:
                     raise TransferFailed("source_unavailable")
                 if requires_extraction(

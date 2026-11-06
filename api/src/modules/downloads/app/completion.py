@@ -6,6 +6,7 @@ from downloader_contracts.api import ProgressNotice
 from downloader_contracts.messaging import Message
 from src.modules.billing.interfaces import Quotas
 from src.modules.delivery.interfaces import IDeliveryCommands
+from src.modules.downloads.app.artifact_retention import archive_candidate
 from src.modules.downloads.app.queries import job_view
 from src.modules.downloads.domain.messages import (
     advance_message,
@@ -27,6 +28,7 @@ class FinishResult:
     message: Message | None = None
     next_message: Message | None = None
     wake_message: Message | None = None
+    cleanup: bool = False
 
 
 def finish_message(result: FinishResult) -> Message | None:
@@ -113,20 +115,27 @@ class DownloadCompletion:
         changed = await self.jobs.finish(id, token, status, error, receipt)
         if changed and consumed is not None:
             await self.quotas.settle(id, consumed)
+        job = await self.jobs.get(id) if changed else None
         message = (
             archive_message(id, token)
             if changed
             and status in {"completed", "partial"}
             and archive_local
+            and job is not None
+            and archive_candidate(job)
             and self.archive is not None
             and self.archive.enabled
             and self.outbox is not None
             else None
         )
-        job = await self.jobs.get(id) if changed else None
         following = advance_message(job) if job is not None else None
         wake = coalesce_message(job.id) if job and job.pipeline else None
-        return FinishResult(changed, message, following, wake)
+        cleanup = (
+            changed
+            and status in {"completed", "partial", "failed", "cancelled"}
+            and message is None
+        )
+        return FinishResult(changed, message, following, wake, cleanup)
 
     async def finish(
         self,

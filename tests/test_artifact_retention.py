@@ -2,8 +2,67 @@ import os
 import time
 from uuid import uuid4
 
+import pytest
+
 from src.config.settings import Runtime
+from src.modules.downloads.app.artifact_retention import archive_candidate
+from src.modules.downloads.domain.records import JobRecord, PlaylistInput
 from src.modules.storage.infra.files import LocalArtifacts
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://www.youtube.com/watch?v=jNQXAC9IVRw",
+        "https://youtu.be/jNQXAC9IVRw",
+        "https://www.instagram.com/reel/abc/",
+        "https://soundcloud.com/artist/track",
+        "https://open.spotify.com/track/3n3Ppam7vgaVa1iaRUc9Lp",
+        "https://spotify.link/abc",
+        "https://x.com/author/status/123",
+        "https://t.co/abc",
+        "https://pin.it/abc",
+        "https://vm.tiktok.com/abc",
+        "https://rj.app/abc",
+    ],
+)
+def test_known_sources_keep_archive_eligibility(url):
+    assert archive_candidate(JobRecord("job", 123, url, "completed"))
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://unknown.example/video.mp4",
+        "https://short.example/abc",
+        "https://youtube.com.unknown.example/watch?v=jNQXAC9IVRw",
+    ],
+)
+def test_resolved_source_metadata_cannot_authorize_unknown_input_archive(url):
+    assert not archive_candidate(
+        JobRecord(
+            "job",
+            123,
+            url,
+            "completed",
+            source_url="https://www.youtube.com/watch?v=jNQXAC9IVRw",
+            media={"provider": "youtube"},
+        )
+    )
+
+
+def test_mixed_playlist_cannot_archive_unknown_members():
+    known = "https://www.youtube.com/watch?v=jNQXAC9IVRw"
+    job = JobRecord(
+        "job",
+        123,
+        known,
+        "completed",
+        playlist=PlaylistInput(
+            "playlist", "Mix", 1, (known, "https://unknown.example/video")
+        ),
+    )
+    assert not archive_candidate(job)
 
 
 def test_cleanup_preserves_active_recent_and_unowned_files(tmp_path):

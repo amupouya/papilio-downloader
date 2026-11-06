@@ -1,5 +1,5 @@
 import asyncio
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 
 import pytest
 from papilio.infra.db.uow import MySQLUnitOfWork
@@ -68,14 +68,21 @@ async def test_batches_are_durable_bounded_and_idempotent(container):
     assert sum(r.batch == 2 for r in result) == 1
 
 
-async def test_optout_membership_and_unknown_send_recovery(container):
+async def test_optout_membership_and_unknown_send_recovery(
+    container, monkeypatch
+):
+    # Keep this membership/recovery scenario separate from Friday's additional
+    # support campaign, regardless of the day on which the suite runs.
+    now = datetime(2026, 10, 24, 18)
+    monkeypatch.setattr(
+        "src.modules.engagement.app.commands.utc_now", lambda: now
+    )
     await enable(container)
     for owner in (123, 456, 789):
         await call(container, "register", owner)
     await call(container, "preference", 123, False)
     assert not (await call(container, "register", 123)).enabled
-    now = datetime.now(UTC).replace(tzinfo=None)
-    # Plan at 21:00 local on today's date, then move due dates to now.
+    # Plan after the local evening threshold, then move due dates to now.
     due = now.replace(hour=18, minute=0, second=0, microsecond=0)
     await call(container, "plan", due)
     async with container() as scope:

@@ -260,14 +260,8 @@ class DownloadDelivery:
             consumed,
             archive_local=not work.references,
         )
-        cleanup = (
-            rejected
-            and status == "failed"
-            or sent
-            and not self.archive.enabled
-        )
         return DispatchCommit(
-            finish=result, changed=result.changed, cleanup=bool(cleanup)
+            finish=result, changed=result.changed, cleanup=result.cleanup
         )
 
     async def dispatch(self, event: Message, attempt: str) -> None:

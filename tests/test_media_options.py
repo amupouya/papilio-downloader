@@ -57,6 +57,22 @@ def test_photo_and_unknown_are_not_misrepresented_as_music():
         media_options("http://127.0.0.1/private.mp3")
 
 
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://unknown.example/watch/123",
+        "https://short.example/abc",
+        "https://unknown.example/#/video/123",
+        "https://cdn.example/video.m3u8?signature=opaque",
+        "https://cdn.example/video.mpd",
+    ],
+)
+def test_unknown_pages_short_links_and_manifests_offer_a_download_attempt(url):
+    from downloader_contracts.quality import DownloadProfile
+
+    assert media_options(url).profiles == list(DownloadProfile)
+
+
 async def test_options_cross_real_authenticated_http_and_bot_adapter():
     import httpx
     from dishka import Provider, Scope, make_async_container

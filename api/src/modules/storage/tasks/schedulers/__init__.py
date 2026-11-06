@@ -68,7 +68,8 @@ class ArchiveAttemptTask(RabbitScheduler):
         heartbeat = asyncio.create_task(self._renew(id))
         try:
             receipt = await self.archive.persist(id)
-            await self.cleanup.remove(receipt.id, receipt.token)
+            if receipt is not None:
+                await self.cleanup.remove(receipt.id, receipt.token)
         finally:
             heartbeat.cancel()
             try:

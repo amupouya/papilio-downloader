@@ -6,8 +6,9 @@ from urllib.parse import urlsplit
 
 _LINK = re.compile(
     r"(?<![\w@./-])(?:https?://[^\s<>]+|"
-    r"(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+"
-    r"[a-z]{2,63}(?::[0-9]+)?/[^\s<>]*)",
+    r"(?:[^\W_](?:[\w-]*[^\W_])?\.)+"
+    r"(?:xn--[a-z0-9-]+|[^\W\d_]{2,63})"
+    r"(?::[0-9]+)?(?:[/?#][^\s<>]*)?)",
     re.IGNORECASE,
 )
 
@@ -24,7 +25,7 @@ def message_links(text: str, entities: Sequence[str] = ()) -> list[str]:
                     candidate = candidate[:-1]
         try:
             if not urlsplit(candidate).scheme or re.fullmatch(
-                r"[a-zA-Z0-9.-]+:[0-9]+/.*", candidate
+                r"[^\s/:]+:[0-9]+(?:[/?#].*)?", candidate
             ):
                 candidate = "https://" + candidate
             if urlsplit(candidate).scheme.lower() not in {"http", "https"}:

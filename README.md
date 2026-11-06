@@ -82,6 +82,36 @@ This is a test slice. Spotify originals and Instagram photo-only collections, re
 paid subscriptions, automatic unknown-send reconciliation and source benchmarks
 are pending. An ordinary website page is not treated as a downloadable file.
 
+Public HTTP(S) video pages and short links are accepted for a bounded download
+attempt, including links without a filename extension. HTTP redirects are
+followed through the existing public-network checks; known destinations use
+their source adapter and other pages/manifests use yt-dlp extraction. Bare
+domains, internationalized domains and URL fragments are accepted as well.
+An HTML page refusing the plain file client with HTTP 403 is handed to the
+bounded extractor before any file bytes are read. Other non-200 responses still
+fail explicitly; network/integrity failures never trigger an extra transfer.
+Acceptance does not guarantee that a page contains downloadable media. DRM,
+login requirements, unsupported players and unavailable sources still return
+typed failures after the attempt; private network destinations remain blocked.
+
+Inputs outside the recognized source families are temporary: they do not create
+new Arvan archives, even when a short link resolves to a recognized platform.
+After a confirmed send, their local artifacts are removed. Uncertain sends keep
+their artifacts and are never automatically repeated. Existing remote objects
+are not deleted by this policy. Recognized platform aliases retain their current
+archive behavior. A combined playlist artifact containing an unknown-source
+member also stays temporary; independently transferred known members retain
+their archive policy.
+
+Local verification on 2026-11-06: **595 passed, two optional skips**; Ruff and
+Pyright passed. The suite used an isolated MySQL database with controlled source,
+Telegram and object-store boundaries. It covers both delivery pipelines, archive
+recovery, uncertain sends, missing-file integrity and the existing quota and
+ownership regressions. The optional load and broker-restart probes were skipped.
+Public page/direct-file probes from this development environment timed out at
+the network boundary; no new live provider or Telegram delivery is claimed.
+This change has not been deployed to the bot server.
+
 ## Platform search
 
 Platform-search verification runtime (2026-10-26):
@@ -360,16 +390,20 @@ read-only. Do not place production secrets in samples or Git. Application
 settings are loaded from YAML; `.env` is not a runtime settings source.
 `PAPILIO_CONFIG` and `PD_BOT_CONFIG` select alternate private file paths.
 
-The optional Arvan S3 adapter stores verified artifacts under deterministic
-SHA-256 object keys. After a confirmed delivery, the job transaction stages a
+The optional Arvan S3 adapter stores verified artifacts from recognized source
+families under deterministic SHA-256 object keys. After a confirmed eligible
+delivery, the job transaction stages a
 durable `storage.archive.v1` outbox event. Papilio Tasks uploads the local file,
 checks its SHA-256 metadata and size in S3, commits an immutable receipt, then
 removes the local copy. A retry verifies the receipt before cleanup, so a lost
 acknowledgement does not need the source file. The event is separate from the
 Telegram delivery path; an unavailable bucket does not delay a user's send.
 When storage is enabled, the retention scheduler also queues up to five old
-local attempts per minute for archival. Files stay local until S3 verification
-succeeds. Hashing and S3 calls run outside the event loop. Identical bytes reuse
+local attempts per minute for retention processing. Before any upload, the
+archive application rechecks the authoritative job, attempt and source policy.
+Terminal temporary artifacts are removed; active or uncertain attempts remain
+protected. Eligible files stay local until S3 verification succeeds.
+Hashing and S3 calls run outside the event loop. Identical bytes reuse
 the stored object after a metadata check. This avoids duplicate object storage
 only: it does **not** cache source URLs, skip provider discovery or avoid
 downloading and hashing the same media again. A single synthetic 8 MiB live-

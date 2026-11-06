@@ -10,6 +10,9 @@ from src.modules.delivery.interfaces import (
     ITelegramReferences,
     ItemData,
 )
+from src.modules.downloads.app.artifact_retention import (
+    DownloadArtifactRetention,
+)
 from src.modules.downloads.app.cached import CachedDownloads
 from src.modules.downloads.app.coalescing import TransferCoalescing
 from src.modules.downloads.app.commands import Commands
@@ -49,6 +52,7 @@ from src.modules.storage.interfaces import (
     IArtifactArchive,
     IArtifactCleanup,
     IArtifactRestore,
+    IArtifactRetention,
     ICollectionArtifacts,
     IPlaylistArtifacts,
 )
@@ -65,6 +69,9 @@ class DownloadProvider(Provider):
     spotify_task = provide(SpotifyCollectionTask)
     personal_task = provide(PersonalCollectionTask)
     data_contract = alias(JobRepository, provides=JobData)
+    artifact_retention = provide(
+        DownloadArtifactRetention, provides=IArtifactRetention
+    )
 
     @provide(provides=Jobs)
     def jobs(self, data: JobData, config: Runtime) -> JobService:

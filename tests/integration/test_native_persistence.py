@@ -338,10 +338,12 @@ async def container():
         await result.close()
 
 
-async def admit(container, key="update:1", owner=123):
+async def admit(
+    container, key="update:1", owner=123, url="https://example.com/file.zip"
+):
     async with container() as request:
         commands = await request.get(Commands)
-        return await commands.admit(owner, key, "https://example.com/file.zip")
+        return await commands.admit(owner, key, url)
 
 
 async def usage(container, owner=123):
@@ -806,7 +808,7 @@ class ControlledTransfer:
     def __init__(self, root):
         self.root = root
 
-    async def download(self, id, token, url, progress):
+    async def download(self, id, token, url, progress, cookies=None):
         assert not MySQLUnitOfWork.current().in_transaction
         assert await progress(TransferProgress(bytes=17))
         content = b"complete-file-17b"
@@ -890,7 +892,11 @@ async def test_archive_event_is_durable_then_verified_before_local_removal(
     from src.modules.storage.domain.messages import ARCHIVE_GROUP, ARCHIVE_KIND
     from src.modules.storage.tasks.schedulers import ArchiveAttemptTask
 
-    job = await admit(container, key="archive-overlap")
+    job = await admit(
+        container,
+        key="archive-overlap",
+        url="https://www.youtube.com/watch?v=jNQXAC9IVRw",
+    )
 
     class Archive:
         enabled = True
@@ -959,8 +965,17 @@ async def test_archive_scheduler_queues_old_local_attempts(
 ):
     from src.modules.storage.tasks.schedulers import ArchiveOldAttempts
 
-    job = await admit(container, key="archive-old")
+    job = await admit(
+        container,
+        key="archive-old",
+        url="https://www.youtube.com/watch?v=jNQXAC9IVRw",
+    )
     token = str(uuid4())
+    async with container() as request:
+        jobs = await request.get(Jobs)
+        assert await jobs.claim(job.id, token) is not None
+        assert await jobs.delivering(job.id, token, 9, "video.mp4")
+        assert await jobs.finish(job.id, token, "completed", None, receipt=99)
     config = Runtime(service_key="x" * 32, artifact_root=tmp_path)
     path = tmp_path / f"{job.id}-{token}.dat"
     path.write_bytes(b"old media")
@@ -993,7 +1008,11 @@ async def test_archive_failure_keeps_local_file_for_durable_retry(
     from src.modules.storage.domain.messages import ARCHIVE_GROUP
     from src.modules.storage.tasks.schedulers import ArchiveAttemptTask
 
-    job = await admit(container, key="archive-retry")
+    job = await admit(
+        container,
+        key="archive-retry",
+        url="https://www.youtube.com/watch?v=jNQXAC9IVRw",
+    )
 
     class Archive:
         enabled = True

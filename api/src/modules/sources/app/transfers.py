@@ -122,14 +122,20 @@ class SourceTransfers:
                     return replace(resolved, public=False)
                 # Only a non-file response starts page extraction. Security,
                 # integrity and uncertain outcomes never trigger another path.
+                extraction_url = (
+                    error.resolved_url
+                    if isinstance(error, ExtractionRequired)
+                    else url
+                )
+                self.validate(extraction_url)
                 engine = self.extractor
                 if profile == DownloadProfile.AUTO:
                     result = await self.extractor.download(
-                        id, token, url, progress
+                        id, token, extraction_url, progress
                     )
                 else:
                     result = await self.extractor.download(
-                        id, token, url, progress, profile=profile
+                        id, token, extraction_url, progress, profile=profile
                     )
         else:
             try:

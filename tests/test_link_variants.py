@@ -59,6 +59,17 @@ def test_aliases_keep_playlist_time_and_opaque_authority():
             [f"https://youtu.be/{VIDEO}"],
         ),
         ("short.example/path", ["https://short.example/path"]),
+        ("short.example", ["https://short.example"]),
+        ("short.example?video=123", ["https://short.example?video=123"]),
+        ("short.example:443", ["https://short.example:443"]),
+        ("short.example/#/watch/123", ["https://short.example/#/watch/123"]),
+        ("ویدیو.ایران/تماشا", ["https://ویدیو.ایران/تماشا"]),
+        (
+            "example.xn--mgba3a4f16a/123",
+            ["https://example.xn--mgba3a4f16a/123"],
+        ),
+        ("HTTP://short.example/123#video", ["HTTP://short.example/123#video"]),
+        ("ftp://short.example/123", []),
         ("person@example.com/path", []),
         ("https://[", ["https://["]),
         (
@@ -150,6 +161,38 @@ async def test_redirect_routes_known_provider_before_requesting_landing_page():
     params.response.headers["Location"] = "http://127.0.0.1/private"
     with pytest.raises(ValueError, match="unsafe_url"):
         await validate_redirect(None, None, params)
+
+
+async def test_unknown_short_link_extracts_resolved_page_without_sharing():
+    direct, extractor, normalizer = AsyncMock(), AsyncMock(), AsyncMock()
+    target = "https://video.example/watch/123#player"
+    direct.download.side_effect = ExtractionRequired(target)
+    extractor.download.return_value = SourceFile(100, "video.mp4", public=True)
+    source = SourceTransfers(
+        direct, extractor, normalizer, Runtime(service_key="x" * 32)
+    )
+    progress = AsyncMock(return_value=True)
+    file = await source.download(
+        "job", "token", "https://short.example/123", progress
+    )
+    extractor.download.assert_awaited_once_with(
+        "job", "token", target, progress
+    )
+    normalizer.normalize.assert_not_awaited()
+    assert not file.public
+
+
+async def test_unknown_short_link_cannot_extract_private_redirect_target():
+    direct, extractor, normalizer = AsyncMock(), AsyncMock(), AsyncMock()
+    direct.download.side_effect = ExtractionRequired("http://127.0.0.1/video")
+    source = SourceTransfers(
+        direct, extractor, normalizer, Runtime(service_key="x" * 32)
+    )
+    with pytest.raises(ValueError, match="unsafe_url"):
+        await source.download(
+            "job", "token", "https://short.example/123", AsyncMock()
+        )
+    extractor.download.assert_not_awaited()
 
 
 async def test_bot_accepts_mobile_link_without_scheme():

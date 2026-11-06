@@ -256,13 +256,6 @@ class Worker:
         )
         return removed
 
-    def _archive_available(self) -> bool:
-        return (
-            self.archive is not None
-            and self.archive.enabled
-            and self.outbox is not None
-        )
-
     @transactional
     async def _verify_parent_budget(self, job: JobRecord, size: int) -> None:
         if job.parent_id is None:
@@ -514,7 +507,7 @@ class Worker:
                 if rejected
                 else "collection_delivery_unknown"
             )
-            changed = await self.completion.finish(
+            result = await self.completion.complete(
                 id,
                 token,
                 status,
@@ -523,14 +516,9 @@ class Worker:
                 evidence.confirmed.bytes if sent or rejected else None,
                 archive_local=not references,
             )
-            if changed:
+            if result.changed:
                 await self.completion.report(id)
-                if (
-                    status in {"completed", "partial"}
-                    and not self._archive_available()
-                ):
-                    await self.artifacts.remove(id, token)
-            if changed and rejected and status == "failed":
+            if result.cleanup:
                 await self.artifacts.remove(id, token)
             return
 
@@ -571,7 +559,7 @@ class Worker:
             else "delivery_unknown"
         )
         consumed = size if sent else 0 if known_failure else None
-        changed = await self.completion.finish(
+        result = await self.completion.complete(
             id,
             token,
             status,
@@ -580,12 +568,10 @@ class Worker:
             consumed,
             archive_local=not references,
         )
-        if changed:
+        if result.changed:
             await self.completion.report(id)
             if error_code and prepared.status_message_id is None:
                 await self.delivery.notice(prepared.owner_id, error_code)
-        if changed and (
-            known_failure or (sent and not self._archive_available())
-        ):
+        if result.cleanup:
             await self.artifacts.remove(id, token)
         logger.info("job=%s status=%s bytes=%d", id, status, size)
