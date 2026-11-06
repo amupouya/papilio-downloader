@@ -11,7 +11,7 @@ class UnknownEngineSettings(BaseModel):
     socket: Path = Path("/run/unknown-engine/engine.sock")
     readiness: Path = Path("/run/warp-readiness/ready")
     artifact_root: Path = Path("/unknown-artifacts")
-    max_bytes: int = Field(default=50_000_000, ge=1024, le=50_000_000)
+    max_bytes: int = Field(default=50_000_000, ge=1024, le=2_000_000_000)
     transfer_seconds: int = Field(default=180, ge=10, le=1800)
     source_fragment_concurrency: int = Field(default=2, ge=1, le=4)
     release: str = "development"

@@ -121,11 +121,18 @@ remain active; a UID-specific firewall permits its network traffic only through
 the WARP interface, including public DNS. Missing/stale WARP readiness returns an
 unavailable result; a disconnected tunnel cannot leak a direct transfer. WARP
 control privileges apply only to the sidecar, never the host or application
-workers. The engine's 256 MiB scratch filesystem and 512 MiB memory cap bound
-temporary media; WARP has a separate 256 MiB cap and bounded logs. These are
+workers. The engine uses a dedicated disk workspace and a 512 MiB memory cap;
+WARP has a separate 256 MiB cap and bounded logs. The configured per-file byte
+limit and deadline are inherited from the worker, including larger local Bot
+API limits. A single extraction bounds active scratch to twice that byte limit,
+checks free disk throughout, and removes temporary output after streaming.
+An exclusive workspace lock and explicit scratch marker allow stale source-only
+attempts to be cleared at startup without touching worker delivery artifacts.
+These are
 configuration limits, not a claim of measured source peak usage.
 
-To opt in, provision `/opt/papilio-downloader/unknown-engine/socket` as
+To opt in, provision `/opt/papilio-downloader/unknown-engine/socket` and
+`/opt/papilio-downloader/unknown-engine/artifacts` as
 `10001:10001`, mode `0770`. Copy `deploy/unknown-engine.config.yml.sample` to the
 ignored `unknown-engine.config.yml`, provide a new random service key, and set
 the worker's matching `downloader.unknown_engine_key` and

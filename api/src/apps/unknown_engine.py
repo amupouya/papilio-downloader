@@ -18,6 +18,7 @@ from src.modules.sources.interfaces import (
     IExtractionRoute,
 )
 from src.modules.storage.infra.files import LocalArtifacts
+from src.modules.storage.infra.transient_workspace import TransientWorkspace
 from src.modules.storage.interfaces import ArtifactFiles
 
 
@@ -36,6 +37,8 @@ class UnknownEngineProvider(Provider):
 
 
 async def compose(settings: UnknownEngineSettings):
+    workspace = TransientWorkspace(settings.artifact_root)
+    workspace.reset()
     config = Runtime(
         service_key=settings.service_key,
         artifact_root=settings.artifact_root,
@@ -48,10 +51,21 @@ async def compose(settings: UnknownEngineSettings):
         UnknownEngineProvider(),
         context={Runtime: config, UnknownEngineSettings: settings},
     )
-    gateway = await container.get(EdgeGateway)
+    try:
+        gateway = await container.get(EdgeGateway)
+    except BaseException:
+        workspace.close()
+        await container.close()
+        raise
+
+    settings.socket.parent.mkdir(parents=True, exist_ok=True)
+    settings.socket.unlink(missing_ok=True)
 
     async def close(app):
-        await container.close()
+        try:
+            await container.close()
+        finally:
+            workspace.close()
 
     gateway.app.on_cleanup.append(close)
     return gateway.app
@@ -60,8 +74,6 @@ async def compose(settings: UnknownEngineSettings):
 def main():
     settings = get_settings(UnknownSettings).unknown_engine
     os.umask(0o007)
-    settings.socket.parent.mkdir(parents=True, exist_ok=True)
-    settings.socket.unlink(missing_ok=True)
     web.run_app(
         compose(settings),
         path=str(settings.socket),

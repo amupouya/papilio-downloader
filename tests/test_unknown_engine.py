@@ -47,6 +47,7 @@ async def test_unknown_engine_native_di_has_no_database(tmp_path):
         UnknownEngineSettings(
             service_key="x" * 32,
             artifact_root=tmp_path,
+            socket=tmp_path / "engine.sock",
             readiness=tmp_path / "absent",
         )
     )
@@ -305,3 +306,34 @@ def test_warp_health_command_checks_the_actual_marker_protocol(tmp_path):
     os.utime(marker, (stale, stale))
     with pytest.raises(AssertionError):
         exec(code)
+
+
+async def test_large_engine_wire_artifact_still_obeys_request_budget(tmp_path):
+    from downloader_contracts.engine import ExtractedArtifact, ExtractionEvent
+    from src.modules.sources.infra.remote import RemoteExtractor
+
+    event = ExtractionEvent(
+        kind="artifact",
+        artifact=ExtractedArtifact(
+            bytes=50_000_001,
+            filename="video.mp4",
+            sha256="0" * 64,
+        ),
+    )
+
+    class Stream:
+        async def readline(self):
+            return event.model_dump_json().encode() + b"\n"
+
+    receiver = RemoteExtractor(
+        Runtime(service_key="x" * 32, artifact_root=tmp_path)
+    )
+    command = ExtractionRequest(
+        id=uuid4(),
+        token=uuid4(),
+        url="https://public.example/video",
+        max_bytes=50_000_000,
+    )
+    with pytest.raises(ValueError, match="too_large"):
+        await receiver.receive(Stream(), command, AsyncMock())
+    assert not list(tmp_path.iterdir())

@@ -57,9 +57,12 @@ services:
         source: /opt/papilio-downloader/unknown-engine/socket
         target: /run/unknown-engine
         bind: {create_host_path: false}
+      - type: bind
+        source: /opt/papilio-downloader/unknown-engine/artifacts
+        target: /unknown-artifacts
+        bind: {create_host_path: false}
     tmpfs:
       - /tmp:size=16m,mode=1777
-      - /unknown-artifacts:size=256m,mode=0700,uid=10001,gid=10001
     mem_limit: 512m
     memswap_limit: 512m
     cpus: 1.0

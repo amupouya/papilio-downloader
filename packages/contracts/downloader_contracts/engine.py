@@ -28,7 +28,7 @@ class ExtractedMember(BaseModel):
 
 
 class ExtractedArtifact(BaseModel):
-    bytes: int = Field(gt=0, le=50_065_536)
+    bytes: int = Field(gt=0, le=2_000_065_536)
     filename: str = Field(min_length=1, max_length=120)
     sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
     source_url: str | None = Field(default=None, max_length=2048)
