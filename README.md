@@ -110,7 +110,15 @@ recovery, uncertain sends, missing-file integrity and the existing quota and
 ownership regressions. The optional load and broker-restart probes were skipped.
 Public page/direct-file probes from this development environment timed out at
 the network boundary; no new live provider or Telegram delivery is claimed.
-This change has not been deployed to the bot server.
+Deployed runtime on 2026-11-06:
+`adee6e55578fc19e76065ccdf15684abc7b76599`, unchanged schema
+`k1f793d64c02`. All seven roles are running with zero restart/OOM, API/gateway/
+search health checks passed, and Telegram `getMe` succeeded. Each configured
+Rabbit lane has one consumer and no pending/unacknowledged work. Installed
+source fingerprints and API/gateway contract parity were checked. Host task,
+upload and heavy-extractor limits are unchanged. No private input was opened
+or automatically retried during verification; a successful fresh download from
+an arbitrary website is not established by these health checks.
 
 ## Platform search
 
