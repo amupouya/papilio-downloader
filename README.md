@@ -122,6 +122,8 @@ the WARP interface, including public DNS. Missing/stale WARP readiness returns a
 unavailable result; a disconnected tunnel cannot leak a direct transfer. WARP
 control privileges apply only to the sidecar, never the host or application
 workers. The engine uses a dedicated disk workspace and a 512 MiB memory cap;
+the native WARP daemon has a writable container filesystem for DNS configuration,
+while the application engine remains read-only outside its dedicated scratch.
 WARP has a separate 256 MiB cap and bounded logs. The configured per-file byte
 limit and deadline are inherited from the worker, including larger local Bot
 API limits. A single extraction bounds active scratch to twice that byte limit,
