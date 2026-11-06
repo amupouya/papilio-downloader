@@ -138,7 +138,10 @@ ignored `unknown-engine.config.yml`, provide a new random service key, and set
 the worker's matching `downloader.unknown_engine_key` and
 `downloader.unknown_engine_socket: /run/unknown-engine/engine.sock`. Include this
 override **after** the local Bot API and capacity overrides for every Compose
-operation. Start and verify the sidecar and engine before enabling worker
+operation. Build `deploy/warp/Dockerfile` separately from a committed-source
+archive, tag it with its verified Git release, and set `PD_WARP_RELEASE` to that
+tag. Its image version is independent of `PD_RELEASE`; ordinary backend updates
+do not rebuild or recreate the network sidecar. Start and verify the sidecar and engine before enabling worker
 routing. Recreate the engine if the sidecar's network namespace is replaced.
 Disable worker routing before stopping/removing the standalone services. Tunnel
 connectivity does not guarantee that an arbitrary site's video is extractable.

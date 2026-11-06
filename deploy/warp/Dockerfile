@@ -1,6 +1,4 @@
 FROM python:3.13-slim@sha256:bf44cdfcb76cd3b41e879bc058fc37ec5872002ccfde7fcb765e218cde0cd79c
-ARG PD_RELEASE=development
-LABEL org.opencontainers.image.revision=$PD_RELEASE
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates curl iproute2 nftables dbus libdbus-1-3 libpcap0.8t64 \
@@ -17,4 +15,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -f /etc/machine-id \
     && ln -s /run/machine-id /etc/machine-id
 COPY deploy/warp /opt/pd-warp
+ARG PD_RELEASE=development
+LABEL org.opencontainers.image.revision=$PD_RELEASE
 CMD ["python", "/opt/pd-warp/supervisor.py"]

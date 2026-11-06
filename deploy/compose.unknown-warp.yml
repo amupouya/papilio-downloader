@@ -1,11 +1,7 @@
 # Always combine with compose.yml, compose.local-bot-api.yml and capacity.yml.
 services:
   warp:
-    image: papilio-downloader-warp:${PD_RELEASE:-development}
-    build:
-      context: .
-      dockerfile: deploy/warp/Dockerfile
-      args: {PD_RELEASE: '${PD_RELEASE:-development}'}
+    image: papilio-downloader-warp:${PD_WARP_RELEASE:?Set the independently verified WARP image release}
     init: true
     user: '0:0'
     cap_drop: [ALL]
