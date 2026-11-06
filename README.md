@@ -185,30 +185,38 @@ The live unknown-page helper downloaded the public MDN flower video
 tunnel blocked public connections and made helper readiness return 503;
 reconnection restored a verified WARP connection. These probes sent no Telegram
 media. The previous transport's user-authorized private source test returned
-HTTP 403 through the full-tunnel extractor; no private URL, response body or media metadata was
-displayed. Connectivity and this public control do not prove arbitrary-site
-support.
+HTTP 403 through the full-tunnel extractor; no private URL, response body or
+media metadata was displayed. Connectivity and this public control do not prove
+arbitrary-site support.
 
-Before the transport change, a disposable WARP SOCKS5 status probe returned 200 for the private input, but
-the bounded extractor through that route still returned 403. Repeating the
-extractor's initial HTTP request with default and application User-Agent headers
-also returned 403. The disposable registrations, services and output were
+Before the transport change, a disposable WARP SOCKS5 status probe returned 200
+for the private input, but the bounded extractor through that route still
+returned 403. Repeating its initial request with default and application
+User-Agent headers also returned 403. The disposable services and output were
 removed; no production SOCKS fallback was enabled. A page's 200 response is not
 download evidence, and these observations do not establish a geographic block.
 
 Deployed application runtime on 2026-11-06:
 `4f88e3950f4a84d2c9e1b7082e2391d503a98290`; independently pinned WARP image:
-`666a11635791be8e24584bb606ca017caeab5921`; Compose infrastructure correction:
-`7f92f27`. Schema remains `k1f793d64c02`. All nine application/network roles are
+`666a11635791be8e24584bb606ca017caeab5921`; independently pinned unknown-page
+helper and Compose override: `47fbba2910e2af2ec9d06efde0a93aa8318797e6`.
+Only the helper was recreated; the other eight role IDs/images stayed unchanged.
+Schema remains `k1f793d64c02`. All nine application/network roles are
 running with zero restart/OOM and configured health checks pass. Six Rabbit
 lanes have six consumers and no pending/unacknowledged work. Installed source
 fingerprints, native worker routing, shared heavy-slot identity and contract
 parity were checked. Host task, upload and heavy-extractor limits are unchanged.
 
-During the small public/private probes, WARP peaked at 137,920,512 bytes and
-the helper at 148,840,448 bytes, without OOM; minimum observed host available
-memory was 370,970,624 bytes. These observations are not worst-case or 2 GB
-transfer measurements. No uncertain Telegram send was retried.
+Post-rollout probes used the existing worker release's authenticated Unix client
+against the new helper. The public control with profile `v480` produced 316,684
+verified bytes in 24.56 seconds; the authorized private source produced
+88,074,445 verified bytes in 52.09 seconds. Both temporary outputs were removed,
+with no Telegram send or private content displayed. Helper peak memory was
+381,116,416 bytes within its 512 MiB cap; host available memory stayed above
+319,324,160 bytes, with no OOM or memory-limit events. This validates this source
+and the existing IPC contract, not arbitrary providers or worst-case 2 GB jobs.
+
+No uncertain Telegram send was retried.
 
 ## Platform search
 
