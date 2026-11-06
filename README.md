@@ -89,13 +89,13 @@ their source adapter and other pages/manifests use yt-dlp extraction. Bare
 domains, internationalized domains and URL fragments are accepted as well.
 An HTTP 403 refusing the plain file client is handed to the bounded extractor
 before any file bytes are read, regardless of the refusal's Content-Type.
-Other non-200 responses still
-fail explicitly; network/integrity failures never trigger an extra transfer.
+Other non-200 responses still fail explicitly; network/integrity failures never
+trigger an extra transfer.
 Acceptance does not guarantee that a page contains downloadable media. DRM,
 login requirements, unsupported players and unavailable sources still return
 typed failures after the attempt; private network destinations remain blocked.
 
-Source failures additionally emit a bounded operational diagnostic: job UUID,
+Source failures additionally emit a bounded operational diagnostic: source-operation UUID,
 direct-response/handoff or extractor stage, a fixed reason category and, when
 available, HTTP status. Wrapped yt-dlp errors are inspected inside the isolated
 child; only these allowlisted fields cross into logs. URLs, upstream messages,
@@ -130,12 +130,12 @@ API limits. A single extraction bounds active scratch to twice that byte limit,
 checks free disk throughout, and removes temporary output after streaming.
 An exclusive workspace lock and explicit scratch marker allow stale source-only
 attempts to be cleared at startup without touching worker delivery artifacts.
-These are
-configuration limits, not a claim of measured source peak usage.
+These are configuration limits, not a claim of measured source peak usage.
 
 To opt in, provision `/opt/papilio-downloader/unknown-engine/socket` and
 `/opt/papilio-downloader/unknown-engine/artifacts` as
-`10001:10001`, mode `0770`. Copy `deploy/unknown-engine.config.yml.sample` to the
+`10001:10001`, with socket-directory mode `0770` and artifact-directory mode
+`0700`. Copy `deploy/unknown-engine.config.yml.sample` to the
 ignored `unknown-engine.config.yml`, provide a new random service key, and set
 the worker's matching `downloader.unknown_engine_key` and
 `downloader.unknown_engine_socket: /run/unknown-engine/engine.sock`. Include this
@@ -143,8 +143,9 @@ override **after** the local Bot API and capacity overrides for every Compose
 operation. Build `deploy/warp/Dockerfile` separately from a committed-source
 archive, tag it with its verified Git release, and set `PD_WARP_RELEASE` to that
 tag. Its image version is independent of `PD_RELEASE`; ordinary backend updates
-do not rebuild or recreate the network sidecar. Start and verify the sidecar and engine before enabling worker
-routing. Recreate the engine if the sidecar's network namespace is replaced.
+do not rebuild or recreate the network sidecar. Start and verify the sidecar and
+engine before enabling worker routing. Recreate the engine if the sidecar's
+network namespace is replaced.
 Disable worker routing before stopping/removing the standalone services. Tunnel
 connectivity does not guarantee that an arbitrary site's video is extractable.
 
@@ -157,22 +158,40 @@ archive behavior. A combined playlist artifact containing an unknown-source
 member also stays temporary; independently transferred known members retain
 their archive policy.
 
-Local verification on 2026-11-06: **595 passed, two optional skips**; Ruff and
+Local verification on 2026-11-06: **624 passed, two optional skips**; Ruff and
 Pyright passed. The suite used an isolated MySQL database with controlled source,
 Telegram and object-store boundaries. It covers both delivery pipelines, archive
 recovery, uncertain sends, missing-file integrity and the existing quota and
 ownership regressions. The optional load and broker-restart probes were skipped.
-Public page/direct-file probes from this development environment timed out at
-the network boundary; no new live provider or Telegram delivery is claimed.
-Deployed runtime on 2026-11-06:
-`adee6e55578fc19e76065ccdf15684abc7b76599`, unchanged schema
-`k1f793d64c02`. All seven roles are running with zero restart/OOM, API/gateway/
-search health checks passed, and Telegram `getMe` succeeded. Each configured
-Rabbit lane has one consumer and no pending/unacknowledged work. Installed
-source fingerprints and API/gateway contract parity were checked. Host task,
-upload and heavy-extractor limits are unchanged. No private input was opened
-or automatically retried during verification; a successful fresh download from
-an arbitrary website is not established by these health checks.
+The live unknown-page helper downloaded the public MDN flower video
+(1,130,940 bytes) with verified integrity in 21.54 seconds. The disconnected
+tunnel blocked public connections and made helper readiness return 503;
+reconnection restored a verified WARP connection. These probes sent no Telegram
+media. A user-authorized private source test returned HTTP 403 through the
+full-tunnel extractor; no private URL, response body or media metadata was
+displayed. Connectivity and this public control do not prove arbitrary-site
+support.
+
+A disposable WARP SOCKS5 status probe returned 200 for the private input, but
+the bounded extractor through that route still returned 403. Repeating the
+extractor's initial HTTP request with default and application User-Agent headers
+also returned 403. The disposable registrations, services and output were
+removed; no production SOCKS fallback was enabled. A page's 200 response is not
+download evidence, and these observations do not establish a geographic block.
+
+Deployed application runtime on 2026-11-06:
+`4f88e3950f4a84d2c9e1b7082e2391d503a98290`; independently pinned WARP image:
+`666a11635791be8e24584bb606ca017caeab5921`; Compose infrastructure correction:
+`7f92f27`. Schema remains `k1f793d64c02`. All nine application/network roles are
+running with zero restart/OOM and configured health checks pass. Six Rabbit
+lanes have six consumers and no pending/unacknowledged work. Installed source
+fingerprints, native worker routing, shared heavy-slot identity and contract
+parity were checked. Host task, upload and heavy-extractor limits are unchanged.
+
+During the small public/private probes, WARP peaked at 137,920,512 bytes and
+the helper at 148,840,448 bytes, without OOM; minimum observed host available
+memory was 370,970,624 bytes. These observations are not worst-case or 2 GB
+transfer measurements. No uncertain Telegram send was retried.
 
 ## Platform search
 
