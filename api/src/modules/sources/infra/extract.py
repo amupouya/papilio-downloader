@@ -23,6 +23,7 @@ from src.modules.sources.domain.artifacts import SourceFile, SourceMember
 from src.modules.sources.domain.errors import TransferFailed
 from src.modules.sources.domain.platforms import source_platform
 from src.modules.sources.domain.urls import validate_url
+from src.modules.sources.infra.failures import log_source_diagnostic
 
 
 class ExtractorProcess:
@@ -347,6 +348,9 @@ class ExtractorProcess:
                 raise TransferFailed("incomplete_file")
             result = json.loads(output)
             if result.get("error"):
+                log_source_diagnostic(
+                    stem[:36], "extractor", result.get("diagnostic")
+                )
                 raise TransferFailed(result["error"])
             file = scratch / result["file"]
             if (

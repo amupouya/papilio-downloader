@@ -96,3 +96,41 @@ def test_short_preview_cannot_pass_as_complete_track(tmp_path):
     verify_media(path, 2)
     with pytest.raises(ValueError, match="incomplete_file"):
         verify_media(path, 30)
+
+
+async def test_child_failure_status_reaches_parent_without_private_text(
+    tmp_path, monkeypatch, caplog
+):
+    import json
+
+    spawn = subprocess.Popen
+    result = {
+        "error": "source_unavailable",
+        "diagnostic": {
+            "reason": "http_error",
+            "http_status": 403,
+            "url": "https://private.example/?token=private-secret",
+        },
+    }
+
+    def failed(args, **kwargs):
+        return spawn(
+            [sys.executable, "-c", "print(" + repr(json.dumps(result)) + ")"],
+            **kwargs,
+        )
+
+    monkeypatch.setattr(subprocess, "Popen", failed)
+    config = Runtime(service_key="x" * 32, artifact_root=tmp_path)
+    job = str(uuid4())
+
+    async def progress(snapshot):
+        return True
+
+    with pytest.raises(ValueError, match="source_unavailable"):
+        await ExtractorProcess(config).download(
+            job, str(uuid4()), "https://public.example/video", progress
+        )
+    assert "job=" + job in caplog.text
+    assert "stage=extractor reason=http_error http_status=403" in caplog.text
+    assert "private" not in caplog.text
+    assert not list(tmp_path.iterdir())

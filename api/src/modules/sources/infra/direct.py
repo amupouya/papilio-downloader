@@ -25,6 +25,7 @@ from src.modules.sources.domain.urls import (
     safe_filename,
     validate_url,
 )
+from src.modules.sources.infra.failures import log_source_diagnostic
 
 
 class PublicResolver(AbstractResolver):
@@ -134,8 +135,21 @@ class DirectTransfer:
                     # A page can refuse the plain file client while its
                     # public extractor works. Hand off before reading bytes;
                     # no credentials or network checks are bypassed.
+                    log_source_diagnostic(
+                        id,
+                        "direct_handoff",
+                        {"reason": "http_error", "http_status": 403},
+                    )
                     raise ExtractionRequired(str(response.url))
                 if response.status != 200:
+                    log_source_diagnostic(
+                        id,
+                        "direct_response",
+                        {
+                            "reason": "http_error",
+                            "http_status": response.status,
+                        },
+                    )
                     raise TransferFailed("source_unavailable")
                 if requires_extraction(
                     str(response.url),

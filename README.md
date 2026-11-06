@@ -94,6 +94,16 @@ Acceptance does not guarantee that a page contains downloadable media. DRM,
 login requirements, unsupported players and unavailable sources still return
 typed failures after the attempt; private network destinations remain blocked.
 
+Source failures additionally emit a bounded operational diagnostic: job UUID,
+direct-response/handoff or extractor stage, a fixed reason category and, when
+available, HTTP status. Wrapped yt-dlp errors are inspected inside the isolated
+child; only these allowlisted fields cross into logs. URLs, upstream messages,
+response bodies, headers and credentials are omitted. This does not alter retry,
+admission, delivery or public error-code behavior, and cannot explain failures
+recorded before the diagnostic was installed. Verification: 488 tests outside
+the database integration suite passed, including controlled HTTP handoffs,
+wrapped HTTP errors and child-to-parent diagnostic privacy; Ruff/Pyright passed.
+
 Inputs outside the recognized source families are temporary: they do not create
 new Arvan archives, even when a short link resolves to a recognized platform.
 After a confirmed send, their local artifacts are removed. Uncertain sends keep

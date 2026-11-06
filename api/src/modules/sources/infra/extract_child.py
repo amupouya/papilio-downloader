@@ -20,7 +20,7 @@ from src.modules.sources.app.spotify import SpotifyResolution
 from src.modules.sources.domain.platforms import source_platform
 from src.modules.sources.domain.urls import safe_media_filename, validate_url
 from src.modules.sources.infra.covers import cover_snapshot
-from src.modules.sources.infra.failures import failure_code
+from src.modules.sources.infra.failures import failure_code, failure_diagnostic
 from src.modules.sources.infra.formats import BudgetFormats
 from src.modules.sources.infra.media import MEDIA_EXTENSIONS, normalize_media
 from src.modules.sources.infra.metadata import public_metadata
@@ -654,5 +654,8 @@ if __name__ == "__main__":
     try:
         result = main()
     except Exception as error:
-        result = {"error": failure_code(error)}
+        result = {
+            "error": failure_code(error),
+            "diagnostic": failure_diagnostic(error),
+        }
     print(json.dumps(result), flush=True)
