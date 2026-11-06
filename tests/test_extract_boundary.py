@@ -12,6 +12,7 @@ from src.config.settings import Runtime
 from src.modules.sources.infra.extract import ExtractorProcess
 from src.modules.sources.infra.extract_child import verify_media
 from src.modules.sources.infra.network import install_public_network
+from src.modules.sources.infra.unknown_extract import UnknownExtractorProcess
 
 
 def test_child_network_rejects_private_socket_and_mixed_dns(monkeypatch):
@@ -47,14 +48,16 @@ def test_child_network_rejects_private_socket_and_mixed_dns(monkeypatch):
             socket.getaddrinfo = original_resolve
 
 
+@pytest.mark.parametrize("engine", [ExtractorProcess, UnknownExtractorProcess])
 async def test_cancel_kills_extractor_and_does_not_forward_secrets(
-    tmp_path, monkeypatch
+    tmp_path, monkeypatch, engine
 ):
     spawn = subprocess.Popen
     child = None
 
     def stalled(args, **kwargs):
         nonlocal child
+        assert args[2] == engine.child_module
         assert "PD_BOT_TOKEN" not in kwargs["env"]
         assert "PD_DATABASE_URL" not in kwargs["env"]
         assert "PD_SOURCE_SESSION_KEY" not in kwargs["env"]
@@ -75,7 +78,7 @@ async def test_cancel_kills_extractor_and_does_not_forward_secrets(
         return False
 
     with pytest.raises(ValueError, match="cancelled"):
-        await ExtractorProcess(config).download(
+        await engine(config).download(
             str(uuid4()),
             str(uuid4()),
             "https://www.youtube.com/watch?v=jNQXAC9IVRw",

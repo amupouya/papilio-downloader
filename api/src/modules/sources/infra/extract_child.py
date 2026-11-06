@@ -44,7 +44,7 @@ class QuietLog:
         pass
 
 
-def main() -> dict:
+def main(*, native_http: bool = False) -> dict:
     request = json.load(sys.stdin)
     profile = DownloadProfile(request.get("profile", "auto"))
     root = Path(request["root"])
@@ -89,6 +89,15 @@ def main() -> dict:
     from yt_dlp import YoutubeDL
     from yt_dlp.networking._urllib import UrllibRH
 
+    handler = UrllibRH
+    if native_http:
+        from src.modules.sources.infra.native_http import NativeHTTPRH
+
+        class BoundedNativeRH(NativeHTTPRH):
+            response_limit = limit + 65536
+
+        handler = BoundedNativeRH
+
     class PublicDownloader(YoutubeDL):
         @property
         def _request_director(self):
@@ -96,7 +105,7 @@ def main() -> dict:
                 # The library annotation expects instances; implementation
                 # actually instantiates handler classes (verified at this pin).
                 self.public_director = self.build_request_director(
-                    cast(Any, [UrllibRH])
+                    cast(Any, [handler])
                 )
             return self.public_director
 
@@ -650,12 +659,16 @@ def verify_media(path: Path, expected: float | None) -> None:
         raise ValueError("incomplete_file")
 
 
-if __name__ == "__main__":
+def run(*, native_http: bool = False):
     try:
-        result = main()
+        result = main(native_http=native_http)
     except Exception as error:
         result = {
             "error": failure_code(error),
             "diagnostic": failure_diagnostic(error),
         }
     print(json.dumps(result), flush=True)
+
+
+if __name__ == "__main__":
+    run()

@@ -10,7 +10,7 @@ from src.config.settings import Runtime
 from src.config.unknown_engine import UnknownEngineSettings, UnknownSettings
 from src.modules.sources.app.unknown import UnknownExtraction
 from src.modules.sources.infra.edge_http import EdgeGateway
-from src.modules.sources.infra.extract import ExtractorProcess
+from src.modules.sources.infra.unknown_extract import UnknownExtractorProcess
 from src.modules.sources.infra.warp_readiness import WarpReadiness
 from src.modules.sources.interfaces import (
     ExtractorEngine,
@@ -26,7 +26,7 @@ class UnknownEngineProvider(Provider):
     scope = Scope.APP
     runtime = from_context(Runtime)
     settings = from_context(UnknownEngineSettings)
-    engine = provide(ExtractorProcess, provides=ExtractorEngine)
+    engine = provide(UnknownExtractorProcess, provides=ExtractorEngine)
     files = provide(LocalArtifacts, provides=ArtifactFiles)
     extraction = provide(UnknownExtraction, provides=IEdgeExtraction)
     gateway = provide(EdgeGateway)

@@ -132,6 +132,20 @@ An exclusive workspace lock and explicit scratch marker allow stale source-only
 attempts to be cleared at startup without touching worker delivery artifacts.
 These are configuration limits, not a claim of measured source peak usage.
 
+The standalone engine uses a separate stdlib HTTP transport beneath yt-dlp.
+Existing provider children keep their original transport. The new transport
+preserves signed request paths, anonymous session cookies and range requests,
+validates every redirect and uses the existing public DNS/socket fence. HTTPS
+certificate verification stays enabled; no additional proxy is accepted.
+Connections close with their responses, including cancellation and refusal.
+Responses are bounded by the configured file budget; whole-page/API reads also
+have an 8 MiB bound. Requests require identity encoding and explicitly fail if
+the upstream sends compressed data anyway. No browser or new dependency is
+required. A source-only server probe of a previously refused input downloaded
+88,074,445 bytes with verified integrity through the existing full WARP tunnel
+in 28.06 seconds; no private content was displayed or Telegram media sent, and
+the temporary file was removed. This is an individual probe, not a benchmark.
+
 To opt in, provision `/opt/papilio-downloader/unknown-engine/socket` and
 `/opt/papilio-downloader/unknown-engine/artifacts` as
 `10001:10001`, with socket-directory mode `0770` and artifact-directory mode
@@ -146,6 +160,9 @@ tag. Its image version is independent of `PD_RELEASE`; ordinary backend updates
 do not rebuild or recreate the network sidecar. Start and verify the sidecar and
 engine before enabling worker routing. Recreate the engine if the sidecar's
 network namespace is replaced.
+`PD_UNKNOWN_ENGINE_RELEASE` can pin the helper independently as well; when
+unset it follows `PD_RELEASE`. Keep its configuration's `release` consistent
+with its actual image.
 Disable worker routing before stopping/removing the standalone services. Tunnel
 connectivity does not guarantee that an arbitrary site's video is extractable.
 
@@ -158,7 +175,7 @@ archive behavior. A combined playlist artifact containing an unknown-source
 member also stays temporary; independently transferred known members retain
 their archive policy.
 
-Local verification on 2026-11-06: **624 passed, two optional skips**; Ruff and
+Local verification on 2026-11-06: **639 passed, two optional skips**; Ruff and
 Pyright passed. The suite used an isolated MySQL database with controlled source,
 Telegram and object-store boundaries. It covers both delivery pipelines, archive
 recovery, uncertain sends, missing-file integrity and the existing quota and
@@ -167,12 +184,12 @@ The live unknown-page helper downloaded the public MDN flower video
 (1,130,940 bytes) with verified integrity in 21.54 seconds. The disconnected
 tunnel blocked public connections and made helper readiness return 503;
 reconnection restored a verified WARP connection. These probes sent no Telegram
-media. A user-authorized private source test returned HTTP 403 through the
-full-tunnel extractor; no private URL, response body or media metadata was
+media. The previous transport's user-authorized private source test returned
+HTTP 403 through the full-tunnel extractor; no private URL, response body or media metadata was
 displayed. Connectivity and this public control do not prove arbitrary-site
 support.
 
-A disposable WARP SOCKS5 status probe returned 200 for the private input, but
+Before the transport change, a disposable WARP SOCKS5 status probe returned 200 for the private input, but
 the bounded extractor through that route still returned 403. Repeating the
 extractor's initial HTTP request with default and application User-Agent headers
 also returned 403. The disposable registrations, services and output were

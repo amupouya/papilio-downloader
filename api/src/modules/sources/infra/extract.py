@@ -27,6 +27,8 @@ from src.modules.sources.infra.failures import log_source_diagnostic
 
 
 class ExtractorProcess:
+    child_module = "src.modules.sources.infra.extract_child"
+
     def __init__(self, config: Runtime):
         self.config = config
         self._js_slots = asyncio.Semaphore(config.source_js_concurrency)
@@ -292,7 +294,7 @@ class ExtractorProcess:
                 [
                     sys.executable,
                     "-m",
-                    "src.modules.sources.infra.extract_child",
+                    self.child_module,
                 ],
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,

@@ -35,7 +35,7 @@ services:
       options: {max-size: 2m, max-file: '2'}
 
   unknown-engine:
-    image: papilio-downloader-api:${PD_RELEASE:-development}
+    image: papilio-downloader-api:${PD_UNKNOWN_ENGINE_RELEASE:-${PD_RELEASE:-development}}
     command: [python, -m, src.apps.unknown_engine]
     network_mode: service:warp
     depends_on:
