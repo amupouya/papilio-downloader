@@ -175,8 +175,8 @@ archive behavior. A combined playlist artifact containing an unknown-source
 member also stays temporary; independently transferred known members retain
 their archive policy.
 
-Local verification on 2026-11-06: **639 passed, two optional skips**; Ruff and
-Pyright passed. The suite used an isolated MySQL database with controlled source,
+Latest isolated verification: **650 passed, two optional skips**, followed by
+26 focused checks; Ruff and Pyright passed. The suite used an isolated MySQL database with controlled source,
 Telegram and object-store boundaries. It covers both delivery pipelines, archive
 recovery, uncertain sends, missing-file integrity and the existing quota and
 ownership regressions. The optional load and broker-restart probes were skipped.
@@ -196,18 +196,19 @@ User-Agent headers also returned 403. The disposable services and output were
 removed; no production SOCKS fallback was enabled. A page's 200 response is not
 download evidence, and these observations do not establish a geographic block.
 
-Deployed application runtime on 2026-11-06:
-`4f88e3950f4a84d2c9e1b7082e2391d503a98290`; independently pinned WARP image:
+Latest verified application runtime:
+`89b5642b4771768f7296f9719a9a092725c99b53`; independently pinned WARP image:
 `666a11635791be8e24584bb606ca017caeab5921`; independently pinned unknown-page
 helper and Compose override: `47fbba2910e2af2ec9d06efde0a93aa8318797e6`.
-Only the helper was recreated; the other eight role IDs/images stayed unchanged.
+The cleanup cutover drained accepted work and updated seven application roles;
+the WARP and helper containers retained their IDs/images.
 Schema remains `k1f793d64c02`. All nine application/network roles are
 running with zero restart/OOM and configured health checks pass. Six Rabbit
 lanes have six consumers and no pending/unacknowledged work. Installed source
 fingerprints, native worker routing, shared heavy-slot identity and contract
 parity were checked. Host task, upload and heavy-extractor limits are unchanged.
 
-Post-rollout probes used the existing worker release's authenticated Unix client
+The earlier helper-rollout probes used the existing worker's authenticated Unix client
 against the new helper. The public control with profile `v480` produced 316,684
 verified bytes in 24.56 seconds; the authorized private source produced
 88,074,445 verified bytes in 52.09 seconds. Both temporary outputs were removed,
@@ -222,9 +223,9 @@ No uncertain Telegram send was retried.
 
 Active attempts hold shared kernel file locks across source preparation,
 cache restoration, collection staging, recognition and Telegram delivery.
-Isolated extractor children hold their own leases, including after a worker
-exits. Cleanup and archive discovery skip a busy attempt; scheduler deletion acquires an
-exclusive nonblocking lock and rechecks authoritative download/recognition
+Worker-launched extractor children hold their own leases, including after a
+worker exits. Cleanup and archive discovery skip a busy attempt; scheduler
+deletion acquires an exclusive nonblocking lock and rechecks download/recognition
 retention before touching the file. A stale scheduler snapshot, old directory
 timestamp or expired database lease cannot authorize deleting an active writer.
 Database errors fail closed, and cancellation waits for pending deletion work.
@@ -234,12 +235,22 @@ clean up after confirmed sends, and abandoned attempts remain reclaimable.
 The existing artifact paths and five-minute cleanup grace remain compatible.
 `.artifact-locks/` contains at most 256 persistent lock files; they must not be
 unlinked while the application runs. Hash collisions only postpone cleanup.
-Transient-engine restart also refuses to clear a still-leased child workspace.
+The updated transient-workspace implementation also refuses to clear a leased
+child workspace; the standalone helper remains independently pinned above.
 No schema, dependency, quota or host concurrency limit changed.
 Verification: the full isolated suite passed 650 tests with two optional skips;
 26 subsequent focused tests also passed, including two added cancellation and
 unknown-send cases. Cross-process writer/cleaner races and native worker,
 delivery and MySQL retention behavior are covered. Ruff/Pyright passed.
+
+On the deployed artifact volume, a controlled writer and a cleaner in separate
+containers verified exclusion with old timestamps and an empty protection
+snapshot: zero of four fixture entries were deleted while the writer held its
+lease, and all four were reclaimed after release. Fixtures were removed; no
+user media or Telegram sends were involved. Existing uncertain-send artifact
+metadata matched before and after the cutover. Installed source fingerprints,
+native DI, shared lease/heavy-slot instances and API/gateway wire parity passed.
+All nine roles were running without restart/OOM, with six queue consumers.
 
 ## Platform search
 
