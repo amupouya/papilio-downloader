@@ -2184,3 +2184,19 @@ previously authorized private input (88,360,593 bytes), both with verified
 integrity. Private content was not displayed; temporary probe artifacts were
 removed. These checks establish tunnel/source recovery, not a new Telegram
 delivery.
+
+Host recovery infrastructure `fba87cce464529b739caec4a28ddf19cfb337f4b` is
+installed with the timer enabled. A separate no-network Docker fixture reproduced
+namespace loss after a real container restart and verified automatic rejoining,
+then a repeated check made no further changes. The repair also passed inside a
+64 MiB systemd memory bound. Temporary fixture containers were removed. All nine
+production roles passed health checks; API/gateway returned 200, with six active
+queue consumers and no ready/unacknowledged work at the recorded check. Existing
+application/helper/WARP images remain unchanged. Rollback disables the timer and
+removes its units/script; restoring the stranded helper is not required and
+would reintroduce the outage. No schema/data rollback is needed.
+
+The separate source-only check of the most recent failed input also succeeded:
+108,568,882 bytes in 97.17 seconds, with integrity verified and no content
+shown. Probe artifacts were removed, and the temporarily paused transfer worker
+was restored. No Telegram test send or automatic replay of failed jobs occurred.
