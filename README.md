@@ -2155,3 +2155,32 @@ gateway image also normalized a bare mobile URL and obtained video options from
 the real API; that boundary check used a synthetic incoming message. No public
 announcement was sent. Metadata search regression probes for all three existing
 search providers passed before cutover.
+
+## Unknown-source tunnel recovery — 2026-11-09
+
+A WARP container restart can replace its network namespace while Docker leaves
+an already-running `network_mode: service:warp` helper in the old namespace.
+The shared readiness file can still be fresh in this state. The live incident
+showed different namespace inodes, WARP trace HTTP 200, and failed helper egress.
+Recreating only `unknown-engine` restored matching namespaces and verified
+`warp=on` from the unprivileged helper. Application images, independent helper
+and WARP release pins, quotas, delivery evidence and concurrency are unchanged.
+
+`deploy/reconcile_unknown_network.py` detects this specific mismatch after WARP
+is healthy and recreates only the running project-owned helper. It uses all four
+production Compose files, refuses a pending helper image change, takes a host
+lock and verifies the resulting namespace. Stopped services remain stopped.
+The accompanying systemd service/timer checks every 30 seconds; install the
+script under the existing application root and the units under
+`/etc/systemd/system`, then enable
+`papilio-downloader-unknown-network.timer`. Disable the timer during deliberate
+network/deployment maintenance. Its host Docker access requires root; its output
+contains fixed outcomes only. It neither downloads media nor replays jobs or
+Telegram sends. Failed requests require a fresh normal admission.
+
+Regression verification: 38 relevant tests passed; Ruff and scoped Pyright passed.
+Live source IPC downloaded the public MP4 control (316,684 bytes) and the
+previously authorized private input (88,360,593 bytes), both with verified
+integrity. Private content was not displayed; temporary probe artifacts were
+removed. These checks establish tunnel/source recovery, not a new Telegram
+delivery.

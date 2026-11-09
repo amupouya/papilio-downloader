@@ -1,0 +1,17 @@
+[Unit]
+Description=Reconcile Papilio unknown extractor with its WARP namespace
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/papilio-downloader/recovered/deploy/reconcile_unknown_network.py
+TimeoutStartSec=720
+UMask=0077
+MemoryMax=64M
+CPUQuota=25%
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/run/lock
