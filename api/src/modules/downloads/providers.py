@@ -1,3 +1,6 @@
+from collections.abc import AsyncIterator
+
+import httpx
 from dishka import Provider, Scope, alias, provide
 
 from src.config.settings import Runtime
@@ -10,6 +13,7 @@ from src.modules.delivery.interfaces import (
     ITelegramReferences,
     ItemData,
 )
+from src.modules.downloads.app.access import DownloadAccess
 from src.modules.downloads.app.artifact_retention import (
     DownloadArtifactRetention,
 )
@@ -22,10 +26,13 @@ from src.modules.downloads.app.playlist_transfer import PlaylistTransfer
 from src.modules.downloads.app.queries import DownloadQueries
 from src.modules.downloads.app.spotify_collections import SpotifyCollections
 from src.modules.downloads.app.worker import Worker
+from src.modules.downloads.infra.membership import DownloadMembershipGateway
 from src.modules.downloads.infra.mysql import JobRepository
 from src.modules.downloads.interfaces import (
     ICachedMedia,
+    IDownloadAccess,
     IDownloadCommands,
+    IDownloadMembership,
     IDownloadQueries,
     IDownloadWorker,
     JobData,
@@ -61,6 +68,22 @@ from src.modules.storage.interfaces import (
 
 class DownloadProvider(Provider):
     scope = Scope.REQUEST
+    access = provide(DownloadAccess, provides=IDownloadAccess)
+
+    @provide(scope=Scope.APP, provides=IDownloadMembership)
+    async def membership(
+        self, config: Runtime
+    ) -> AsyncIterator[DownloadMembershipGateway]:
+        async with httpx.AsyncClient(
+            trust_env=False,
+            follow_redirects=False,
+            timeout=httpx.Timeout(5, connect=1, pool=1),
+            limits=httpx.Limits(
+                max_connections=8, max_keepalive_connections=8
+            ),
+        ) as client:
+            yield DownloadMembershipGateway(client, config)
+
     coalescing = provide(TransferCoalescing)
     release_followers = provide(ReleaseTransferFollowers)
     recover_followers = provide(RecoverTransferFollowers)

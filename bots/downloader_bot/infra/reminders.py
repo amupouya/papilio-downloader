@@ -22,22 +22,37 @@ class ReminderTransport:
         self.bot, self.settings = bot, settings
         self.admin_checks: dict[str, tuple[float, bool]] = {}
         self.capacity = asyncio.Lock()
+        self.membership_capacity = asyncio.Semaphore(8)
+        self.admin_check = asyncio.Lock()
 
     async def membership(self, owner: int, channel: str) -> MembershipResult:
         try:
-            cached = self.admin_checks.get(channel)
-            if cached is None or cached[0] < time.monotonic():
-                me = await self.bot.get_me()
-                access = await self.bot.get_chat_member(channel, me.id)
-                admin = access.status in {"administrator", "creator"}
-                if len(self.admin_checks) >= 8:
-                    self.admin_checks.clear()
-                self.admin_checks[channel] = (time.monotonic() + 60, admin)
-            else:
-                admin = cached[1]
-            if not admin:
-                return MembershipResult(status="unavailable")
-            member = await self.bot.get_chat_member(channel, owner)
+            async with asyncio.timeout(4):
+                async with self.membership_capacity:
+                    async with self.admin_check:
+                        cached = self.admin_checks.get(channel)
+                        if cached is None or cached[0] < time.monotonic():
+                            me = await self.bot.get_me(request_timeout=3)
+                            access = await self.bot.get_chat_member(
+                                channel, me.id, request_timeout=3
+                            )
+                            admin = access.status in {
+                                "administrator",
+                                "creator",
+                            }
+                            if len(self.admin_checks) >= 8:
+                                self.admin_checks.clear()
+                            self.admin_checks[channel] = (
+                                time.monotonic() + (60 if admin else 0),
+                                admin,
+                            )
+                        else:
+                            admin = cached[1]
+                    if not admin:
+                        return MembershipResult(status="unavailable")
+                    member = await self.bot.get_chat_member(
+                        channel, owner, request_timeout=3
+                    )
             if member.status in {"member", "administrator", "creator"} or (
                 member.status == "restricted" and member.is_member
             ):
@@ -64,8 +79,7 @@ class ReminderTransport:
                     "🦋 <b>یه دعوت کوچیک برای امشب</b>\n\n"
                     "اگه دوست داری، به کانال عموپویا هم سر "
                     "بزن و همراه‌مون باش 💛\n"
-                    "عضویت کاملاً اختیاریه؛ همهٔ قابلیت‌های "
-                    "بات همچنان در دسترست هستن."
+                    "عضویت در این کانال کاملاً اختیاریه."
                 )
                 action = InlineKeyboardButton(
                     text="✨ دیدن کانال",

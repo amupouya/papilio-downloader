@@ -8,6 +8,7 @@ from aiogram.types import CallbackQuery, ForceReply, Message
 
 from downloader_bot.domain.errors import DownloadRequestFailed
 from downloader_bot.infra.screens import answer_screen, navigate_screen
+from downloader_bot.infra.telegram import keyboard
 from downloader_bot.interfaces import (
     IDownloadRequests,
     IPlaylistRequests,
@@ -209,8 +210,11 @@ class LibraryUpdates:
                         owner, item_id, callback.id, pending.message_id
                     )
                 except DownloadRequestFailed as error:
+                    screen = error_screen(str(error))
                     await pending.edit_text(
-                        error_screen(str(error)).text, parse_mode="HTML"
+                        screen.text,
+                        parse_mode="HTML",
+                        reply_markup=keyboard(screen),
                     )
                     return
                 if job.status_message_id is not None:

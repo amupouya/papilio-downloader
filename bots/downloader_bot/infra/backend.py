@@ -6,6 +6,7 @@ import httpx
 
 from downloader_bot.config.settings import BotSettings
 from downloader_bot.domain.errors import DownloadRequestFailed
+from downloader_contracts.access import DownloadAccessView
 from downloader_contracts.api import (
     Admission,
     JobPage,
@@ -53,6 +54,11 @@ from downloader_contracts.tips import (
 
 
 class Backend:
+    async def download_access(self, owner: int) -> DownloadAccessView:
+        return DownloadAccessView.model_validate(
+            await self.request("GET", f"/internal/download-access/{owner}")
+        )
+
     async def search(self, owner: int, body: SearchQuery) -> SearchView:
         result = await self.request(
             "POST",

@@ -202,7 +202,10 @@ def keyboard(screen: Screen) -> InlineKeyboardMarkup:
             [
                 InlineKeyboardButton(
                     text=button.text,
-                    callback_data=button.action,
+                    callback_data=button.action
+                    if button.url is None
+                    else None,
+                    url=button.url,
                     style=button.style,
                 )
                 for button in row

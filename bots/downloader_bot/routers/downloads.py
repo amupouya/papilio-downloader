@@ -16,7 +16,11 @@ from downloader_bot.domain.errors import DownloadRequestFailed
 from downloader_bot.domain.links import message_links
 from downloader_bot.infra.screens import answer_screen, edit_screen
 from downloader_bot.infra.telegram import keyboard
-from downloader_bot.interfaces import IDownloadRequests, IProgressMessages
+from downloader_bot.interfaces import (
+    IDownloadRequests,
+    IMembershipChecks,
+    IProgressMessages,
+)
 from downloader_bot.presentation import (
     about_screen,
     error_screen,
@@ -41,7 +45,9 @@ class Updates:
         progress: IProgressMessages,
         preferences: IPreferenceRequests | None = None,
         reminders: IReminderRequests | None = None,
+        access: IMembershipChecks | None = None,
     ):
+        self.access = access
         self.reminders = reminders
         self.requests = requests
         self.progress = progress
@@ -110,6 +116,18 @@ class Updates:
         source_message: int | None = None,
     ):
         try:
+            if self.access is not None:
+                result = await self.access.download_access(message.chat.id)
+                if result.status not in {"member", "not_required"}:
+                    await answer_screen(
+                        message,
+                        error_screen(
+                            "membership_unavailable"
+                            if result.status == "unavailable"
+                            else "membership_required"
+                        ),
+                    )
+                    return
             media = await self.requests.media_options(url)
         except DownloadRequestFailed as error:
             await answer_screen(message, error_screen(str(error)))

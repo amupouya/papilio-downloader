@@ -18,6 +18,7 @@ from src.config.security import authenticated
 from src.modules.downloads.app.queries import job_view
 from src.modules.downloads.domain.records import Rejected
 from src.modules.downloads.interfaces import IDownloadQueries
+from src.modules.downloads.public import IDownloadAccess
 from src.modules.playlists.domain.records import PlaylistRejected
 from src.modules.playlists.interfaces import IPlaylists
 
@@ -196,12 +197,14 @@ async def delete(
 @router.post("/{owner}/{id}/download")
 @inject
 async def download(
+    access: FromDishka[IDownloadAccess],
     body: PlaylistDownload,
     id: UUID,
     playlists: FromDishka[IPlaylists],
     owner: int = Path(gt=0),
 ):
     try:
+        await access.require(owner)
         return job_view(
             await playlists.download(
                 owner,
@@ -218,12 +221,14 @@ async def download(
 @router.post("/{owner}/{id}/download-new")
 @inject
 async def download_new(
+    access: FromDishka[IDownloadAccess],
     body: PlaylistDownload,
     id: UUID,
     playlists: FromDishka[IPlaylists],
     owner: int = Path(gt=0),
 ):
     try:
+        await access.require(owner)
         return job_view(
             await playlists.download_new(
                 owner,
@@ -240,12 +245,14 @@ async def download_new(
 @router.post("/{owner}/retry/{job_id}")
 @inject
 async def retry_failed(
+    access: FromDishka[IDownloadAccess],
     body: PlaylistRetry,
     job_id: UUID,
     playlists: FromDishka[IPlaylists],
     owner: int = Path(gt=0),
 ):
     try:
+        await access.require(owner)
         return job_view(
             await playlists.retry_failed(
                 owner, str(job_id), body.request_key, body.status_message_id

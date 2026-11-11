@@ -3,6 +3,7 @@ from uuid import UUID
 from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from downloader_contracts.access import DownloadAccessView
 from downloader_contracts.api import (
     Admission,
     JobPage,
@@ -15,6 +16,7 @@ from src.config.security import authenticated
 from src.modules.downloads.app.queries import job_view
 from src.modules.downloads.domain.records import Rejected
 from src.modules.downloads.interfaces import (
+    IDownloadAccess,
     IDownloadCommands,
     IDownloadQueries,
 )
@@ -45,8 +47,13 @@ async def history(
 
 @router.post("/jobs", response_model=JobView)
 @inject
-async def admit(body: Admission, commands: FromDishka[IDownloadCommands]):
+async def admit(
+    body: Admission,
+    commands: FromDishka[IDownloadCommands],
+    access: FromDishka[IDownloadAccess],
+):
     try:
+        await access.require(body.owner_id)
         job = await commands.admit(
             body.owner_id,
             body.request_key,
@@ -88,8 +95,10 @@ async def replay(
     id: UUID,
     body: ReplayRequest,
     commands: FromDishka[IDownloadCommands],
+    access: FromDishka[IDownloadAccess],
 ):
     try:
+        await access.require(owner)
         job = await commands.replay(
             owner, str(id), body.request_key, body.status_message_id
         )
@@ -145,3 +154,11 @@ async def media_details(
         raise HTTPException(404, "not_found")
     # Artwork is sent with the file, never needed in the text details response.
     return {k: v for k, v in media.items() if k != "cover_jpeg"}
+
+
+@router.get("/download-access/{owner}", response_model=DownloadAccessView)
+@inject
+async def download_access(owner: int, access: FromDishka[IDownloadAccess]):
+    if owner <= 0:
+        raise HTTPException(422, "invalid_owner")
+    return await access.check(owner)

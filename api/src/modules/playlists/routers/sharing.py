@@ -13,6 +13,7 @@ from downloader_contracts.playlists import (
 )
 from src.config.security import authenticated
 from src.modules.downloads.domain.records import Rejected
+from src.modules.downloads.public import IDownloadAccess
 from src.modules.playlists.app.sharing import IPlaylistSharing
 from src.modules.playlists.domain.records import PlaylistRejected
 
@@ -92,12 +93,14 @@ async def add(
 @router.post("/shared-playlists/{actor}/{token}/download")
 @inject
 async def download(
+    access: FromDishka[IDownloadAccess],
     body: PlaylistDownload,
     sharing: FromDishka[IPlaylistSharing],
     actor: int = Path(gt=0),
     token: str = Path(min_length=32, max_length=32, pattern="^[0-9a-f]{32}$"),
 ):
     try:
+        await access.require(actor)
         result = await sharing.download(
             actor,
             token,

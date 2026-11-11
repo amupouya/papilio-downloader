@@ -2,6 +2,7 @@ from pathlib import Path
 from typing import Protocol
 
 from downloader_bot.domain.screens import Screen
+from downloader_contracts.access import DownloadAccessView
 from downloader_contracts.api import (
     Admission,
     DeliveryRequest,
@@ -209,6 +210,10 @@ class StarLedger(Protocol):
 
 class IStarRecovery(Protocol):
     async def recover_once(self) -> None: ...
+
+
+class IMembershipChecks(Protocol):
+    async def download_access(self, owner: int) -> DownloadAccessView: ...
 
 
 class IReminderTransport(Protocol):

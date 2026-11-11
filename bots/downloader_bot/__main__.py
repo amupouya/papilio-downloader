@@ -32,6 +32,7 @@ from downloader_bot.routers.downloads import Updates
 from downloader_bot.routers.inline_search import InlineSearchUpdates
 from downloader_bot.routers.library import LibraryUpdates
 from downloader_bot.routers.media import MediaUpdates
+from downloader_bot.routers.membership import MembershipUpdates
 from downloader_bot.routers.playlists import PlaylistUpdates
 from downloader_bot.routers.preferences import PreferenceUpdates
 from downloader_bot.routers.reminders import ReminderUpdates
@@ -51,6 +52,7 @@ def compose(
     username: str | None = None,
 ) -> tuple[Dispatcher, Gateway]:
     dispatcher = Dispatcher()
+    dispatcher.include_router(MembershipUpdates(backend).router)
     dispatcher.include_router(MediaUpdates(backend).router)
     dispatcher.include_router(PreferenceUpdates(backend).router)
     tips = TipRequests(backend, TelegramStarLedger(bot))
@@ -69,7 +71,7 @@ def compose(
     dispatcher.include_router(
         PlaylistUpdates(playlist_requests, progress).router
     )
-    updates = Updates(download_requests, progress, backend, backend)
+    updates = Updates(download_requests, progress, backend, backend, backend)
     dispatcher.include_router(
         SearchUpdates(
             backend, updates.offer, inline_enabled, bot_id, username

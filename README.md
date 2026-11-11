@@ -5,6 +5,21 @@ receive complete files in the chat.
 
 ## Current slice
 
+- Downloads can require membership in **@porteghal_net** with
+  `downloader.required_download_channel: "@porteghal_net"`. The bot must be a
+  channel administrator. The API checks membership before admission, quota
+  reservation or publication, including library replays and personal/shared
+  playlists. Unknown checks deny admission with a retry action; they never
+  become membership evidence. Already accepted work continues normally.
+  The bot offers a channel link and a fresh membership check. Membership calls
+  have bounded concurrency/timeouts and share an internal HTTP connection pool.
+- Confirmed Telegram references have an independent admission allowance from
+  fresh transfers: `queue_capacity` bounds each group, while the per-owner limit
+  applies across both. Ownership, bot identity, profile, expiry and positive
+  delivery/provenance checks still decide reference eligibility. A public URL
+  hint alone cannot enter the fast group. Both groups retain the existing worker,
+  upload and heavy-extractor concurrency; this does not promise immediate
+  handling of a thousand distinct fresh downloads on the current 2 GB host.
 - Public HTTP(S) direct-file links, up to **2 GB** with the deployed local Telegram Bot API; cloud mode defaults to 50 MB.
   A complete 10-minute-35-second public video was verified on the deployment
   host on 2026-10-12: its 11,854,670-byte source became a verified

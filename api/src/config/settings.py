@@ -18,6 +18,7 @@ class TaskSettings(RedisSettings):
 
 
 class Runtime(BaseModel):
+    required_download_channel: Literal["@porteghal_net"] | None = None
     search_engine_url: str | None = None
     search_cache_root: Path = Path("/tmp/papilio-search-cache")
     search_seconds: int = Field(default=12, ge=5, le=20)

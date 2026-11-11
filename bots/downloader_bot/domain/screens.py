@@ -9,6 +9,7 @@ class Button:
     text: str
     action: str
     style: Literal["primary", "success", "danger"] | None = None
+    url: str | None = None
 
 
 @dataclass(frozen=True)

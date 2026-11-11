@@ -179,7 +179,15 @@ class Commands:
         urls = playlist.urls if playlist is not None else (url,)
         if any(profile not in media_options(value).profiles for value in urls):
             raise Rejected("invalid_request")
-        await self.repository.capacity(owner)
+        cached = False
+        if (
+            self.config
+            and self.config.pipeline_enabled
+            and self.references
+            and playlist is None
+        ):
+            cached = await self.references.available(owner, url, profile.value)
+        await self.repository.capacity(owner, telegram_ready=bool(cached))
         id = str(uuid4())
         collection = playlist is None and spotify_collection(url)
         try:
@@ -193,14 +201,6 @@ class Commands:
                     await self.quotas.reserve(id, owner, self.max_bytes)
         except QuotaExceeded:
             raise Rejected("quota_exceeded") from None
-        cached = False
-        if (
-            self.config
-            and self.config.pipeline_enabled
-            and self.references
-            and playlist is None
-        ):
-            cached = await self.references.available(owner, url, profile.value)
         personal = bool(
             playlist
             and len(playlist.urls) > 1

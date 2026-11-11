@@ -38,7 +38,9 @@ class JobService:
         job = await self.repository.by_key(owner, key)
         return job
 
-    async def capacity(self, owner: int) -> None:
+    async def capacity(
+        self, owner: int, *, telegram_ready: bool = False
+    ) -> None:
         load = await self.repository.admission_load(
             owner,
             (
@@ -50,6 +52,7 @@ class JobService:
                 "waiting_transfer",
                 "delivery_unknown",
             ),
+            telegram_ready=telegram_ready,
         )
         if (
             load.total >= self.queue_capacity

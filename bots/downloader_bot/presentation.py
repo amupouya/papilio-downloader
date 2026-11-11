@@ -2,6 +2,7 @@ from html import escape
 
 from downloader_bot.domain.screens import Button, Screen
 from downloader_bot.presentation_media import caption_facts
+from downloader_contracts.access import DOWNLOAD_CHANNEL
 from downloader_contracts.api import (
     DeliveryRequest,
     JobPage,
@@ -27,6 +28,10 @@ def delivery_caption(request: DeliveryRequest) -> str:
 
 
 ERRORS = {
+    "membership_unavailable": (
+        "بررسی عضویت فعلاً پاسخ نداد؛ کمی بعد دوباره بررسی کن. "
+        "هنوز دانلودی ثبت نشده است."
+    ),
     "recognition_disabled": (
         "شناسایی از صدا هنوز روی این سرور فعال نیست. "
         "برای دانلود، لینک آهنگ یا ویدیو را بفرست."
@@ -67,7 +72,10 @@ ERRORS = {
     "single_link_required": "در هر پیام فقط یک لینک بفرست تا دانلودش کنم.",
     "storage_full": "فضای دریافت فعلاً پر است؛ کمی بعد دوباره لینک را بفرست.",
     "unsafe_url": "این آدرس قابل دریافت نیست. یک لینک عمومی بفرست.",
-    "busy": "چند دانلود در جریان است؛ کمی بعد نوبت لینک جدید می‌رسد.",
+    "busy": (
+        "ظرفیت دریافت فعلاً پر است؛ این درخواست ثبت نشد. "
+        "کمی بعد دوباره امتحان کن."
+    ),
     "quota_exceeded": "سهمیهٔ کافی نداری؛ مصرفت را در «سهمیهٔ من» ببین.",
     "backend_unavailable": (
         "فعلاً به دانلودر دسترسی ندارم؛ کمی بعد دوباره امتحان کن."
@@ -181,6 +189,26 @@ def error_text(code: str) -> str:
 
 
 def error_screen(code: str) -> Screen:
+    if code in {"membership_required", "membership_unavailable"}:
+        return Screen(
+            (
+                "🦋 <b>عضویت در کانال</b>\n\n"
+                f"برای دانلود، اول عضو {DOWNLOAD_CHANNEL} شو؛ "
+                "بعد «عضو شدم؛ بررسی کن» را بزن."
+            )
+            if code == "membership_required"
+            else escape(error_text(code)),
+            (
+                (
+                    Button(
+                        "عضویت در کانال",
+                        "",
+                        url="https://t.me/" + DOWNLOAD_CHANNEL[1:],
+                    ),
+                ),
+                (Button("عضو شدم؛ بررسی کن", "membership:check"),),
+            ),
+        )
     return Screen(
         "<b>بیایید دوباره بررسی کنیم</b>\n\n" + escape(error_text(code)),
         HOME_BUTTONS,

@@ -364,12 +364,34 @@ class JobRepository(MySQLRepository[DownloadJobModel]):
         )
 
     async def admission_load(
-        self, owner: int, statuses: tuple[str, ...]
+        self,
+        owner: int,
+        statuses: tuple[str, ...],
+        *,
+        telegram_ready: bool | None = None,
     ) -> AdmissionLoad:
+        # Count the selected lane globally, but enforce ownership limits across
+        # both lanes. The admission transaction holds the existing DB gate.
+        total = (
+            func.count()
+            if telegram_ready is None
+            else func.coalesce(
+                func.sum(
+                    case(
+                        (
+                            col(self.table.telegram_ready).is_(telegram_ready),
+                            1,
+                        ),
+                        else_=0,
+                    )
+                ),
+                0,
+            )
+        )
         counts = (
             await self.uow.execute(
                 select(
-                    func.count(),
+                    total,
                     func.coalesce(
                         func.sum(
                             case(

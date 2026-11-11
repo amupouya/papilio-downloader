@@ -550,6 +550,70 @@ async def test_cache_lookup_capacity_with_5000_distinct_users(
         assert all(hits) and source.calls == telegram.uploads == 1
 
 
+async def test_saturated_transfer_queue_keeps_bounded_confirmed_reference_lane(
+    container,
+):
+    from src.modules.downloads.domain.records import Rejected
+
+    config = await settings(container)
+    source = SourceEngineDouble(config.artifact_root)
+    telegram = TelegramDouble()
+    url = "https://vt.tiktok.com/ZS48Un7Ug/"
+    async with TestClient(TestServer(gateway(config, telegram).app)) as server:
+        config.gateway_url = str(server.make_url("")).rstrip("/")
+        seed = await admit(container, "lanes:seed", 123, url)
+        event, _ = await prepare(container, seed, source)
+        await dispatch(container, event)
+        for index in range(config.queue_capacity):
+            await admit(
+                container,
+                "lanes:materialized",
+                10000 + index,
+                f"https://example.com/{index}.mp4",
+            )
+        with pytest.raises(Rejected, match="busy"):
+            await admit(container, "lanes:full", 20000, URL)
+        # A public hint alone cannot turn a fresh input into a reference job.
+        with pytest.raises(Rejected, match="busy"):
+            await admit(
+                container,
+                "lanes:uncached",
+                20001,
+                "https://vt.tiktok.com/uncached/",
+            )
+        # One owner already has a fresh job; its first cached job is allowed,
+        # but changing lanes cannot bypass the two-job ownership limit.
+        owned = await admit(container, "lanes:owned-reference", 10000, url)
+        assert owned.telegram_ready
+        with pytest.raises(Rejected, match="busy"):
+            await admit(container, "lanes:owner-full", 10000, url)
+
+        async def reference(owner):
+            return await admit(container, "lanes:reference", owner, url)
+
+        candidates = await asyncio.gather(
+            *(reference(30000 + i) for i in range(config.queue_capacity + 5)),
+            return_exceptions=True,
+        )
+        cached = [job for job in candidates if not isinstance(job, Exception)]
+        assert len(cached) == config.queue_capacity - 1
+        assert all(job.telegram_ready for job in cached)
+        assert all(
+            isinstance(job, Rejected) and str(job) == "busy"
+            for job in candidates
+            if isinstance(job, Exception)
+        )
+        event, _ = await prepare(container, cached[0], source)
+        await dispatch(container, event)
+        assert source.calls == telegram.uploads == 1
+        assert telegram.replays == 1
+        replacement = await admit(container, "lanes:replacement", 40000, url)
+        assert replacement.telegram_ready
+        # Completing a fast receipt must not free a materialized transfer slot.
+        with pytest.raises(Rejected, match="busy"):
+            await admit(container, "lanes:still-full", 50000, URL)
+
+
 async def test_shared_members_of_two_personal_playlists_prepare_only_once(
     container,
 ):

@@ -1,6 +1,7 @@
 from datetime import datetime
 from typing import Protocol
 
+from downloader_contracts.access import DownloadAccessView
 from downloader_contracts.api import (
     JobPage,
     LibraryPage,
@@ -10,6 +11,7 @@ from downloader_contracts.api import (
 from downloader_contracts.messaging import Message
 from downloader_contracts.playlists import PlaylistMemberView
 from downloader_contracts.quality import DownloadProfile
+from downloader_contracts.reminders import MembershipResult
 from src.modules.downloads.domain.changes import JobChange, RecoveryChange
 from src.modules.downloads.domain.records import (
     AdmissionLoad,
@@ -18,6 +20,17 @@ from src.modules.downloads.domain.records import (
 )
 from src.modules.downloads.domain.reports import DeliveredSource
 from src.modules.sources.interfaces import Progress, SourceFile
+
+
+class IDownloadMembership(Protocol):
+    async def membership(
+        self, owner: int, channel: str
+    ) -> MembershipResult: ...
+
+
+class IDownloadAccess(Protocol):
+    async def check(self, owner: int) -> DownloadAccessView: ...
+    async def require(self, owner: int) -> None: ...
 
 
 class ICachedMedia(Protocol):
@@ -29,7 +42,9 @@ class ICachedMedia(Protocol):
 class Jobs(Protocol):
     async def gate(self) -> None: ...
     async def by_key(self, owner: int, key: str) -> JobRecord | None: ...
-    async def capacity(self, owner: int) -> None: ...
+    async def capacity(
+        self, owner: int, *, telegram_ready: bool = False
+    ) -> None: ...
     async def insert(self, job: JobRecord, key: str) -> None: ...
     async def get(self, id: str, lock: bool = False) -> JobRecord | None: ...
     async def by_owner(
@@ -85,7 +100,11 @@ class JobData(Protocol):
     async def move_followers(self, previous: str, leader: str) -> None: ...
     async def by_prepare_event(self, event: str) -> JobRecord | None: ...
     async def admission_load(
-        self, owner: int, statuses: tuple[str, ...]
+        self,
+        owner: int,
+        statuses: tuple[str, ...],
+        *,
+        telegram_ready: bool | None = None,
     ) -> AdmissionLoad: ...
     async def retryable_children(
         self, owner: int, parent: str
