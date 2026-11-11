@@ -3,6 +3,13 @@
 An independent Telegram media downloader: send one supported public link and
 receive complete files in the chat.
 
+Deployment checked on **2026-11-11**, application release
+`6b142af9225ea57306884269a177a0f8e72ed3a6`: downloads require membership in
+**@porteghal_net**. Real Telegram membership and all six HTTP admission denials
+were checked; no test download job or Telegram message was created. All seven
+application processes run this release with zero restarts, readiness is healthy,
+and all six queue consumers were connected with no waiting/unacknowledged work.
+
 ## Current slice
 
 - Downloads can require membership in **@porteghal_net** with
@@ -20,6 +27,12 @@ receive complete files in the chat.
   hint alone cannot enter the fast group. Both groups retain the existing worker,
   upload and heavy-extractor concurrency; this does not promise immediate
   handling of a thousand distinct fresh downloads on the current 2 GB host.
+  The isolated native HTTP/MySQL burst test processed 1,000 admission attempts
+  at concurrency 16 in 9.14 seconds (p95 159 ms); 20 fresh jobs were admitted
+  and 980 promptly reported busy. This measures admission only, with controlled
+  membership and no media transfer or Telegram send. The full isolated suite
+  passed 679 tests with one optional broker-restart skip; a separate 34-test
+  bot regression run also passed. Formatting, Ruff and Pyright passed.
 - Public HTTP(S) direct-file links, up to **2 GB** with the deployed local Telegram Bot API; cloud mode defaults to 50 MB.
   A complete 10-minute-35-second public video was verified on the deployment
   host on 2026-10-12: its 11,854,670-byte source became a verified
