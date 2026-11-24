@@ -1,1 +1,0 @@
-"""Atomic MySQL quota accounting."""

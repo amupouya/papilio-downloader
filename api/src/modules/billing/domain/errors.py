@@ -1,2 +1,0 @@
-class QuotaExceeded(ValueError):
-    pass

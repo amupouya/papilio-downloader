@@ -1,7 +1,0 @@
-# Copy to private rabbitmq.conf; replace credentials before startup.
-default_user = downloader
-default_pass = replace-with-a-private-generated-password
-default_vhost = papilio-downloader
-vm_memory_high_watermark.absolute = 128MiB
-disk_free_limit.absolute = 1GB
-consumer_timeout = 1800000

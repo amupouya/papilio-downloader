@@ -1,9 +1,0 @@
-table inet pd_unknown_warp {
-    chain output {
-        type filter hook output priority 100; policy accept;
-        # Only the credential-free extractor runs as 10001 in this namespace.
-        # WARP control traffic runs as root and can establish its outer tunnel.
-        meta skuid 10001 oifname "CloudflareWARP" accept
-        meta skuid 10001 reject
-    }
-}

@@ -1,0 +1,3 @@
+NONCE_BYTES: int
+
+def xor_chunk(data: bytes, nonce: bytes, offset: int, /) -> bytes: ...

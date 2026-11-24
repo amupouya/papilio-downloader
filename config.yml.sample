@@ -1,106 +1,46 @@
 app:
-  modules: [src.modules]
-  settings: src.config.settings.DownloaderSettings
+  settings: src.settings.config.DownloaderSettings
+  tables_path: infra.pg.tables
+  modules:
+    - src.apps.core
+    - src.apps.telegram
+    - src.apps.telegram_ui
+
+run:
+  entrypoint: src.entrypoints.api:app
+  mode: dev
+  host: 127.0.0.1
+
 fastapi:
   title: Papilio Downloader
-  description: Private downloader backend
-  version: 0.2.0
-run:
-  entrypoint: src.apps.api:app
-  mode: prod
-  host: 0.0.0.0
-  port: 8000
-  workers: 1
+  description: Downloader application API
+  version: "0.1.0"
+
 db:
-  dsn: mysql+aiomysql://downloader:replace@mysql:3306/papilio_downloader
-  reminders:
-    enabled: false
-    channel: '@amupouya_portal'
-    timezone: Asia/Tehran
-    hour: 21
-    weekly_weekday: 4 # Friday; Monday is 0
-    batch_size: 1000
-    batch_pause_seconds: 60
-    per_tick: 10
-    send_interval_seconds: 0.5
-  test_dsn: mysql+aiomysql://root:downloader-test-only@127.0.0.1:13376/downloader_test
-  pool_size: 2
-  max_overflow: 0
-  pool_timeout: 10
-  pool_recycle: 300
-logging:
-  level: WARNING
-  format: json
-  service: papilio-downloader
+  dsn: postgresql+asyncpg://downloader@127.0.0.1:5432/downloader
+  test_dsn: postgresql+asyncpg://downloader@127.0.0.1:5432/downloader_test
+  pool_timeout: 5
+  pool_recycle: 1800
+  pool_size: 5
+  max_overflow: 5
+
+# Configure Papilio's native password and token settings for Access.
+# crypto:
+#   encryption_key: <private Papilio crypto value>
+#   password_salt: <private password pepper>
+# jwt:
+#   algorithm: HS256
+#   secret_key: <private signing key>
+#   api_secret: <private API secret>
+#   access_token_expire_minutes: 15
+
 storage:
-  path: /artifacts
-  temp_dir: /artifacts
-  max_file_size: 50000000
+  path: var/files
+  temp_dir: var/tmp
+  max_file_size: 52428800
   allowed_extensions: []
-downloader:
-  # Enable only after the dedicated WARP engine passes route/health checks.
-  unknown_engine_socket: null
-  unknown_engine_key: null
-  search_engine_url: http://search-engine:8092
-  search_seconds: 12
-  search_cache_root: /tmp/papilio-search-cache
-  # Enable only with migrated DB, matching bot ID and split task workers.
-  pipeline_enabled: false
-  telegram_file_cache_enabled: false
-  telegram_bot_id: null
-  public_coalescing_enabled: false
-  fair_playlists_enabled: false
-  queue_capacity: 20
-  owner_queue_capacity: 2
-  tiktok_resolver_url: null
-  tiktok_resolver_interval_seconds: 1.1
-  recognition_upload_bytes: 16000000
-  recognition_sample_seconds: 12
-  recognition_process_seconds: 30
-  service_key: 'replace-with-at-least-32-characters'
-  gateway_url: http://bots:8080
-  artifact_root: /artifacts
-  max_bytes: 50000000
-  transfer_seconds: 600
-  delivery_seconds: 620
-  # Measured on the 768 MiB worker; retain one heavy extractor.
-  source_js_jitless: false
-  artifact_cache_seconds: 86400
-  source_js_concurrency: 1
-  source_fragment_concurrency: 2
-  source_engine_sources: [youtube]
-  source_engine_socket: null
-  youtube_account: null
-  source_session_key: null
-  source_session_key_id: primary
-  spotify_primary_source: soundcloud
-  spotify_youtube_fallback: false
-  spotify_transfer_attempts: 3
-  spotify_retry_seconds: 1
-  instagram_transfer_attempts: 3
-  instagram_retry_seconds: 1
-object_storage:
-  enabled: false
-  provider: arvan
-  endpoint: https://s3.ir-central1.arvanstorage.ir
-  region: ir-central1
-  bucket: dowloader-storage
-  access_key: null
-  secret_key: null
-source_engine:
-  service_key: null
-  artifact_root: /source-engine-artifacts
-  max_bytes: 50000000
-  source_fragment_concurrency: 2
-  release: development
-  port: 8091
-tasks:
-  separate_queues: false
-  consumer_lanes: []
-  broker_url: amqp://downloader:replace@rabbitmq:5672/papilio-downloader
-  url: redis://redis:6379/0
-  queue_name: pd:jobs
-  schedule_prefix: pd:schedules
-  consumer_group: pd-workers
-  result_prefix: pd:results
-  result_ttl: 300
+
+logging:
+  level: INFO
+  format: console
+  service: papilio-downloader

@@ -1,0 +1,105 @@
+from importlib import import_module
+from pathlib import Path
+
+import pytest
+from aiogram import Dispatcher
+from aiogram.client.session.aiohttp import AiohttpSession
+from aiogram.client.session.base import BaseSession
+from httpx import ASGITransport, AsyncClient
+
+from src.bootstrap.api import create_api_app
+from src.settings.config import DownloaderSettings
+
+pytestmark = pytest.mark.integration
+
+
+@pytest.mark.asyncio
+async def test_native_settings_and_http_entrypoint_load_without_db_connection(
+    settings: DownloaderSettings,
+) -> None:
+    assert settings.app.modules == [
+        "src.apps.core",
+        "src.apps.telegram",
+        "src.apps.telegram_ui",
+    ]
+    assert settings.db is not None
+    app = create_api_app(settings)
+    async with (
+        app.router.lifespan_context(app),
+        AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as client,
+    ):
+        assert (await client.get("/openapi.json")).status_code == 404
+        assert (await client.get("/docs")).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_discovered_router_and_shared_session_lifecycles(
+    settings: DownloaderSettings,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    package = tmp_path / "bootstrap_fixture"
+    package.mkdir()
+    (package / "__init__.py").touch()
+    capability = package / "sample"
+    capability.mkdir()
+    (capability / "__init__.py").touch()
+    domain = capability / "domain"
+    domain.mkdir()
+    (domain / "__init__.py").touch()
+    (capability / "routers.py").write_text(
+        """from fastapi import APIRouter
+
+router = APIRouter()
+
+@router.get("/sample")
+async def sample():
+    return {"owner": "sample"}
+"""
+    )
+    (capability / "tg.py").write_text(
+        """from aiogram import Router
+
+events = []
+
+async def startup():
+    events.append("startup")
+
+async def shutdown():
+    events.append("shutdown")
+
+class TestRouter(Router):
+    def __init__(self):
+        super().__init__(name="fixture")
+        self.startup.register(startup)
+        self.shutdown.register(shutdown)
+"""
+    )
+    monkeypatch.syspath_prepend(str(tmp_path))
+    settings.app.modules.append("bootstrap_fixture")
+
+    app = create_api_app(settings)
+    async with app.router.lifespan_context(app):
+        container = app.state.dishka_container
+        dispatcher = await container.get(Dispatcher)
+        assert [router.name for router in dispatcher.sub_routers] == [
+            "fixture"
+        ]
+
+        events = import_module("bootstrap_fixture.sample.tg").events
+        assert events == ["startup"]
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as http:
+            response = await http.get("/sample")
+            assert response.json() == {"owner": "sample"}
+        pool = await container.get(BaseSession)
+        assert isinstance(pool, AiohttpSession)
+        client = await pool.create_session()
+        assert await container.get(BaseSession) is pool
+        assert not client.closed
+
+    assert events == ["startup", "shutdown"]
+    assert client.closed
