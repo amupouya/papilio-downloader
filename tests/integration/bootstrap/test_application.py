@@ -14,6 +14,9 @@ from src.apps.channels.ph.pages.app.interfaces.extractors import IPageExtractor
 from src.apps.channels.ph.streams.app.interfaces.transfers import (
     IManifestTransfer,
 )
+from src.apps.channels.youtube.videos.app.interfaces.downloads import (
+    IYouTubeVideos,
+)
 from src.bootstrap.api import create_api_app
 from src.settings.config import DownloaderSettings
 
@@ -42,6 +45,7 @@ async def test_native_settings_and_http_entrypoint_load_without_db_connection(
         assert await container.get(IFileSource)
         assert await container.get(IPageExtractor)
         assert await container.get(IManifestTransfer)
+        assert await container.get(IYouTubeVideos)
         assert (await client.get("/openapi.json")).status_code == 404
         assert (await client.get("/docs")).status_code == 404
 

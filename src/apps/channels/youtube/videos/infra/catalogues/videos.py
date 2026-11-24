@@ -1,0 +1,38 @@
+from src.apps.channels.youtube.videos.domain.dtos.downloads import VideoRequest
+from src.apps.channels.youtube.videos.domain.errors import VideoDownloadError
+from src.apps.channels.youtube.videos.domain.results.downloads import (
+    VideoSource,
+)
+from src.apps.channels.youtube.videos.infra.catalogues.mappers import (
+    YouTubeSourceMapper,
+)
+from src.apps.channels.youtube.videos.infra.catalogues.requests import (
+    YouTubeExtraction,
+)
+from src.shared.infra.ytdlp.client import YTDLP
+from src.shared.infra.ytdlp.errors import ExtractionError
+
+
+class YouTubeCatalogue:
+    def __init__(self, extractor: YTDLP) -> None:
+        self.extractor = extractor
+
+    async def select(
+        self, request: VideoRequest, *, max_bytes: int
+    ) -> VideoSource:
+        """Read one ready YouTube file within the selected quality and size.
+
+        Args:
+            request: One video identity and maximum quality height.
+            max_bytes: Maximum original file size in bytes.
+        Returns:
+            The selected source and its public video metadata.
+        Raises:
+            VideoDownloadError: A compatible source could not be selected.
+        """
+        selection = YouTubeExtraction.ready_mp4(request, max_bytes)
+        try:
+            raw = await self.extractor.extract(selection)
+        except ExtractionError as error:
+            raise VideoDownloadError(str(error)) from None
+        return YouTubeSourceMapper.source(raw, request)
