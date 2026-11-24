@@ -6,6 +6,7 @@ from papilio.providers.db import PGProvider
 from papilio.providers.http import HTTPProvider
 from papilio.security.passwords import PasswordHasher
 
+from src.bootstrap.providers.public_http import PublicHTTPProvider
 from src.bootstrap.telegram import TelegramDispatcherProvider
 from src.settings.config import DownloaderSettings
 from src.shared.messenger.providers import MessengerProvider
@@ -40,6 +41,7 @@ def infrastructure_providers(settings: DownloaderSettings) -> list[Provider]:
         PGProvider(settings.db),
         PasswordSettingsProvider(),
         MessengerProvider(),
+        PublicHTTPProvider(),
         TelegramDispatcherProvider(settings.app.modules),
     ]
     if settings.http is not None:

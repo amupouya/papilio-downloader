@@ -9,6 +9,7 @@ from httpx import ASGITransport, AsyncClient
 from papilio.core.config import HTTPConfig
 from papilio.infra.http.connection import HTTPConnection
 
+from src.apps.channels.ph.files.app.interfaces.sources import IFileSource
 from src.bootstrap.api import create_api_app
 from src.settings.config import DownloaderSettings
 
@@ -23,6 +24,7 @@ async def test_native_settings_and_http_entrypoint_load_without_db_connection(
         "src.apps.core",
         "src.apps.telegram",
         "src.apps.telegram_ui",
+        "src.apps.channels",
     ]
     assert settings.db is not None
     app = create_api_app(settings)
@@ -32,6 +34,8 @@ async def test_native_settings_and_http_entrypoint_load_without_db_connection(
             transport=ASGITransport(app=app), base_url="http://test"
         ) as client,
     ):
+        container = app.state.dishka_container
+        assert await container.get(IFileSource)
         assert (await client.get("/openapi.json")).status_code == 404
         assert (await client.get("/docs")).status_code == 404
 

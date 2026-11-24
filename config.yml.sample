@@ -5,6 +5,7 @@ app:
     - src.apps.core
     - src.apps.telegram
     - src.apps.telegram_ui
+    - src.apps.channels
 
 run:
   entrypoint: src.entrypoints.api:app

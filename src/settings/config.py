@@ -25,6 +25,7 @@ class DownloaderSettings(Settings):
             "src.apps.core",
             "src.apps.telegram",
             "src.apps.telegram_ui",
+            "src.apps.channels",
         ],
         settings="src.settings.config.DownloaderSettings",
         tables_path="infra.pg.tables",
