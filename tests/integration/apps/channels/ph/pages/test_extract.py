@@ -1,0 +1,45 @@
+import pytest
+from aiohttp import ClientSession, web
+from aiohttp.test_utils import TestServer
+
+from src.apps.channels.ph.pages.infra.http.extractors import HTMLMediaExtractor
+from src.shared.enums.manifests import ManifestFormat
+from src.shared.infra.http.client import PublicHTTPClient
+from src.shared.infra.http.network import PublicURL
+
+pytestmark = pytest.mark.integration
+
+
+@pytest.mark.parametrize("status", [200, 403])
+async def test_extracts_media_and_manifest_without_fetching_them(
+    status: int,
+) -> None:
+    async def page(_: web.Request) -> web.Response:
+        return web.Response(
+            text="""<base href="/assets/">
+            <video poster="preview.jpg">
+              <source src="clip.mp4?signed=a%2Bb" type="video/mp4">
+              <source src="stream" type="application/vnd.apple.mpegurl">
+              <source src="clip.mp4?signed=a%2Bb">
+              <source src="http://127.0.0.1/private.mp4">
+            </video>""",
+            content_type="text/html",
+            status=status,
+        )
+
+    app = web.Application()
+    app.router.add_get("/page", page)
+    async with TestServer(app) as server, ClientSession() as session:
+        url = server.make_url("/page").with_host("localhost")
+        assert url.port is not None
+        urls = PublicURL(frozenset({80, url.port}))
+        extractor = HTMLMediaExtractor(PublicHTTPClient(session, urls))
+        result = await extractor.extract(str(url))
+        assert [item.url for item in result] == [
+            str(url.with_path("/assets/clip.mp4")) + "?signed=a%2Bb",
+            str(url.with_path("/assets/stream")),
+        ]
+        assert [item.manifest_format for item in result] == [
+            None,
+            ManifestFormat.HLS,
+        ]
