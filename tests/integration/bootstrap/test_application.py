@@ -6,6 +6,8 @@ from aiogram import Dispatcher
 from aiogram.client.session.aiohttp import AiohttpSession
 from aiogram.client.session.base import BaseSession
 from httpx import ASGITransport, AsyncClient
+from papilio.core.config import HTTPConfig
+from papilio.infra.http.connection import HTTPConnection
 
 from src.bootstrap.api import create_api_app
 from src.settings.config import DownloaderSettings
@@ -35,6 +37,30 @@ async def test_native_settings_and_http_entrypoint_load_without_db_connection(
 
 
 @pytest.mark.asyncio
+async def test_native_outbound_http_pool_lifecycle(
+    settings: DownloaderSettings,
+) -> None:
+    settings.http = HTTPConfig(
+        max_connections=4,
+        max_keepalive_connections=2,
+        keepalive_expiry=10,
+        timeout=5,
+        connect_timeout=2,
+    )
+    app = create_api_app(settings)
+
+    async with app.router.lifespan_context(app):
+        container = app.state.dishka_container
+        connection = await container.get(HTTPConnection)
+        assert await container.get(HTTPConnection) is connection
+        assert connection.client.timeout.connect == 2
+        assert not connection.client.follow_redirects
+        assert not connection.client.is_closed
+
+    assert connection.client.is_closed
+
+
+@pytest.mark.asyncio
 async def test_discovered_router_and_shared_session_lifecycles(
     settings: DownloaderSettings,
     monkeypatch: pytest.MonkeyPatch,
@@ -43,7 +69,10 @@ async def test_discovered_router_and_shared_session_lifecycles(
     package = tmp_path / "bootstrap_fixture"
     package.mkdir()
     (package / "__init__.py").touch()
-    capability = package / "sample"
+    group = package / "group"
+    group.mkdir()
+    (group / "__init__.py").touch()
+    capability = group / "sample"
     capability.mkdir()
     (capability / "__init__.py").touch()
     domain = capability / "domain"
@@ -88,7 +117,7 @@ class TestRouter(Router):
             "fixture"
         ]
 
-        events = import_module("bootstrap_fixture.sample.tg").events
+        events = import_module("bootstrap_fixture.group.sample.tg").events
         assert events == ["startup"]
         async with AsyncClient(
             transport=ASGITransport(app=app), base_url="http://test"

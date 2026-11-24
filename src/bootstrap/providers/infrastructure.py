@@ -3,6 +3,7 @@
 from dishka import Provider, Scope, provide
 from papilio.core.config import Settings, StorageConfig
 from papilio.providers.db import PGProvider
+from papilio.providers.http import HTTPProvider
 from papilio.security.passwords import PasswordHasher
 
 from src.bootstrap.telegram import TelegramDispatcherProvider
@@ -34,11 +35,17 @@ def infrastructure_providers(settings: DownloaderSettings) -> list[Provider]:
     """
     if settings.db is None:
         raise ValueError("Configure db.dsn for the Access and Storage modules")
-    providers = [
+    providers: list[Provider] = [
         StorageInfraProvider(),
         PGProvider(settings.db),
         PasswordSettingsProvider(),
         MessengerProvider(),
         TelegramDispatcherProvider(settings.app.modules),
     ]
+    if settings.http is not None:
+        providers.append(
+            HTTPProvider(
+                settings.http.model_copy(update={"follow_redirects": False})
+            )
+        )
     return providers

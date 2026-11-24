@@ -14,7 +14,7 @@ dependencies = [
     "botocore==1.43.117",
     "dishka==1.10.1",
     "fastapi==0.136.3",
-    "papilio[auth,files,passwords,postgresql,server] @ https://codeload.github.com/amupouya/papilio/tar.gz/984bc18d789fdae37e35cd015a54d38175155c62",
+    "papilio[auth,files,http,passwords,postgresql,server] @ https://codeload.github.com/amupouya/papilio/tar.gz/984bc18d789fdae37e35cd015a54d38175155c62",
     "papilio-tasks[scheduler] @ https://codeload.github.com/amupouya/papilio-tasks/tar.gz/5b3861bc1b2b6794c1030534c9d7eb92572225d5",
     "rich==14.3.4",
     "typer==0.20.1",
