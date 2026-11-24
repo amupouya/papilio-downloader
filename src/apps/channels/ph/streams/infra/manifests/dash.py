@@ -1,0 +1,141 @@
+from xml.etree.ElementTree import Element, ParseError
+
+from defusedxml.common import DefusedXmlException
+from defusedxml.ElementTree import fromstring
+from yarl import URL
+
+from src.apps.channels.ph.streams.domain.errors import ManifestError
+from src.apps.channels.ph.streams.domain.results.manifests import (
+    ByteRange,
+    Segment,
+    StreamManifest,
+    StreamTrack,
+)
+from src.apps.channels.ph.streams.infra.manifests.dash_templates import (
+    MAX_TRACK_SEGMENTS,
+    DASHTemplate,
+)
+from src.shared.infra.http.network import PublicURL
+
+
+class DASHManifestReader:
+    def __init__(self, urls: PublicURL) -> None:
+        self.urls = urls
+
+    def read(self, raw: bytes, origin: URL) -> StreamManifest:
+        """Read ordered unencrypted tracks from a finite DASH manifest."""
+        try:
+            root = fromstring(raw, forbid_dtd=True)
+            if root.tag.rsplit("}", 1)[-1] != "MPD":
+                raise ManifestError("expected_dash")
+            periods = root.findall("{*}Period")
+            if root.get("type", "static") != "static" or len(periods) != 1:
+                raise ManifestError("unsupported_dash_periods")
+            if root.find(".//{*}ContentProtection") is not None:
+                raise ManifestError("protected_dash")
+            period = periods[0]
+            origin = self._base(self._base(origin, root), period)
+            duration = period.get("duration") or root.get(
+                "mediaPresentationDuration"
+            )
+            tracks = self._tracks(period, origin, duration)
+        except (ParseError, DefusedXmlException, ValueError, ArithmeticError):
+            raise ManifestError("invalid_dash") from None
+        return StreamManifest(tracks=tuple(tracks))
+
+    def _tracks(
+        self, period: Element, origin: URL, duration: str | None
+    ) -> list[StreamTrack]:
+        tracks: list[StreamTrack] = []
+        segment_count = 0
+        for group in period.findall("{*}AdaptationSet"):
+            if group.get("contentType") == "text" or (
+                group.get("mimeType") or ""
+            ).startswith("text/"):
+                continue
+            group_origin = self._base(origin, group)
+            for representation in group.findall("{*}Representation"):
+                base = self._base(group_origin, representation)
+                segments = self._segments(
+                    base, group, representation, duration
+                )
+                segment_count += len(segments)
+                if len(tracks) == 64 or segment_count > 16384:
+                    raise ManifestError("too_many_dash_segments")
+                bandwidth = representation.get("bandwidth")
+                tracks.append(
+                    StreamTrack(
+                        id=representation.get("id") or str(len(tracks) + 1),
+                        segments=segments,
+                        media_type=representation.get("mimeType")
+                        or group.get("mimeType"),
+                        bandwidth=int(bandwidth) if bandwidth else None,
+                    )
+                )
+        if not tracks:
+            raise ManifestError("no_dash_tracks")
+        return tracks
+
+    def _segments(
+        self,
+        base: URL,
+        group: Element,
+        representation: Element,
+        duration: str | None,
+    ) -> tuple[Segment, ...]:
+        segment_list = representation.find("{*}SegmentList")
+        if segment_list is None:
+            segment_list = group.find("{*}SegmentList")
+        if segment_list is not None:
+            return self._list(base, segment_list)
+        template = representation.find("{*}SegmentTemplate")
+        if template is None:
+            template = group.find("{*}SegmentTemplate")
+        if template is None or not (media := template.get("media")):
+            raise ManifestError("unsupported_dash_segments")
+        parser = DASHTemplate(template, representation)
+        points = parser.points(duration)
+        segments: list[Segment] = []
+        if initialization := template.get("initialization"):
+            number, time = points[0]
+            segments.append(
+                self._segment(
+                    base, parser.expand(initialization, number, time)
+                )
+            )
+        segments.extend(
+            self._segment(base, parser.expand(media, number, time))
+            for number, time in points
+        )
+        return tuple(segments)
+
+    def _base(self, base: URL, node: Element) -> URL:
+        relative = node.findtext("{*}BaseURL", "").strip()
+        return self.urls.redirect(base, relative) if relative else base
+
+    def _list(self, base: URL, node: Element) -> tuple[Segment, ...]:
+        entries = node.findall("{*}SegmentURL")
+        if not 0 < len(entries) <= MAX_TRACK_SEGMENTS:
+            raise ManifestError("invalid_dash_segment_count")
+        segments: list[Segment] = []
+        init = node.find("{*}Initialization")
+        if init is not None:
+            segments.append(
+                self._segment(base, init.get("sourceURL"), init.get("range"))
+            )
+        segments.extend(
+            self._segment(base, entry.get("media"), entry.get("mediaRange"))
+            for entry in entries
+        )
+        return tuple(segments)
+
+    def _segment(
+        self, base: URL, url: str | None, byte_range: str | None = None
+    ) -> Segment:
+        if not url and not byte_range:
+            raise ManifestError("missing_dash_segment")
+        destination = self.urls.redirect(base, url) if url else base
+        if byte_range:
+            start, end = map(int, byte_range.split("-"))
+            return Segment(str(destination), ByteRange(start, end - start + 1))
+        return Segment(str(destination))
