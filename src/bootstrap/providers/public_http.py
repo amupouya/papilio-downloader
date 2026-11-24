@@ -1,15 +1,11 @@
 from collections.abc import AsyncGenerator
 
-from aiohttp import ClientSession, ClientTimeout, DummyCookieJar
+from aiohttp import ClientTimeout
 from dishka import Provider, Scope, provide
 from papilio.core.config import Settings
 
 from src.shared.infra.http.client import PublicHTTPClient
-from src.shared.infra.http.network import (
-    PublicConnector,
-    PublicResolver,
-    PublicURL,
-)
+from src.shared.infra.http.sessions import public_http_session
 
 
 class PublicHTTPProvider(Provider):
@@ -24,18 +20,7 @@ class PublicHTTPProvider(Provider):
             connect=http.connect_timeout if http else 10,
             sock_read=http.timeout if http else 30,
         )
-        resolver = PublicResolver()
-        try:
-            connector = PublicConnector(
-                resolver, limit=http.max_connections if http else 8
-            )
-            async with ClientSession(
-                connector=connector,
-                timeout=timeout,
-                cookie_jar=DummyCookieJar(),
-                auto_decompress=False,
-                headers={"Accept-Encoding": "identity"},
-            ) as session:
-                yield PublicHTTPClient(session, PublicURL())
-        finally:
-            await resolver.close()
+        async with public_http_session(
+            timeout=timeout, connections=http.max_connections if http else 8
+        ) as client:
+            yield client

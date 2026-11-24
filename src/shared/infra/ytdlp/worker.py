@@ -1,0 +1,35 @@
+import sys
+from json import dumps
+
+from aiohttp import ClientTimeout
+from anyio import run, to_thread
+from pydantic import ValidationError
+
+from src.shared.infra.http.sessions import public_http_session
+from src.shared.infra.ytdlp.engine import extract
+from src.shared.infra.ytdlp.errors import ExtractionError
+from src.shared.infra.ytdlp.schemas import ExtractionRequest
+
+
+async def _run(request: ExtractionRequest) -> dict[str, object]:
+    timeout = ClientTimeout(total=10, connect=6, sock_read=6)
+    async with public_http_session(timeout=timeout, connections=2) as http:
+        return await to_thread.run_sync(extract, http, request)
+
+
+def main() -> None:
+    try:
+        request = ExtractionRequest.model_validate_json(
+            sys.stdin.buffer.read(16 * 1024)
+        )
+        sys.stdout.write(dumps(run(_run, request)))
+    except ValidationError:
+        sys.stdout.write("invalid_extraction_request")
+        raise SystemExit(1) from None
+    except ExtractionError as error:
+        sys.stdout.write(str(error))
+        raise SystemExit(1) from None
+
+
+if __name__ == "__main__":
+    main()

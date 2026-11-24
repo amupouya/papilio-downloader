@@ -9,6 +9,7 @@ from papilio.security.passwords import PasswordHasher
 from src.bootstrap.providers.public_http import PublicHTTPProvider
 from src.bootstrap.telegram import TelegramDispatcherProvider
 from src.settings.config import DownloaderSettings
+from src.shared.infra.ytdlp.client import YTDLP
 from src.shared.messenger.providers import MessengerProvider
 
 
@@ -24,6 +25,10 @@ class StorageInfraProvider(Provider):
     @provide(scope=Scope.APP)
     def storage(self, settings: Settings) -> StorageConfig:
         return settings.storage
+
+
+class ExtractionProvider(Provider):
+    extractor = provide(YTDLP, scope=Scope.APP)
 
 
 def infrastructure_providers(settings: DownloaderSettings) -> list[Provider]:
@@ -42,6 +47,7 @@ def infrastructure_providers(settings: DownloaderSettings) -> list[Provider]:
         PasswordSettingsProvider(),
         MessengerProvider(),
         PublicHTTPProvider(),
+        ExtractionProvider(),
         TelegramDispatcherProvider(settings.app.modules),
     ]
     if settings.http is not None:
