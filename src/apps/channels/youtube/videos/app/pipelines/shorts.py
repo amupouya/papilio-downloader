@@ -1,5 +1,7 @@
 from contextlib import AbstractAsyncContextManager
 
+from pydantic import SecretStr
+
 from src.apps.channels.youtube.videos.app.interfaces.downloads import (
     IYouTubeVideos,
 )
@@ -15,13 +17,16 @@ class ShortDownloads:
         self.videos = videos
 
     def open(
-        self, request: VideoRequest
+        self, request: VideoRequest, *, session: SecretStr | None = None
     ) -> AbstractAsyncContextManager[VideoDownload]:
         """Open the ready file associated with the canonical Shorts page.
 
         Args:
             request: YouTube Short identity and maximum height in pixels.
+            session: An explicitly supplied YouTube session, if available.
         Returns:
             The bounded file stream and selected metadata context.
         """
-        return self.videos.open(request, page=VideoPage.SHORTS)
+        return self.videos.open(
+            request, page=VideoPage.SHORTS, session=session
+        )

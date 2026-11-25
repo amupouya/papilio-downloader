@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 
 import pytest
 from dishka import Provider, Scope, provide
+from pydantic import SecretStr
 
 from src.apps.channels.youtube.videos.app.interfaces.downloads import (
     IVideoTransfer,
@@ -77,8 +78,9 @@ async def test_shorts_and_watch_select_their_page_and_share_the_file_pipeline(
         container = app.state.dishka_container
         shorts = await container.get(IYouTubeShorts)
         watch = await container.get(IYouTubeVideos)
-        for downloads in (shorts, watch):
-            async with downloads.open(request) as result:
+        cookie = SecretStr("example session")
+        for downloads, session in ((shorts, cookie), (watch, None)):
+            async with downloads.open(request, session=session) as result:
                 assert result.video.id == _VIDEO_ID
                 assert result.video.height == 640
                 assert (
@@ -90,6 +92,8 @@ async def test_shorts_and_watch_select_their_page_and_share_the_file_pipeline(
         short, video = extractor.requests
         assert short.url == f"https://www.youtube.com/shorts/{_VIDEO_ID}"
         assert video.url == f"https://www.youtube.com/watch?v={_VIDEO_ID}"
+        assert short.youtube_session is cookie
+        assert video.youtube_session is None
         assert short.format == video.format
         assert "[height<=720]" in short.format
         assert f"[filesize<=?{settings.storage.max_file_size}]" in short.format
