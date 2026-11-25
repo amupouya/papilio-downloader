@@ -1,6 +1,10 @@
 from src.shared.infra.ytdlp.schemas import ExtractionRequest
 
-SOUNDCLOUD_HOSTS = ("soundcloud.com", "sndcdn.com")
+SOUNDCLOUD_HOSTS = (
+    "soundcloud.com",
+    "sndcdn.com",
+    "playback.media-streaming.soundcloud.cloud",
+)
 
 
 def soundcloud_request(url: str, *, extractor: str) -> ExtractionRequest:
