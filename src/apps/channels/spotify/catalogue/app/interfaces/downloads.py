@@ -3,8 +3,8 @@ from typing import Protocol
 
 from pydantic import SecretStr
 
-from src.apps.channels.spotify.tracks.domain.results.matches import (
-    SpotifyMatch,
+from src.apps.channels.spotify.catalogue.domain.results.recordings import (
+    CollectionRecording,
 )
 
 
@@ -15,7 +15,7 @@ class ISpotifyDownloads(Protocol):
         *,
         token: SecretStr | None = None,
         youtube_session: SecretStr | None = None,
-    ) -> AsyncIterator[SpotifyMatch]: ...
+    ) -> AsyncIterator[CollectionRecording]: ...
 
     def album(
         self,
@@ -23,4 +23,4 @@ class ISpotifyDownloads(Protocol):
         *,
         token: SecretStr | None = None,
         youtube_session: SecretStr | None = None,
-    ) -> AsyncIterator[SpotifyMatch]: ...
+    ) -> AsyncIterator[CollectionRecording]: ...

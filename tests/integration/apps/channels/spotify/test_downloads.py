@@ -59,11 +59,13 @@ async def test_playlist_selects_one_recording_at_a_time_including_duplicates(
     recordings = SpotifyDownloads(Catalogue(), Matching()).playlist("fixture")
     assert (await anext(recordings)).track.title == "first"
     assert called == ["first"]
+    second = await anext(recordings)
+    assert second.track.id == "second"
+    assert called == ["first", "second"]
     if missing:
-        with pytest.raises(
-            MediaSourceError, match="spotify_recording_match_unavailable"
-        ):
-            await anext(recordings)
-        assert called == ["first", "second"]
+        assert not isinstance(second, SpotifyMatch)
+        assert second.reason == "spotify_recording_match_unavailable"
     else:
-        assert [m.track.id async for m in recordings] == ["second", "first"]
+        assert isinstance(second, SpotifyMatch)
+    assert [m.track.id async for m in recordings] == ["first"]
+    assert called == ["first", "second", "first"]
