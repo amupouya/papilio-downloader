@@ -23,6 +23,7 @@ _YOUTUBE_AUTH_HEADERS = frozenset(
     {"authorization", "x-goog-authuser", "x-goog-pageid", "x-origin"}
 )
 _YOUTUBE_AUTH_HOSTS = frozenset({"www.youtube.com", "youtubei.googleapis.com"})
+_X_GUEST_HEADERS = frozenset({"authorization", "x-guest-token"})
 
 
 class ExtractionTransport:
@@ -36,11 +37,14 @@ class ExtractionTransport:
         self.http = http
         self.hosts = request.hosts
         self.cookies = cookies
+        self.x_space = request.extractor == "TwitterSpaces"
         self.headers = _HEADERS | {
             key for key in request.provider_headers if key.startswith("x-")
         }
         if cookies is not None:
             self.headers = self.headers | _YOUTUBE_AUTH_HEADERS
+        if self.x_space:
+            self.headers = self.headers | _X_GUEST_HEADERS
         self.failure: str | None = None
         self.requests = 0
         self.remaining = 32 * 1024 * 1024
@@ -110,6 +114,25 @@ class ExtractionTransport:
     def _authenticated_headers(
         self, url: str, headers: dict[str, str]
     ) -> dict[str, str]:
+        if self.x_space:
+            target = self.http.urls.parse(url)
+            path = target.path
+            api = target.raw_host == "api.x.com" and (
+                path == "/1.1/guest/activate.json"
+                or path.startswith("/1.1/live_video_stream/status/")
+            )
+            graphql = (
+                target.raw_host == "x.com"
+                and path.startswith("/i/api/graphql/")
+                and path.endswith("/AudioSpaceById")
+            )
+            if target.port == 443 and (api or graphql):
+                return headers
+            return {
+                key: value
+                for key, value in headers.items()
+                if key not in _X_GUEST_HEADERS
+            }
         if self.cookies is None:
             return headers
         host = self.http.urls.parse(url).raw_host
