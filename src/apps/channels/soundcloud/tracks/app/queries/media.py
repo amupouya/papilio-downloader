@@ -15,9 +15,12 @@ class SoundCloudTracks:
         """Read a complete public SoundCloud track."""
         check_slug(artist)
         check_slug(slug)
-        result = await self.catalogue.track(
-            f"https://soundcloud.com/{artist}/{slug}"
-        )
+        result = await self.from_url(f"https://soundcloud.com/{artist}/{slug}")
+        return result
+
+    async def from_url(self, url: str) -> MediaCollection:
+        """Read the complete audio from a resolved provider URL."""
+        result = await self.catalogue.track(url)
         if (
             len(result.items) != 1
             or result.items[0].kind is not MediaKind.AUDIO
