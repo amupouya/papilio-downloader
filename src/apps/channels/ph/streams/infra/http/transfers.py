@@ -29,20 +29,23 @@ class ManifestTransfer:
         self.dash = DASHManifestReader(http.urls)
 
     async def inspect(
-        self, url: str, *, kind: ManifestFormat
+        self, url: str, *, kind: ManifestFormat, user_agent: str | None = None
     ) -> StreamManifest:
         """Read a bounded manifest and return its tracks or master variants.
 
         Args:
             url: Absolute URL of a public HLS or DASH manifest.
             kind: Manifest format indicated by the source.
+            user_agent: Agent required by the selected media source.
         Returns:
             Parsed tracks or variants in source order.
         Raises:
             ManifestError: Invalid or unsupported manifest.
             PublicHTTPError: Invalid public destination, response, or body.
         """
-        async with self.http.open(url, follow_redirects=True) as response:
+        async with self.http.open(
+            url, follow_redirects=True, user_agent=user_agent
+        ) as response:
             if response.status != 200:
                 raise PublicHTTPError(
                     HTTPFailure.HTTP_ERROR, status=response.status
@@ -62,13 +65,18 @@ class ManifestTransfer:
 
     @asynccontextmanager
     async def open(
-        self, track: StreamTrack, *, max_bytes: int
+        self,
+        track: StreamTrack,
+        *,
+        max_bytes: int,
+        user_agent: str | None = None,
     ) -> AsyncGenerator[AsyncGenerator[bytes]]:
         """Borrow the original initialization and media bytes of one track.
 
         Args:
             track: Ordered selection from a previously inspected manifest.
             max_bytes: Aggregate byte limit for the track.
+            user_agent: Agent required by the selected media source.
         Yields:
             A bounded iterator covering all segments, in source order.
         Raises:
@@ -80,11 +88,13 @@ class ManifestTransfer:
             raise ValueError("max_bytes must be positive")
         if not track.segments:
             raise ManifestError("empty_track")
-        async with aclosing(self._segments(track, max_bytes)) as chunks:
+        async with aclosing(
+            self._segments(track, max_bytes, user_agent)
+        ) as chunks:
             yield chunks
 
     async def _segments(
-        self, track: StreamTrack, max_bytes: int
+        self, track: StreamTrack, max_bytes: int, user_agent: str | None
     ) -> AsyncGenerator[bytes]:
         remaining = max_bytes
         try:
@@ -100,7 +110,10 @@ class ManifestTransfer:
                         else None
                     )
                     async with self.http.open(
-                        segment.url, follow_redirects=True, byte_range=header
+                        segment.url,
+                        follow_redirects=True,
+                        byte_range=header,
+                        user_agent=user_agent,
                     ) as response:
                         self._check_segment(response, selected)
                         received = 0

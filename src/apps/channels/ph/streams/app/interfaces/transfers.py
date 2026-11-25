@@ -11,13 +11,17 @@ from src.shared.enums.manifests import ManifestFormat
 
 class IManifestTransfer(Protocol):
     async def inspect(
-        self, url: str, *, kind: ManifestFormat
+        self, url: str, *, kind: ManifestFormat, user_agent: str | None = None
     ) -> StreamManifest:
         """Read playlist variants or ordered tracks from a public manifest."""
         ...
 
     def open(
-        self, track: StreamTrack, *, max_bytes: int
+        self,
+        track: StreamTrack,
+        *,
+        max_bytes: int,
+        user_agent: str | None = None,
     ) -> AbstractAsyncContextManager[AsyncIterator[bytes]]:
         """Borrow one complete track in manifest order."""
         ...
