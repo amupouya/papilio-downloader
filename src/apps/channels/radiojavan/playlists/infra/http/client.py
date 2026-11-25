@@ -1,6 +1,6 @@
 from pydantic import SecretStr, ValidationError
 
-from src.apps.channels.radiojavan.playlists.app.interfaces.catalogues import (
+from src.apps.channels.radiojavan.playlists.domain.members import (
     RadioJavanPlaylistType,
 )
 from src.apps.channels.radiojavan.playlists.infra.http.mappers import playlist

@@ -1,10 +1,11 @@
-from typing import Literal, Protocol
+from typing import Protocol
 
 from pydantic import SecretStr
 
+from src.apps.channels.radiojavan.playlists.domain.members import (
+    RadioJavanPlaylistType,
+)
 from src.shared.media.results import MediaCollection
-
-RadioJavanPlaylistType = Literal["mp3", "video"]
 
 
 class IRadioJavanPlaylistCatalogue(Protocol):

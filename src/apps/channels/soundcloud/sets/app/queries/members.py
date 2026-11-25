@@ -1,7 +1,9 @@
 from src.apps.channels.soundcloud.sets.app.interfaces.catalogues import (
     ISoundCloudSetCatalogue,
 )
-from src.apps.channels.soundcloud.tracks.domain.identities import check_slug
+from src.apps.channels.soundcloud.sets.domain.identities import (
+    check_set_identity,
+)
 from src.shared.media.results import MediaCollection
 
 
@@ -11,8 +13,7 @@ class SoundCloudSets:
 
     async def collection(self, artist: str, slug: str) -> MediaCollection:
         """Read every member in a supported SoundCloud set."""
-        check_slug(artist)
-        check_slug(slug)
+        check_set_identity(artist, slug)
         collection = await self.from_url(
             f"https://soundcloud.com/{artist}/sets/{slug}"
         )
