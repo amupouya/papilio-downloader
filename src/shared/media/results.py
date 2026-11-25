@@ -1,0 +1,30 @@
+from collections.abc import AsyncIterator
+from dataclasses import dataclass, field
+
+from src.shared.enums.manifests import ManifestFormat
+from src.shared.enums.media import MediaKind
+
+
+@dataclass(frozen=True, slots=True)
+class MediaAsset:
+    url: str = field(repr=False)
+    kind: MediaKind
+    extension: str
+    title: str | None = None
+    size_bytes: int | None = None
+    duration_seconds: float | None = None
+    manifest: ManifestFormat | None = None
+    user_agent: str | None = field(default=None, repr=False)
+    artist: str | None = None
+    artwork_url: str | None = field(default=None, repr=False)
+
+
+@dataclass(frozen=True, slots=True)
+class MediaCollection:
+    items: tuple[MediaAsset, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class MediaBody:
+    size_bytes: int | None
+    chunks: AsyncIterator[bytes] = field(repr=False)

@@ -8,3 +8,4 @@ class ExtractionRequest(BaseModel):
     format: str = Field(max_length=256)
     format_sort: tuple[str, ...] = ()
     provider_headers: frozenset[str] = frozenset()
+    max_entries: int = Field(default=1, ge=1, le=100)

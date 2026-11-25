@@ -1,16 +1,7 @@
 from src.apps.channels.youtube.videos.domain.dtos.downloads import VideoRequest
 from src.apps.channels.youtube.videos.domain.enums.pages import VideoPage
+from src.shared.infra.ytdlp.headers import YOUTUBE_PLAYER_HEADERS
 from src.shared.infra.ytdlp.schemas import ExtractionRequest
-
-_PLAYER_HEADERS = frozenset(
-    {
-        "x-goog-api-format-version",
-        "x-goog-visitor-id",
-        "x-youtube-client-name",
-        "x-youtube-client-version",
-        "x-youtube-bootstrap-logged-in",
-    }
-)
 
 
 class YouTubeExtraction:
@@ -29,7 +20,7 @@ class YouTubeExtraction:
             extractor="Youtube",
             hosts=("youtube.com", "youtubei.googleapis.com"),
             format_sort=("res", "br"),
-            provider_headers=_PLAYER_HEADERS,
+            provider_headers=YOUTUBE_PLAYER_HEADERS,
             format=(
                 "best[ext=mp4][protocol=https][vcodec^=avc1][acodec^=mp4a]"
                 f"[height<={request.max_height}][filesize<=?{max_bytes}]"

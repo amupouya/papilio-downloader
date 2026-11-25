@@ -10,8 +10,8 @@ from src.apps.channels.youtube.videos.infra.catalogues.mappers import (
 from src.apps.channels.youtube.videos.infra.catalogues.requests import (
     YouTubeExtraction,
 )
+from src.shared.infra.extraction.errors import ExtractionError
 from src.shared.infra.ytdlp.client import YTDLP
-from src.shared.infra.ytdlp.errors import ExtractionError
 
 
 class YouTubeCatalogue:

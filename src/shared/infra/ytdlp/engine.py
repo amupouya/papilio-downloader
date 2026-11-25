@@ -2,8 +2,8 @@ from yt_dlp import YoutubeDL
 from yt_dlp.networking import Response
 from yt_dlp.utils import DownloadError
 
+from src.shared.infra.extraction.errors import ExtractionError
 from src.shared.infra.http.client import PublicHTTPClient
-from src.shared.infra.ytdlp.errors import ExtractionError
 from src.shared.infra.ytdlp.schemas import ExtractionRequest
 from src.shared.infra.ytdlp.transport import ExtractionTransport
 
@@ -17,7 +17,8 @@ class GuardedExtractor(YoutubeDL):
             "quiet": True,
             "noprogress": True,
             "skip_download": True,
-            "noplaylist": True,
+            "noplaylist": request.max_entries == 1,
+            "playlistend": request.max_entries + 1,
             "cachedir": False,
             "check_formats": False,
             "extractor_retries": 0,
@@ -43,6 +44,7 @@ _FIELDS = (
     "filesize",
     "url",
     "ext",
+    "format_id",
     "protocol",
     "acodec",
     "vcodec",
@@ -50,6 +52,12 @@ _FIELDS = (
     "has_drm",
     "_type",
     "http_headers",
+    "artist",
+    "uploader",
+    "track",
+    "thumbnail",
+    "is_live",
+    "availability",
 )
 
 
@@ -69,4 +77,19 @@ def extract(
     if not isinstance(result, dict):
         raise ExtractionError("invalid_extraction_reply")
     metadata = dict(result)
+    entries = metadata.get("entries")
+    if entries is None:
+        return _project(metadata)
+    if not isinstance(entries, (list, tuple)):
+        raise ExtractionError("invalid_extraction_reply")
+    if len(entries) > request.max_entries:
+        raise ExtractionError("media_collection_too_large")
+    if not entries or not all(
+        isinstance(entry, dict) and entry.get("url") for entry in entries
+    ):
+        raise ExtractionError("incomplete_media_collection")
+    return {"items": [_project(entry) for entry in entries]}
+
+
+def _project(metadata: dict[str, object]) -> dict[str, object]:
     return {key: metadata[key] for key in _FIELDS if key in metadata}

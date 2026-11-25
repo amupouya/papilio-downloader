@@ -5,9 +5,9 @@ from aiohttp import ClientTimeout
 from anyio import run, to_thread
 from pydantic import ValidationError
 
+from src.shared.infra.extraction.errors import ExtractionError
 from src.shared.infra.http.sessions import public_http_session
 from src.shared.infra.ytdlp.engine import extract
-from src.shared.infra.ytdlp.errors import ExtractionError
 from src.shared.infra.ytdlp.schemas import ExtractionRequest
 
 
