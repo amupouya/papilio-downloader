@@ -51,6 +51,8 @@ storage:
 
 # Optional trusted loopback HTTP proxy for download HTTPS traffic.
 # download_proxy_port: 10808
+# Optional HTTPS resolver for public TikTok links. No cookies are sent.
+# tiktok_resolver_url: https://www.tikwm.com/api/
 
 # Enable the links event producer with a JetStream-enabled NATS server.
 # nats:

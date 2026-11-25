@@ -1,7 +1,7 @@
 """Downloader settings loaded by Papilio."""
 
 from papilio.core.config import AppConfig, Settings
-from pydantic import BaseModel, Field, PositiveFloat
+from pydantic import AnyHttpUrl, BaseModel, Field, PositiveFloat
 
 from src.settings.cli import CLIConfig
 
@@ -32,5 +32,6 @@ class DownloaderSettings(Settings):
     )
     cli: CLIConfig = Field(default_factory=CLIConfig)
     download_proxy_port: int | None = Field(default=None, ge=1, le=65535)
+    tiktok_resolver_url: AnyHttpUrl | None = Field(default=None, repr=False)
     nats: NatsConfig | None = None
     scheduler: SchedulerConfig = Field(default_factory=SchedulerConfig)
