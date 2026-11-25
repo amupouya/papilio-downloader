@@ -47,7 +47,9 @@ class DownloaderMedia:
                 manifest = await self.streams.inspect(
                     url, kind=ManifestFormat.HLS, user_agent=asset.user_agent
                 )
-            track = MediaSelection.require_complete_track(manifest.tracks)
+            track = MediaSelection.select_complete_track(
+                manifest.tracks, asset.kind
+            )
             async with self.streams.open(
                 track,
                 max_bytes=self.storage.max_file_size,

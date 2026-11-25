@@ -31,11 +31,12 @@ class StreamTrack:
     segments: tuple[Segment, ...]
     media_type: str | None = None
     bandwidth: int | None = None
+    adaptation_set: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class HLSRendition:
-    url: str = field(repr=False)
+    url: str | None = field(repr=False)
     name: str | None
     language: str | None
 

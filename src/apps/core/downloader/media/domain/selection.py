@@ -12,14 +12,40 @@ class MediaSelection:
         variants: tuple[HLSVariant, ...], kind: MediaKind
     ) -> str:
         variant = max(variants, key=lambda item: item.bandwidth)
-        if not variant.audio:
-            return variant.url
-        if kind is not MediaKind.AUDIO:
+        if kind is MediaKind.AUDIO:
+            return next(
+                (item.url for item in variant.audio if item.url is not None),
+                variant.url,
+            )
+        if variant.audio and all(
+            item.url is not None for item in variant.audio
+        ):
             raise MediaSourceError("separate_audio_requires_merge")
-        return variant.audio[0].url
+        return variant.url
 
     @staticmethod
-    def require_complete_track(tracks: tuple[StreamTrack, ...]) -> StreamTrack:
-        if len(tracks) != 1:
+    def select_complete_track(
+        tracks: tuple[StreamTrack, ...], kind: MediaKind
+    ) -> StreamTrack:
+        if len(tracks) == 1 and tracks[0].media_type is None:
+            return tracks[0]
+
+        prefix = f"{kind.value}/"
+        candidates = tuple(
+            track
+            for track in tracks
+            if track.media_type and track.media_type.startswith(prefix)
+        )
+        if not candidates or (
+            kind is not MediaKind.AUDIO and len(candidates) != len(tracks)
+        ):
             raise MediaSourceError("no_single_complete_media_track")
-        return tracks[0]
+        if len(candidates) == 1:
+            return candidates[0]
+
+        group = candidates[0].adaptation_set
+        if group is None or any(
+            track.adaptation_set != group for track in candidates
+        ):
+            raise MediaSourceError("no_single_complete_media_track")
+        return max(candidates, key=lambda track: track.bandwidth or 0)

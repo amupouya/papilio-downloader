@@ -62,12 +62,14 @@ class HLSManifestReader:
                     bandwidth=bandwidth,
                     audio=tuple(
                         HLSRendition(
-                            str(urls.redirect(origin, media.uri)),
+                            str(urls.redirect(origin, media.uri))
+                            if media.uri is not None
+                            else None,
                             media.name,
                             media.language,
                         )
                         for media in variant.media
-                        if media.type == "AUDIO" and media.uri
+                        if media.type == "AUDIO"
                     ),
                 )
             )

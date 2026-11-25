@@ -48,7 +48,7 @@ class DASHManifestReader:
     ) -> list[StreamTrack]:
         tracks: list[StreamTrack] = []
         segment_count = 0
-        for group in period.findall("{*}AdaptationSet"):
+        for index, group in enumerate(period.findall("{*}AdaptationSet")):
             if group.get("contentType") == "text" or (
                 group.get("mimeType") or ""
             ).startswith("text/"):
@@ -70,6 +70,7 @@ class DASHManifestReader:
                         media_type=representation.get("mimeType")
                         or group.get("mimeType"),
                         bandwidth=int(bandwidth) if bandwidth else None,
+                        adaptation_set=index,
                     )
                 )
         if not tracks:
