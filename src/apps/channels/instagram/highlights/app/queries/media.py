@@ -1,6 +1,8 @@
-import re
 from base64 import urlsafe_b64encode
 
+from src.apps.channels.instagram.catalogue.domain.identities import (
+    check_media_id,
+)
 from src.apps.channels.instagram.catalogue.interfaces import (
     IInstagramCatalogue,
 )
@@ -16,14 +18,12 @@ class InstagramHighlights:
         self, highlight_id: str, media_id: str | None = None
     ) -> MediaCollection:
         """Resolve the whole highlight or exactly the requested member."""
-        if not re.fullmatch(r"[0-9]{1,24}", highlight_id):
-            raise MediaSourceError("invalid_source_identity")
+        check_media_id(highlight_id)
         if media_id is None:
             return await self.catalogue.read(
                 f"https://www.instagram.com/stories/highlights/{highlight_id}/"
             )
-        if not re.fullmatch(r"[0-9]{1,24}", media_id):
-            raise MediaSourceError("invalid_source_identity")
+        check_media_id(media_id)
         share_id = (
             urlsafe_b64encode(f"highlight:{highlight_id}".encode())
             .decode()

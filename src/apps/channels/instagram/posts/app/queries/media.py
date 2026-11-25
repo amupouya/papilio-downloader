@@ -1,9 +1,9 @@
-import re
-
+from src.apps.channels.instagram.catalogue.domain.identities import (
+    check_shortcode,
+)
 from src.apps.channels.instagram.catalogue.interfaces import (
     IInstagramCatalogue,
 )
-from src.shared.media.errors import MediaSourceError
 from src.shared.media.results import MediaCollection
 
 
@@ -20,8 +20,7 @@ class InstagramPosts:
         return await self._read("share/p", code)
 
     async def _read(self, path: str, code: str) -> MediaCollection:
-        if not re.fullmatch(r"[A-Za-z0-9_-]{3,48}", code):
-            raise MediaSourceError("invalid_source_identity")
+        check_shortcode(code)
         return await self.catalogue.read(
             f"https://www.instagram.com/{path}/{code}/"
         )

@@ -1,5 +1,8 @@
 import re
 
+from src.apps.channels.instagram.catalogue.domain.identities import (
+    check_media_id,
+)
 from src.apps.channels.instagram.catalogue.interfaces import (
     IInstagramCatalogue,
 )
@@ -21,8 +24,7 @@ class InstagramStories:
             raise MediaSourceError("invalid_source_identity")
         url = f"https://www.instagram.com/stories/{username}/"
         if media_id is not None:
-            if not re.fullmatch(r"[0-9]{1,24}", media_id):
-                raise MediaSourceError("invalid_source_identity")
+            check_media_id(media_id)
             url += f"{media_id}/"
         media = await self.catalogue.read(url)
         if media_id is not None and len(media.items) != 1:
