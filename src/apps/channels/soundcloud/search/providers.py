@@ -12,14 +12,10 @@ from src.apps.channels.soundcloud.search.app.queries.pages import (
 from src.apps.channels.soundcloud.search.infra.http.client import (
     SoundCloudSearchGateway,
 )
-from src.apps.channels.soundcloud.search.infra.http.identity import (
-    SoundCloudIdentity,
-)
 
 
 class SoundCloudSearchProvider(Provider):
     scope = Scope.APP
-    identity = provide(SoundCloudIdentity)
     gateway = provide(
         SoundCloudSearchGateway, provides=ISoundCloudSearchGateway
     )

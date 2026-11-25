@@ -4,9 +4,6 @@ from yarl import URL
 from src.apps.channels.soundcloud.search.domain.results.pages import (
     SearchCursor,
 )
-from src.apps.channels.soundcloud.search.infra.http.identity import (
-    SoundCloudIdentity,
-)
 from src.apps.channels.soundcloud.search.infra.http.mappers import (
     SoundCloudPageMapper,
 )
@@ -14,6 +11,7 @@ from src.apps.channels.soundcloud.search.infra.http.schemas import (
     SoundCloudPage,
 )
 from src.shared.infra.http.catalogues import CatalogueHTTP
+from src.shared.infra.soundcloud.identity import SoundCloudIdentity
 from src.shared.media.errors import MediaSourceError
 from src.shared.media.search import MediaSearchPage
 

@@ -1,7 +1,7 @@
 from typing import Protocol
 
-from src.shared.media.results import MediaCollection
+from src.apps.channels.soundcloud.sets.domain.members import SoundCloudSet
 
 
 class ISoundCloudSetCatalogue(Protocol):
-    async def collection(self, url: str) -> MediaCollection: ...
+    async def collection(self, url: str) -> SoundCloudSet: ...

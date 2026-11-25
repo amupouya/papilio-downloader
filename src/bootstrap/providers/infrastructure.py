@@ -25,6 +25,7 @@ from src.shared.infra.http.links import PublicLinkExpander
 from src.shared.infra.instagram.client import InstagramEmbed
 from src.shared.infra.instagram.feed import InstagramReelFeed
 from src.shared.infra.media.catalogues import GalleryCatalogue, NativeCatalogue
+from src.shared.infra.soundcloud.identity import SoundCloudIdentity
 from src.shared.infra.ytdlp.client import YTDLP
 from src.shared.messenger.providers import MessengerProvider
 
@@ -59,6 +60,7 @@ class ExtractionProvider(Provider):
     native_catalogue = provide(NativeCatalogue)
     links = provide(PublicLinkExpander, provides=IPublicLinkExpander)
     catalogue_http = provide(CatalogueHTTP)
+    soundcloud_identity = provide(SoundCloudIdentity)
     instagram_embed = provide(InstagramEmbed)
     instagram_reel_feed = provide(InstagramReelFeed)
 

@@ -9,7 +9,7 @@ from src.apps.channels.soundcloud.sets.app.interfaces.queries import (
 from src.apps.channels.soundcloud.sets.app.queries.members import (
     SoundCloudSets,
 )
-from src.apps.channels.soundcloud.sets.infra.catalogues.media import (
+from src.apps.channels.soundcloud.sets.infra.http.catalogue import (
     SoundCloudSetCatalogue,
 )
 
