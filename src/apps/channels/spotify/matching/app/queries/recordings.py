@@ -1,0 +1,85 @@
+from urllib.parse import urlsplit
+
+from src.apps.channels.soundcloud.search.app.interfaces.queries import (
+    ISoundCloudSearch,
+)
+from src.apps.channels.soundcloud.tracks.app.interfaces.queries import (
+    ISoundCloudTracks,
+)
+from src.apps.channels.spotify.catalogue.domain.results.tracks import (
+    SpotifyTrack,
+)
+from src.apps.channels.spotify.matching.app.queries.youtube import (
+    YouTubeMatches,
+)
+from src.apps.channels.spotify.matching.domain.identity import (
+    same_artist,
+    same_duration,
+    same_title,
+)
+from src.apps.channels.spotify.matching.domain.results.matches import (
+    SpotifyMatch,
+)
+from src.shared.enums.channels import DownloadChannel
+from src.shared.enums.media import MediaKind
+from src.shared.media.errors import MediaSourceError
+from src.shared.media.results import MediaAsset
+from src.shared.media.search import MediaHit, MediaSearchRequest
+
+
+class SpotifyMatching:
+    def __init__(
+        self,
+        search: ISoundCloudSearch,
+        tracks: ISoundCloudTracks,
+        youtube: YouTubeMatches,
+    ) -> None:
+        self.search = search
+        self.tracks = tracks
+        self.youtube = youtube
+
+    async def match(self, track: SpotifyTrack) -> SpotifyMatch:
+        """Check the recording identity before selecting full audio."""
+        phrase = f"{track.title} {' '.join(track.artists)}"[:200]
+        try:
+            asset = await self._soundcloud(track, phrase)
+        except MediaSourceError:
+            asset = await self.youtube.select(track, phrase)
+            return SpotifyMatch(track, asset, DownloadChannel.YOUTUBE)
+        return SpotifyMatch(track, asset, DownloadChannel.SOUNDCLOUD)
+
+    async def _soundcloud(self, track: SpotifyTrack, query: str) -> MediaAsset:
+        page = await self.search.search(MediaSearchRequest(query=query))
+        matches: dict[str, MediaHit] = {}
+        for number in range(3):
+            for hit in page.items:
+                if (
+                    same_title(track, hit.title)
+                    and same_artist(track, hit.artist)
+                    and same_duration(track, hit.duration_seconds)
+                ):
+                    matches[hit.id] = hit
+            if matches or page.next_cursor is None or number == 2:
+                break
+            page = await self.search.next_page(page.next_cursor)
+        if len(matches) != 1:
+            raise MediaSourceError("spotify_recording_match_unavailable")
+        hit = next(iter(matches.values()))
+        target = urlsplit(hit.url)
+        parts = target.path.strip("/").split("/")
+        if (
+            target.hostname not in {"soundcloud.com", "www.soundcloud.com"}
+            or len(parts) != 2
+        ):
+            raise MediaSourceError("invalid_spotify_match_target")
+        collection = await self.tracks.track(*parts)
+        if len(collection.items) != 1:
+            raise MediaSourceError("incomplete_spotify_recording")
+        asset = collection.items[0]
+        if (
+            asset.kind is not MediaKind.AUDIO
+            or (asset.title is not None and not same_title(track, asset.title))
+            or not same_duration(track, asset.duration_seconds)
+        ):
+            raise MediaSourceError("incomplete_spotify_recording")
+        return asset
