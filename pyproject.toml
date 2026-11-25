@@ -26,7 +26,7 @@ dependencies = [
     "typer==0.20.1",
     "urllib3==2.8.0",
     "yarl==1.25.1",
-    "yt-dlp==2026.10.26",
+    "yt-dlp==2026.11.23",
     "yt-dlp-ejs==0.8.0",
 ]
 
