@@ -40,6 +40,15 @@ def links() -> LinkQueries:
     return _queries(RedirectFixture({}))
 
 
+@pytest.mark.parametrize("variant", ["m", "v", "p"])
+def test_radio_short_link_keeps_its_media_path(
+    links: LinkQueries, variant: str
+) -> None:
+    target = links.resolve(f"https://rj.app/{variant}/sample123")
+    assert target.operation is Op.SHORT_LINK
+    assert target.short_variant == variant
+
+
 @pytest.mark.parametrize(
     ("url", "channel", "operation", "identity"),
     [

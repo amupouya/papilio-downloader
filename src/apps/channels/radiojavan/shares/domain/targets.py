@@ -4,6 +4,7 @@ from urllib.parse import urlsplit
 from src.shared.media.errors import MediaSourceError
 
 TargetKind = Literal["song", "video", "podcast", "playlist", "video_playlist"]
+ShareKind = Literal["m", "v", "p"]
 
 
 def share_target(url: str) -> tuple[TargetKind, str]:

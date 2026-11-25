@@ -12,7 +12,10 @@ from src.apps.channels.radiojavan.playlists.app.interfaces.queries import (
 from src.apps.channels.radiojavan.shares.app.interfaces.links import (
     IRadioJavanShareLinks,
 )
-from src.apps.channels.radiojavan.shares.domain.targets import share_target
+from src.apps.channels.radiojavan.shares.domain.targets import (
+    ShareKind,
+    share_target,
+)
 from src.shared.media.results import MediaAsset, MediaCollection
 
 
@@ -28,11 +31,15 @@ class RadioJavanShares:
         self.playlists = playlists
 
     async def short_link(
-        self, code: str, api_key: SecretStr | None = None
+        self,
+        code: str,
+        api_key: SecretStr | None = None,
+        *,
+        variant: ShareKind = "m",
     ) -> MediaAsset | MediaCollection:
         """Expand a Radio Javan share and read its recording or playlist."""
         check_identity(code)
-        url = await self.links.resolve(code)
+        url = await self.links.resolve(code, variant=variant)
         kind, identity = share_target(url)
         match kind:
             case "song":

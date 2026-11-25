@@ -20,12 +20,16 @@ class RadioJavanLinkParser:
         channel = DownloadChannel.RADIOJAVAN
         if address.host == "rj.app":
             match address.parts:
-                case ["m", code] if code not in {".", ".."}:
+                case [("m" | "v" | "p") as variant, code] if code not in {
+                    ".",
+                    "..",
+                }:
                     return LinkTarget(
                         channel,
                         Op.SHORT_LINK,
                         address.url,
                         LinkIdentity.require(code, cls._VALUE),
+                        short_variant=variant,
                     )
             raise LinkError("unsupported_radiojavan_link")
         match address.parts:
