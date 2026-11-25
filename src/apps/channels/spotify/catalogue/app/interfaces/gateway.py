@@ -14,6 +14,6 @@ class ISpotifyGateway(Protocol):
         self,
         kind: CollectionKind,
         media_id: str,
-        token: SecretStr,
+        token: SecretStr | None,
         next_url: str | None,
     ) -> SpotifyPage: ...

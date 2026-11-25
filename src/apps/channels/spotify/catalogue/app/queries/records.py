@@ -19,19 +19,19 @@ class SpotifyCatalogue:
         self.gateway = gateway
 
     def album(
-        self, album_id: str, token: SecretStr
+        self, album_id: str, token: SecretStr | None = None
     ) -> AsyncIterator[SpotifyTrack]:
-        """Read album tracks in source order through official pagination."""
+        """Read every track of a public or authorized album in source order."""
         return self._items("album", album_id, token)
 
     def playlist(
-        self, playlist_id: str, token: SecretStr
+        self, playlist_id: str, token: SecretStr | None = None
     ) -> AsyncIterator[SpotifyTrack]:
-        """Read every authorized playlist entry in order."""
+        """Read every entry of a public or authorized playlist in order."""
         return self._items("playlist", playlist_id, token)
 
     async def _items(
-        self, kind: CollectionKind, media_id: str, token: SecretStr
+        self, kind: CollectionKind, media_id: str, token: SecretStr | None
     ) -> AsyncIterator[SpotifyTrack]:
         check_spotify_id(media_id)
         position = 0

@@ -1,4 +1,6 @@
+from base64 import b64encode
 from collections.abc import Mapping
+from json import dumps
 from urllib.parse import urlsplit
 
 import pytest
@@ -23,6 +25,56 @@ _TRACK = {
     "artists": [{"name": "Original artist"}],
 }
 _ARTWORK = "https://i.scdn.co/image/original"
+
+
+@pytest.mark.parametrize("total", [2, 3])
+async def test_public_collection_never_returns_a_truncated_playlist(
+    total: int,
+) -> None:
+    uri = f"spotify:playlist:{_ALBUM}"
+    track = {
+        "uri": f"spotify:track:{_TRACK['id']}",
+        "name": "First",
+        "artists": {"items": [{"profile": {"name": "Same artist"}}]},
+        "duration": {"totalMilliseconds": 201000},
+    }
+    entity = {
+        "uri": uri,
+        "content": {
+            "totalCount": total,
+            "items": [
+                {"itemV2": {"data": track}},
+                {"itemV2": {"data": {**track, "name": "Second"}}},
+            ],
+        },
+        "images": {"items": [{"sources": [{"url": _ARTWORK}]}]},
+    }
+    payload = b64encode(dumps({"entities": {"items": {uri: entity}}}).encode())
+
+    class PublicCatalogueFixture(CatalogueHTTP):
+        async def read(
+            self,
+            url: str,
+            *,
+            headers: Mapping[str, str] | None = None,
+            max_bytes: int = 4 * 1024 * 1024,
+        ) -> bytes:
+            assert url == f"https://open.spotify.com/playlist/{_ALBUM}"
+            assert not headers
+            return b'<script id="initialState">' + payload + b"</script>"
+
+    http = PublicCatalogueFixture.__new__(PublicCatalogueFixture)
+    catalogue = SpotifyCatalogue(SpotifyGateway(http))
+    collection = catalogue.playlist(_ALBUM)
+    if total != 2:
+        with pytest.raises(
+            MediaSourceError, match="incomplete_spotify_collection"
+        ):
+            await anext(collection)
+    else:
+        result = [item async for item in collection]
+        assert [item.title for item in result] == ["First", "Second"]
+        assert [item.artwork_url for item in result] == [_ARTWORK, _ARTWORK]
 
 
 @pytest.mark.parametrize("unsafe", [False, True])

@@ -16,6 +16,7 @@ from src.apps.channels.spotify.catalogue.infra.http.schemas import (
     AlbumEnvelope,
     PageEnvelope,
 )
+from src.apps.channels.spotify.catalogue.infra.http.web import SpotifyWeb
 from src.shared.infra.http.catalogues import CatalogueHTTP
 from src.shared.infra.spotify.mappers import cover
 from src.shared.media.errors import MediaSourceError
@@ -31,9 +32,16 @@ class SpotifyGateway:
         self,
         kind: CollectionKind,
         media_id: str,
-        token: SecretStr,
+        token: SecretStr | None,
         next_url: str | None,
     ) -> SpotifyPage:
+        if token is None:
+            if next_url is not None:
+                raise MediaSourceError("unsafe_spotify_cursor")
+            body = await self.http.read(
+                f"https://open.spotify.com/{kind}/{media_id}"
+            )
+            return SpotifyWeb.page(body, kind, media_id)
         credential = token.get_secret_value()
         if not credential or any(
             not 33 <= ord(char) <= 126 for char in credential
