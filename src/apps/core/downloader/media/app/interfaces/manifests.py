@@ -25,3 +25,15 @@ class IManifestTransfer(Protocol):
     ) -> AbstractAsyncContextManager[AsyncIterator[bytes]]:
         """Borrow one complete track in manifest order."""
         ...
+
+
+class ITrackMuxer(Protocol):
+    def open(
+        self,
+        video: AsyncIterator[bytes],
+        audio: AsyncIterator[bytes],
+        *,
+        max_bytes: int,
+    ) -> AbstractAsyncContextManager[AsyncIterator[bytes]]:
+        """Copy selected MP4 streams into one file without encoding."""
+        ...

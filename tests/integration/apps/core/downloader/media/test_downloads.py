@@ -1,3 +1,6 @@
+from collections.abc import AsyncGenerator, AsyncIterator
+from contextlib import asynccontextmanager
+
 import pytest
 from aiohttp import ClientSession, web
 from aiohttp.test_utils import TestServer
@@ -17,7 +20,6 @@ from src.shared.enums.manifests import ManifestFormat
 from src.shared.enums.media import MediaKind
 from src.shared.infra.http.client import PublicHTTPClient
 from src.shared.infra.http.network import PublicURL
-from src.shared.media.errors import MediaSourceError
 from src.shared.media.results import MediaAsset
 
 pytestmark = pytest.mark.integration
@@ -171,21 +173,39 @@ async def test_dash_selects_a_representation_without_dropping_audio(
         url = server.make_url("/dash.mpd").with_host("localhost")
         assert url.port is not None
         http = PublicHTTPClient(session, PublicURL(frozenset({url.port})))
+
+        class RecordingMuxer:
+            @asynccontextmanager
+            async def open(
+                self,
+                video: AsyncIterator[bytes],
+                audio: AsyncIterator[bytes],
+                *,
+                max_bytes: int,
+            ) -> AsyncGenerator[AsyncIterator[bytes]]:
+                assert b"".join([part async for part in video]) == b"high"
+                assert b"".join([part async for part in audio]) == b"audio"
+
+                async def result() -> AsyncIterator[bytes]:
+                    yield b"muxed audio and video"
+
+                yield result()
+
         media = DownloaderMedia(
             MediaTransfer(http, settings.storage),
             ManifestTransfer(http),
             settings.storage,
+            RecordingMuxer(),
         )
         asset = MediaAsset(
             str(url), MediaKind.VIDEO, "mp4", manifest=ManifestFormat.DASH
         )
         if separate_audio:
-            with pytest.raises(
-                MediaSourceError, match="no_single_complete_media_track"
-            ):
-                async with media.open(asset):
-                    pytest.fail("must not stream a video missing its audio")
-            assert requested == ["dash.mpd"]
+            async with media.open(asset) as body:
+                assert b"".join([part async for part in body.chunks]) == (
+                    b"muxed audio and video"
+                )
+            assert requested == ["dash.mpd", "high", "audio"]
         else:
             async with media.open(asset) as body:
                 assert (

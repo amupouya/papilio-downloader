@@ -92,6 +92,12 @@ class DASHManifestReader:
         template = representation.find("{*}SegmentTemplate")
         if template is None:
             template = group.find("{*}SegmentTemplate")
+        if template is None:
+            segment_base = representation.find("{*}SegmentBase")
+            if segment_base is None:
+                segment_base = group.find("{*}SegmentBase")
+            if segment_base is not None:
+                return self._indexed_file(base, representation, segment_base)
         if template is None or not (media := template.get("media")):
             raise ManifestError("unsupported_dash_segments")
         parser = DASHTemplate(template, representation)
@@ -109,6 +115,19 @@ class DASHManifestReader:
             for number, time in points
         )
         return tuple(segments)
+
+    @staticmethod
+    def _indexed_file(
+        base: URL, representation: Element, index: Element
+    ) -> tuple[Segment, ...]:
+        if (
+            not representation.findtext("{*}BaseURL", "").strip()
+            or base.path.endswith("/")
+            or any(node.get("sourceURL") for node in index)
+        ):
+            raise ManifestError("unsupported_dash_segment_base")
+        # All indexed fragments already belong to the initializable file.
+        return (Segment(str(base)),)
 
     def _base(self, base: URL, node: Element) -> URL:
         relative = node.findtext("{*}BaseURL", "").strip()

@@ -7,6 +7,23 @@ from src.shared.media.errors import MediaSourceError
 
 
 class MediaSelection:
+    @classmethod
+    def split_mp4(
+        cls, tracks: tuple[StreamTrack, ...]
+    ) -> tuple[StreamTrack, StreamTrack] | None:
+        if {track.media_type for track in tracks} != {
+            "video/mp4",
+            "audio/mp4",
+        }:
+            return None
+        videos = tuple(
+            track for track in tracks if track.media_type == "video/mp4"
+        )
+        return (
+            cls.select_complete_track(videos, MediaKind.VIDEO),
+            cls.select_complete_track(tracks, MediaKind.AUDIO),
+        )
+
     @staticmethod
     def select_hls_variant(
         variants: tuple[HLSVariant, ...], kind: MediaKind

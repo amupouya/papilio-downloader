@@ -1,14 +1,41 @@
 import pytest
 from aiohttp import ClientSession, web
 from aiohttp.test_utils import TestServer
+from yarl import URL
 
 from src.apps.core.downloader.media.domain.errors import ManifestError
 from src.apps.core.downloader.media.infra.http.streams import ManifestTransfer
+from src.apps.core.downloader.media.infra.manifests.dash import (
+    DASHManifestReader,
+)
 from src.shared.enums.manifests import ManifestFormat
 from src.shared.infra.http.client import PublicHTTPClient
 from src.shared.infra.http.network import PublicURL
 
 pytestmark = pytest.mark.integration
+
+
+@pytest.mark.parametrize("external", [False, True])
+def test_dash_segment_base_fetches_the_complete_representation(
+    external: bool,
+) -> None:
+    init = 'sourceURL="other.mp4"' if external else 'range="0-499"'
+    manifest = f"""<MPD><Period><AdaptationSet mimeType="audio/mp4">
+<Representation id="one"><BaseURL>audio.mp4</BaseURL>
+<SegmentBase indexRange="500-600"><Initialization {init}/></SegmentBase>
+</Representation></AdaptationSet></Period></MPD>""".encode()
+    reader = DASHManifestReader(PublicURL())
+    url = URL("https://media.example/public/dash.mpd")
+    if external:
+        with pytest.raises(
+            ManifestError, match="unsupported_dash_segment_base"
+        ):
+            reader.read(manifest, url)
+    else:
+        segments = reader.read(manifest, url).tracks[0].segments
+        assert len(segments) == 1
+        assert segments[0].url == "https://media.example/public/audio.mp4"
+        assert segments[0].byte_range is None
 
 
 @pytest.mark.parametrize("kind", [ManifestFormat.HLS, ManifestFormat.DASH])
