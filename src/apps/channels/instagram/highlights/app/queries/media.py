@@ -1,9 +1,10 @@
-import re
-
 from src.apps.channels.instagram.highlights.app.interfaces.catalogues import (
     IHighlightsCatalogue,
 )
-from src.shared.media.errors import MediaSourceError
+from src.apps.channels.instagram.highlights.domain.selection import (
+    check_highlight_identity,
+    check_selected_media,
+)
 from src.shared.media.results import MediaCollection
 
 
@@ -15,11 +16,7 @@ class InstagramHighlights:
         self, highlight_id: str, media_id: str | None = None
     ) -> MediaCollection:
         """Resolve the whole highlight or exactly the requested member."""
-        if not re.fullmatch(r"[0-9]{1,24}", highlight_id) or (
-            media_id is not None and not re.fullmatch(r"[0-9]{1,24}", media_id)
-        ):
-            raise MediaSourceError("invalid_source_identity")
+        check_highlight_identity(highlight_id, media_id)
         media = await self.catalogue.read(highlight_id, media_id)
-        if media_id is not None and len(media.items) != 1:
-            raise MediaSourceError("unexpected_highlight_media")
+        check_selected_media(media, media_id)
         return media

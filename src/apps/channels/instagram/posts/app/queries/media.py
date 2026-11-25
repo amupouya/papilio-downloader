@@ -1,9 +1,7 @@
-import re
-
 from src.apps.channels.instagram.posts.app.interfaces.catalogues import (
     IPostsCatalogue,
 )
-from src.shared.media.errors import MediaSourceError
+from src.apps.channels.instagram.posts.domain.identities import check_post_code
 from src.shared.media.results import MediaCollection
 
 
@@ -20,7 +18,6 @@ class InstagramPosts:
         return await self._read("share/p", code)
 
     async def _read(self, path: str, code: str) -> MediaCollection:
-        if not re.fullmatch(r"[A-Za-z0-9_-]{3,48}", code):
-            raise MediaSourceError("invalid_source_identity")
+        check_post_code(code)
         page = await self.catalogue.read(path, code)
         return page
