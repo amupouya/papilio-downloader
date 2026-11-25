@@ -4,15 +4,12 @@ from pydantic import SecretStr
 
 from src.apps.channels.spotify.catalogue.domain.results.tracks import (
     SpotifyPage,
-    SpotifyTrack,
 )
 
 CollectionKind = Literal["album", "playlist"]
 
 
 class ISpotifyGateway(Protocol):
-    async def track(self, track_id: str) -> SpotifyTrack: ...
-
     async def page(
         self,
         kind: CollectionKind,

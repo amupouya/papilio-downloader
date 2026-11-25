@@ -1,11 +1,9 @@
-from src.apps.channels.spotify.catalogue.domain.results.tracks import (
-    SpotifyTrack,
-)
-from src.apps.channels.spotify.matching.domain.identity import (
+from src.apps.channels.spotify.tracks.domain.identity import (
     same_artist,
     same_duration,
     same_title,
 )
+from src.apps.channels.spotify.tracks.domain.results.tracks import SpotifyTrack
 from src.apps.channels.youtube.audio.app.interfaces.queries import (
     IYouTubeAudio,
 )

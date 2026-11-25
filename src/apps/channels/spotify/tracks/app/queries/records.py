@@ -1,16 +1,14 @@
-from src.apps.channels.spotify.catalogue.app.interfaces.gateway import (
-    ISpotifyGateway,
-)
 from src.apps.channels.spotify.catalogue.domain.identities import (
     check_spotify_id,
 )
-from src.apps.channels.spotify.catalogue.domain.results.tracks import (
-    SpotifyTrack,
+from src.apps.channels.spotify.tracks.app.interfaces.gateways import (
+    ISpotifyTrackGateway,
 )
+from src.apps.channels.spotify.tracks.domain.results.tracks import SpotifyTrack
 
 
 class SpotifyTracks:
-    def __init__(self, gateway: ISpotifyGateway) -> None:
+    def __init__(self, gateway: ISpotifyTrackGateway) -> None:
         self.gateway = gateway
 
     async def track(self, track_id: str) -> SpotifyTrack:

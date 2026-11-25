@@ -1,11 +1,9 @@
 from typing import Protocol
 
-from src.apps.channels.spotify.catalogue.domain.results.tracks import (
-    SpotifyTrack,
-)
-from src.apps.channels.spotify.matching.domain.results.matches import (
+from src.apps.channels.spotify.tracks.domain.results.matches import (
     SpotifyMatch,
 )
+from src.apps.channels.spotify.tracks.domain.results.tracks import SpotifyTrack
 
 
 class ISpotifyMatching(Protocol):

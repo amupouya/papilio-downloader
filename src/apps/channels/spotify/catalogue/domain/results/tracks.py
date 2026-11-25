@@ -1,13 +1,6 @@
 from dataclasses import dataclass, field
 
-
-@dataclass(frozen=True, slots=True)
-class SpotifyTrack:
-    id: str
-    title: str
-    artists: tuple[str, ...]
-    duration_seconds: float
-    artwork_url: str | None = None
+from src.apps.channels.spotify.tracks.domain.results.tracks import SpotifyTrack
 
 
 @dataclass(frozen=True, slots=True)

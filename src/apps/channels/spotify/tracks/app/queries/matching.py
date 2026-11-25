@@ -6,20 +6,18 @@ from src.apps.channels.soundcloud.search.app.interfaces.queries import (
 from src.apps.channels.soundcloud.tracks.app.interfaces.queries import (
     ISoundCloudTracks,
 )
-from src.apps.channels.spotify.catalogue.domain.results.tracks import (
-    SpotifyTrack,
-)
-from src.apps.channels.spotify.matching.app.queries.youtube import (
+from src.apps.channels.spotify.tracks.app.queries.youtube import (
     YouTubeMatches,
 )
-from src.apps.channels.spotify.matching.domain.identity import (
+from src.apps.channels.spotify.tracks.domain.identity import (
     same_artist,
     same_duration,
     same_title,
 )
-from src.apps.channels.spotify.matching.domain.results.matches import (
+from src.apps.channels.spotify.tracks.domain.results.matches import (
     SpotifyMatch,
 )
+from src.apps.channels.spotify.tracks.domain.results.tracks import SpotifyTrack
 from src.shared.enums.channels import DownloadChannel
 from src.shared.enums.media import MediaKind
 from src.shared.media.errors import MediaSourceError
