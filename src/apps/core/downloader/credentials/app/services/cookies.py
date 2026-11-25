@@ -46,6 +46,13 @@ class YouTubeCredentials:
 
     async def load(self) -> SecretStr:
         """Materialize the credential for one explicit operator operation."""
+        value = await self.find()
+        if value is None:
+            raise CredentialError("youtube_cookies_missing")
+        return value
+
+    async def find(self) -> SecretStr | None:
+        """Return the registered cookie snapshot, or None when absent."""
         use_cache = active_transaction() is None
         cached = await self.cache.find() if use_cache else None
         if cached is not None:
@@ -55,7 +62,7 @@ class YouTubeCredentials:
                 await self.cache.forget()
         ciphertext = await self.records.ciphertext(DownloadChannel.YOUTUBE)
         if ciphertext is None:
-            raise CredentialError("youtube_cookies_missing")
+            return None
         try:
             value = SecretStr(decrypt(ciphertext, self.key))
         except ValueError:

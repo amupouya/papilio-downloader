@@ -15,7 +15,7 @@ from src.shared.infra.gallerydl.schemas import GalleryRequest
 from src.shared.infra.instagram.client import InstagramEmbed
 from src.shared.infra.instagram.feed import InstagramReelFeed
 from src.shared.media.errors import MediaSourceError
-from src.shared.media.results import MediaCollection
+from src.shared.media.results import MediaAsset, MediaCollection
 
 pytestmark = pytest.mark.integration
 
@@ -97,10 +97,13 @@ async def test_resolved_instagram_operation_prepares_original_items(
         links = await container.get(ILinkQueries)
         download = await container.get(IDownloadPreparation)
         target = links.resolve(f"https://www.instagram.com/{path}")
-        selection = await download.prepare(target)
+        selection = [item async for item in download.prepare(target)]
 
     assert requested == [f"https://www.instagram.com/{source_path}"]
-    assert tuple(item.url for item in selection.items) == originals
+    assert (
+        tuple(item.url for item in selection if isinstance(item, MediaAsset))
+        == originals
+    )
 
 
 @pytest.mark.parametrize(
@@ -111,7 +114,6 @@ async def test_resolved_instagram_operation_prepares_original_items(
             "https://www.youtube.com/results?search_query=music",
             "not_a_download",
         ),
-        ("https://example.com/file.mp4", "download_channel_unavailable"),
     ],
 )
 async def test_unavailable_download_does_not_fall_back(
@@ -123,7 +125,7 @@ async def test_unavailable_download_does_not_fall_back(
         links = await container.get(ILinkQueries)
         download = await container.get(IDownloadPreparation)
         with pytest.raises(DownloadRouteError, match=failure):
-            await download.prepare(links.resolve(url))
+            await anext(download.prepare(links.resolve(url)))
 
 
 async def test_core_resolves_download_service_without_channels(
@@ -138,6 +140,8 @@ async def test_core_resolves_download_service_without_channels(
         with pytest.raises(
             DownloadRouteError, match="download_channel_unavailable"
         ):
-            await download.prepare(
-                links.resolve("https://www.instagram.com/p/abc123/")
+            await anext(
+                download.prepare(
+                    links.resolve("https://www.instagram.com/p/abc123/")
+                )
             )

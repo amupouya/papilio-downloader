@@ -1,3 +1,5 @@
+from collections.abc import AsyncGenerator
+
 from src.apps.channels.x.posts.app.interfaces.queries import IXPosts
 from src.apps.channels.x.spaces.app.interfaces.queries import IXSpaces
 from src.apps.core.downloader.download.domain.errors import DownloadRouteError
@@ -7,7 +9,7 @@ from src.apps.core.downloader.links.domain.enums.operations import (
 )
 from src.apps.core.downloader.links.domain.results.targets import LinkTarget
 from src.shared.enums.channels import DownloadChannel
-from src.shared.media.results import MediaCollection
+from src.shared.media.results import MediaAsset
 
 
 class XDownloadSource:
@@ -17,7 +19,7 @@ class XDownloadSource:
         self.posts = posts
         self.spaces = spaces
 
-    async def select(self, target: LinkTarget) -> MediaCollection:
+    async def select(self, target: LinkTarget) -> AsyncGenerator[MediaAsset]:
         """Select original X post files or a replay using the parsed target."""
         identity = DownloadRouting.identity(target)
         match target.operation:
@@ -27,4 +29,5 @@ class XDownloadSource:
                 result = await self.spaces.replay(identity)
             case _:
                 raise DownloadRouteError("unsupported_download_operation")
-        return result
+        for asset in result.items:
+            yield asset

@@ -4,6 +4,9 @@ from papilio.core.config import StorageConfig
 from src.apps.core.downloader.download.domain.results.files import (
     DownloadStored,
 )
+from src.apps.core.downloader.download.domain.results.selections import (
+    BorrowedFile,
+)
 from src.apps.core.downloader.download.infra.storage.mappers import (
     DownloadUploadMapper,
 )
@@ -11,6 +14,7 @@ from src.apps.core.downloader.download.infra.storage.streams import (
     DownloadChunks,
 )
 from src.apps.core.storage.files.app.interfaces.uploads import IFileUpload
+from src.apps.core.storage.files.domain.dtos.uploads import FileUpload
 from src.shared.media.results import MediaAsset, MediaBody
 
 
@@ -34,11 +38,29 @@ class DownloadFileStorage:
             MediaSourceError: The source is empty or incomplete.
             Exception: Storage failed to stage, publish or commit the file.
         """
+        saved = await self._store(
+            position, body, DownloadUploadMapper.upload(asset)
+        )
+        return saved
+
+    async def store_borrowed(
+        self, position: int, source: BorrowedFile
+    ) -> DownloadStored:
+        """Store a classified direct response without reopening its URL."""
+        data = FileUpload(
+            original_name=source.filename, mime_type=source.mime_type
+        )
+        saved = await self._store(position, source.body, data)
+        return saved
+
+    async def _store(
+        self, position: int, body: MediaBody, data: FileUpload
+    ) -> DownloadStored:
         chunks = DownloadChunks(body)
         async with BufferedByteReceiveStream(chunks) as source:
             saved = await self.uploads.upload(
                 source,
-                DownloadUploadMapper.upload(asset),
+                data,
                 max_bytes=self.settings.max_file_size,
             )
         return DownloadStored(position, saved.file.id, chunks.size_bytes)

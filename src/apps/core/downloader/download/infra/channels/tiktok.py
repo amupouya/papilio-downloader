@@ -1,3 +1,5 @@
+from collections.abc import AsyncGenerator
+
 from src.apps.channels.tiktok.videos.app.interfaces.queries import (
     ITikTokVideos,
 )
@@ -8,7 +10,7 @@ from src.apps.core.downloader.links.domain.enums.operations import (
 )
 from src.apps.core.downloader.links.domain.results.targets import LinkTarget
 from src.shared.enums.channels import DownloadChannel
-from src.shared.media.results import MediaCollection
+from src.shared.media.results import MediaAsset
 
 
 class TikTokDownloadSource:
@@ -17,7 +19,7 @@ class TikTokDownloadSource:
     def __init__(self, videos: ITikTokVideos) -> None:
         self.videos = videos
 
-    async def select(self, target: LinkTarget) -> MediaCollection:
+    async def select(self, target: LinkTarget) -> AsyncGenerator[MediaAsset]:
         """Select an original TikTok video without rewriting its short host."""
         identity = DownloadRouting.identity(target)
         match target.operation:
@@ -34,4 +36,5 @@ class TikTokDownloadSource:
                 result = await self.videos.short_link(identity, host=variant)
             case _:
                 raise DownloadRouteError("unsupported_download_operation")
-        return result
+        for asset in result.items:
+            yield asset

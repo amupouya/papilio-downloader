@@ -1,3 +1,5 @@
+from collections.abc import AsyncGenerator
+
 from src.apps.channels.radiojavan.catalogue.app.interfaces.queries import (
     IRadioJavanRecordings,
 )
@@ -30,7 +32,7 @@ class RadioJavanDownloadSource:
         self.playlists = playlists
         self.shares = shares
 
-    async def select(self, target: LinkTarget) -> MediaCollection:
+    async def select(self, target: LinkTarget) -> AsyncGenerator[MediaAsset]:
         """Select public original files from the specific Radio Javan route."""
         identity = DownloadRouting.identity(target)
         selected: MediaAsset | MediaCollection
@@ -54,8 +56,8 @@ class RadioJavanDownloadSource:
                 )
             case _:
                 raise DownloadRouteError("unsupported_download_operation")
-        return (
-            selected
-            if isinstance(selected, MediaCollection)
-            else MediaCollection((selected,))
-        )
+        if isinstance(selected, MediaCollection):
+            for asset in selected.items:
+                yield asset
+        else:
+            yield selected

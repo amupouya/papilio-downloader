@@ -1,3 +1,5 @@
+from collections.abc import AsyncGenerator
+
 from src.apps.channels.pinterest.pins.app.interfaces.queries import (
     IPinterestPins,
 )
@@ -8,7 +10,7 @@ from src.apps.core.downloader.links.domain.enums.operations import (
 )
 from src.apps.core.downloader.links.domain.results.targets import LinkTarget
 from src.shared.enums.channels import DownloadChannel
-from src.shared.media.results import MediaCollection
+from src.shared.media.results import MediaAsset
 
 
 class PinterestDownloadSource:
@@ -17,7 +19,7 @@ class PinterestDownloadSource:
     def __init__(self, pins: IPinterestPins) -> None:
         self.pins = pins
 
-    async def select(self, target: LinkTarget) -> MediaCollection:
+    async def select(self, target: LinkTarget) -> AsyncGenerator[MediaAsset]:
         """Select a pin's original files from its ID or its short code."""
         identity = DownloadRouting.identity(target)
         match target.operation:
@@ -27,4 +29,5 @@ class PinterestDownloadSource:
                 result = await self.pins.short_link(identity)
             case _:
                 raise DownloadRouteError("unsupported_download_operation")
-        return result
+        for asset in result.items:
+            yield asset

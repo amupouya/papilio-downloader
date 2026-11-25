@@ -1,3 +1,5 @@
+from collections.abc import AsyncGenerator
+
 from src.apps.channels.instagram.highlights.app.interfaces.queries import (
     IInstagramHighlights,
 )
@@ -17,7 +19,7 @@ from src.apps.core.downloader.links.domain.enums.operations import (
 )
 from src.apps.core.downloader.links.domain.results.targets import LinkTarget
 from src.shared.enums.channels import DownloadChannel
-from src.shared.media.results import MediaCollection
+from src.shared.media.results import MediaAsset
 
 
 class InstagramDownloadSource:
@@ -35,7 +37,7 @@ class InstagramDownloadSource:
         self.stories = stories
         self.highlights = highlights
 
-    async def select(self, target: LinkTarget) -> MediaCollection:
+    async def select(self, target: LinkTarget) -> AsyncGenerator[MediaAsset]:
         """Pass an Instagram target to its owning catalogue operation.
 
         Args:
@@ -65,4 +67,5 @@ class InstagramDownloadSource:
                 )
             case _:
                 raise DownloadRouteError("unsupported_download_operation")
-        return media
+        for asset in media.items:
+            yield asset

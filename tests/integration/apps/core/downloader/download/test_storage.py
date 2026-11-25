@@ -32,7 +32,7 @@ from src.apps.core.storage.files.app.interfaces.downloads import IFileDownload
 from src.bootstrap.api import create_api_app
 from src.settings.config import DownloaderSettings
 from src.shared.enums.media import MediaKind
-from src.shared.media.results import MediaAsset, MediaBody, MediaCollection
+from src.shared.media.results import MediaAsset, MediaBody
 
 pytestmark = pytest.mark.integration
 
@@ -59,9 +59,12 @@ async def test_stores_original_members_in_order_and_leaves_no_partial_file(
     closed: list[str] = []
 
     class Selection:
-        async def prepare(self, target: LinkTarget) -> MediaCollection:
+        async def prepare(
+            self, target: LinkTarget
+        ) -> AsyncGenerator[MediaAsset]:
             assert target.identity == "abc123"
-            return MediaCollection(assets)
+            for asset in assets:
+                yield asset
 
     class Media:
         @asynccontextmanager

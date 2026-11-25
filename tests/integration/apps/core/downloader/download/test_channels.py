@@ -172,6 +172,9 @@ async def test_channel_route_calls_only_the_owning_operation(
         container = app.state.dishka_container
         links = await container.get(ILinkQueries)
         preparation = await container.get(IDownloadPreparation)
-        assert await preparation.prepare(links.resolve(url)) == originals
+        actual = tuple(
+            [item async for item in preparation.prepare(links.resolve(url))]
+        )
+        assert actual == originals.items
     request.assert_awaited_once_with(*args, **kwargs)
     assert len(service.mock_calls) == 1
