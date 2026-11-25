@@ -27,6 +27,9 @@ class SpotifyMapper:
                     tuple(entry.name for entry in track.artists),
                     track.duration_ms / 1000,
                     cover(track.images),
+                    album=track.album,
+                    disc_number=track.disc_number,
+                    track_number=track.track_number,
                 )
             )
         return SpotifyPage(tuple(items), envelope.total, envelope.next)

@@ -41,7 +41,13 @@ class SpotifyGateway:
             body = await self.http.read(
                 f"https://open.spotify.com/{kind}/{media_id}"
             )
-            return SpotifyWeb.page(body, kind, media_id)
+            page = SpotifyWeb.page(body, kind, media_id)
+            if kind == "playlist" and len(page.items) < page.total:
+                embed = await self.http.read(
+                    f"https://open.spotify.com/embed/playlist/{media_id}"
+                )
+                return SpotifyWeb.complete_playlist(embed, media_id, page)
+            return page
         credential = token.get_secret_value()
         if not credential or any(
             not 33 <= ord(char) <= 126 for char in credential

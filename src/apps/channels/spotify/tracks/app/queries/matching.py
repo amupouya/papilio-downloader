@@ -42,7 +42,8 @@ class SpotifyMatching:
         self, track: SpotifyTrack, *, youtube_session: SecretStr | None = None
     ) -> SpotifyMatch:
         """Check the recording identity before selecting full audio."""
-        phrase = f"{track.title} {' '.join(track.artists)}"[:200]
+        lead = track.artists[0] if track.artists else ""
+        phrase = f"{lead} {track.title}".strip()[:200]
         try:
             asset = await self._soundcloud(track, phrase)
         except MediaSourceError:
@@ -66,9 +67,16 @@ class SpotifyMatching:
             if matches or page.next_cursor is None or number == 2:
                 break
             page = await self.search.next_page(page.next_cursor)
-        if len(matches) != 1:
-            raise MediaSourceError("spotify_recording_match_unavailable")
-        hit = next(iter(matches.values()))
+        for hit in tuple(matches.values())[:6]:
+            try:
+                return await self._soundcloud_recording(track, hit)
+            except MediaSourceError:
+                continue
+        raise MediaSourceError("spotify_recording_match_unavailable")
+
+    async def _soundcloud_recording(
+        self, track: SpotifyTrack, hit: MediaHit
+    ) -> MediaAsset:
         target = urlsplit(hit.url)
         parts = target.path.strip("/").split("/")
         if (

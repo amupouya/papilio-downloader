@@ -12,4 +12,5 @@ def track_metadata(track: EmbedTrack) -> SpotifyTrack:
         tuple(entry.name for entry in track.artists),
         track.duration / 1000,
         cover(track.images),
+        album=track.album,
     )

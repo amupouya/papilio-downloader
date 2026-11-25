@@ -10,6 +10,11 @@ class APITrack(BaseModel):
     type: Literal["track"] = "track"
     name: str
     duration_ms: PositiveInt
+    album: str | None = Field(
+        None, validation_alias=AliasPath("album", "name")
+    )
+    disc_number: PositiveInt | None = None
+    track_number: PositiveInt | None = None
     artists: tuple[Artist, ...] = Field(min_length=1)
     images: tuple[Artwork, ...] = Field(
         default=(), validation_alias=AliasPath("album", "images")

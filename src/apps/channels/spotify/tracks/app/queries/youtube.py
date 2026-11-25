@@ -14,6 +14,7 @@ from src.apps.channels.youtube.search.app.interfaces.queries import (
 )
 from src.apps.channels.youtube.search.domain.dtos.queries import SearchRequest
 from src.apps.channels.youtube.search.domain.errors import YouTubeSearchError
+from src.apps.channels.youtube.search.domain.results.pages import SearchPage
 from src.shared.media.errors import MediaSourceError
 from src.shared.media.results import MediaAsset
 
@@ -31,21 +32,10 @@ class YouTubeMatches:
         session: SecretStr | None = None,
     ) -> MediaAsset:
         """Select the same recording, optionally using a YouTube session."""
-        try:
-            page = await self.search.search(SearchRequest(query=query))
-        except YouTubeSearchError:
-            raise MediaSourceError(
-                "spotify_recording_match_unavailable"
-            ) from None
-        for hit in page.items[:10]:
-            if (
-                hit.is_short
-                or not same_title(track, hit.title)
-                or not same_duration(track, hit.duration_seconds)
-            ):
-                continue
+        candidates = await self._candidates(track, query)
+        for video_id in candidates:
             try:
-                asset = await self.audio.select(hit.video_id, session=session)
+                asset = await self.audio.select(video_id, session=session)
             except MediaSourceError:
                 continue
             if (
@@ -55,3 +45,31 @@ class YouTubeMatches:
             ):
                 return asset
         raise MediaSourceError("spotify_recording_match_unavailable")
+
+    async def _candidates(
+        self, track: SpotifyTrack, query: str
+    ) -> tuple[str, ...]:
+        try:
+            page = await self.search.search(SearchRequest(query=query))
+            items = self._matching_ids(track, page)
+            if len(items) < 2 and page.next_cursor is not None:
+                page = await self.search.next_page(page.next_cursor)
+                items.extend(self._matching_ids(track, page))
+        except YouTubeSearchError:
+            raise MediaSourceError(
+                "spotify_recording_match_unavailable"
+            ) from None
+        return tuple(dict.fromkeys(items))[:6]
+
+    @staticmethod
+    def _matching_ids(track: SpotifyTrack, page: SearchPage) -> list[str]:
+        candidates = []
+        for hit in page.items:
+            if (
+                hit.is_short
+                or not same_title(track, hit.title)
+                or not same_duration(track, hit.duration_seconds)
+            ):
+                continue
+            candidates.append(hit.video_id)
+        return candidates

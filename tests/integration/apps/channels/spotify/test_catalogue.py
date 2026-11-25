@@ -27,9 +27,13 @@ _TRACK = {
 _ARTWORK = "https://i.scdn.co/image/original"
 
 
-@pytest.mark.parametrize("total", [2, 3])
+@pytest.mark.parametrize(
+    ("total", "embed_mode"),
+    [(2, "absent"), (3, "absent"), (3, "complete"), (3, "reordered")],
+)
 async def test_public_collection_never_returns_a_truncated_playlist(
     total: int,
+    embed_mode: str,
 ) -> None:
     uri = f"spotify:playlist:{_ALBUM}"
     track = {
@@ -59,6 +63,35 @@ async def test_public_collection_never_returns_a_truncated_playlist(
             headers: Mapping[str, str] | None = None,
             max_bytes: int = 4 * 1024 * 1024,
         ) -> bytes:
+            if url == f"https://open.spotify.com/embed/playlist/{_ALBUM}":
+                if embed_mode == "absent":
+                    return b"<html>incomplete embed</html>"
+                row = {
+                    "uri": track["uri"],
+                    "title": "Third",
+                    "subtitle": "Same artist",
+                    "duration": 201000,
+                }
+                wrong = (
+                    {**row, "uri": f"spotify:track:{_ALBUM}"}
+                    if embed_mode == "reordered"
+                    else row
+                )
+                entity = {
+                    "type": "playlist",
+                    "uri": uri,
+                    "trackList": [wrong, row, row],
+                }
+                state = {
+                    "props": {
+                        "pageProps": {"state": {"data": {"entity": entity}}}
+                    }
+                }
+                return (
+                    b'<script id="__NEXT_DATA__">'
+                    + dumps(state).encode()
+                    + b"</script>"
+                )
             assert url == f"https://open.spotify.com/playlist/{_ALBUM}"
             assert not headers
             return b'<script id="initialState">' + payload + b"</script>"
@@ -66,15 +99,18 @@ async def test_public_collection_never_returns_a_truncated_playlist(
     http = PublicCatalogueFixture.__new__(PublicCatalogueFixture)
     catalogue = SpotifyCatalogue(SpotifyGateway(http))
     collection = catalogue.playlist(_ALBUM)
-    if total != 2:
+    if total != 2 and embed_mode != "complete":
         with pytest.raises(
             MediaSourceError, match="incomplete_spotify_collection"
         ):
             await anext(collection)
     else:
         result = [item async for item in collection]
-        assert [item.title for item in result] == ["First", "Second"]
-        assert [item.artwork_url for item in result] == [_ARTWORK, _ARTWORK]
+        titles = ["First", "Second"]
+        if embed_mode == "complete":
+            titles.append("Third")
+        assert [item.title for item in result] == titles
+        assert [item.artwork_url for item in result] == [_ARTWORK] * total
 
 
 @pytest.mark.parametrize("unsafe", [False, True])

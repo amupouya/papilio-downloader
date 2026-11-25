@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import (
     AliasChoices,
     AliasPath,
@@ -17,6 +19,11 @@ class WebArtist(BaseModel):
 class WebTrack(BaseModel):
     uri: str
     name: str
+    album: str | None = Field(
+        None, validation_alias=AliasPath("albumOfTrack", "name")
+    )
+    disc_number: PositiveInt | None = Field(None, alias="discNumber")
+    track_number: PositiveInt | None = Field(None, alias="trackNumber")
     duration_ms: PositiveInt = Field(
         validation_alias=AliasPath("duration", "totalMilliseconds")
     )
@@ -55,4 +62,25 @@ class WebCollection(BaseModel):
 class WebState(BaseModel):
     entities: dict[str, object] = Field(
         validation_alias=AliasPath("entities", "items")
+    )
+
+
+class EmbedMember(BaseModel):
+    uri: str
+    title: str = Field(min_length=1)
+    subtitle: str = Field(min_length=1)
+    duration: PositiveInt
+
+
+class EmbedPlaylist(BaseModel):
+    type: Literal["playlist"]
+    uri: str
+    tracks: tuple[EmbedMember, ...] = Field(alias="trackList")
+
+
+class EmbedPage(BaseModel):
+    entity: EmbedPlaylist = Field(
+        validation_alias=AliasPath(
+            "props", "pageProps", "state", "data", "entity"
+        )
     )

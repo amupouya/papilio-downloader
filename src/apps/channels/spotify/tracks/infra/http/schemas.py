@@ -10,6 +10,9 @@ class EmbedTrack(BaseModel):
     type: Literal["track"]
     title: str
     duration: PositiveInt
+    album: str | None = Field(
+        None, validation_alias=AliasPath("album", "name")
+    )
     artists: tuple[Artist, ...] = Field(min_length=1)
     images: tuple[Artwork, ...] = Field(
         default=(), validation_alias=AliasPath("visualIdentity", "image")
