@@ -17,6 +17,10 @@ from src.apps.channels.ph.streams.app.interfaces.transfers import (
 from src.apps.channels.youtube.videos.app.interfaces.downloads import (
     IYouTubeVideos,
 )
+from src.apps.core.downloader.links.app.interfaces.queries import ILinkQueries
+from src.apps.core.downloader.media.app.interfaces.downloads import (
+    IDownloaderMedia,
+)
 from src.bootstrap.api import create_api_app
 from src.settings.config import DownloaderSettings
 
@@ -46,6 +50,12 @@ async def test_native_settings_and_http_entrypoint_load_without_db_connection(
         assert await container.get(IPageExtractor)
         assert await container.get(IManifestTransfer)
         assert await container.get(IYouTubeVideos)
+        assert await container.get(IDownloaderMedia)
+        links = await container.get(ILinkQueries)
+        assert (
+            links.resolve("https://youtu.be/jNQXAC9IVRw").identity
+            == "jNQXAC9IVRw"
+        )
         assert (await client.get("/openapi.json")).status_code == 404
         assert (await client.get("/docs")).status_code == 404
 

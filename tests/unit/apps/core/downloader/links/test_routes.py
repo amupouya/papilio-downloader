@@ -1,0 +1,349 @@
+import pytest
+
+from src.apps.core.downloader.links.app.queries.links import LinkQueries
+from src.apps.core.downloader.links.domain.enums.operations import (
+    LinkOperation as Op,
+)
+from src.apps.core.downloader.links.domain.errors import LinkError
+from src.apps.core.downloader.links.infra.routes.selection import LinkRouter
+from src.apps.core.downloader.links.infra.urls.parsers import (
+    TextLinkParser,
+    URLParser,
+)
+from src.shared.enums.channels import DownloadChannel as Channel
+from src.shared.infra.http.network import PublicURL
+
+pytestmark = pytest.mark.unit
+
+
+class RedirectFixture:
+    def __init__(self, locations: dict[str, str]) -> None:
+        self.locations = locations
+        self.calls: list[str] = []
+
+    async def location(self, url: str) -> str:
+        self.calls.append(url)
+        return self.locations[url]
+
+
+def _queries(redirect: RedirectFixture) -> LinkQueries:
+    return LinkQueries(
+        URLParser(PublicURL(), LinkRouter.hosts),
+        TextLinkParser(LinkRouter.hosts),
+        redirect,
+        LinkRouter(),
+    )
+
+
+@pytest.fixture
+def links() -> LinkQueries:
+    return _queries(RedirectFixture({}))
+
+
+@pytest.mark.parametrize(
+    ("url", "channel", "operation", "identity"),
+    [
+        (
+            "https://youtu.be/jNQXAC9IVRw?t=2",
+            Channel.YOUTUBE,
+            Op.VIDEO,
+            "jNQXAC9IVRw",
+        ),
+        (
+            "youtube.com/watch?v=jNQXAC9IVRw",
+            Channel.YOUTUBE,
+            Op.VIDEO,
+            "jNQXAC9IVRw",
+        ),
+        (
+            "https://music.youtube.com/watch?v=jNQXAC9IVRw",
+            Channel.YOUTUBE,
+            Op.VIDEO,
+            "jNQXAC9IVRw",
+        ),
+        (
+            "https://www.youtube-nocookie.com/embed/jNQXAC9IVRw",
+            Channel.YOUTUBE,
+            Op.VIDEO,
+            "jNQXAC9IVRw",
+        ),
+        (
+            "https://youtube.com/shorts/evDhdIVfzXY?feature=share",
+            Channel.YOUTUBE,
+            Op.SHORTS,
+            "evDhdIVfzXY",
+        ),
+        (
+            "https://youtube.com/results?search_query=علم+داده",
+            Channel.YOUTUBE,
+            Op.SEARCH,
+            "علم داده",
+        ),
+        (
+            "https://instagram.com/nasa/p/DfkkknjD6vm/?img_index=2",
+            Channel.INSTAGRAM,
+            Op.POST,
+            "DfkkknjD6vm",
+        ),
+        (
+            "https://instagram.com/share/p/BAKO-f_Mje",
+            Channel.INSTAGRAM,
+            Op.SHARED_POST,
+            "BAKO-f_Mje",
+        ),
+        (
+            "https://instagram.com/share/reel/BAKKjyVovY/",
+            Channel.INSTAGRAM,
+            Op.SHARED_REEL,
+            "BAKKjyVovY",
+        ),
+        (
+            "https://instagram.com/share/BAKKjyVovY/",
+            Channel.INSTAGRAM,
+            Op.REDIRECT,
+            "BAKKjyVovY",
+        ),
+        (
+            "https://instagram.com/nasa/reels/Dd1gQBsCWE8",
+            Channel.INSTAGRAM,
+            Op.REEL,
+            "Dd1gQBsCWE8",
+        ),
+        (
+            "https://instagram.com/stories/nasa/314159/",
+            Channel.INSTAGRAM,
+            Op.STORY,
+            "nasa",
+        ),
+        (
+            "https://instagram.com/s/aGlnaGxpZ2h0OjEyMzQ?story_media_id=314159",
+            Channel.INSTAGRAM,
+            Op.HIGHLIGHT,
+            "1234",
+        ),
+        (
+            "https://mobile.twitter.com/NASA/status/2041557036274475228/photo/1",
+            Channel.X,
+            Op.POST,
+            "2041557036274475228",
+        ),
+        (
+            "https://fxtwitter.com/NASA/status/2041557036274475228",
+            Channel.X,
+            Op.POST,
+            "2041557036274475228",
+        ),
+        (
+            "https://x.com/i/spaces/1OwxWwQOPlNxQ",
+            Channel.X,
+            Op.SPACE,
+            "1OwxWwQOPlNxQ",
+        ),
+        (
+            "https://jp.pinterest.com/pin/858146904010573850/sent/",
+            Channel.PINTEREST,
+            Op.PIN,
+            "858146904010573850",
+        ),
+        (
+            "https://pin.it/example1",
+            Channel.PINTEREST,
+            Op.SHORT_LINK,
+            "example1",
+        ),
+        (
+            "https://pinterest.com/search/pins/?q=space",
+            Channel.PINTEREST,
+            Op.SEARCH,
+            "space",
+        ),
+        (
+            "https://m.soundcloud.com/the80m/the-following",
+            Channel.SOUNDCLOUD,
+            Op.TRACK,
+            "the-following",
+        ),
+        (
+            "https://soundcloud.com/leviryan/sets/out-of-spite",
+            Channel.SOUNDCLOUD,
+            Op.SET,
+            "out-of-spite",
+        ),
+        (
+            "https://on.soundcloud.com/example1",
+            Channel.SOUNDCLOUD,
+            Op.SHORT_LINK,
+            "example1",
+        ),
+        (
+            "https://open.spotify.com/intl-de/track/6qYkmqFsXbj8CQjAdbYz07",
+            Channel.SPOTIFY,
+            Op.TRACK,
+            "6qYkmqFsXbj8CQjAdbYz07",
+        ),
+        (
+            "spotify:album:1TxugxG4Kf7ooZM8BcV9gq",
+            Channel.SPOTIFY,
+            Op.ALBUM,
+            "1TxugxG4Kf7ooZM8BcV9gq",
+        ),
+        (
+            "https://open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M",
+            Channel.SPOTIFY,
+            Op.PLAYLIST,
+            "37i9dQZF1DXcBWIGoYBM5M",
+        ),
+        (
+            "http://open.spotify.com/user/stichzion/playlist/5Tw6qDFCrWSYUyOYTV35Jv",
+            Channel.SPOTIFY,
+            Op.PLAYLIST,
+            "5Tw6qDFCrWSYUyOYTV35Jv",
+        ),
+        (
+            "https://open.spotify.com/embed?uri=spotify%3Aalbum%3A36lJLPoPPOKNFddTAcirnc",
+            Channel.SPOTIFY,
+            Op.ALBUM,
+            "36lJLPoPPOKNFddTAcirnc",
+        ),
+        (
+            "https://spotify.link/example1",
+            Channel.SPOTIFY,
+            Op.REDIRECT,
+            "example1",
+        ),
+        (
+            "https://www.tiktok.com/share/video/7668090902816017671/",
+            Channel.TIKTOK,
+            Op.VIDEO_SHARE,
+            "7668090902816017671",
+        ),
+        (
+            "https://www.tiktok.com/@leenabhushan/video/6748451240264420610",
+            Channel.TIKTOK,
+            Op.VIDEO,
+            "6748451240264420610",
+        ),
+        (
+            "https://vm.tiktok.com/ZTR45GpSF/",
+            Channel.TIKTOK,
+            Op.SHORT_LINK,
+            "ZTR45GpSF",
+        ),
+        (
+            "https://www.tiktok.com/t/ZTRC5xgJp",
+            Channel.TIKTOK,
+            Op.SHORT_LINK,
+            "ZTRC5xgJp",
+        ),
+        (
+            "https://radiojavan.com/mp3s/mp3/Omid-Hajili-Boro-Boro",
+            Channel.RADIOJAVAN,
+            Op.SONG,
+            "Omid-Hajili-Boro-Boro",
+        ),
+        (
+            "https://play.radiojavan.com/video/arash-boro-boro",
+            Channel.RADIOJAVAN,
+            Op.VIDEO,
+            "arash-boro-boro",
+        ),
+        (
+            "https://play.radiojavan.com/podcast/dance-station-41",
+            Channel.RADIOJAVAN,
+            Op.PODCAST,
+            "dance-station-41",
+        ),
+        (
+            "https://play.radiojavan.com/playlist/mp3/0fe2abb66539",
+            Channel.RADIOJAVAN,
+            Op.PLAYLIST,
+            "0fe2abb66539",
+        ),
+        (
+            "https://rj.app/m/zE1g57yl",
+            Channel.RADIOJAVAN,
+            Op.SHORT_LINK,
+            "zE1g57yl",
+        ),
+        (
+            "https://example.org/file?sig=test%2Fvalue",
+            Channel.PH,
+            Op.PROBE,
+            None,
+        ),
+        ("https://example.org/replay.m3u8", Channel.PH, Op.HLS, None),
+        ("https://example.org/replay.mpd", Channel.PH, Op.DASH, None),
+    ],
+)
+def test_route(
+    links: LinkQueries,
+    url: str,
+    channel: Channel,
+    operation: Op,
+    identity: str | None,
+) -> None:
+    target = links.resolve(url)
+    assert (target.channel, target.operation, target.identity) == (
+        channel,
+        operation,
+        identity,
+    )
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://localhost/video.mp4",
+        "https://127.0.0.1/video.mp4",
+        "https://[::ffff:192.168.1.2]/a",
+        "https://trusted@example.org/abc",
+        "https://youtube.com/watch?v=jNQXAC9IVRw&v=evDhdIVfzXY",
+        "https://www.instagram.com/stories%2fnasa/314159/",
+        "https://www.instagram.com/reels/audio/1234/",
+        "https://open.spotify.com/search/Artemis",
+    ],
+)
+def test_unsupported_or_unsafe_links_do_not_fall_back(
+    links: LinkQueries, url: str
+) -> None:
+    with pytest.raises(LinkError):
+        links.resolve(url)
+
+
+def test_scan_keeps_order_and_error(links: LinkQueries) -> None:
+    text = (
+        "ورودی (youtu.be/jNQXAC9IVRw)، "
+        "https://localhost/secret "
+        "spotify:track:6qYkmqFsXbj8CQjAdbYz07"
+    )
+    # Persian punctuation is a text boundary, not a media identity.
+    first, invalid, last = links.scan(text)
+    assert first.target and first.target.identity == "jNQXAC9IVRw"
+    assert first.offset == text.index("youtu.be")
+    assert invalid.error == "unsafe_destination"
+    assert last.target and last.target.operation is Op.TRACK
+
+
+async def test_opaque_links_follow_only_redirect_hops() -> None:
+    source = "https://t.co/a"
+    intermediate = "https://bit.ly/b"
+    destination = "https://youtube.com/watch?v=jNQXAC9IVRw"
+    redirect = RedirectFixture(
+        {source: intermediate, intermediate: destination}
+    )
+    links = _queries(redirect)
+    result = await links.follow(links.resolve(source))
+    assert result.operation is Op.VIDEO
+    assert result.identity == "jNQXAC9IVRw"
+    assert redirect.calls == [source, intermediate]
+
+
+async def test_redirect_cycle_and_source_mismatch_are_distinct() -> None:
+    a, b = "https://t.co/a", "https://bit.ly/b"
+    source = "https://spotify.link/example1"
+    redirect = RedirectFixture({a: b, b: a, source: "https://example.org/"})
+    links = _queries(redirect)
+    with pytest.raises(LinkError, match="short_link_cycle"):
+        await links.follow(links.resolve(a))
+    with pytest.raises(LinkError, match="unexpected_short_link_destination"):
+        await links.follow(links.resolve(source))

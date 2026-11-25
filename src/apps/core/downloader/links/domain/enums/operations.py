@@ -1,0 +1,28 @@
+from enum import StrEnum
+
+
+class LinkOperation(StrEnum):
+    VIDEO = "video"
+    SHORTS = "shorts"
+    SEARCH = "search"
+    POST = "post"
+    REEL = "reel"
+    STORY = "story"
+    HIGHLIGHT = "highlight"
+    SHARED_POST = "shared_post"
+    SHARED_REEL = "shared_reel"
+    SPACE = "space"
+    PIN = "pin"
+    TRACK = "track"
+    SET = "set"
+    ALBUM = "album"
+    PLAYLIST = "playlist"
+    VIDEO_PLAYLIST = "video_playlist"
+    SONG = "song"
+    PODCAST = "podcast"
+    VIDEO_SHARE = "video_share"
+    SHORT_LINK = "short_link"
+    REDIRECT = "redirect"
+    PROBE = "probe"
+    HLS = "hls"
+    DASH = "dash"
