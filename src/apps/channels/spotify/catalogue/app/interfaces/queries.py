@@ -9,8 +9,6 @@ from src.apps.channels.spotify.catalogue.domain.results.tracks import (
 
 
 class ISpotifyCatalogue(Protocol):
-    async def track(self, track_id: str) -> SpotifyTrack: ...
-
     def album(
         self, album_id: str, token: SecretStr
     ) -> AsyncIterator[SpotifyTrack]: ...

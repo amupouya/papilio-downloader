@@ -1,4 +1,3 @@
-import re
 from collections.abc import AsyncIterator
 from dataclasses import replace
 
@@ -8,25 +7,18 @@ from src.apps.channels.spotify.catalogue.app.interfaces.gateway import (
     CollectionKind,
     ISpotifyGateway,
 )
+from src.apps.channels.spotify.catalogue.domain.identities import (
+    check_spotify_id,
+)
 from src.apps.channels.spotify.catalogue.domain.results.tracks import (
     SpotifyTrack,
 )
 from src.shared.media.errors import MediaSourceError
 
 
-def _check(media_id: str) -> None:
-    if not re.fullmatch(r"[A-Za-z0-9]{22}", media_id):
-        raise MediaSourceError("invalid_spotify_identity")
-
-
 class SpotifyCatalogue:
     def __init__(self, gateway: ISpotifyGateway) -> None:
         self.gateway = gateway
-
-    async def track(self, track_id: str) -> SpotifyTrack:
-        """Read public track metadata from its Spotify identity."""
-        _check(track_id)
-        return await self.gateway.track(track_id)
 
     def album(
         self, album_id: str, token: SecretStr
@@ -43,7 +35,7 @@ class SpotifyCatalogue:
     async def _items(
         self, kind: CollectionKind, media_id: str, token: SecretStr
     ) -> AsyncIterator[SpotifyTrack]:
-        _check(media_id)
+        check_spotify_id(media_id)
         position = 0
         next_url = None
         total = None
