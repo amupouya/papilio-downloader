@@ -1,4 +1,4 @@
-from src.apps.channels.ph.streams.domain.results.manifests import (
+from src.apps.core.downloader.media.domain.results.manifests import (
     HLSVariant,
     StreamTrack,
 )

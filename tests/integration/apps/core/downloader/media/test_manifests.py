@@ -2,8 +2,8 @@ import pytest
 from aiohttp import ClientSession, web
 from aiohttp.test_utils import TestServer
 
-from src.apps.channels.ph.streams.domain.errors import ManifestError
-from src.apps.channels.ph.streams.infra.http.transfers import ManifestTransfer
+from src.apps.core.downloader.media.domain.errors import ManifestError
+from src.apps.core.downloader.media.infra.http.streams import ManifestTransfer
 from src.shared.enums.manifests import ManifestFormat
 from src.shared.infra.http.client import PublicHTTPClient
 from src.shared.infra.http.network import PublicURL

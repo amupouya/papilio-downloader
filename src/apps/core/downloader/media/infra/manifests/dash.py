@@ -4,14 +4,14 @@ from defusedxml.common import DefusedXmlException
 from defusedxml.ElementTree import fromstring
 from yarl import URL
 
-from src.apps.channels.ph.streams.domain.errors import ManifestError
-from src.apps.channels.ph.streams.domain.results.manifests import (
+from src.apps.core.downloader.media.domain.errors import ManifestError
+from src.apps.core.downloader.media.domain.results.manifests import (
     ByteRange,
     Segment,
     StreamManifest,
     StreamTrack,
 )
-from src.apps.channels.ph.streams.infra.manifests.dash_templates import (
+from src.apps.core.downloader.media.infra.manifests.dash_templates import (
     MAX_TRACK_SEGMENTS,
     DASHTemplate,
 )

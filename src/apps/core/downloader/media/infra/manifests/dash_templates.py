@@ -3,7 +3,7 @@ from decimal import Decimal
 from math import ceil
 from xml.etree.ElementTree import Element
 
-from src.apps.channels.ph.streams.domain.errors import ManifestError
+from src.apps.core.downloader.media.domain.errors import ManifestError
 
 _DURATION = re.compile(r"PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?")
 MAX_TRACK_SEGMENTS = 4096

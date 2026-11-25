@@ -4,16 +4,18 @@ from contextlib import aclosing, asynccontextmanager
 
 from aiohttp import ClientResponse
 
-from src.apps.channels.ph.streams.domain.errors import ManifestError
-from src.apps.channels.ph.streams.domain.results.manifests import (
+from src.apps.core.downloader.media.domain.errors import ManifestError
+from src.apps.core.downloader.media.domain.results.manifests import (
     ByteRange,
     StreamManifest,
     StreamTrack,
 )
-from src.apps.channels.ph.streams.infra.manifests.dash import (
+from src.apps.core.downloader.media.infra.manifests.dash import (
     DASHManifestReader,
 )
-from src.apps.channels.ph.streams.infra.manifests.hls import HLSManifestReader
+from src.apps.core.downloader.media.infra.manifests.hls import (
+    HLSManifestReader,
+)
 from src.shared.enums.manifests import ManifestFormat
 from src.shared.infra.http.client import PublicHTTPClient
 from src.shared.infra.http.errors import HTTPFailure, PublicHTTPError

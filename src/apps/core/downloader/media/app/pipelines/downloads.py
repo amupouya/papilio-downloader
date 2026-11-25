@@ -3,13 +3,13 @@ from contextlib import asynccontextmanager
 
 from papilio.core.config import StorageConfig
 
-from src.apps.channels.ph.streams.app.interfaces.transfers import (
-    IManifestTransfer,
-)
-from src.apps.channels.ph.streams.domain.errors import ManifestError
 from src.apps.core.downloader.media.app.interfaces.downloads import (
     IDirectMedia,
 )
+from src.apps.core.downloader.media.app.interfaces.manifests import (
+    IManifestTransfer,
+)
+from src.apps.core.downloader.media.domain.errors import ManifestError
 from src.apps.core.downloader.media.domain.selection import MediaSelection
 from src.shared.enums.manifests import ManifestFormat
 from src.shared.infra.http.errors import PublicHTTPError

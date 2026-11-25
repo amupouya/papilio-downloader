@@ -1,8 +1,8 @@
 from m3u8 import M3U8
 from yarl import URL
 
-from src.apps.channels.ph.streams.domain.errors import ManifestError
-from src.apps.channels.ph.streams.domain.results.manifests import (
+from src.apps.core.downloader.media.domain.errors import ManifestError
+from src.apps.core.downloader.media.domain.results.manifests import (
     ByteRange,
     HLSRendition,
     HLSVariant,

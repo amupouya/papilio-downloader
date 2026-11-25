@@ -11,15 +11,15 @@ from papilio.infra.http.connection import HTTPConnection
 
 from src.apps.channels.ph.files.app.interfaces.sources import IFileSource
 from src.apps.channels.ph.pages.app.interfaces.extractors import IPageExtractor
-from src.apps.channels.ph.streams.app.interfaces.transfers import (
-    IManifestTransfer,
-)
 from src.apps.channels.youtube.videos.app.interfaces.downloads import (
     IYouTubeVideos,
 )
 from src.apps.core.downloader.links.app.interfaces.queries import ILinkQueries
 from src.apps.core.downloader.media.app.interfaces.downloads import (
     IDownloaderMedia,
+)
+from src.apps.core.downloader.media.app.interfaces.manifests import (
+    IManifestTransfer,
 )
 from src.bootstrap.api import create_api_app
 from src.settings.config import DownloaderSettings
