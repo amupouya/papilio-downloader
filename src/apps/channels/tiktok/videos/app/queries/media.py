@@ -1,17 +1,14 @@
-import re
-from typing import Literal
-
 from src.apps.channels.tiktok.videos.app.interfaces.catalogues import (
     ITikTokCatalogue,
 )
-from src.shared.enums.media import MediaKind
-from src.shared.media.errors import MediaSourceError
+from src.apps.channels.tiktok.videos.domain.selection import (
+    ShortLinkHost,
+    check_share_code,
+    check_username,
+    check_video_id,
+    check_video_media,
+)
 from src.shared.media.results import MediaCollection
-
-
-def _check(value: str, pattern: str) -> None:
-    if re.fullmatch(pattern, value) is None:
-        raise MediaSourceError("invalid_source_identity")
 
 
 class TikTokVideos:
@@ -20,8 +17,8 @@ class TikTokVideos:
 
     async def video(self, username: str, video_id: str) -> MediaCollection:
         """Read one public video as an original combined stream."""
-        _check(username, r"[A-Za-z0-9_.]{1,40}")
-        _check(video_id, r"[0-9]{1,24}")
+        check_username(username)
+        check_video_id(video_id)
         return await self._read(
             f"https://www.tiktok.com/@{username}/video/{video_id}",
             extractor="TikTok",
@@ -29,17 +26,17 @@ class TikTokVideos:
 
     async def share(self, video_id: str) -> MediaCollection:
         """Open a legacy share/video link without needing the username."""
-        _check(video_id, r"[0-9]{1,24}")
+        check_video_id(video_id)
         return await self._read(
             f"https://www.tiktok.com/share/video/{video_id}/",
             extractor="TikTok",
         )
 
     async def short_link(
-        self, code: str, *, host: Literal["vm", "vt", "web"] = "vm"
+        self, code: str, *, host: ShortLinkHost = "vm"
     ) -> MediaCollection:
         """Resolve the short forms supported by the native extractor."""
-        _check(code, r"[A-Za-z0-9_]{1,48}")
+        check_share_code(code)
         base = {
             "vm": "https://vm.tiktok.com",
             "vt": "https://vt.tiktok.com",
@@ -49,9 +46,5 @@ class TikTokVideos:
 
     async def _read(self, url: str, *, extractor: str) -> MediaCollection:
         result = await self.catalogue.read(url, extractor=extractor)
-        if (
-            len(result.items) != 1
-            or result.items[0].kind is not MediaKind.VIDEO
-        ):
-            raise MediaSourceError("unexpected_tiktok_media")
+        check_video_media(result)
         return result

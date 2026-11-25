@@ -4,12 +4,15 @@ from contextlib import asynccontextmanager
 from papilio.core.config import StorageConfig
 
 from src.apps.channels.media.app.interfaces.downloads import IDirectMedia
+from src.apps.channels.media.domain.selection import (
+    require_complete_track,
+    select_hls_variant,
+)
 from src.apps.channels.ph.streams.app.interfaces.transfers import (
     IManifestTransfer,
 )
 from src.apps.channels.ph.streams.domain.errors import ManifestError
 from src.shared.enums.manifests import ManifestFormat
-from src.shared.enums.media import MediaKind
 from src.shared.infra.http.errors import PublicHTTPError
 from src.shared.media.errors import MediaSourceError
 from src.shared.media.results import MediaAsset, MediaBody
@@ -39,21 +42,13 @@ class ChannelMedia:
                 asset.url, kind=asset.manifest, user_agent=asset.user_agent
             )
             if manifest.variants and asset.manifest is ManifestFormat.HLS:
-                variant = max(
-                    manifest.variants, key=lambda item: item.bandwidth
-                )
-                url = variant.url
-                if variant.audio:
-                    if asset.kind is not MediaKind.AUDIO:
-                        raise MediaSourceError("separate_audio_requires_merge")
-                    url = variant.audio[0].url
+                url = select_hls_variant(manifest.variants, asset.kind)
                 manifest = await self.streams.inspect(
                     url, kind=ManifestFormat.HLS, user_agent=asset.user_agent
                 )
-            if len(manifest.tracks) != 1:
-                raise MediaSourceError("no_single_complete_media_track")
+            track = require_complete_track(manifest.tracks)
             async with self.streams.open(
-                manifest.tracks[0],
+                track,
                 max_bytes=self.storage.max_file_size,
                 user_agent=asset.user_agent,
             ) as chunks:
