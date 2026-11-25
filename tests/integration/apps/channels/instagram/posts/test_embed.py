@@ -23,8 +23,9 @@ pytestmark = pytest.mark.integration
 
 
 @pytest.mark.parametrize("video_url", [True, False])
+@pytest.mark.parametrize("shared", [False, True])
 async def test_public_embed_keeps_all_slides(
-    settings: DownloaderSettings, video_url: bool
+    settings: DownloaderSettings, video_url: bool, shared: bool
 ) -> None:
     class LoginRequired(GalleryDL):
         async def extract(self, request: GalleryRequest) -> dict[str, object]:
@@ -43,7 +44,10 @@ async def test_public_embed_keeps_all_slides(
             target = self.urls.parse(url)
             assert target.host == "www.instagram.com"
             async with self.session.request(
-                method, server.make_url(target.path), headers=headers
+                method,
+                server.make_url(target.path),
+                headers=headers,
+                allow_redirects=False,
             ) as response:
                 yield response
 
@@ -80,19 +84,28 @@ async def test_public_embed_keeps_all_slides(
             text=f'<script>x({{"contextJSON":{dumps(data)}}})</script>'
         )
 
+    async def share(_: web.Request) -> web.Response:
+        raise web.HTTPFound("https://www.instagram.com/p/abc123/?igsh=public")
+
     origin = web.Application()
     origin.router.add_get("/p/abc123/embed/", embed)
+    origin.router.add_get("/share/p/share123/", share)
     async with TestServer(origin) as server, ClientSession() as session:
         app = create_api_app(settings, providers=(Fixtures(),))
         async with app.router.lifespan_context(app):
             posts = await app.state.dishka_container.get(IInstagramPosts)
+            read, key = (
+                (posts.shared_post, "share123")
+                if shared
+                else (posts.post, "abc123")
+            )
             if not video_url:
                 with pytest.raises(
                     MediaSourceError, match="incomplete_instagram_embed"
                 ):
-                    await posts.post("abc123")
+                    await read(key)
             else:
-                items = (await posts.post("abc123")).items
+                items = (await read(key)).items
                 assert [item.kind for item in items] == [
                     MediaKind.PHOTO,
                     MediaKind.VIDEO,

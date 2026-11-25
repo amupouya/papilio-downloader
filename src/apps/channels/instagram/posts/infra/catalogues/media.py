@@ -21,6 +21,11 @@ class PostsCatalogue:
             and (media := await self.embed.read("p", code)) is not None
         ):
             return media
+        if (
+            path == "share/p"
+            and (media := await self.embed.shared("p", code)) is not None
+        ):
+            return media
         path = f"{path}/{code}/"
         media = await self.gallery.read(
             instagram_request(path, subcategory="post"),

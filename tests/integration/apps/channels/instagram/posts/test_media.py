@@ -52,6 +52,11 @@ class UnavailableEmbed(InstagramEmbed):
     ) -> MediaCollection | None:
         return None
 
+    async def shared(
+        self, page: Literal["p", "reel"], code: str
+    ) -> MediaCollection | None:
+        return None
+
 
 async def test_post_downloads_every_slide_in_source_order(
     settings: DownloaderSettings,

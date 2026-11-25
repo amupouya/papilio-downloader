@@ -1,4 +1,4 @@
-from collections.abc import Mapping
+from typing import Literal
 
 import pytest
 from dishka import Provider, Scope, provide
@@ -12,7 +12,8 @@ from src.bootstrap.api import create_api_app
 from src.settings.config import DownloaderSettings
 from src.shared.infra.gallerydl.client import GalleryDL
 from src.shared.infra.gallerydl.schemas import GalleryRequest
-from src.shared.infra.http.catalogues import CatalogueHTTP
+from src.shared.infra.instagram.client import InstagramEmbed
+from src.shared.media.results import MediaCollection
 
 pytestmark = pytest.mark.integration
 
@@ -58,19 +59,20 @@ async def test_resolved_instagram_operation_prepares_original_items(
             assert request.category == "instagram"
             return {"items": [{"url": url} for url in originals]}
 
-    class UnavailableEmbed(CatalogueHTTP):
+    class UnavailableEmbed(InstagramEmbed):
         async def read(
-            self,
-            url: str,
-            *,
-            headers: Mapping[str, str] | None = None,
-            max_bytes: int = 4 * 1024 * 1024,
-        ) -> bytes:
-            return b""
+            self, page: Literal["p", "reel"], code: str
+        ) -> MediaCollection | None:
+            return None
+
+        async def shared(
+            self, page: Literal["p", "reel"], code: str
+        ) -> MediaCollection | None:
+            return None
 
     class Fixtures(Provider):
         @provide(scope=Scope.APP, override=True)
-        def catalogue_http(self) -> CatalogueHTTP:
+        def embeds(self) -> InstagramEmbed:
             return UnavailableEmbed.__new__(UnavailableEmbed)
 
         @provide(scope=Scope.APP, override=True)

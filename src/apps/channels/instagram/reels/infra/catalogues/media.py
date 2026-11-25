@@ -21,6 +21,11 @@ class ReelsCatalogue:
             and (media := await self.embed.read("reel", code)) is not None
         ):
             return media
+        if (
+            path == "share/reel"
+            and (media := await self.embed.shared("reel", code)) is not None
+        ):
+            return media
         path = f"{path}/{code}/"
         media = await self.gallery.read(
             instagram_request(path, subcategory="reel"),
