@@ -1,5 +1,7 @@
 from urllib.parse import urlsplit
 
+from pydantic import SecretStr
+
 from src.apps.channels.soundcloud.search.app.interfaces.queries import (
     ISoundCloudSearch,
 )
@@ -36,13 +38,17 @@ class SpotifyMatching:
         self.tracks = tracks
         self.youtube = youtube
 
-    async def match(self, track: SpotifyTrack) -> SpotifyMatch:
+    async def match(
+        self, track: SpotifyTrack, *, youtube_session: SecretStr | None = None
+    ) -> SpotifyMatch:
         """Check the recording identity before selecting full audio."""
         phrase = f"{track.title} {' '.join(track.artists)}"[:200]
         try:
             asset = await self._soundcloud(track, phrase)
         except MediaSourceError:
-            asset = await self.youtube.select(track, phrase)
+            asset = await self.youtube.select(
+                track, phrase, session=youtube_session
+            )
             return SpotifyMatch(track, asset, DownloadChannel.YOUTUBE)
         return SpotifyMatch(track, asset, DownloadChannel.SOUNDCLOUD)
 

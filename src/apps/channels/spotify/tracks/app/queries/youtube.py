@@ -1,3 +1,5 @@
+from pydantic import SecretStr
+
 from src.apps.channels.spotify.tracks.domain.identity import (
     same_artist,
     same_duration,
@@ -21,7 +23,14 @@ class YouTubeMatches:
         self.search = search
         self.audio = audio
 
-    async def select(self, track: SpotifyTrack, query: str) -> MediaAsset:
+    async def select(
+        self,
+        track: SpotifyTrack,
+        query: str,
+        *,
+        session: SecretStr | None = None,
+    ) -> MediaAsset:
+        """Select the same recording, optionally using a YouTube session."""
         try:
             page = await self.search.search(SearchRequest(query=query))
         except YouTubeSearchError:
@@ -36,7 +45,7 @@ class YouTubeMatches:
             ):
                 continue
             try:
-                asset = await self.audio.select(hit.video_id)
+                asset = await self.audio.select(hit.video_id, session=session)
             except MediaSourceError:
                 continue
             if (

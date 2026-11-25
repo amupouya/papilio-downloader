@@ -14,9 +14,17 @@ def same_duration(track: SpotifyTrack, seconds: float | None) -> bool:
 def same_title(track: SpotifyTrack, title: str | None) -> bool:
     if title is None:
         return False
-    expected = _identity(track.title)
+    name = _identity(track.title)
     credit = _identity(" & ".join(track.artists))
-    return _identity(title) in {expected, f"{credit} - {expected}"}
+    expected = {name, f"{credit} - {name}"}
+    candidate = _identity(title)
+    if candidate in expected:
+        return True
+    for label in ("official audio", "official video", "official music video"):
+        candidate = candidate.removesuffix(f" ({label})").removesuffix(
+            f" [{label}]"
+        )
+    return candidate in expected
 
 
 def same_artist(track: SpotifyTrack, artist: str | None) -> bool:
