@@ -24,6 +24,8 @@ def same_title(track: SpotifyTrack, title: str | None) -> bool:
         "official audio",
         "official video",
         "official music video",
+        "official lyric video",
+        "official lyrics video",
         "original audio",
     ):
         candidate = candidate.removesuffix(f" ({label})").removesuffix(

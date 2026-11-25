@@ -10,9 +10,11 @@ pytestmark = pytest.mark.unit
     ("title", "same"),
     [
         ("Original Artist - My Song (Official Music Video)", True),
+        ("Original Artist - My Song (Official Lyric Video)", True),
         ("My Song [Official Audio]", True),
         ("My Song (Live)", False),
         ("My Song (Remix) [Official Audio]", False),
+        ("My Song (Live) [Official Lyric Video]", False),
         ("Other Artist - My Song (Official Audio)", False),
     ],
 )
