@@ -6,6 +6,12 @@ from papilio.providers.db import PGProvider
 from papilio.providers.http import HTTPProvider
 from papilio.security.passwords import PasswordHasher
 
+from src.apps.core.downloader.download.app.interfaces.sources import (
+    IDownloadSource,
+)
+from src.apps.core.downloader.download.infra.channels.instagram import (
+    InstagramDownloadSource,
+)
 from src.bootstrap.providers.public_http import PublicHTTPProvider
 from src.bootstrap.telegram import TelegramDispatcherProvider
 from src.settings.config import DownloaderSettings
@@ -48,6 +54,12 @@ class ExtractionProvider(Provider):
         return YTDLP(process)
 
 
+class ChannelDownloadsProvider(Provider):
+    scope = Scope.APP
+
+    instagram = provide(InstagramDownloadSource, provides=IDownloadSource)
+
+
 def infrastructure_providers(settings: DownloaderSettings) -> list[Provider]:
     """Bind infrastructure through native scopes.
 
@@ -67,6 +79,8 @@ def infrastructure_providers(settings: DownloaderSettings) -> list[Provider]:
         ExtractionProvider(),
         TelegramDispatcherProvider(settings.app.modules),
     ]
+    if {"src.apps.core", "src.apps.channels"}.issubset(settings.app.modules):
+        providers.append(ChannelDownloadsProvider())
     if settings.http is not None:
         providers.append(
             HTTPProvider(
