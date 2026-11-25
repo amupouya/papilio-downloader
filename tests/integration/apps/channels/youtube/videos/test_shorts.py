@@ -4,12 +4,12 @@ from contextlib import asynccontextmanager
 import pytest
 from dishka import Provider, Scope, provide
 
-from src.apps.channels.youtube.shorts.app.interfaces.downloads import (
-    IYouTubeShorts,
-)
 from src.apps.channels.youtube.videos.app.interfaces.downloads import (
     IVideoTransfer,
     IYouTubeVideos,
+)
+from src.apps.channels.youtube.videos.app.interfaces.shorts import (
+    IYouTubeShorts,
 )
 from src.apps.channels.youtube.videos.domain.dtos.downloads import VideoRequest
 from src.apps.channels.youtube.videos.domain.results.downloads import (

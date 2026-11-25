@@ -5,8 +5,14 @@ from src.apps.channels.youtube.videos.app.interfaces.downloads import (
     IVideoTransfer,
     IYouTubeVideos,
 )
+from src.apps.channels.youtube.videos.app.interfaces.shorts import (
+    IYouTubeShorts,
+)
 from src.apps.channels.youtube.videos.app.pipelines.downloads import (
     VideoDownloads,
+)
+from src.apps.channels.youtube.videos.app.pipelines.shorts import (
+    ShortDownloads,
 )
 from src.apps.channels.youtube.videos.infra.catalogues.videos import (
     YouTubeCatalogue,
@@ -20,3 +26,4 @@ class YouTubeVideosProvider(Provider):
     catalogue = provide(YouTubeCatalogue, provides=IVideoCatalogue)
     transfer = provide(VideoTransfer, provides=IVideoTransfer)
     downloads = provide(VideoDownloads, provides=IYouTubeVideos)
+    shorts = provide(ShortDownloads, provides=IYouTubeShorts)
