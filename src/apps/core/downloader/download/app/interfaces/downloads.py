@@ -1,0 +1,9 @@
+from collections.abc import AsyncIterator
+from typing import Protocol
+
+from src.apps.core.downloader.download.domain.results.files import DownloadItem
+from src.apps.core.downloader.links.domain.results.targets import LinkTarget
+
+
+class IDownload(Protocol):
+    def store(self, target: LinkTarget) -> AsyncIterator[DownloadItem]: ...
