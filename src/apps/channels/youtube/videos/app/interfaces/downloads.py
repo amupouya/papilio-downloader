@@ -2,6 +2,7 @@ from contextlib import AbstractAsyncContextManager
 from typing import Protocol
 
 from src.apps.channels.youtube.videos.domain.dtos.downloads import VideoRequest
+from src.apps.channels.youtube.videos.domain.enums.pages import VideoPage
 from src.apps.channels.youtube.videos.domain.results.downloads import (
     VideoDownload,
     VideoSource,
@@ -10,7 +11,11 @@ from src.apps.channels.youtube.videos.domain.results.downloads import (
 
 class IVideoCatalogue(Protocol):
     async def select(
-        self, request: VideoRequest, *, max_bytes: int
+        self,
+        request: VideoRequest,
+        *,
+        max_bytes: int,
+        page: VideoPage = VideoPage.WATCH,
     ) -> VideoSource:
         """Select one ready source matching the quality and size limits."""
         ...
@@ -26,7 +31,7 @@ class IVideoTransfer(Protocol):
 
 class IYouTubeVideos(Protocol):
     def open(
-        self, request: VideoRequest
+        self, request: VideoRequest, *, page: VideoPage = VideoPage.WATCH
     ) -> AbstractAsyncContextManager[VideoDownload]:
         """Select a ready YouTube video and open its original file stream."""
         ...

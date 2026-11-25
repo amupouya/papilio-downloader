@@ -1,4 +1,5 @@
 from src.apps.channels.youtube.videos.domain.dtos.downloads import VideoRequest
+from src.apps.channels.youtube.videos.domain.enums.pages import VideoPage
 from src.shared.infra.ytdlp.schemas import ExtractionRequest
 
 _PLAYER_HEADERS = frozenset(
@@ -14,10 +15,17 @@ _PLAYER_HEADERS = frozenset(
 
 class YouTubeExtraction:
     @staticmethod
-    def ready_mp4(request: VideoRequest, max_bytes: int) -> ExtractionRequest:
+    def ready_mp4(
+        request: VideoRequest, max_bytes: int, *, page: VideoPage
+    ) -> ExtractionRequest:
         """Build the native selection for one complete ready MP4."""
+        path = (
+            f"/shorts/{request.video_id}"
+            if page is VideoPage.SHORTS
+            else f"/watch?v={request.video_id}"
+        )
         return ExtractionRequest(
-            url=f"https://www.youtube.com/watch?v={request.video_id}",
+            url=f"https://www.youtube.com{path}",
             extractor="Youtube",
             hosts=("youtube.com", "youtubei.googleapis.com"),
             format_sort=("res", "br"),

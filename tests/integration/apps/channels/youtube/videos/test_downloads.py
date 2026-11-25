@@ -7,6 +7,7 @@ from src.apps.channels.youtube.videos.app.pipelines.downloads import (
     VideoDownloads,
 )
 from src.apps.channels.youtube.videos.domain.dtos.downloads import VideoRequest
+from src.apps.channels.youtube.videos.domain.enums.pages import VideoPage
 from src.apps.channels.youtube.videos.domain.errors import VideoDownloadError
 from src.apps.channels.youtube.videos.domain.results.downloads import (
     VideoDetails,
@@ -31,10 +32,15 @@ class SourceCatalogue:
         self.url = url
 
     async def select(
-        self, request: VideoRequest, *, max_bytes: int
+        self,
+        request: VideoRequest,
+        *,
+        max_bytes: int,
+        page: VideoPage = VideoPage.WATCH,
     ) -> VideoSource:
         assert request.video_id == _VIDEO.id
         assert max_bytes == 20
+        assert page is VideoPage.WATCH
         return VideoSource(_VIDEO, self.url, 10)
 
 

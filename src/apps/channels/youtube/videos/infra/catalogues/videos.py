@@ -1,4 +1,5 @@
 from src.apps.channels.youtube.videos.domain.dtos.downloads import VideoRequest
+from src.apps.channels.youtube.videos.domain.enums.pages import VideoPage
 from src.apps.channels.youtube.videos.domain.errors import VideoDownloadError
 from src.apps.channels.youtube.videos.domain.results.downloads import (
     VideoSource,
@@ -18,19 +19,24 @@ class YouTubeCatalogue:
         self.extractor = extractor
 
     async def select(
-        self, request: VideoRequest, *, max_bytes: int
+        self,
+        request: VideoRequest,
+        *,
+        max_bytes: int,
+        page: VideoPage = VideoPage.WATCH,
     ) -> VideoSource:
         """Read one ready YouTube file within the selected quality and size.
 
         Args:
             request: One video identity and maximum quality height.
             max_bytes: Maximum original file size in bytes.
+            page: Canonical YouTube page to use for extraction.
         Returns:
             The selected source and its public video metadata.
         Raises:
             VideoDownloadError: A compatible source could not be selected.
         """
-        selection = YouTubeExtraction.ready_mp4(request, max_bytes)
+        selection = YouTubeExtraction.ready_mp4(request, max_bytes, page=page)
         try:
             raw = await self.extractor.extract(selection)
         except ExtractionError as error:
