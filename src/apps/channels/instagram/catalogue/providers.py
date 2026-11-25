@@ -1,10 +1,10 @@
 from dishka import Provider, Scope, provide
 
-from src.apps.channels.instagram.catalogue.app.interfaces.catalogues import (
-    IInstagramCatalogue,
-)
 from src.apps.channels.instagram.catalogue.infra.catalogues.media import (
     InstagramCatalogue,
+)
+from src.apps.channels.instagram.catalogue.interfaces import (
+    IInstagramCatalogue,
 )
 
 

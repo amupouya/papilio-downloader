@@ -1,7 +1,7 @@
 import re
 from base64 import urlsafe_b64encode
 
-from src.apps.channels.instagram.catalogue.app.interfaces.catalogues import (
+from src.apps.channels.instagram.catalogue.interfaces import (
     IInstagramCatalogue,
 )
 from src.shared.media.errors import MediaSourceError

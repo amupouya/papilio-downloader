@@ -1,6 +1,6 @@
 import re
 
-from src.apps.channels.instagram.catalogue.app.interfaces.catalogues import (
+from src.apps.channels.instagram.catalogue.interfaces import (
     IInstagramCatalogue,
 )
 from src.shared.enums.media import MediaKind
