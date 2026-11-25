@@ -19,9 +19,18 @@ from src.shared.media.errors import MediaSourceError
 pytestmark = pytest.mark.integration
 
 
-@pytest.mark.parametrize("member", [None, "2", "3"])
+@pytest.mark.parametrize(
+    ("story_id", "owner_id", "member"),
+    [
+        ("2", "12", None),
+        ("2_12", 12, "2"),
+        ("2", "12", "3"),
+        ("Op9x1eQ", 12, None),
+        ("Op9x1eQ", 12, "2"),
+    ],
+)
 async def test_public_story_polling_preserves_files_and_exact_selection(
-    member: str | None,
+    story_id: str, owner_id: str | int, member: str | None
 ) -> None:
     reads = 0
     posted = []
@@ -42,6 +51,7 @@ async def test_public_story_polling_preserves_files_and_exact_selection(
             "username": "public",
             "serverType": "stories",
             "user": {
+                "id": owner_id,
                 "username": "public",
                 "is_private": False,
                 "reels": [
@@ -50,7 +60,11 @@ async def test_public_story_polling_preserves_files_and_exact_selection(
                         "is_video": False,
                         "display_url": "photo-value",
                     },
-                    {"id": "2", "is_video": True, "video_url": "video-value"},
+                    {
+                        "id": story_id,
+                        "is_video": True,
+                        "video_url": "video-value",
+                    },
                 ],
             },
         }
@@ -88,7 +102,7 @@ async def test_public_story_polling_preserves_files_and_exact_selection(
         viewer = InstagramStoryViewer(
             StoryPolling(LocalHTTP(session, PublicURL()))
         )
-        if member == "3":
+        if member == "3" or (member == "2" and story_id == "Op9x1eQ"):
             with pytest.raises(
                 MediaSourceError, match="instagram_story_unavailable"
             ):
@@ -100,6 +114,8 @@ async def test_public_story_polling_preserves_files_and_exact_selection(
                 if member is None
                 else [MediaKind.VIDEO]
             )
-            assert group.items[-1].metadata.source_id == "2"
+            assert group.items[-1].metadata.source_id == (
+                None if story_id == "Op9x1eQ" else "2"
+            )
     assert posted[0] == "40" and posted[-1] == "41\x1e1"
     assert loads(posted[1][2:])[1]["username"] == "public"

@@ -26,21 +26,21 @@ class StoryMediaMapper:
             == result.user.username.casefold()
         ):
             raise MediaSourceError("instagram_story_identity_mismatch")
+        items = result.user.reels
         if any(
-            "_" in story.id and story.id.partition("_")[2] != result.user.id
-            for story in result.user.reels
+            "_" in story.id
+            and story.id.partition("_")[2] != str(result.user.id)
+            for story in items
         ):
             raise MediaSourceError("instagram_story_identity_mismatch")
-        stories = {story.media_id: story for story in result.user.reels}
-        if len(stories) != len(result.user.reels):
+        if len({story.media_id or story.id for story in items}) != len(items):
             raise MediaSourceError("incomplete_instagram_story_tray")
         if media_id is not None:
-            selected = stories.get(media_id)
-            if selected is None:
+            items = tuple(
+                story for story in items if story.media_id == media_id
+            )
+            if not items:
                 raise MediaSourceError("instagram_story_unavailable")
-            items = (selected,)
-        else:
-            items = result.user.reels
         return MediaSourceMapper.collection(
             {
                 "items": [
@@ -69,7 +69,7 @@ class StoryMediaMapper:
             "url": str(cls._assets.with_query(url=payload)),
             "ext": extension,
             "id": story.media_id,
-            "title": f"{owner} {story.media_id}",
+            "title": f"{owner} {story.media_id or story.id}",
             "uploader": owner,
             "upload_date": str(story.taken_at) if story.taken_at else None,
             "thumbnail": str(cls._assets.with_query(url=story.display_url))

@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, NonNegativeInt
 
@@ -12,7 +12,9 @@ class ViewerHandshake(BaseModel):
 
 
 class ViewerStory(BaseModel):
-    id: str = Field(pattern=r"^[0-9]{1,24}(?:_[0-9]{1,24})?$")
+    id: str = Field(
+        pattern=r"^(?:[A-Za-z0-9][A-Za-z0-9-]{0,63}|[0-9]{1,24}_[0-9]{1,24})$"
+    )
     is_video: bool
     video_url: str | None = Field(default=None, repr=False, max_length=16000)
     display_url: str | None = Field(default=None, repr=False, max_length=16000)
@@ -20,12 +22,19 @@ class ViewerStory(BaseModel):
     taken_at: NonNegativeInt | None = None
 
     @property
-    def media_id(self) -> str:
-        return self.id.partition("_")[0]
+    def media_id(self) -> str | None:
+        identity = self.id.partition("_")[0]
+        return (
+            identity if len(identity) <= 24 and identity.isdecimal() else None
+        )
 
 
 class ViewerAccount(BaseModel):
-    id: str | None = Field(default=None, pattern=r"^[0-9]{1,24}$")
+    id: (
+        Annotated[str, Field(pattern=r"^[0-9]{1,24}$")]
+        | Annotated[int, Field(strict=True, gt=0)]
+        | None
+    ) = None
     username: str
     is_private: Literal[False]
     reels: tuple[ViewerStory, ...] = Field(min_length=1, max_length=50)
