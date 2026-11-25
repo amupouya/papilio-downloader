@@ -1,6 +1,8 @@
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 
+from src.shared.media.metadata import MediaMetadata
+
 
 @dataclass(frozen=True, slots=True)
 class VideoDetails:
@@ -8,6 +10,8 @@ class VideoDetails:
     title: str
     height: int
     duration_seconds: float
+    metadata: MediaMetadata = field(default_factory=MediaMetadata)
+    artwork_url: str | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True, slots=True)

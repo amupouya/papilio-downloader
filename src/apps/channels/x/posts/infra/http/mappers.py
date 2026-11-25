@@ -25,7 +25,20 @@ class XEmbedMapper:
             raise MediaSourceError("x_post_identity_mismatch")
         if not post.media:
             return None
-        items = [cls._media(item) for item in post.media]
+        facts = {
+            "description": post.text,
+            "upload_date": post.created_at,
+            "uploader": post.user.name if post.user else None,
+            "uploader_id": post.user.screen_name if post.user else None,
+            "like_count": post.favorite_count,
+            "comment_count": post.conversation_count,
+            "repost_count": post.retweet_count,
+            "language": post.lang,
+        }
+        items = [
+            {**facts, **cls._media(item), "id": f"{post_id}-{index}"}
+            for index, item in enumerate(post.media, 1)
+        ]
         return MediaSourceMapper.collection(
             {"items": items}, hosts=("twimg.com",)
         )
@@ -41,7 +54,15 @@ class XEmbedMapper:
             variants = item.video_info.variants
             direct = (v for v in variants if v.content_type == "video/mp4")
             if best := max(direct, key=lambda v: v.bitrate, default=None):
-                return {"url": best.url, "ext": "mp4"}
+                duration = item.video_info.duration_millis
+                return {
+                    "url": best.url,
+                    "ext": "mp4",
+                    "thumbnail": item.media_url_https,
+                    "duration": duration / 1000
+                    if duration is not None
+                    else None,
+                }
             for variant in variants:
                 if variant.content_type in {
                     "application/x-mpegURL",

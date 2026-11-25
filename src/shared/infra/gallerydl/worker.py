@@ -20,6 +20,7 @@ from src.shared.infra.http.sessions import (
     public_http_session,
     worker_proxy_port,
 )
+from src.shared.infra.media.metadata import ProviderFacts
 
 
 def extract(
@@ -92,6 +93,7 @@ def _read(
                     item.update(
                         url=target.removeprefix("ytdl:"), protocol="m3u8"
                     )
+                item.update(ProviderFacts.select(metadata))
                 headers = metadata.get("_http_headers")
                 if isinstance(headers, dict):
                     agent = headers.get("User-Agent")

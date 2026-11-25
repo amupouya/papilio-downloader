@@ -6,6 +6,7 @@ from yt_dlp.utils import DownloadError
 
 from src.shared.infra.extraction.errors import ExtractionError
 from src.shared.infra.http.client import PublicHTTPClient
+from src.shared.infra.media.metadata import ProviderFacts
 from src.shared.infra.ytdlp.schemas import ExtractionRequest
 from src.shared.infra.ytdlp.transport import ExtractionTransport
 
@@ -100,6 +101,7 @@ def extract(
 
 def _project(metadata: dict[str, object]) -> dict[str, object]:
     result = {key: metadata[key] for key in _FIELDS if key in metadata}
+    result.update(ProviderFacts.select(metadata))
     headers = metadata.get("http_headers")
     if isinstance(headers, dict) and isinstance(
         user_agent := headers.get("User-Agent"), str

@@ -1,15 +1,46 @@
-from pydantic import BaseModel, Field, NonNegativeFloat, PositiveInt
+from pydantic import (
+    BaseModel,
+    Field,
+    NonNegativeFloat,
+    NonNegativeInt,
+    PositiveInt,
+)
 
 
-class ExtractedMedia(BaseModel):
+class ExtractedFacts(BaseModel):
+    id: str | int | None = None
+    description: str | None = None
+    uploader: str | None = None
+    uploader_id: str | None = None
+    channel: str | None = None
+    album: str | None = None
+    width: NonNegativeInt | None = None
+    height: NonNegativeInt | None = None
+    upload_date: str | None = None
+    release_date: str | None = None
+    like_count: NonNegativeInt | None = None
+    dislike_count: NonNegativeInt | None = None
+    comment_count: NonNegativeInt | None = None
+    view_count: NonNegativeInt | None = None
+    repost_count: NonNegativeInt | None = None
+    share_count: NonNegativeInt | None = None
+    save_count: NonNegativeInt | None = None
+    download_count: NonNegativeInt | None = None
+    language: str | None = None
+    license: str | None = None
+    availability: str | None = None
+    tags: tuple[str, ...] | None = None
+    categories: tuple[str, ...] | None = None
+    artists: tuple[str, ...] | None = None
+
+
+class ExtractedMedia(ExtractedFacts):
     url: str = Field(max_length=8192, repr=False)
     extension: str | None = None
     ext: str | None = None
     title: str | None = None
-    description: str | None = None
     track: str | None = None
     artist: str | None = None
-    uploader: str | None = None
     thumbnail: str | None = Field(default=None, repr=False)
     filesize: PositiveInt | None = None
     duration: NonNegativeFloat | None = None

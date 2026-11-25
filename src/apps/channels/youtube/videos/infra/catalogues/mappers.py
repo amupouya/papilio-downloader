@@ -9,6 +9,8 @@ from src.apps.channels.youtube.videos.domain.results.downloads import (
 from src.apps.channels.youtube.videos.infra.catalogues.schemas import (
     ReadyVideo,
 )
+from src.shared.infra.media.mappers import MediaSourceMapper
+from src.shared.infra.media.schemas import ExtractedFacts
 
 
 class YouTubeSourceMapper:
@@ -19,6 +21,7 @@ class YouTubeSourceMapper:
         """Map a valid selected provider response to a source for transfer."""
         try:
             source = ReadyVideo.model_validate(data)
+            facts = ExtractedFacts.model_validate(data)
             destination = urlsplit(source.url)
         except ValueError:
             raise VideoDownloadError("invalid_youtube_source") from None
@@ -37,7 +40,14 @@ class YouTubeSourceMapper:
         ):
             raise VideoDownloadError("invalid_youtube_source")
         details = VideoDetails(
-            source.id, source.title, source.height, source.duration
+            source.id,
+            source.title,
+            source.height,
+            source.duration,
+            MediaSourceMapper.facts(facts),
+            MediaSourceMapper.artwork(
+                source.thumbnail, ("ytimg.com", "googleusercontent.com")
+            ),
         )
         return VideoSource(
             details,

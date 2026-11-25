@@ -17,4 +17,5 @@ class ReadyVideo(BaseModel):
     filesize: PositiveInt | None = None
     live_status: str | None = None
     has_drm: bool | str | None = None
+    thumbnail: str | None = Field(default=None, repr=False)
     http_headers: dict[str, str] = Field(default_factory=dict, repr=False)

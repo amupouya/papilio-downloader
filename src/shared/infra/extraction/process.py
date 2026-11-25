@@ -72,7 +72,7 @@ class ExtractorProcess:
                     await process.stdin.send(request.encode())
                 reply = bytearray()
                 async for chunk in process.stdout:
-                    if len(reply) + len(chunk) > 128 * 1024:
+                    if len(reply) + len(chunk) > 3 * 1024 * 1024:
                         raise ExtractionError("extraction_reply_too_large")
                     reply.extend(chunk)
                 status = await process.wait()

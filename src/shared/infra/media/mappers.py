@@ -5,8 +5,13 @@ from pydantic import ValidationError
 
 from src.shared.enums.manifests import ManifestFormat
 from src.shared.enums.media import MediaKind
-from src.shared.infra.media.schemas import ExtractedCollection, ExtractedMedia
+from src.shared.infra.media.schemas import (
+    ExtractedCollection,
+    ExtractedFacts,
+    ExtractedMedia,
+)
 from src.shared.media.errors import MediaSourceError
+from src.shared.media.metadata import MediaMetadata
 from src.shared.media.results import MediaAsset, MediaCollection
 
 _TYPES = {
@@ -21,6 +26,42 @@ _TYPES = {
 
 
 class MediaSourceMapper:
+    @classmethod
+    def artwork(cls, url: str | None, hosts: tuple[str, ...]) -> str | None:
+        if url and cls._valid_url(url, hosts):
+            return url
+        return None
+
+    @staticmethod
+    def facts(item: ExtractedFacts) -> MediaMetadata:
+        """Keep public facts separate from signed transfer URLs and headers."""
+        return MediaMetadata(
+            source_id=str(item.id) if item.id is not None else None,
+            description=item.description,
+            author=item.uploader or item.channel,
+            author_id=item.uploader_id,
+            album=item.album,
+            published_at=item.upload_date or item.release_date,
+            width=item.width,
+            height=item.height,
+            views=item.view_count,
+            likes=item.like_count,
+            comments=item.comment_count,
+            reposts=item.repost_count
+            if item.repost_count is not None
+            else item.share_count,
+            downloads=item.download_count,
+            saves=item.save_count,
+            dislikes=item.dislike_count,
+            channel=item.channel,
+            license=item.license,
+            language=item.language,
+            availability=item.availability,
+            tags=item.tags or (),
+            categories=item.categories or (),
+            artists=item.artists or (),
+        )
+
     @classmethod
     def collection(
         cls, raw: dict[str, object], *, hosts: tuple[str, ...]
@@ -79,9 +120,8 @@ class MediaSourceMapper:
             manifest=manifest,
             user_agent=item.http_headers.get("User-Agent"),
             artist=item.artist or item.uploader,
-            artwork_url=item.thumbnail
-            if item.thumbnail and cls._valid_url(item.thumbnail, hosts)
-            else None,
+            artwork_url=cls.artwork(item.thumbnail, hosts),
+            metadata=cls.facts(item),
         )
 
     @staticmethod

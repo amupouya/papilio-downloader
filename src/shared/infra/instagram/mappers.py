@@ -38,12 +38,29 @@ class InstagramEmbedMapper:
         else:
             nodes = (post,)
         items = []
-        for node in nodes:
+        for index, node in enumerate(nodes, 1):
             url = node.video_url if node.is_video else node.display_url
             if not url:
                 raise MediaSourceError("incomplete_instagram_embed")
             items.append(
-                {"url": url, "ext": "mp4" if node.is_video else "jpg"}
+                {
+                    "url": url,
+                    "ext": "mp4" if node.is_video else "jpg",
+                    "id": node.id or f"{code}-{index}",
+                    "description": post.caption,
+                    "uploader": post.author,
+                    "like_count": post.likes,
+                    "comment_count": post.comments,
+                    "view_count": post.video_view_count,
+                    "duration": node.video_duration,
+                    "width": node.dimensions.width
+                    if node.dimensions
+                    else None,
+                    "height": node.dimensions.height
+                    if node.dimensions
+                    else None,
+                    "thumbnail": node.display_url if node.is_video else None,
+                }
             )
         return MediaSourceMapper.collection(
             {"items": items}, hosts=INSTAGRAM_MEDIA_HOSTS

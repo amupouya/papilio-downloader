@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, NonNegativeInt
 
 
 class PostVariant(BaseModel):
@@ -11,6 +11,12 @@ class PostVariant(BaseModel):
 
 class PostVideo(BaseModel):
     variants: tuple[PostVariant, ...]
+    duration_millis: NonNegativeInt | None = None
+
+
+class PostUser(BaseModel):
+    name: str | None = None
+    screen_name: str | None = None
 
 
 class PostMedia(BaseModel):
@@ -21,6 +27,13 @@ class PostMedia(BaseModel):
 
 class EmbeddedPost(BaseModel):
     id_str: str
+    text: str | None = None
+    created_at: str | None = None
+    user: PostUser | None = None
+    favorite_count: NonNegativeInt | None = None
+    conversation_count: NonNegativeInt | None = None
+    retweet_count: NonNegativeInt | None = None
+    lang: str | None = None
     media: tuple[PostMedia, ...] = Field(
         default=(), alias="mediaDetails", max_length=20
     )

@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 
 from src.shared.enums.manifests import ManifestFormat
 from src.shared.enums.media import MediaKind
+from src.shared.media.metadata import MediaMetadata
 
 
 @dataclass(frozen=True, slots=True)
@@ -17,6 +18,7 @@ class MediaAsset:
     user_agent: str | None = field(default=None, repr=False)
     artist: str | None = None
     artwork_url: str | None = field(default=None, repr=False)
+    metadata: MediaMetadata = field(default_factory=MediaMetadata)
 
 
 @dataclass(frozen=True, slots=True)
