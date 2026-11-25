@@ -8,10 +8,14 @@ from dishka import Provider, Scope, provide
 from src.apps.channels.youtube.search.app.interfaces.queries import (
     IYouTubeSearch,
 )
+from src.apps.channels.youtube.search.app.queries.pages import YouTubeSearch
 from src.apps.channels.youtube.search.domain.dtos.queries import SearchRequest
 from src.apps.channels.youtube.search.domain.errors import YouTubeSearchError
 from src.apps.channels.youtube.search.infra.http import (
     requests as search_requests,
+)
+from src.apps.channels.youtube.search.infra.http.client import (
+    YouTubeSearchGateway,
 )
 from src.bootstrap.api import create_api_app
 from src.settings.config import DownloaderSettings
@@ -197,10 +201,6 @@ async def test_search_and_continuation_through_registered_gateway(
 async def test_unrecognised_response_is_not_an_empty_search(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from src.apps.channels.youtube.search.infra.http.client import (
-        YouTubeSearch,
-    )
-
     async def consent(_: web.Request) -> web.Response:
         return web.Response(
             text="<html>Consent required</html>", content_type="text/html"
@@ -213,9 +213,8 @@ async def test_unrecognised_response_is_not_an_empty_search(
         port = base.port
         assert port is not None
         monkeypatch.setattr(search_requests, "_ORIGIN", base)
-        search = YouTubeSearch(
-            PublicHTTPClient(session, PublicURL(frozenset({port})))
-        )
+        transport = PublicHTTPClient(session, PublicURL(frozenset({port})))
+        search = YouTubeSearch(YouTubeSearchGateway(transport))
         with pytest.raises(
             YouTubeSearchError, match="invalid_search_response"
         ):

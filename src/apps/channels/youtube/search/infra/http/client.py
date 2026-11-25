@@ -1,11 +1,10 @@
 from anyio import fail_after
 from pydantic import ValidationError
 
-from src.apps.channels.youtube.search.domain.dtos.queries import SearchRequest
 from src.apps.channels.youtube.search.domain.errors import YouTubeSearchError
 from src.apps.channels.youtube.search.domain.results.pages import (
     SearchCursor,
-    SearchPage,
+    SourcePage,
 )
 from src.apps.channels.youtube.search.infra.http.documents import (
     SearchDocument,
@@ -24,35 +23,35 @@ from src.shared.infra.http.streams import body_chunks
 _MAX_RESPONSE_BYTES = 4 * 1024 * 1024
 
 
-class YouTubeSearch:
+class YouTubeSearchGateway:
     def __init__(self, http: PublicHTTPClient) -> None:
         self.http = http
 
-    async def search(self, request: SearchRequest) -> SearchPage:
+    async def first_page(self, query: str) -> SourcePage:
         """Read the first anonymous YouTube search page.
 
         Args:
-            request: Validated search phrase.
+            query: Validated search phrase.
         Returns:
-            Ordered media metadata and an optional continuation.
+            Ordered media metadata and the provider's continuation data.
         Raises:
             YouTubeSearchError: The upstream page could not be used.
         """
         payload = await self._fetch(
             "GET",
-            SearchHTTP.first_url(request.query),
+            SearchHTTP.first_url(query),
             headers=SearchHTTP.first_headers(),
         )
         page, config = SearchDocument.read(payload)
         return SearchPageMapper.first(page, config)
 
-    async def next_page(self, cursor: SearchCursor) -> SearchPage:
+    async def next_page(self, cursor: SearchCursor) -> SourcePage:
         """Read the provider's next page using the issued continuation.
 
         Args:
             cursor: Opaque context obtained from an earlier search page.
         Returns:
-            Ordered media metadata and an optional new continuation.
+            Ordered media metadata and the provider's continuation data.
         Raises:
             YouTubeSearchError: The continuation or response could not be used.
         """
@@ -66,7 +65,7 @@ class YouTubeSearch:
             page = ContinuationPage.model_validate_json(payload)
         except ValidationError:
             raise YouTubeSearchError("invalid_search_response") from None
-        return SearchPageMapper.next(page, cursor)
+        return SearchPageMapper.next(page)
 
     async def _fetch(
         self,

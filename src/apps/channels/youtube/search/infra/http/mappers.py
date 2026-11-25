@@ -6,9 +6,8 @@ from pydantic import ValidationError
 
 from src.apps.channels.youtube.search.domain.errors import YouTubeSearchError
 from src.apps.channels.youtube.search.domain.results.pages import (
-    SearchCursor,
     SearchItem,
-    SearchPage,
+    SourcePage,
 )
 from src.apps.channels.youtube.search.infra.http.schemas import (
     ContinuationPage,
@@ -26,7 +25,7 @@ _DURATION = re.compile(r"[0-9]{1,4}(?::[0-5][0-9]){1,2}")
 
 class SearchPageMapper:
     @classmethod
-    def first(cls, page: FirstPage, config: WebConfiguration) -> SearchPage:
+    def first(cls, page: FirstPage, config: WebConfiguration) -> SourcePage:
         """Map the public first page and preserve its continuation context."""
         return cls._page(
             page.entries,
@@ -35,7 +34,7 @@ class SearchPageMapper:
         )
 
     @classmethod
-    def next(cls, page: ContinuationPage, cursor: SearchCursor) -> SearchPage:
+    def next(cls, page: ContinuationPage) -> SourcePage:
         """Map a continuation response without repeating the initial query."""
         batches = [
             action.entries
@@ -48,17 +47,7 @@ class SearchPageMapper:
             entries = page.entries
         else:
             raise YouTubeSearchError("invalid_search_response")
-        result = cls._page(
-            entries,
-            cursor.client_version,
-            page.visitor_data or cursor.visitor_data,
-        )
-        if (
-            result.next_cursor is not None
-            and result.next_cursor.token == cursor.token
-        ):
-            raise YouTubeSearchError("repeated_search_cursor")
-        return result
+        return cls._page(entries, None, page.visitor_data)
 
     @classmethod
     def _page(
@@ -66,7 +55,7 @@ class SearchPageMapper:
         entries: tuple[ResultEntry, ...],
         version: str | None,
         visitor_data: str | None,
-    ) -> SearchPage:
+    ) -> SourcePage:
         token = next(
             (
                 entry.continuation
@@ -75,14 +64,12 @@ class SearchPageMapper:
             ),
             None,
         )
-        cursor = None
-        if token is not None:
-            if version is None:
-                raise YouTubeSearchError("invalid_search_response")
-            cursor = SearchCursor(
-                token=token, client_version=version, visitor_data=visitor_data
-            )
-        return SearchPage(tuple(cls._items(entries)), cursor)
+        return SourcePage(
+            items=tuple(cls._items(entries)),
+            continuation=token,
+            client_version=version,
+            visitor_data=visitor_data,
+        )
 
     @classmethod
     def _items(cls, entries: tuple[ResultEntry, ...]) -> Iterator[SearchItem]:

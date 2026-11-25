@@ -21,3 +21,11 @@ class SearchItem:
 class SearchPage:
     items: tuple[SearchItem, ...]
     next_cursor: SearchCursor | None
+
+
+@dataclass(frozen=True, slots=True)
+class SourcePage:
+    items: tuple[SearchItem, ...]
+    continuation: str | None = field(repr=False)
+    client_version: str | None = None
+    visitor_data: str | None = field(default=None, repr=False)
