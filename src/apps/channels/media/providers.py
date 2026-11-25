@@ -5,7 +5,7 @@ from src.apps.channels.media.app.interfaces.downloads import (
     IDirectMedia,
 )
 from src.apps.channels.media.app.pipelines.downloads import ChannelMedia
-from src.shared.infra.media.transfers import MediaTransfer
+from src.apps.channels.media.infra.http.transfers import MediaTransfer
 
 
 class ChannelMediaProvider(Provider):
