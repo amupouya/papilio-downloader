@@ -28,7 +28,7 @@ class RadioJavanShares:
         self.playlists = playlists
 
     async def short_link(
-        self, code: str, api_key: SecretStr
+        self, code: str, api_key: SecretStr | None = None
     ) -> MediaAsset | MediaCollection:
         """Expand a Radio Javan share and read its recording or playlist."""
         check_identity(code)

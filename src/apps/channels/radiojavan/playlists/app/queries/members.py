@@ -14,7 +14,7 @@ class RadioJavanPlaylists:
         self.catalogue = catalogue
 
     async def playlist(
-        self, playlist_id: str, api_key: SecretStr
+        self, playlist_id: str, api_key: SecretStr | None = None
     ) -> MediaCollection:
         """Resolve all songs of the playlist in provider order."""
         check_identity(playlist_id)
@@ -24,7 +24,7 @@ class RadioJavanPlaylists:
         return collection
 
     async def video_playlist(
-        self, playlist_id: str, api_key: SecretStr
+        self, playlist_id: str, api_key: SecretStr | None = None
     ) -> MediaCollection:
         """Resolve all videos of the playlist in provider order."""
         check_identity(playlist_id)

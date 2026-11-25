@@ -12,7 +12,7 @@ class IRadioJavanPlaylistCatalogue(Protocol):
     async def playlist(
         self,
         identity: str,
-        api_key: SecretStr,
+        api_key: SecretStr | None = None,
         *,
         kind: RadioJavanPlaylistType,
     ) -> MediaCollection: ...

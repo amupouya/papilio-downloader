@@ -6,7 +6,10 @@ from src.apps.channels.radiojavan.catalogue.app.interfaces.catalogues import (
 from src.shared.enums.media import MediaKind
 from src.shared.infra.http.catalogues import CatalogueHTTP
 from src.shared.infra.radiojavan import mappers
-from src.shared.infra.radiojavan.requests import catalogue_request
+from src.shared.infra.radiojavan.requests import (
+    catalogue_request,
+    public_catalogue_url,
+)
 from src.shared.infra.radiojavan.schemas import RadioMedia
 from src.shared.media.errors import MediaSourceError
 from src.shared.media.results import MediaAsset
@@ -17,9 +20,15 @@ class RadioJavanCatalogue:
         self.http = http
 
     async def media(
-        self, kind: RadioJavanType, identity: str, api_key: SecretStr
+        self,
+        kind: RadioJavanType,
+        identity: str,
+        api_key: SecretStr | None = None,
     ) -> MediaAsset:
-        url, headers = catalogue_request(kind, identity, api_key)
+        if api_key is None:
+            url, headers = public_catalogue_url(kind, identity), None
+        else:
+            url, headers = catalogue_request(kind, identity, api_key)
         try:
             record = RadioMedia.model_validate(
                 await self.http.object(url, headers=headers)

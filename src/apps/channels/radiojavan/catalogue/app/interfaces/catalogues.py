@@ -9,5 +9,8 @@ RadioJavanType = Literal["mp3", "video", "podcast"]
 
 class IRadioJavanCatalogue(Protocol):
     async def media(
-        self, kind: RadioJavanType, identity: str, api_key: SecretStr
+        self,
+        kind: RadioJavanType,
+        identity: str,
+        api_key: SecretStr | None = None,
     ) -> MediaAsset: ...

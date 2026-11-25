@@ -3,13 +3,14 @@ from urllib.parse import urlsplit
 
 from src.shared.enums.manifests import ManifestFormat
 from src.shared.enums.media import MediaKind
-from src.shared.infra.radiojavan.schemas import RadioMedia
+from src.shared.infra.radiojavan.schemas import RadioAlbum, RadioMedia
 from src.shared.media.errors import MediaSourceError
+from src.shared.media.metadata import MediaMetadata
 from src.shared.media.results import MediaAsset
 
 _EXTENSIONS = {
     MediaKind.AUDIO: {"mp3", "m4a", "aac", "ogg"},
-    MediaKind.VIDEO: {"mp4", "webm", "mov"},
+    MediaKind.VIDEO: {"mp4", "m4v", "webm", "mov"},
 }
 
 
@@ -28,6 +29,8 @@ def public_path(url: str) -> str | None:
                     "radiojavan.com",
                     "rjmusicmedia.com",
                     "rjcdn.com",
+                    "media-rj.com",
+                    "rjassets.com",
                 )
             )
             or "preview" in target.path.lower()
@@ -51,7 +54,9 @@ def media(record: RadioMedia, kind: MediaKind) -> MediaAsset:
             continue
         extension = PurePosixPath(path).suffix[1:].lower()
         manifest = None
-        if extension == "m3u8" or url in manifests:
+        if extension == "m3u8" or (
+            extension not in _EXTENSIONS[kind] and url in manifests
+        ):
             manifest = ManifestFormat.HLS
             extension = "aac" if kind is MediaKind.AUDIO else "ts"
         elif extension not in _EXTENSIONS[kind]:
@@ -65,5 +70,20 @@ def media(record: RadioMedia, kind: MediaKind) -> MediaAsset:
             manifest=manifest,
             artist=record.podcast_artist or record.artist,
             artwork_url=artwork,
+            metadata=MediaMetadata(
+                source_id=str(record.id),
+                description=record.description,
+                author=record.podcast_artist or record.artist,
+                album=record.album.title
+                if isinstance(record.album, RadioAlbum)
+                else record.album,
+                published_at=record.created_at,
+                views=record.views
+                if record.views is not None
+                else record.plays,
+                likes=record.likes,
+                dislikes=record.dislikes,
+                downloads=record.downloads,
+            ),
         )
     raise MediaSourceError("no_public_radiojavan_media")

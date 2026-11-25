@@ -1,4 +1,5 @@
 from collections.abc import Mapping
+from json import dumps
 from urllib.parse import urlsplit
 
 import pytest
@@ -20,6 +21,8 @@ _TRACK = {
     "song": "First",
     "artist": "Artist",
     "hq_link": "https://media.radiojavan.com/original.mp3",
+    "hq_hls": "https://media.radiojavan.com/original.mp3",
+    "plays": 123,
 }
 
 
@@ -56,3 +59,27 @@ async def test_playlist_resolves_items_in_order_with_one_provider_call(
             "First",
         ]
     assert calls == ["/api/p/mp3_playlist_with_items"]
+
+
+async def test_public_playlist_preserves_media_order_without_a_key() -> None:
+    class PublicCatalogue(CatalogueHTTP):
+        async def read(
+            self,
+            url: str,
+            *,
+            headers: Mapping[str, str] | None = None,
+            max_bytes: int = 4 * 1024 * 1024,
+        ) -> bytes:
+            assert (
+                url == "https://www.radiojavan.com/api2/mp3_playlist?id=sample"
+            )
+            assert not headers or "x-api-key" not in headers
+            return dumps([_TRACK, {**_TRACK, "song": "Second"}]).encode()
+
+    http = PublicCatalogue.__new__(PublicCatalogue)
+    service = RadioJavanPlaylists(RadioJavanPlaylistCatalogue(http))
+    result = await service.playlist("sample")
+    assert [asset.title for asset in result.items] == ["First", "Second"]
+    assert all(
+        a.manifest is None and a.metadata.views == 123 for a in result.items
+    )
