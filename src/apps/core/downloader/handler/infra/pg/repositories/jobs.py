@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+
 from papilio.infra.db.repositories.backends.postgresql import (
     PGPersistenceRepository,
 )
@@ -17,6 +19,21 @@ from src.apps.core.downloader.handler.infra.pg.tables import DownloadJobTable
 
 class DownloadJobRepository(PGPersistenceRepository[DownloadJobModel]):
     table = DownloadJobTable
+
+    async def cancel_ready(self, profile_id: int, download_id: int) -> bool:
+        """Change a ready job for its owner only if it has not been claimed."""
+        stmt = (
+            update(self.table)
+            .where(
+                col(self.table.id) == download_id,
+                col(self.table.profile_id) == profile_id,
+                col(self.table.status) == DownloadStatus.READY,
+            )
+            .values(status=DownloadStatus.CANCELLED)
+            .returning(col(self.table.id))
+        )
+        result = await self.uow.execute(stmt)
+        return result.scalar_one_or_none() is not None
 
     async def claim(self, download_id: int) -> str | None:
         """Atomically claim a ready job once, returning only its source URL."""
@@ -70,3 +87,22 @@ class DownloadJobRepository(PGPersistenceRepository[DownloadJobModel]):
         if row is None:
             return None
         return DownloadJobView(row[0], row[1], tuple(row[2] or ()), row[3])
+
+    async def find_owned_ids(
+        self, profile_id: int, ids: Sequence[int]
+    ) -> Sequence[DownloadJobView]:
+        """Read a bounded set of status projections, without source URLs."""
+        stmt = select(
+            col(self.table.id),
+            col(self.table.status),
+            col(self.table.items),
+            col(self.table.failure),
+        ).where(
+            col(self.table.id).in_(ids),
+            col(self.table.profile_id) == profile_id,
+        )
+        result = await self.uow.execute(stmt)
+        return [
+            DownloadJobView(id, status, tuple(items or ()), failure)
+            for id, status, items, failure in result.tuples()
+        ]

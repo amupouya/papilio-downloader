@@ -19,5 +19,12 @@ class DownloadJobView:
 
 
 @dataclass(frozen=True, slots=True)
+class DownloadSubmission:
+    offset: int
+    download_id: int | None = None
+    error: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class ClaimedDownload:
     source_url: str = field(repr=False)

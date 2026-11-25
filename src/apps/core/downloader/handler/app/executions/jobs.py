@@ -1,9 +1,14 @@
+from collections import defaultdict, deque
+
 from dishka import AsyncContainer
 from papilio.infra.db.tools.decorators import transactional
 from papilio.infra.scopes import Inject, request_scoped
 
 from src.apps.core.downloader.handler.app.interfaces.jobs import (
     IDownloadJobRecords,
+)
+from src.apps.core.downloader.handler.domain.dtos.requests import (
+    DownloadJobBatch,
 )
 from src.apps.core.downloader.handler.domain.models.jobs import (
     DownloadJobModel,
@@ -44,6 +49,56 @@ class DownloadJobExecution:
 
     @request_scoped
     @transactional
+    async def register_batch(
+        self,
+        profile_id: int,
+        source_urls: tuple[str, ...],
+        *,
+        profiles: IUserProfiles = Inject(),
+        records: IDownloadJobRecords = Inject(),
+    ) -> tuple[int, ...]:
+        """Register a bounded group after checking its single owner.
+
+        Args:
+            profile_id: Registered owner of all entries.
+            source_urls: Resolved sources in text order, including repeats.
+        Returns:
+            Job IDs in input order. Identical sources receive distinct IDs
+            and are assigned in ID order without trusting SQL return order.
+        """
+        if not source_urls:
+            return ()
+        await profiles.get_by_id(profile_id)
+        rows = await records.bulk_create(
+            [
+                DownloadJobModel(
+                    profile_id=profile_id,
+                    source_url=url,
+                    status=DownloadStatus.READY,
+                )
+                for url in source_urls
+            ]
+        )
+        by_url: dict[str, deque[int]] = defaultdict(deque)
+        for row in sorted(rows, key=lambda row: row.id):
+            by_url[row.source_url].append(row.id)
+        return tuple(by_url[url].popleft() for url in source_urls)
+
+    @request_scoped
+    @transactional
+    async def cancel_ready(
+        self,
+        profile_id: int,
+        download_id: int,
+        *,
+        records: IDownloadJobRecords = Inject(),
+    ) -> bool:
+        """Cancel an owned ready job before the worker claims it."""
+        cancelled = await records.cancel_ready(profile_id, download_id)
+        return cancelled
+
+    @request_scoped
+    @transactional
     async def claim(
         self, download_id: int, *, records: IDownloadJobRecords = Inject()
     ) -> ClaimedDownload | None:
@@ -77,3 +132,19 @@ class DownloadJobExecution:
         """Read the owner's status without handing off an active session."""
         result = await records.find_owned(profile_id, download_id)
         return result
+
+    @request_scoped
+    async def find_owned_batch(
+        self,
+        profile_id: int,
+        request: DownloadJobBatch,
+        *,
+        records: IDownloadJobRecords = Inject(),
+    ) -> tuple[DownloadJobView, ...]:
+        """Read owned jobs once, in first-requested order, omitting missing."""
+        ids = tuple(dict.fromkeys(request.ids))
+        if not ids:
+            return ()
+        jobs = await records.find_owned_ids(profile_id, ids)
+        by_id = {job.id: job for job in jobs}
+        return tuple(by_id[id] for id in ids if id in by_id)

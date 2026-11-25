@@ -7,3 +7,4 @@ class DownloadStatus(StrEnum):
     STORED = "stored"
     PARTIAL = "partial"
     FAILED = "failed"
+    CANCELLED = "cancelled"
