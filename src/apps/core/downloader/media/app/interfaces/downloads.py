@@ -12,7 +12,7 @@ class IDirectMedia(Protocol):
         ...
 
 
-class IChannelMedia(Protocol):
+class IDownloaderMedia(Protocol):
     def open(
         self, asset: MediaAsset
     ) -> AbstractAsyncContextManager[MediaBody]:

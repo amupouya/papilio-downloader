@@ -18,7 +18,9 @@ from src.apps.channels.instagram.reels.app.interfaces.queries import (
 from src.apps.channels.instagram.stories.app.interfaces.queries import (
     IInstagramStories,
 )
-from src.apps.channels.media.app.interfaces.downloads import IChannelMedia
+from src.apps.core.downloader.media.app.interfaces.downloads import (
+    IDownloaderMedia,
+)
 from src.bootstrap.api import create_api_app
 from src.settings.config import DownloaderSettings
 from src.shared.enums.media import MediaKind
@@ -85,7 +87,7 @@ async def test_post_downloads_every_slide_in_source_order(
         async with app.router.lifespan_context(app):
             container = app.state.dishka_container
             posts = await container.get(IInstagramPosts)
-            transfer = await container.get(IChannelMedia)
+            transfer = await container.get(IDownloaderMedia)
             selected = await posts.post("abc123")
             assert [item.kind for item in selected.items] == [
                 MediaKind.PHOTO,
