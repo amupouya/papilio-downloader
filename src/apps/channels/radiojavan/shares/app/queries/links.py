@@ -12,10 +12,7 @@ from src.apps.channels.radiojavan.playlists.app.interfaces.queries import (
 from src.apps.channels.radiojavan.shares.app.interfaces.links import (
     IRadioJavanShareLinks,
 )
-from src.apps.channels.radiojavan.shares.domain.targets import (
-    ShareKind,
-    share_target,
-)
+from src.apps.channels.radiojavan.shares.domain.targets import ShareKind
 from src.shared.media.results import MediaAsset, MediaCollection
 
 
@@ -37,19 +34,34 @@ class RadioJavanShares:
         *,
         variant: ShareKind = "m",
     ) -> MediaAsset | MediaCollection:
-        """Expand a Radio Javan share and read its recording or playlist."""
+        """Read the recording or playlist identified by a Radio Javan share.
+
+        Args:
+            code: Provider-issued short code.
+            api_key: Optional credential for catalogue access.
+            variant: The link's original short path.
+        Returns:
+            The original selected asset or ordered playlist.
+        Raises:
+            MediaSourceError: The link or the referenced source cannot be read.
+        """
         check_identity(code)
-        url = await self.links.resolve(code, variant=variant)
-        kind, identity = share_target(url)
-        match kind:
+        target = await self.links.resolve(code, variant=variant)
+        match target.kind:
             case "song":
-                result = await self.recordings.song(identity, api_key)
+                result = await self.recordings.song(target.identity, api_key)
             case "video":
-                result = await self.recordings.video(identity, api_key)
+                result = await self.recordings.video(target.identity, api_key)
             case "podcast":
-                result = await self.recordings.podcast(identity, api_key)
+                result = await self.recordings.podcast(
+                    target.identity, api_key
+                )
             case "playlist":
-                result = await self.playlists.playlist(identity, api_key)
+                result = await self.playlists.playlist(
+                    target.identity, api_key
+                )
             case "video_playlist":
-                result = await self.playlists.video_playlist(identity, api_key)
+                result = await self.playlists.video_playlist(
+                    target.identity, api_key
+                )
         return result
