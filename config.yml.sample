@@ -41,6 +41,11 @@ storage:
   max_file_size: 52428800
   allowed_extensions: []
 
+# Enable the links event producer with a JetStream-enabled NATS server.
+# nats:
+#   servers: [nats://127.0.0.1:4222]
+#   connect_timeout: 2.0
+
 logging:
   level: INFO
   format: console

@@ -1,6 +1,7 @@
 """Compose the HTTP application using Papilio's native lifecycle."""
 
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Sequence
+from contextlib import asynccontextmanager
 
 from dishka import Provider
 from fastapi import APIRouter, FastAPI, Request
@@ -9,6 +10,7 @@ from fastapi.responses import JSONResponse
 from papilio.api.application import create_app
 from papilio.api.responses.envelope import APIResponse
 
+from src.bootstrap.events import events_producer
 from src.bootstrap.providers.infrastructure import infrastructure_providers
 from src.settings.config import DownloaderSettings
 
@@ -41,11 +43,18 @@ def create_api_app(
     Returns:
         The ASGI application with Papilio-owned dependency cleanup.
     """
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        async with events_producer(settings):
+            yield
+
     app = create_app(
         settings,
         providers=(*infrastructure_providers(settings), *providers),
         routers=routers,
         middleware=[],
+        lifespan=lifespan,
         exception_handlers={RequestValidationError: _validation_error},
         docs_url=None,
         openapi_url=None,

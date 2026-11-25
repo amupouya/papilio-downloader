@@ -9,7 +9,13 @@ from src.apps.core.downloader.links.app.interfaces.redirects import (
     ILinkRedirect,
 )
 from src.apps.core.downloader.links.app.interfaces.routes import ILinkRouter
+from src.apps.core.downloader.links.app.interfaces.services import (
+    ILinkResolution,
+)
 from src.apps.core.downloader.links.app.queries.links import LinkQueries
+from src.apps.core.downloader.links.app.services.resolution import (
+    LinkResolution,
+)
 from src.apps.core.downloader.links.infra.http.redirects import LinkRedirect
 from src.apps.core.downloader.links.infra.routes.selection import LinkRouter
 from src.apps.core.downloader.links.infra.urls.parsers import (
@@ -33,3 +39,4 @@ class DownloaderLinksProvider(Provider):
     redirects = provide(LinkRedirect, provides=ILinkRedirect)
     router = provide(LinkRouter, provides=ILinkRouter)
     queries = provide(LinkQueries, provides=ILinkQueries)
+    resolution = provide(LinkResolution, provides=ILinkResolution)
