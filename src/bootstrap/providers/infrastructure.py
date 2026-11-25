@@ -2,8 +2,10 @@
 
 from dishka import Provider, Scope, provide
 from papilio.core.config import Settings, StorageConfig
+from papilio.infra.redis.client import RedisClient
 from papilio.providers.db import PGProvider
 from papilio.providers.http import HTTPProvider
+from papilio.providers.redis import RedisProvider
 from papilio.security.passwords import PasswordHasher
 
 from src.apps.core.downloader.download.app.interfaces.sources import (
@@ -67,6 +69,12 @@ class ChannelDownloadsProvider(Provider):
     instagram = provide(InstagramDownloadSource, provides=IDownloadSource)
 
 
+class DisabledRedisProvider(Provider):
+    @provide(scope=Scope.APP)
+    def redis(self) -> RedisClient | None:
+        return None
+
+
 def infrastructure_providers(settings: DownloaderSettings) -> list[Provider]:
     """Bind infrastructure through native scopes.
 
@@ -94,4 +102,10 @@ def infrastructure_providers(settings: DownloaderSettings) -> list[Provider]:
                 settings.http.model_copy(update={"follow_redirects": False})
             )
         )
+    if settings.redis is None:
+        providers.append(DisabledRedisProvider())
+    else:
+        aliases = Provider(scope=Scope.APP)
+        aliases.alias(RedisClient, provides=RedisClient | None)
+        providers.extend((RedisProvider(settings.redis), aliases))
     return providers

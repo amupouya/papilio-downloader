@@ -9,6 +9,7 @@ from rich.console import Console
 from rich.theme import Theme
 
 from src.apps.core.access.users.cli.owner import cli as users
+from src.apps.core.downloader.credentials.cli.youtube import cli as credentials
 from src.bootstrap.providers.infrastructure import infrastructure_providers
 from src.settings.config import DownloaderSettings
 from src.shared.cli import CLI
@@ -20,6 +21,7 @@ app = typer.Typer(
     pretty_exceptions_show_locals=False,
 )
 app.add_typer(users, name="users")
+app.add_typer(credentials, name="credentials")
 
 
 def load() -> CLI:

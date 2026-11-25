@@ -1,7 +1,13 @@
+from collections.abc import AsyncGenerator, Mapping
+from contextlib import asynccontextmanager
+
 import pytest
-from aiohttp import ClientSession, web
+from aiohttp import ClientResponse, ClientSession, web
 from aiohttp.test_utils import TestServer
+from anyio import to_thread
 from papilio.core.config import StorageConfig
+from pydantic import SecretStr
+from yt_dlp.networking import Request
 
 from src.apps.channels.youtube.videos.app.pipelines.downloads import (
     VideoDownloads,
@@ -37,10 +43,12 @@ class SourceCatalogue:
         *,
         max_bytes: int,
         page: VideoPage = VideoPage.WATCH,
+        session: SecretStr | None = None,
     ) -> VideoSource:
         assert request.video_id == _VIDEO.id
         assert max_bytes == 20
         assert page is VideoPage.WATCH
+        assert session is None
         return VideoSource(_VIDEO, self.url, 10)
 
 
@@ -136,3 +144,77 @@ async def test_native_selection_excludes_split_and_over_budget_formats(
         VideoRequest(video_id=_VIDEO.id, max_height=480), max_bytes=max_bytes
     )
     assert source.video.height == expected
+
+
+async def test_session_cookies_stay_on_their_youtube_host() -> None:
+    observed = []
+
+    async def origin(request: web.Request) -> web.Response:
+        observed.append(
+            (
+                request.path,
+                request.headers.get("Cookie"),
+                request.headers.get("Authorization"),
+                request.headers.get("X-Goog-AuthUser"),
+            )
+        )
+        return web.Response(text="test")
+
+    class FixtureHTTP(PublicHTTPClient):
+        @asynccontextmanager
+        async def request(
+            self,
+            method: str,
+            url: str,
+            *,
+            headers: Mapping[str, str] | None = None,
+            data: bytes | None = None,
+        ) -> AsyncGenerator[ClientResponse]:
+            target = self.urls.parse(url)
+            async with self.session.request(
+                method,
+                server.make_url(target.path),
+                headers=headers,
+                data=data,
+            ) as response:
+                yield response
+
+    web_app = web.Application()
+    web_app.router.add_get("/{name}", origin)
+    async with TestServer(web_app) as server, ClientSession() as session:
+        native = ExtractionRequest(
+            url="https://www.youtube.com/watch",
+            extractor="Youtube",
+            hosts=("youtube.com", "youtubei.googleapis.com"),
+            format="best",
+            youtube_session=SecretStr(
+                "# Netscape HTTP Cookie File\n"
+                ".youtube.com\tTRUE\t/\tTRUE\t0\tTEST\tallowed\n"
+                ".googleapis.com\tTRUE\t/\tTRUE\t0\tTEST\tblocked\n"
+            ),
+        )
+        with GuardedExtractor(
+            FixtureHTTP(session, PublicURL()), native
+        ) as extractor:
+            for url in (
+                "https://www.youtube.com/watch",
+                "https://youtubei.googleapis.com/player",
+                "https://m.youtube.com/mobile",
+            ):
+                response = await to_thread.run_sync(
+                    extractor.urlopen,
+                    Request(
+                        url,
+                        headers={
+                            "Authorization": "test-auth",
+                            "X-Goog-AuthUser": "0",
+                        },
+                    ),
+                )
+                assert response.read() == b"test"
+                response.close()
+    assert observed == [
+        ("/watch", "TEST=allowed", "test-auth", "0"),
+        ("/player", None, "test-auth", "0"),
+        ("/mobile", "TEST=allowed", None, None),
+    ]

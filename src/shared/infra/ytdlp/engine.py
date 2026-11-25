@@ -1,3 +1,5 @@
+from io import StringIO
+
 from yt_dlp import YoutubeDL
 from yt_dlp.networking import Response
 from yt_dlp.utils import DownloadError
@@ -12,7 +14,6 @@ class GuardedExtractor(YoutubeDL):
     def __init__(
         self, http: PublicHTTPClient, request: ExtractionRequest
     ) -> None:
-        self.transport = ExtractionTransport(http, request)
         options = {
             "quiet": True,
             "noprogress": True,
@@ -28,8 +29,15 @@ class GuardedExtractor(YoutubeDL):
             "format_sort": list(request.format_sort),
             "format_sort_force": bool(request.format_sort),
         }
+        session = request.youtube_session
+        if session is not None:
+            if request.extractor != "Youtube":
+                raise ExtractionError("invalid_extraction_request")
+            options["cookiefile"] = StringIO(session.get_secret_value())
         # The upstream constructor stub omits several supported options.
         super().__init__(options, auto_init=False)  # pyright: ignore[reportArgumentType]
+        cookies = self.cookiejar if session is not None else None
+        self.transport = ExtractionTransport(http, request, cookies=cookies)
 
     def urlopen(self, req: object) -> Response:
         """Send native requests through the guarded transport."""
@@ -51,7 +59,6 @@ _FIELDS = (
     "live_status",
     "has_drm",
     "_type",
-    "http_headers",
     "artist",
     "uploader",
     "track",
@@ -92,4 +99,10 @@ def extract(
 
 
 def _project(metadata: dict[str, object]) -> dict[str, object]:
-    return {key: metadata[key] for key in _FIELDS if key in metadata}
+    result = {key: metadata[key] for key in _FIELDS if key in metadata}
+    headers = metadata.get("http_headers")
+    if isinstance(headers, dict) and isinstance(
+        user_agent := headers.get("User-Agent"), str
+    ):
+        result["http_headers"] = {"User-Agent": user_agent}
+    return result

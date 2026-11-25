@@ -24,9 +24,11 @@ async def _run(request: ExtractionRequest) -> dict[str, object]:
 
 def main() -> None:
     try:
-        request = ExtractionRequest.model_validate_json(
-            sys.stdin.buffer.read(16 * 1024)
-        )
+        limit = 64 * 1024
+        payload = sys.stdin.buffer.read(limit + 1)
+        if len(payload) > limit:
+            raise ExtractionError("invalid_extraction_request")
+        request = ExtractionRequest.model_validate_json(payload)
         sys.stdout.write(dumps(run(_run, request)))
     except ValidationError:
         sys.stdout.write("invalid_extraction_request")

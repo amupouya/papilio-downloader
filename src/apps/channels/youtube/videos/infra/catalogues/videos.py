@@ -1,3 +1,5 @@
+from pydantic import SecretStr
+
 from src.apps.channels.youtube.videos.domain.dtos.downloads import VideoRequest
 from src.apps.channels.youtube.videos.domain.enums.pages import VideoPage
 from src.apps.channels.youtube.videos.domain.errors import VideoDownloadError
@@ -24,6 +26,7 @@ class YouTubeCatalogue:
         *,
         max_bytes: int,
         page: VideoPage = VideoPage.WATCH,
+        session: SecretStr | None = None,
     ) -> VideoSource:
         """Read one ready YouTube file within the selected quality and size.
 
@@ -31,12 +34,15 @@ class YouTubeCatalogue:
             request: One video identity and maximum quality height.
             max_bytes: Maximum original file size in bytes.
             page: Canonical YouTube page to use for extraction.
+            session: Explicit operator-selected cookies, if present.
         Returns:
             The selected source and its public video metadata.
         Raises:
             VideoDownloadError: A compatible source could not be selected.
         """
-        selection = YouTubeExtraction.ready_mp4(request, max_bytes, page=page)
+        selection = YouTubeExtraction.ready_mp4(
+            request, max_bytes, page=page, session=session
+        )
         try:
             raw = await self.extractor.extract(selection)
         except ExtractionError as error:

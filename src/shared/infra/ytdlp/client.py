@@ -1,3 +1,5 @@
+from json import dumps
+
 from src.shared.infra.extraction.process import ExtractorProcess
 from src.shared.infra.ytdlp.schemas import ExtractionRequest
 
@@ -10,7 +12,10 @@ class YTDLP:
 
     async def extract(self, request: ExtractionRequest) -> dict[str, object]:
         """Read selected metadata using the guarded yt-dlp worker."""
-        result = await self.process.exchange(
-            _WORKER, request.model_dump_json()
-        )
+        payload = request.model_dump(mode="json")
+        if request.youtube_session is not None:
+            payload["youtube_session"] = (
+                request.youtube_session.get_secret_value()
+            )
+        result = await self.process.exchange(_WORKER, dumps(payload))
         return result

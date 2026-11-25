@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 
 
 class ExtractionRequest(BaseModel):
@@ -9,3 +9,6 @@ class ExtractionRequest(BaseModel):
     format_sort: tuple[str, ...] = ()
     provider_headers: frozenset[str] = frozenset()
     max_entries: int = Field(default=1, ge=1, le=100)
+    youtube_session: SecretStr | None = Field(
+        default=None, max_length=16 * 1024, repr=False, exclude=True
+    )

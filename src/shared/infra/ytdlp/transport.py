@@ -3,6 +3,7 @@ from io import BytesIO
 
 from aiohttp import ClientError, ClientResponse
 from anyio import from_thread
+from yt_dlp.cookies import YoutubeDLCookieJar
 from yt_dlp.networking import Request, Response
 from yt_dlp.networking.exceptions import HTTPError, TransportError
 
@@ -18,17 +19,28 @@ _HEADERS = {
     "referer",
     "user-agent",
 }
+_YOUTUBE_AUTH_HEADERS = frozenset(
+    {"authorization", "x-goog-authuser", "x-goog-pageid", "x-origin"}
+)
+_YOUTUBE_AUTH_HOSTS = frozenset({"www.youtube.com", "youtubei.googleapis.com"})
 
 
 class ExtractionTransport:
     def __init__(
-        self, http: PublicHTTPClient, request: ExtractionRequest
+        self,
+        http: PublicHTTPClient,
+        request: ExtractionRequest,
+        *,
+        cookies: YoutubeDLCookieJar | None = None,
     ) -> None:
         self.http = http
         self.hosts = request.hosts
+        self.cookies = cookies
         self.headers = _HEADERS | {
             key for key in request.provider_headers if key.startswith("x-")
         }
+        if cookies is not None:
+            self.headers = self.headers | _YOUTUBE_AUTH_HEADERS
         self.failure: str | None = None
         self.requests = 0
         self.remaining = 32 * 1024 * 1024
@@ -69,11 +81,12 @@ class ExtractionTransport:
         }
         for _ in range(6):
             self._check_host(url)
+            hop_headers = self._authenticated_headers(url, headers)
             self.requests += 1
             if self.requests > 32:
                 raise PublicHTTPError(HTTPFailure.TRANSFER_FAILED)
             async with self.http.request(
-                method, url, headers=headers, data=data
+                method, url, headers=hop_headers, data=data
             ) as response:
                 if response.status not in REDIRECT_STATUSES:
                     return await self._response(response)
@@ -93,6 +106,21 @@ class ExtractionTransport:
                     }
                 url = str(target)
         raise PublicHTTPError(HTTPFailure.INVALID_REDIRECT)
+
+    def _authenticated_headers(
+        self, url: str, headers: dict[str, str]
+    ) -> dict[str, str]:
+        if self.cookies is None:
+            return headers
+        host = self.http.urls.parse(url).raw_host
+        outbound = headers.copy()
+        if host not in _YOUTUBE_AUTH_HOSTS:
+            for key in _YOUTUBE_AUTH_HEADERS:
+                outbound.pop(key, None)
+        if host == "youtube.com" or (host and host.endswith(".youtube.com")):
+            if cookie := self.cookies.get_cookie_header(url):
+                outbound["cookie"] = cookie
+        return outbound
 
     def _check_host(self, url: str) -> None:
         target = self.http.urls.parse(url)

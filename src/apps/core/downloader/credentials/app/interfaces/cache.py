@@ -1,0 +1,9 @@
+from typing import Protocol
+
+
+class IYouTubeCredentialCache(Protocol):
+    async def find(self) -> str | None: ...
+
+    async def store(self, ciphertext: str, ttl: int) -> None: ...
+
+    async def forget(self) -> None: ...
