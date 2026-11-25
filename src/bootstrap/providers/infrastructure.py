@@ -22,6 +22,7 @@ from src.shared.infra.extraction.process import ExtractorProcess
 from src.shared.infra.gallerydl.client import GalleryDL
 from src.shared.infra.http.catalogues import CatalogueHTTP
 from src.shared.infra.http.links import PublicLinkExpander
+from src.shared.infra.instagram.client import InstagramEmbed
 from src.shared.infra.media.catalogues import GalleryCatalogue, NativeCatalogue
 from src.shared.infra.ytdlp.client import YTDLP
 from src.shared.messenger.providers import MessengerProvider
@@ -57,6 +58,7 @@ class ExtractionProvider(Provider):
     native_catalogue = provide(NativeCatalogue)
     links = provide(PublicLinkExpander, provides=IPublicLinkExpander)
     catalogue_http = provide(CatalogueHTTP)
+    instagram_embed = provide(InstagramEmbed)
 
     @provide
     def extractor(self, process: ExtractorProcess) -> YTDLP:

@@ -1,5 +1,6 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from typing import Literal
 
 import pytest
 from aiohttp import ClientResponse, ClientSession, web
@@ -28,7 +29,9 @@ from src.shared.infra.gallerydl.client import GalleryDL
 from src.shared.infra.gallerydl.schemas import GalleryRequest
 from src.shared.infra.http.client import PublicHTTPClient
 from src.shared.infra.http.network import PublicURL
+from src.shared.infra.instagram.client import InstagramEmbed
 from src.shared.media.errors import MediaSourceError
+from src.shared.media.results import MediaCollection
 
 pytestmark = pytest.mark.integration
 
@@ -41,6 +44,13 @@ _ITEMS = [
     {"url": f"https://cdninstagram.com{path}", "filesize": len(data)}
     for path, (data, _) in _FILES.items()
 ]
+
+
+class UnavailableEmbed(InstagramEmbed):
+    async def read(
+        self, page: Literal["p", "reel"], code: str
+    ) -> MediaCollection | None:
+        return None
 
 
 async def test_post_downloads_every_slide_in_source_order(
@@ -68,6 +78,13 @@ async def test_post_downloads_every_slide_in_source_order(
                 yield response
 
     class Fixtures(Provider):
+        embed = provide(
+            UnavailableEmbed,
+            provides=InstagramEmbed,
+            scope=Scope.APP,
+            override=True,
+        )
+
         @provide(scope=Scope.APP, override=True)
         def gallery(self) -> GalleryDL:
             return AlbumGallery.__new__(AlbumGallery)
@@ -114,6 +131,13 @@ async def test_story_highlight_and_reel_use_different_native_routes(
             return {"items": [_ITEMS[1]]}
 
     class GalleryFixture(Provider):
+        embed = provide(
+            UnavailableEmbed,
+            provides=InstagramEmbed,
+            scope=Scope.APP,
+            override=True,
+        )
+
         @provide(scope=Scope.APP, override=True)
         def gallery(self) -> GalleryDL:
             return StoryGallery.__new__(StoryGallery)

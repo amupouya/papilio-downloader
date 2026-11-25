@@ -1,3 +1,5 @@
+from collections.abc import Mapping
+
 import pytest
 from dishka import Provider, Scope, provide
 
@@ -10,6 +12,7 @@ from src.bootstrap.api import create_api_app
 from src.settings.config import DownloaderSettings
 from src.shared.infra.gallerydl.client import GalleryDL
 from src.shared.infra.gallerydl.schemas import GalleryRequest
+from src.shared.infra.http.catalogues import CatalogueHTTP
 
 pytestmark = pytest.mark.integration
 
@@ -55,7 +58,21 @@ async def test_resolved_instagram_operation_prepares_original_items(
             assert request.category == "instagram"
             return {"items": [{"url": url} for url in originals]}
 
+    class UnavailableEmbed(CatalogueHTTP):
+        async def read(
+            self,
+            url: str,
+            *,
+            headers: Mapping[str, str] | None = None,
+            max_bytes: int = 4 * 1024 * 1024,
+        ) -> bytes:
+            return b""
+
     class Fixtures(Provider):
+        @provide(scope=Scope.APP, override=True)
+        def catalogue_http(self) -> CatalogueHTTP:
+            return UnavailableEmbed.__new__(UnavailableEmbed)
+
         @provide(scope=Scope.APP, override=True)
         def gallery(self) -> GalleryDL:
             return FixtureGallery.__new__(FixtureGallery)
