@@ -1,8 +1,7 @@
-from src.apps.channels.instagram.catalogue.domain.identities import (
-    check_shortcode,
-)
-from src.apps.channels.instagram.catalogue.interfaces import (
-    IInstagramCatalogue,
+import re
+
+from src.apps.channels.instagram.reels.app.interfaces.catalogues import (
+    IReelsCatalogue,
 )
 from src.shared.enums.media import MediaKind
 from src.shared.media.errors import MediaSourceError
@@ -10,7 +9,7 @@ from src.shared.media.results import MediaCollection
 
 
 class InstagramReels:
-    def __init__(self, catalogue: IInstagramCatalogue) -> None:
+    def __init__(self, catalogue: IReelsCatalogue) -> None:
         self.catalogue = catalogue
 
     async def reel(self, shortcode: str) -> MediaCollection:
@@ -22,10 +21,9 @@ class InstagramReels:
         return await self._read("share/reel", code)
 
     async def _read(self, path: str, code: str) -> MediaCollection:
-        check_shortcode(code)
-        page = await self.catalogue.read(
-            f"https://www.instagram.com/{path}/{code}/"
-        )
+        if not re.fullmatch(r"[A-Za-z0-9_-]{3,48}", code):
+            raise MediaSourceError("invalid_source_identity")
+        page = await self.catalogue.read(path, code)
         if len(page.items) != 1 or page.items[0].kind is not MediaKind.VIDEO:
             raise MediaSourceError("unexpected_reel_media")
         return page

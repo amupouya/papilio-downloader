@@ -1,17 +1,14 @@
 import re
 
-from src.apps.channels.instagram.catalogue.domain.identities import (
-    check_media_id,
-)
-from src.apps.channels.instagram.catalogue.interfaces import (
-    IInstagramCatalogue,
+from src.apps.channels.instagram.stories.app.interfaces.catalogues import (
+    IStoriesCatalogue,
 )
 from src.shared.media.errors import MediaSourceError
 from src.shared.media.results import MediaCollection
 
 
 class InstagramStories:
-    def __init__(self, catalogue: IInstagramCatalogue) -> None:
+    def __init__(self, catalogue: IStoriesCatalogue) -> None:
         self.catalogue = catalogue
 
     async def story(
@@ -22,11 +19,9 @@ class InstagramStories:
             r"[A-Za-z0-9_.]{1,30}", username
         ):
             raise MediaSourceError("invalid_source_identity")
-        url = f"https://www.instagram.com/stories/{username}/"
-        if media_id is not None:
-            check_media_id(media_id)
-            url += f"{media_id}/"
-        media = await self.catalogue.read(url)
+        if media_id is not None and not re.fullmatch(r"[0-9]{1,24}", media_id):
+            raise MediaSourceError("invalid_source_identity")
+        media = await self.catalogue.read(username, media_id)
         if media_id is not None and len(media.items) != 1:
             raise MediaSourceError("unexpected_story_media")
         return media
