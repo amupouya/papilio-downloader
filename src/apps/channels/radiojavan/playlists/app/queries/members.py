@@ -1,16 +1,16 @@
 from pydantic import SecretStr
 
-from src.apps.channels.radiojavan.catalogue.app.interfaces.catalogues import (
-    IRadioJavanCatalogue,
-)
 from src.apps.channels.radiojavan.catalogue.domain.identities import (
     check_identity,
+)
+from src.apps.channels.radiojavan.playlists.app.interfaces.catalogues import (
+    IRadioJavanPlaylistCatalogue,
 )
 from src.shared.media.results import MediaCollection
 
 
 class RadioJavanPlaylists:
-    def __init__(self, catalogue: IRadioJavanCatalogue) -> None:
+    def __init__(self, catalogue: IRadioJavanPlaylistCatalogue) -> None:
         self.catalogue = catalogue
 
     async def playlist(

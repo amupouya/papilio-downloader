@@ -11,7 +11,9 @@ from src.apps.channels.radiojavan.catalogue.domain.identities import (
 from src.apps.channels.radiojavan.playlists.app.interfaces.queries import (
     IRadioJavanPlaylists,
 )
-from src.shared.http.interfaces.links import IPublicLinkExpander
+from src.apps.channels.radiojavan.shares.app.interfaces.links import (
+    IRadioJavanShareLinks,
+)
 from src.shared.media.errors import MediaSourceError
 from src.shared.media.results import MediaAsset, MediaCollection
 
@@ -19,7 +21,7 @@ from src.shared.media.results import MediaAsset, MediaCollection
 class RadioJavanShares:
     def __init__(
         self,
-        links: IPublicLinkExpander,
+        links: IRadioJavanShareLinks,
         recordings: IRadioJavanRecordings,
         playlists: IRadioJavanPlaylists,
     ) -> None:
@@ -32,15 +34,7 @@ class RadioJavanShares:
     ) -> MediaAsset | MediaCollection:
         """Expand a Radio Javan share and read its recording or playlist."""
         check_identity(code)
-        url = await self.links.expand(
-            f"https://rj.app/m/{code}",
-            aliases=("rj.app", "www.rj.app"),
-            destinations=(
-                "play.radiojavan.com",
-                "www.radiojavan.com",
-                "radiojavan.com",
-            ),
-        )
+        url = await self.links.resolve(code)
         parts = urlsplit(url).path.strip("/").split("/")
         match parts:
             case ["song", slug] | ["mp3s", "mp3", slug]:

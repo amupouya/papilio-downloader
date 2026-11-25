@@ -1,14 +1,11 @@
 from pathlib import PurePosixPath
 from urllib.parse import urlsplit
 
-from src.apps.channels.radiojavan.catalogue.infra.http.schemas import (
-    RadioMedia,
-    RadioPlaylist,
-)
 from src.shared.enums.manifests import ManifestFormat
 from src.shared.enums.media import MediaKind
+from src.shared.infra.radiojavan.schemas import RadioMedia
 from src.shared.media.errors import MediaSourceError
-from src.shared.media.results import MediaAsset, MediaCollection
+from src.shared.media.results import MediaAsset
 
 _EXTENSIONS = {
     MediaKind.AUDIO: {"mp3", "m4a", "aac", "ogg"},
@@ -70,17 +67,3 @@ def media(record: RadioMedia, kind: MediaKind) -> MediaAsset:
             artwork_url=artwork,
         )
     raise MediaSourceError("no_public_radiojavan_media")
-
-
-def playlist(record: RadioPlaylist, kind: MediaKind) -> MediaCollection:
-    if (
-        not record.id
-        or record.next is not None
-        or any(
-            value != len(record.items)
-            for value in (record.total, record.count)
-            if value is not None
-        )
-    ):
-        raise MediaSourceError("incomplete_radiojavan_playlist")
-    return MediaCollection(tuple(media(item, kind) for item in record.items))

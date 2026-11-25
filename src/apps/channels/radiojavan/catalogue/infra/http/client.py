@@ -1,21 +1,15 @@
 from pydantic import SecretStr, ValidationError
 
 from src.apps.channels.radiojavan.catalogue.app.interfaces.catalogues import (
-    RadioJavanPlaylistType,
     RadioJavanType,
-)
-from src.apps.channels.radiojavan.catalogue.infra.http import mappers
-from src.apps.channels.radiojavan.catalogue.infra.http.requests import (
-    catalogue_request,
-)
-from src.apps.channels.radiojavan.catalogue.infra.http.schemas import (
-    RadioMedia,
-    RadioPlaylist,
 )
 from src.shared.enums.media import MediaKind
 from src.shared.infra.http.catalogues import CatalogueHTTP
+from src.shared.infra.radiojavan import mappers
+from src.shared.infra.radiojavan.requests import catalogue_request
+from src.shared.infra.radiojavan.schemas import RadioMedia
 from src.shared.media.errors import MediaSourceError
-from src.shared.media.results import MediaAsset, MediaCollection
+from src.shared.media.results import MediaAsset
 
 
 class RadioJavanCatalogue:
@@ -34,22 +28,3 @@ class RadioJavanCatalogue:
             raise MediaSourceError("invalid_radiojavan_media") from None
         media_kind = MediaKind.VIDEO if kind == "video" else MediaKind.AUDIO
         return mappers.media(record, media_kind)
-
-    async def playlist(
-        self,
-        identity: str,
-        api_key: SecretStr,
-        *,
-        kind: RadioJavanPlaylistType,
-    ) -> MediaCollection:
-        url, headers = catalogue_request(
-            f"{kind}_playlist_with_items", identity, api_key
-        )
-        try:
-            record = RadioPlaylist.model_validate(
-                await self.http.object(url, headers=headers)
-            )
-        except ValidationError:
-            raise MediaSourceError("invalid_radiojavan_playlist") from None
-        media_kind = MediaKind.VIDEO if kind == "video" else MediaKind.AUDIO
-        return mappers.playlist(record, media_kind)

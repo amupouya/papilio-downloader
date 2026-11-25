@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, NonNegativeFloat, NonNegativeInt
+from pydantic import BaseModel, Field, NonNegativeFloat
 
 
 class RadioMedia(BaseModel):
@@ -18,11 +18,3 @@ class RadioMedia(BaseModel):
     hls: str | None = Field(None, repr=False)
     photo: str | None = Field(None, repr=False)
     photo_large: str | None = Field(None, repr=False)
-
-
-class RadioPlaylist(BaseModel):
-    id: str | int
-    items: tuple[RadioMedia, ...]
-    total: NonNegativeInt | None = None
-    count: NonNegativeInt | None = None
-    next: str | None = Field(None, repr=False)

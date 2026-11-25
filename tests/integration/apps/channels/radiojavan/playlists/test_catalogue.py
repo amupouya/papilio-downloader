@@ -4,11 +4,11 @@ from urllib.parse import urlsplit
 import pytest
 from pydantic import SecretStr
 
-from src.apps.channels.radiojavan.catalogue.infra.http.client import (
-    RadioJavanCatalogue,
-)
 from src.apps.channels.radiojavan.playlists.app.queries.members import (
     RadioJavanPlaylists,
+)
+from src.apps.channels.radiojavan.playlists.infra.http.client import (
+    RadioJavanPlaylistCatalogue,
 )
 from src.shared.infra.http.catalogues import CatalogueHTTP
 from src.shared.media.errors import MediaSourceError
@@ -44,7 +44,7 @@ async def test_playlist_resolves_items_in_order_with_one_provider_call(
             }
 
     fixture = CatalogueFixture.__new__(CatalogueFixture)
-    service = RadioJavanPlaylists(RadioJavanCatalogue(fixture))
+    service = RadioJavanPlaylists(RadioJavanPlaylistCatalogue(fixture))
     if incomplete:
         with pytest.raises(MediaSourceError, match="incomplete_radiojavan"):
             await service.playlist("sample", SecretStr("testonly"))
