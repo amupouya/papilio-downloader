@@ -3,13 +3,17 @@ from io import BytesIO
 
 from aiohttp import ClientError
 from anyio import from_thread
+from gallery_dl.exception import ControlException
 from requests import PreparedRequest, Response
 from requests.adapters import HTTPAdapter
 from urllib3 import HTTPResponse
 
-from src.shared.infra.extraction.errors import ExtractionError
 from src.shared.infra.http.client import PublicHTTPClient
 from src.shared.infra.http.errors import PublicHTTPError
+
+
+class GalleryTransportError(ControlException):
+    """Abort native extraction with a sanitized transport failure."""
 
 
 class GalleryResponseBody(BytesIO):
@@ -36,29 +40,29 @@ class GuardedGalleryHTTP(HTTPAdapter):
         try:
             return from_thread.run(self._send, request)
         except PublicHTTPError as error:
-            raise ExtractionError(error.code.value) from None
+            raise GalleryTransportError(error.code.value) from None
         except (ClientError, TimeoutError):
-            raise ExtractionError("transfer_failed") from None
+            raise GalleryTransportError("transfer_failed") from None
 
     async def _send(self, request: PreparedRequest) -> Response:
         method, url, data = request.method, request.url, request.body
         if url is None or method not in {"GET", "HEAD", "POST"}:
-            raise ExtractionError("invalid_extraction_request")
+            raise GalleryTransportError("invalid_extraction_request")
         target = self.http.urls.parse(url)
         host = target.raw_host or ""
         if target.scheme != "https" or not any(
             host == item or host.endswith("." + item) for item in self.hosts
         ):
-            raise ExtractionError("unsafe_destination")
+            raise GalleryTransportError("unsafe_destination")
         if isinstance(data, str):
             data = data.encode()
         if data is not None and (
             not isinstance(data, bytes) or len(data) > 1024 * 1024
         ):
-            raise ExtractionError("invalid_extraction_request")
+            raise GalleryTransportError("invalid_extraction_request")
         self.requests += 1
         if self.requests > 50:
-            raise ExtractionError("extraction_request_limit")
+            raise GalleryTransportError("extraction_request_limit")
         headers = {
             key: value
             for key, value in (request.headers or {}).items()
@@ -79,12 +83,12 @@ class GuardedGalleryHTTP(HTTPAdapter):
                 response.headers.get("Content-Encoding", "identity").lower()
                 != "identity"
             ):
-                raise ExtractionError("unsupported_encoding")
+                raise GalleryTransportError("unsupported_encoding")
             limit = min(self.remaining, 8 * 1024 * 1024)
             body = bytearray()
             async for chunk in response.content.iter_chunked(64 * 1024):
                 if len(body) + len(chunk) > limit:
-                    raise ExtractionError("file_too_large")
+                    raise GalleryTransportError("file_too_large")
                 body.extend(chunk)
             self.remaining -= len(body)
             message = Message()

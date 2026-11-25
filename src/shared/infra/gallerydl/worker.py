@@ -11,7 +11,10 @@ from requests import RequestException, Session
 
 from src.shared.infra.extraction.errors import ExtractionError
 from src.shared.infra.gallerydl.schemas import GalleryRequest
-from src.shared.infra.gallerydl.transport import GuardedGalleryHTTP
+from src.shared.infra.gallerydl.transport import (
+    GalleryTransportError,
+    GuardedGalleryHTTP,
+)
 from src.shared.infra.http.client import PublicHTTPClient
 from src.shared.infra.http.sessions import public_http_session
 
@@ -92,6 +95,8 @@ def _read(
                     if isinstance(agent, str):
                         item["http_headers"] = {"User-Agent": agent}
                 items.append(item)
+    except GalleryTransportError as error:
+        raise ExtractionError(str(error)) from None
     except (exception.AuthenticationError, exception.AuthorizationError):
         raise ExtractionError("source_authentication_required") from None
     except exception.NotFoundError:
