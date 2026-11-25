@@ -36,3 +36,8 @@ class CredentialRepository(PGRepository[SourceCredentialModel]):
         )
         result = await self.uow.execute(statement)
         return result.scalar_one_or_none()
+
+    async def has_credential(self, channel: DownloadChannel) -> bool:
+        """Test registration by channel without selecting encrypted data."""
+        result = await self.exists(col(self.table.channel) == channel)
+        return result

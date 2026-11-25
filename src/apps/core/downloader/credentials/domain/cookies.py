@@ -12,7 +12,14 @@ class YouTubeCookies:
     @classmethod
     def select(cls, source: SecretStr) -> SecretStr:
         """Keep validated Netscape rows for YouTube and discard other sites."""
-        lines = source.get_secret_value().splitlines()
+        raw = source.get_secret_value()
+        try:
+            size = len(raw.encode())
+        except UnicodeEncodeError:
+            raise CredentialError("invalid_youtube_cookie_file") from None
+        if size > cls.max_import_bytes:
+            raise CredentialError("youtube_cookie_file_too_large")
+        lines = raw.splitlines()
         if not lines or lines[0].removeprefix("\ufeff") not in cls._HEADERS:
             raise CredentialError("invalid_youtube_cookie_file")
 

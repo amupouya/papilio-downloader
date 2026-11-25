@@ -17,7 +17,6 @@ from src.apps.core.downloader.credentials.app.interfaces.records import (
 from src.apps.core.downloader.credentials.app.services.cookies import (
     YouTubeCredentials,
 )
-from src.apps.core.downloader.credentials.domain.errors import CredentialError
 
 from .infra.pg.repositories.records import CredentialRepository
 from .infra.redis.repositories.cookies import YouTubeCredentialCache
@@ -43,8 +42,5 @@ class CredentialProvider(Provider):
         cache: IYouTubeCredentialCache,
         settings: Settings,
     ) -> IYouTubeCredentials:
-        if settings.crypto is None or not settings.crypto.encryption_key:
-            raise CredentialError("credential_encryption_key_required")
-        return YouTubeCredentials(
-            records, cache, settings.crypto.encryption_key
-        )
+        key = settings.crypto.encryption_key if settings.crypto else None
+        return YouTubeCredentials(records, cache, key)

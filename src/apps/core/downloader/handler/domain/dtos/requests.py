@@ -1,5 +1,13 @@
 from papilio.schemas.inputs import BaseDTO
-from papilio.types.aliases import ContentType, IdType, ListIdType
+from papilio.types.aliases import (
+    ContentType,
+    IdType,
+    ListIdType,
+    PageType,
+    PerPageType,
+)
+
+from src.apps.core.downloader.handler.domain.status import DownloadStatus
 
 
 class DownloadRequest(BaseDTO):
@@ -18,3 +26,10 @@ class DownloadJobBatch(BaseDTO):
 
 class DownloadReady(BaseDTO):
     download_id: IdType
+
+
+class DownloadJobPage(BaseDTO):
+    profile_id: IdType
+    status: DownloadStatus | None = None
+    page: PageType = 1
+    per_page: PerPageType = 20

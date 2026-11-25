@@ -1,8 +1,11 @@
 from collections.abc import Sequence
 from typing import Protocol
 
+from papilio.schemas.results import PagedType
+
 from src.apps.core.downloader.handler.domain.dtos.requests import (
     DownloadJobBatch,
+    DownloadJobPage,
     DownloadRequest,
     DownloadTextRequest,
 )
@@ -11,6 +14,7 @@ from src.apps.core.downloader.handler.domain.models.jobs import (
 )
 from src.apps.core.downloader.handler.domain.results.jobs import (
     ClaimedDownload,
+    DownloadJobSummary,
     DownloadJobView,
     DownloadSubmission,
     JobItem,
@@ -35,6 +39,10 @@ class IDownloadHandler(Protocol):
 
 
 class IDownloadJobStatus(Protocol):
+    async def list_owned(
+        self, query: DownloadJobPage
+    ) -> PagedType[DownloadJobSummary]: ...
+
     async def find_owned(
         self, profile_id: int, download_id: int
     ) -> DownloadJobView | None: ...
@@ -46,6 +54,15 @@ class IDownloadJobStatus(Protocol):
 
 class IDownloadJobRecords(Protocol):
     async def create(self, data: DownloadJobModel) -> DownloadJobModel: ...
+
+    async def page_owned(
+        self,
+        profile_id: int,
+        status: DownloadStatus | None,
+        *,
+        limit: int,
+        offset: int,
+    ) -> PagedType[DownloadJobSummary]: ...
 
     async def bulk_create(
         self, data: Sequence[DownloadJobModel]

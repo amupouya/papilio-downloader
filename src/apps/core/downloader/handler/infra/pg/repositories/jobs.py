@@ -3,13 +3,15 @@ from collections.abc import Sequence
 from papilio.infra.db.repositories.backends.postgresql import (
     PGPersistenceRepository,
 )
-from sqlalchemy import select, update
+from papilio.schemas.results import PagedType
+from sqlalchemy import func, select, update
 from sqlmodel import col
 
 from src.apps.core.downloader.handler.domain.models.jobs import (
     DownloadJobModel,
 )
 from src.apps.core.downloader.handler.domain.results.jobs import (
+    DownloadJobSummary,
     DownloadJobView,
     JobItem,
 )
@@ -19,6 +21,38 @@ from src.apps.core.downloader.handler.infra.pg.tables import DownloadJobTable
 
 class DownloadJobRepository(PGPersistenceRepository[DownloadJobModel]):
     table = DownloadJobTable
+
+    async def page_owned(
+        self,
+        profile_id: int,
+        status: DownloadStatus | None,
+        *,
+        limit: int,
+        offset: int,
+    ) -> PagedType[DownloadJobSummary]:
+        """Read a status page and total without source or result data."""
+        identity = col(self.table.id)
+        state = col(self.table.status)
+        query = select(identity, state).where(
+            col(self.table.profile_id) == profile_id
+        )
+        if status is not None:
+            query = query.where(state == status)
+        total = await self.uow.execute(
+            select(func.count()).select_from(query.subquery())
+        )
+        result = await self.uow.execute(
+            query.order_by(col(self.table.created_at).desc(), identity.desc())
+            .limit(limit)
+            .offset(offset)
+        )
+        return PagedType(
+            items=[
+                DownloadJobSummary(id, status)
+                for id, status in result.tuples()
+            ],
+            total_items=total.scalar_one(),
+        )
 
     async def cancel_ready(self, profile_id: int, download_id: int) -> bool:
         """Change a ready job for its owner only if it has not been claimed."""

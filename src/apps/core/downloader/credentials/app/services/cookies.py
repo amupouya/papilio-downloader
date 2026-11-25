@@ -21,7 +21,7 @@ class YouTubeCredentials:
         self,
         records: ICredentialRecords,
         cache: IYouTubeCredentialCache,
-        key: str,
+        key: str | None,
     ) -> None:
         self.records = records
         self.cache = cache
@@ -32,7 +32,7 @@ class YouTubeCredentials:
         if active_transaction() is not None:
             raise CredentialError("credential_requires_own_transaction")
         selected = YouTubeCookies.select(source)
-        ciphertext = encrypt(selected.get_secret_value(), self.key)
+        ciphertext = encrypt(selected.get_secret_value(), self._require_key())
         identifier = await self._save(ciphertext)
         await self.cache.forget()
         return identifier
@@ -53,20 +53,31 @@ class YouTubeCredentials:
 
     async def find(self) -> SecretStr | None:
         """Return the registered cookie snapshot, or None when absent."""
+        key = self._require_key()
         use_cache = active_transaction() is None
         cached = await self.cache.find() if use_cache else None
         if cached is not None:
             try:
-                return SecretStr(decrypt(cached, self.key))
+                return SecretStr(decrypt(cached, key))
             except ValueError:
                 await self.cache.forget()
         ciphertext = await self.records.ciphertext(DownloadChannel.YOUTUBE)
         if ciphertext is None:
             return None
         try:
-            value = SecretStr(decrypt(ciphertext, self.key))
+            value = SecretStr(decrypt(ciphertext, key))
         except ValueError:
             raise CredentialError("youtube_cookies_unreadable") from None
         if use_cache:
             await self.cache.store(ciphertext, self.ttl)
         return value
+
+    async def registered(self) -> bool:
+        """Check for a stored session without retrieving or decrypting it."""
+        result = await self.records.has_credential(DownloadChannel.YOUTUBE)
+        return result
+
+    def _require_key(self) -> str:
+        if not self.key:
+            raise CredentialError("credential_encryption_key_required")
+        return self.key

@@ -48,7 +48,6 @@ async def test_admits_independent_links_and_exposes_only_owned_statuses(
     original = "https://www.instagram.com/p/abc123/"
     invalid = "https://www.youtube.com/watch?v=invalid"
     short = "https://t.co/second"
-    other = "https://www.instagram.com/reel/abc234/"
     broken = "https://t.co/missing"
     text = (
         f"first {original}\n bad {invalid}\n next {short}\n"
@@ -57,10 +56,7 @@ async def test_admits_independent_links_and_exposes_only_owned_statuses(
 
     class Redirects:
         async def location(self, url: str) -> str:
-            if url == broken:
-                raise LinkError("short_link_unavailable")
-            assert url == short
-            return other
+            pytest.fail(f"Admission opened a redirect: {url}")
 
     class Fixtures(Provider):
         redirects = provide(
@@ -129,18 +125,17 @@ async def test_admits_independent_links_and_exposes_only_owned_statuses(
             text.rindex(original),
             text.index(broken),
         ]
-        assert result[1].download_id is result[4].download_id is None
+        assert result[1].download_id is None
         assert result[1].error == "invalid_source_identity"
-        assert result[4].error == "short_link_unavailable"
 
         ids = [
             item.download_id for item in result if item.download_id is not None
         ]
-        assert len(set(ids)) == len(ids) == 3
+        assert len(set(ids)) == len(ids) == 4
         expected_error = (
             None if connected else "download_publication_unconfirmed"
         )
-        assert [result[i].error for i in (0, 2, 3)] == [expected_error] * 3
+        assert [result[i].error for i in (0, 2, 3, 4)] == [expected_error] * 4
         lookup = DownloadJobBatch(ids=[ids[2], ids[0], ids[2], ids[1]])
         event.listen(
             database.engine.sync_engine, "before_cursor_execute", record
@@ -167,7 +162,7 @@ async def test_admits_independent_links_and_exposes_only_owned_statuses(
                 assert state.last_seq is not None
                 events = [
                     await jetstream.get_msg(BrokerConfig.stream.name, seq=seq)
-                    for seq in range(state.last_seq - 2, state.last_seq + 1)
+                    for seq in range(state.last_seq - 3, state.last_seq + 1)
                 ]
                 assert {
                     loads(message.data or b"{}")["download_id"]
@@ -194,7 +189,7 @@ async def test_admits_independent_links_and_exposes_only_owned_statuses(
         )
 
         claimed = await jobs.claim(ids[1])
-        assert claimed is not None and claimed.source_url == other
+        assert claimed is not None and claimed.source_url == short
         assert not await handler.cancel_ready(owner.id, ids[1])
         cancelled_by_owner, claim = await gather(
             handler.cancel_ready(owner.id, ids[2]), jobs.claim(ids[2])

@@ -3,18 +3,21 @@ from collections import defaultdict, deque
 from dishka import AsyncContainer
 from papilio.infra.db.tools.decorators import transactional
 from papilio.infra.scopes import Inject, request_scoped
+from papilio.schemas.results import PagedType
 
 from src.apps.core.downloader.handler.app.interfaces.jobs import (
     IDownloadJobRecords,
 )
 from src.apps.core.downloader.handler.domain.dtos.requests import (
     DownloadJobBatch,
+    DownloadJobPage,
 )
 from src.apps.core.downloader.handler.domain.models.jobs import (
     DownloadJobModel,
 )
 from src.apps.core.downloader.handler.domain.results.jobs import (
     ClaimedDownload,
+    DownloadJobSummary,
     DownloadJobView,
     JobItem,
 )
@@ -120,6 +123,22 @@ class DownloadJobExecution:
         """Commit the visible final status and outcomes together."""
         if not await records.finish(download_id, status, items, failure):
             raise RuntimeError("Download is no longer claimed")
+
+    @request_scoped
+    async def list_owned(
+        self,
+        query: DownloadJobPage,
+        *,
+        records: IDownloadJobRecords = Inject(),
+    ) -> PagedType[DownloadJobSummary]:
+        """Read recent, optionally filtered jobs for one profile."""
+        result = await records.page_owned(
+            query.profile_id,
+            query.status,
+            limit=query.per_page,
+            offset=(query.page - 1) * query.per_page,
+        )
+        return result
 
     @request_scoped
     async def find_owned(

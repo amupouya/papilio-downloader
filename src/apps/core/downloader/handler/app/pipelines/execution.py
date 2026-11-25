@@ -11,6 +11,9 @@ from src.apps.core.downloader.handler.app.interfaces.jobs import (
 from src.apps.core.downloader.handler.domain.results.jobs import JobItem
 from src.apps.core.downloader.handler.domain.status import DownloadStatus
 from src.apps.core.downloader.links.app.interfaces.queries import ILinkQueries
+from src.apps.core.downloader.links.domain.enums.operations import (
+    LinkOperation,
+)
 from src.apps.core.downloader.links.domain.errors import LinkError
 from src.shared.media.errors import MediaSourceError
 
@@ -45,6 +48,8 @@ class DownloadJobRunner:
         failure = None
         try:
             target = self.links.resolve(job.source_url)
+            if target.operation is LinkOperation.REDIRECT:
+                target = await self.links.follow(target)
             async for item in self.download.store(target):
                 if isinstance(item, DownloadStored):
                     stored += 1

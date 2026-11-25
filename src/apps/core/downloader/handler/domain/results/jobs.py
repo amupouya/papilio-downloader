@@ -19,6 +19,12 @@ class DownloadJobView:
 
 
 @dataclass(frozen=True, slots=True)
+class DownloadJobSummary:
+    id: int
+    status: DownloadStatus
+
+
+@dataclass(frozen=True, slots=True)
 class DownloadSubmission:
     offset: int
     download_id: int | None = None

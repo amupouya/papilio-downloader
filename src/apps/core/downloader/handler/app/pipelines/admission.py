@@ -1,4 +1,4 @@
-from asyncio import TaskGroup, gather
+from asyncio import gather
 
 from anyio import CapacityLimiter
 from papilio.infra.db.transaction import active_transaction
@@ -25,13 +25,8 @@ from src.apps.core.downloader.handler.infra.broker.publishers import (
     download_ready,
 )
 from src.apps.core.downloader.links.app.interfaces.queries import ILinkQueries
-from src.apps.core.downloader.links.domain.enums.operations import (
-    LinkOperation,
-)
-from src.apps.core.downloader.links.domain.errors import LinkError
 from src.apps.core.downloader.links.domain.results.targets import (
     LinkMatch,
-    LinkTarget,
 )
 
 
@@ -49,7 +44,7 @@ class DownloadHandler:
         self.status = status
 
     async def submit(self, request: DownloadRequest) -> int:
-        """Resolve, commit and publish one independent download.
+        """Classify, commit and publish without accessing the source network.
 
         Args:
             request: A link submitted by a registered profile.
@@ -60,7 +55,8 @@ class DownloadHandler:
                 retains the ID of the committed job for explicit republishing.
         """
         self._require_own_transaction()
-        target = await self._resolve_target(self.links.resolve(request.url))
+        target = self.links.resolve(request.url)
+        DownloadRouting.check_admission(target.operation)
         download_id = await self.jobs.register(request.profile_id, target.url)
         await self._publish(download_id)
         return download_id
@@ -84,14 +80,7 @@ class DownloadHandler:
         matches = self.links.scan(request.text)
         if not matches:
             return ()
-        # Redirects are individual provider calls, not database operations.
-        limiter = CapacityLimiter(self._MAX_IN_FLIGHT)
-        async with TaskGroup() as tasks:
-            pending = [
-                tasks.create_task(self._resolve_match(match, limiter))
-                for match in matches
-            ]
-        resolved = [task.result() for task in pending]
+        resolved = [self._accept_match(match) for match in matches]
         sources = {
             match.offset: match.target.url
             for match in resolved
@@ -106,6 +95,7 @@ class DownloadHandler:
             ids = await self.jobs.register_batch(
                 request.profile_id, tuple(sources.values())
             )
+            limiter = CapacityLimiter(self._MAX_IN_FLIGHT)
             published = await gather(
                 *(
                     self._publish_match(offset, id, limiter)
@@ -142,23 +132,15 @@ class DownloadHandler:
         if active_transaction() is not None:
             raise RuntimeError("Download command requires its own transaction")
 
-    async def _resolve_target(self, target: LinkTarget) -> LinkTarget:
-        if target.operation is LinkOperation.REDIRECT:
-            target = await self.links.follow(target)
-        DownloadRouting.check_operation(target.operation)
-        return target
-
-    async def _resolve_match(
-        self, match: LinkMatch, limiter: CapacityLimiter
-    ) -> LinkMatch:
+    @staticmethod
+    def _accept_match(match: LinkMatch) -> LinkMatch:
         if match.target is None:
             return match
         try:
-            async with limiter:
-                target = await self._resolve_target(match.target)
-        except (LinkError, DownloadRouteError) as error:
+            DownloadRouting.check_admission(match.target.operation)
+        except DownloadRouteError as error:
             return LinkMatch(match.offset, error=str(error))
-        return LinkMatch(match.offset, target=target)
+        return match
 
     async def _publish_match(
         self, offset: int, download_id: int, limiter: CapacityLimiter

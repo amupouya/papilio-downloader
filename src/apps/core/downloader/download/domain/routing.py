@@ -10,6 +10,10 @@ class DownloadRouting:
     def check_operation(operation: LinkOperation) -> None:
         if operation is LinkOperation.REDIRECT:
             raise DownloadRouteError("unresolved_download_link")
+        DownloadRouting.check_admission(operation)
+
+    @staticmethod
+    def check_admission(operation: LinkOperation) -> None:
         if operation is LinkOperation.SEARCH:
             raise DownloadRouteError("not_a_download")
 
