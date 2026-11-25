@@ -20,7 +20,7 @@ from src.shared.infra.http.proxy import PROXY_PORT_ENV
 
 class ExtractorProcess:
     def __init__(self, proxy_port: int | None = None) -> None:
-        self.capacity = Semaphore(1)
+        self.capacity = Semaphore(3)
         self.proxy_port = proxy_port
 
     async def exchange(self, worker: str, request: str) -> dict[str, object]:
