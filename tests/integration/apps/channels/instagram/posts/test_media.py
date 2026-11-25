@@ -30,6 +30,7 @@ from src.shared.infra.gallerydl.schemas import GalleryRequest
 from src.shared.infra.http.client import PublicHTTPClient
 from src.shared.infra.http.network import PublicURL
 from src.shared.infra.instagram.client import InstagramEmbed
+from src.shared.infra.instagram.feed import InstagramReelFeed
 from src.shared.media.errors import MediaSourceError
 from src.shared.media.results import MediaCollection
 
@@ -146,6 +147,16 @@ async def test_story_highlight_and_reel_use_different_native_routes(
         @provide(scope=Scope.APP, override=True)
         def gallery(self) -> GalleryDL:
             return StoryGallery.__new__(StoryGallery)
+
+        @provide(scope=Scope.APP, override=True)
+        def feed(self) -> InstagramReelFeed:
+            class BlockedFeed(InstagramReelFeed):
+                async def highlight(
+                    self, highlight_id: str, member_id: str | None
+                ) -> MediaCollection:
+                    raise MediaSourceError("catalogue_http_403")
+
+            return BlockedFeed.__new__(BlockedFeed)
 
     app = create_api_app(settings, providers=(GalleryFixture(),))
     async with app.router.lifespan_context(app):

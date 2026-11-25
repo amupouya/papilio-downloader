@@ -23,6 +23,7 @@ from src.shared.infra.gallerydl.client import GalleryDL
 from src.shared.infra.http.catalogues import CatalogueHTTP
 from src.shared.infra.http.links import PublicLinkExpander
 from src.shared.infra.instagram.client import InstagramEmbed
+from src.shared.infra.instagram.feed import InstagramReelFeed
 from src.shared.infra.media.catalogues import GalleryCatalogue, NativeCatalogue
 from src.shared.infra.ytdlp.client import YTDLP
 from src.shared.messenger.providers import MessengerProvider
@@ -59,6 +60,7 @@ class ExtractionProvider(Provider):
     links = provide(PublicLinkExpander, provides=IPublicLinkExpander)
     catalogue_http = provide(CatalogueHTTP)
     instagram_embed = provide(InstagramEmbed)
+    instagram_reel_feed = provide(InstagramReelFeed)
 
     @provide
     def extractor(self, process: ExtractorProcess) -> YTDLP:

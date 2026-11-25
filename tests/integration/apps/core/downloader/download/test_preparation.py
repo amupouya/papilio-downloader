@@ -13,6 +13,8 @@ from src.settings.config import DownloaderSettings
 from src.shared.infra.gallerydl.client import GalleryDL
 from src.shared.infra.gallerydl.schemas import GalleryRequest
 from src.shared.infra.instagram.client import InstagramEmbed
+from src.shared.infra.instagram.feed import InstagramReelFeed
+from src.shared.media.errors import MediaSourceError
 from src.shared.media.results import MediaCollection
 
 pytestmark = pytest.mark.integration
@@ -78,6 +80,16 @@ async def test_resolved_instagram_operation_prepares_original_items(
         @provide(scope=Scope.APP, override=True)
         def gallery(self) -> GalleryDL:
             return FixtureGallery.__new__(FixtureGallery)
+
+        @provide(scope=Scope.APP, override=True)
+        def feed(self) -> InstagramReelFeed:
+            class BlockedFeed(InstagramReelFeed):
+                async def highlight(
+                    self, highlight_id: str, member_id: str | None
+                ) -> MediaCollection:
+                    raise MediaSourceError("catalogue_http_403")
+
+            return BlockedFeed.__new__(BlockedFeed)
 
     app = create_api_app(settings, providers=(Fixtures(),))
     async with app.router.lifespan_context(app):
