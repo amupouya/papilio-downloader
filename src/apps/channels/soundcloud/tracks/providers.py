@@ -16,5 +16,6 @@ from src.apps.channels.soundcloud.tracks.infra.catalogues.media import (
 
 class SoundCloudTracksProvider(Provider):
     scope = Scope.APP
+
     catalogue = provide(SoundCloudCatalogue, provides=ISoundCloudCatalogue)
     queries = provide(SoundCloudTracks, provides=ISoundCloudTracks)

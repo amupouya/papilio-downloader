@@ -14,15 +14,13 @@ from src.apps.channels.radiojavan.catalogue.infra.http.schemas import (
 )
 from src.shared.enums.media import MediaKind
 from src.shared.infra.http.catalogues import CatalogueHTTP
-from src.shared.infra.http.links import PublicLinkExpander
 from src.shared.media.errors import MediaSourceError
 from src.shared.media.results import MediaAsset, MediaCollection
 
 
 class RadioJavanCatalogue:
-    def __init__(self, http: CatalogueHTTP, links: PublicLinkExpander) -> None:
+    def __init__(self, http: CatalogueHTTP) -> None:
         self.http = http
-        self.links = links
 
     async def media(
         self, kind: RadioJavanType, identity: str, api_key: SecretStr
@@ -55,14 +53,3 @@ class RadioJavanCatalogue:
             raise MediaSourceError("invalid_radiojavan_playlist") from None
         media_kind = MediaKind.VIDEO if kind == "video" else MediaKind.AUDIO
         return mappers.playlist(record, media_kind)
-
-    async def expand(self, url: str) -> str:
-        return await self.links.expand(
-            url,
-            aliases=("rj.app", "www.rj.app"),
-            destinations=(
-                "play.radiojavan.com",
-                "www.radiojavan.com",
-                "radiojavan.com",
-            ),
-        )

@@ -9,6 +9,7 @@ from papilio.security.passwords import PasswordHasher
 from src.bootstrap.providers.public_http import PublicHTTPProvider
 from src.bootstrap.telegram import TelegramDispatcherProvider
 from src.settings.config import DownloaderSettings
+from src.shared.http.interfaces.links import IPublicLinkExpander
 from src.shared.infra.extraction.process import ExtractorProcess
 from src.shared.infra.gallerydl.client import GalleryDL
 from src.shared.infra.http.catalogues import CatalogueHTTP
@@ -39,7 +40,7 @@ class ExtractionProvider(Provider):
     gallery = provide(GalleryDL)
     gallery_catalogue = provide(GalleryCatalogue)
     native_catalogue = provide(NativeCatalogue)
-    links = provide(PublicLinkExpander)
+    links = provide(PublicLinkExpander, provides=IPublicLinkExpander)
     catalogue_http = provide(CatalogueHTTP)
 
     @provide
