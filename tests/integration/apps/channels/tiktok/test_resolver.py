@@ -15,8 +15,10 @@ pytestmark = pytest.mark.integration
 
 
 @pytest.mark.parametrize("same_identity", [True, False])
+@pytest.mark.parametrize("short", [False, True])
 async def test_public_resolver_checks_identity_and_keeps_metadata(
     same_identity: bool,
+    short: bool,
 ) -> None:
     source = "https://www.tiktok.com/@creator/video/7668090902816017671"
 
@@ -30,9 +32,16 @@ async def test_public_resolver_checks_identity_and_keeps_metadata(
             headers: Mapping[str, str] | None = None,
             data: bytes | None = None,
         ) -> AsyncGenerator[ClientResponse]:
-            assert url == "https://resolver.example/api/"
+            assert url in {
+                "https://resolver.example/api/",
+                "https://vm.tiktok.com/short123/",
+            }
             async with self.session.request(
-                method, server.make_url("/api/"), headers=headers, data=data
+                method,
+                server.make_url(URL(url).path),
+                headers=headers,
+                data=data,
+                allow_redirects=False,
             ) as response:
                 yield response
 
@@ -55,12 +64,19 @@ async def test_public_resolver_checks_identity_and_keeps_metadata(
 
     app = web.Application()
     app.router.add_post("/api/", reply)
+
+    async def short_link(_: web.Request) -> web.Response:
+        raise web.HTTPFound(source + "?tracking=not-forwarded")
+
+    app.router.add_get("/short123/", short_link)
     async with TestServer(app) as server, ClientSession() as session:
         resolver = TikTokResolver(
             FixtureHTTP(session, PublicURL()),
             URL("https://resolver.example/api/"),
         )
-        url = source + "?tracking=not-forwarded#fragment"
+        url = (
+            "https://vm.tiktok.com/short123/" if short else source
+        ) + "?tracking=not-forwarded#fragment"
         if not same_identity:
             with pytest.raises(
                 MediaSourceError, match="tiktok_resolver_identity_mismatch"
