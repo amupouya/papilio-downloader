@@ -79,6 +79,8 @@ class GuardedGalleryHTTP(HTTPAdapter):
         async with self.http.request(
             method, url, headers=headers, data=data
         ) as response:
+            if response.status == 401:
+                raise GalleryTransportError("source_authentication_required")
             if (
                 response.headers.get("Content-Encoding", "identity").lower()
                 != "identity"
