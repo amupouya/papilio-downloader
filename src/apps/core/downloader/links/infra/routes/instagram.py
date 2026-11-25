@@ -17,6 +17,16 @@ class InstagramLinkParser:
 
     _CODE = r"[A-Za-z0-9_-]{3,48}"
     _NUMBER = r"[0-9]{1,24}"
+    _MEDIA_PATHS = frozenset({"p", "tv", "reel", "reels"})
+
+    @classmethod
+    def _media_path(cls, parts: tuple[str, ...]) -> tuple[str, ...]:
+        match parts:
+            case [*prefix, "embed", "captioned"] | [*prefix, "embed"] if (
+                len(prefix) in {2, 3} and prefix[-2] in cls._MEDIA_PATHS
+            ):
+                return tuple(prefix)
+        return parts
 
     @classmethod
     def _highlight_id(cls, token: str) -> str:
@@ -45,7 +55,7 @@ class InstagramLinkParser:
     def parse(cls, address: LinkAddress) -> LinkTarget:
         channel = DownloadChannel.INSTAGRAM
         member = None
-        match address.parts:
+        match cls._media_path(address.parts):
             case ["share", ("p" | "tv"), code]:
                 operation, target = (
                     Op.SHARED_POST,

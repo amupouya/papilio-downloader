@@ -18,8 +18,10 @@ pytestmark = pytest.mark.integration
     ("path", "source_path", "extensions"),
     [
         ("p/abc123", "p/abc123/", ("jpg", "mp4")),
+        ("p/abc123/embed/captioned", "p/abc123/", ("jpg", "mp4")),
         ("share/p/abc123", "share/p/abc123/", ("jpg", "mp4")),
         ("reels/abc123", "reel/abc123/", ("mp4",)),
+        ("nasa/reel/abc123/embed", "reel/abc123/", ("mp4",)),
         ("share/reel/abc123", "share/reel/abc123/", ("mp4",)),
         ("stories/nasa", "stories/nasa/", ("jpg", "mp4")),
         ("stories/nasa/314159", "stories/nasa/314159/", ("mp4",)),
