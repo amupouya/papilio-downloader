@@ -1,0 +1,55 @@
+from yarl import URL
+
+from src.apps.channels.x.posts.infra.http.schemas import (
+    EmbeddedPost,
+    PostMedia,
+)
+from src.shared.infra.media.mappers import MediaSourceMapper
+from src.shared.media.errors import MediaSourceError
+from src.shared.media.results import MediaCollection
+
+
+class XEmbedMapper:
+    @classmethod
+    def collection(
+        cls, data: dict[str, object], post_id: str
+    ) -> MediaCollection | None:
+        """Map the matching public post's media in display order."""
+        if not data:
+            return None
+        try:
+            post = EmbeddedPost.model_validate(data)
+        except ValueError:
+            raise MediaSourceError("invalid_x_public_post") from None
+        if post.id_str != post_id:
+            raise MediaSourceError("x_post_identity_mismatch")
+        if not post.media:
+            return None
+        items = [cls._media(item) for item in post.media]
+        return MediaSourceMapper.collection(
+            {"items": items}, hosts=("twimg.com",)
+        )
+
+    @staticmethod
+    def _media(item: PostMedia) -> dict[str, object]:
+        if item.type == "photo" and item.media_url_https:
+            url = URL(item.media_url_https, encoded=True).update_query(
+                name="orig"
+            )
+            return {"url": str(url)}
+        if item.type != "photo" and item.video_info is not None:
+            variants = item.video_info.variants
+            direct = (v for v in variants if v.content_type == "video/mp4")
+            if best := max(direct, key=lambda v: v.bitrate, default=None):
+                return {"url": best.url, "ext": "mp4"}
+            for variant in variants:
+                if variant.content_type in {
+                    "application/x-mpegURL",
+                    "application/vnd.apple.mpegurl",
+                }:
+                    return {
+                        "url": variant.url,
+                        "ext": "mp4",
+                        "protocol": "m3u8",
+                    }
+        raise MediaSourceError("incomplete_x_public_post")
