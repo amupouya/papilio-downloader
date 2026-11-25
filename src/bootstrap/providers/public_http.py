@@ -9,6 +9,10 @@ from src.shared.infra.http.sessions import public_http_session
 
 
 class PublicHTTPProvider(Provider):
+    def __init__(self, proxy_port: int | None = None) -> None:
+        super().__init__()
+        self.proxy_port = proxy_port
+
     @provide(scope=Scope.APP)
     async def public_http(
         self, settings: Settings
@@ -21,6 +25,8 @@ class PublicHTTPProvider(Provider):
             sock_read=http.timeout if http else 30,
         )
         async with public_http_session(
-            timeout=timeout, connections=http.max_connections if http else 8
+            timeout=timeout,
+            connections=http.max_connections if http else 8,
+            proxy_port=self.proxy_port,
         ) as client:
             yield client

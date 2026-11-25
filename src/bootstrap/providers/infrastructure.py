@@ -42,7 +42,14 @@ class StorageInfraProvider(Provider):
 class ExtractionProvider(Provider):
     scope = Scope.APP
 
-    process = provide(ExtractorProcess)
+    def __init__(self, proxy_port: int | None = None) -> None:
+        super().__init__()
+        self.proxy_port = proxy_port
+
+    @provide
+    def process(self) -> ExtractorProcess:
+        return ExtractorProcess(self.proxy_port)
+
     gallery = provide(GalleryDL)
     gallery_catalogue = provide(GalleryCatalogue)
     native_catalogue = provide(NativeCatalogue)
@@ -75,8 +82,8 @@ def infrastructure_providers(settings: DownloaderSettings) -> list[Provider]:
         PGProvider(settings.db),
         PasswordSettingsProvider(),
         MessengerProvider(),
-        PublicHTTPProvider(),
-        ExtractionProvider(),
+        PublicHTTPProvider(settings.download_proxy_port),
+        ExtractionProvider(settings.download_proxy_port),
         TelegramDispatcherProvider(settings.app.modules),
     ]
     if {"src.apps.core", "src.apps.channels"}.issubset(settings.app.modules):

@@ -16,7 +16,10 @@ from src.shared.infra.gallerydl.transport import (
     GuardedGalleryHTTP,
 )
 from src.shared.infra.http.client import PublicHTTPClient
-from src.shared.infra.http.sessions import public_http_session
+from src.shared.infra.http.sessions import (
+    public_http_session,
+    worker_proxy_port,
+)
 
 
 def extract(
@@ -114,7 +117,9 @@ def _read(
 
 async def _run(request: GalleryRequest) -> dict[str, object]:
     async with public_http_session(
-        timeout=ClientTimeout(total=10, connect=6, sock_read=6), connections=2
+        timeout=ClientTimeout(total=10, connect=6, sock_read=6),
+        connections=2,
+        proxy_port=worker_proxy_port(),
     ) as http:
         return await to_thread.run_sync(extract, http, request)
 

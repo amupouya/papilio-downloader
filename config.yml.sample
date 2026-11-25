@@ -41,6 +41,9 @@ storage:
   max_file_size: 52428800
   allowed_extensions: []
 
+# Optional trusted loopback HTTP proxy for download HTTPS traffic.
+# download_proxy_port: 10808
+
 # Enable the links event producer with a JetStream-enabled NATS server.
 # nats:
 #   servers: [nats://127.0.0.1:4222]

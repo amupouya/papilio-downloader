@@ -15,11 +15,13 @@ from anyio import (
 )
 
 from src.shared.infra.extraction.errors import ExtractionError
+from src.shared.infra.http.proxy import PROXY_PORT_ENV
 
 
 class ExtractorProcess:
-    def __init__(self) -> None:
+    def __init__(self, proxy_port: int | None = None) -> None:
         self.capacity = Semaphore(1)
+        self.proxy_port = proxy_port
 
     async def exchange(self, worker: str, request: str) -> dict[str, object]:
         """Return selected media metadata from one isolated extraction.
@@ -48,13 +50,14 @@ class ExtractorProcess:
             raise ExtractionError("invalid_extraction_reply")
         return result
 
-    @staticmethod
-    async def _run(worker: str, request: str) -> bytearray:
+    async def _run(self, worker: str, request: str) -> bytearray:
         environment = {
             "PATH": os.environ.get("PATH", os.defpath),
             "PYTHONNOUSERSITE": "1",
             "YTDLP_NO_PLUGINS": "1",
         }
+        if self.proxy_port is not None:
+            environment[PROXY_PORT_ENV] = str(self.proxy_port)
         async with await open_process(
             (sys.executable, "-m", worker),
             env=environment,

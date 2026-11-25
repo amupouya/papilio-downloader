@@ -31,5 +31,6 @@ class DownloaderSettings(Settings):
         tables_path="infra.pg.tables",
     )
     cli: CLIConfig = Field(default_factory=CLIConfig)
+    download_proxy_port: int | None = Field(default=None, ge=1, le=65535)
     nats: NatsConfig | None = None
     scheduler: SchedulerConfig = Field(default_factory=SchedulerConfig)
