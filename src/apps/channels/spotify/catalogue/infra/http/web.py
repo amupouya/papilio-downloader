@@ -26,7 +26,8 @@ class SpotifyWeb:
         rb'<script\b[^>]*\bid=["\']initialState["\'][^>]*>\s*([A-Za-z0-9+/=]+)\s*</script>'
     )
     _embed = compile(
-        rb'<script\b[^>]*\bid=["\']__NEXT_DATA__["\'][^>]*>(.*?)</script>', DOTALL
+        rb'<script\b[^>]*\bid=["\']__NEXT_DATA__["\'][^>]*>(.*?)</script>',
+        DOTALL,
     )
 
     @classmethod
