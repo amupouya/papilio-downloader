@@ -1,0 +1,177 @@
+from unittest.mock import Mock
+
+import pytest
+from dishka import Provider, Scope
+
+from src.apps.channels.pinterest.pins.app.interfaces.queries import (
+    IPinterestPins,
+)
+from src.apps.channels.radiojavan.catalogue.app.interfaces.queries import (
+    IRadioJavanRecordings,
+)
+from src.apps.channels.radiojavan.playlists.app.interfaces.queries import (
+    IRadioJavanPlaylists,
+)
+from src.apps.channels.radiojavan.shares.app.interfaces.queries import (
+    IRadioJavanShares,
+)
+from src.apps.channels.soundcloud.sets.app.interfaces.queries import (
+    ISoundCloudSets,
+)
+from src.apps.channels.soundcloud.shares.app.interfaces.queries import (
+    ISoundCloudShares,
+)
+from src.apps.channels.soundcloud.tracks.app.interfaces.queries import (
+    ISoundCloudTracks,
+)
+from src.apps.channels.tiktok.videos.app.interfaces.queries import (
+    ITikTokVideos,
+)
+from src.apps.channels.x.posts.app.interfaces.queries import IXPosts
+from src.apps.channels.x.spaces.app.interfaces.queries import IXSpaces
+from src.apps.core.downloader.download.app.interfaces.preparation import (
+    IDownloadPreparation,
+)
+from src.apps.core.downloader.links.app.interfaces.queries import ILinkQueries
+from src.bootstrap.api import create_api_app
+from src.settings.config import DownloaderSettings
+from src.shared.enums.media import MediaKind
+from src.shared.media.results import MediaAsset, MediaCollection
+
+pytestmark = pytest.mark.integration
+
+
+@pytest.mark.parametrize(
+    ("url", "contract", "operation", "args", "kwargs", "single"),
+    [
+        (
+            "https://x.com/nasa/status/1234",
+            IXPosts,
+            "post",
+            ("1234",),
+            {},
+            False,
+        ),
+        (
+            "https://x.com/i/spaces/1eaKbrQbjoRKX",
+            IXSpaces,
+            "replay",
+            ("1eaKbrQbjoRKX",),
+            {},
+            False,
+        ),
+        (
+            "https://www.pinterest.com/pin/1234/",
+            IPinterestPins,
+            "pin",
+            ("1234",),
+            {},
+            False,
+        ),
+        (
+            "https://pin.it/abcDEF",
+            IPinterestPins,
+            "short_link",
+            ("abcDEF",),
+            {},
+            False,
+        ),
+        (
+            "https://soundcloud.com/artist/song",
+            ISoundCloudTracks,
+            "track",
+            ("artist", "song"),
+            {},
+            False,
+        ),
+        (
+            "https://soundcloud.com/artist/sets/album",
+            ISoundCloudSets,
+            "collection",
+            ("artist", "album"),
+            {},
+            False,
+        ),
+        (
+            "https://on.soundcloud.com/abcDEF",
+            ISoundCloudShares,
+            "short_link",
+            ("abcDEF",),
+            {},
+            False,
+        ),
+        (
+            "https://www.tiktok.com/@artist/video/7548498378978168106",
+            ITikTokVideos,
+            "video",
+            ("artist", "7548498378978168106"),
+            {},
+            False,
+        ),
+        (
+            "https://www.tiktok.com/share/video/7548498378978168106",
+            ITikTokVideos,
+            "share",
+            ("7548498378978168106",),
+            {},
+            False,
+        ),
+        (
+            "https://vt.tiktok.com/ZSPKe7tTN/",
+            ITikTokVideos,
+            "short_link",
+            ("ZSPKe7tTN",),
+            {"host": "vt"},
+            False,
+        ),
+        (
+            "https://play.radiojavan.com/song/some-song",
+            IRadioJavanRecordings,
+            "song",
+            ("some-song",),
+            {},
+            True,
+        ),
+        (
+            "https://play.radiojavan.com/playlist/video/abcDEF",
+            IRadioJavanPlaylists,
+            "video_playlist",
+            ("abcDEF",),
+            {},
+            False,
+        ),
+        (
+            "https://rj.app/p/d840nN8p",
+            IRadioJavanShares,
+            "short_link",
+            ("d840nN8p",),
+            {"variant": "p"},
+            True,
+        ),
+    ],
+)
+async def test_channel_route_calls_only_the_owning_operation(
+    settings: DownloaderSettings,
+    url: str,
+    contract: type,
+    operation: str,
+    args: tuple[str, ...],
+    kwargs: dict[str, str],
+    single: bool,
+) -> None:
+    asset = MediaAsset("https://cdn.example/audio.mp3", MediaKind.AUDIO, "mp3")
+    originals = MediaCollection((asset,) if single else (asset, asset))
+    service = Mock(spec=contract)
+    request = getattr(service, operation)
+    request.return_value = asset if single else originals
+
+    fixtures = Provider(scope=Scope.APP)
+    fixtures.provide(lambda: service, provides=contract, override=True)
+    app = create_api_app(settings, providers=(fixtures,))
+    async with app.router.lifespan_context(app):
+        container = app.state.dishka_container
+        links = await container.get(ILinkQueries)
+        preparation = await container.get(IDownloadPreparation)
+        assert await preparation.prepare(links.resolve(url)) == originals
+    request.assert_awaited_once_with(*args, **kwargs)
+    assert len(service.mock_calls) == 1

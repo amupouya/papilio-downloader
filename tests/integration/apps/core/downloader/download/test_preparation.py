@@ -111,7 +111,7 @@ async def test_resolved_instagram_operation_prepares_original_items(
             "https://www.youtube.com/results?search_query=music",
             "not_a_download",
         ),
-        ("https://x.com/nasa/status/1234", "download_channel_unavailable"),
+        ("https://example.com/file.mp4", "download_channel_unavailable"),
     ],
 )
 async def test_unavailable_download_does_not_fall_back(

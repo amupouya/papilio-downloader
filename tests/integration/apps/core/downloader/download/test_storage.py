@@ -53,7 +53,7 @@ async def test_stores_original_members_in_order_and_leaves_no_partial_file(
         for i in range(1, 4 if broken else 2)
     )
     originals = {
-        a.url: (tmp_path.name.encode() + a.url.encode()) * 3000 for a in assets
+        a.url: (bytes(tmp_path) + a.url.encode()) * 2000 for a in assets
     }
     opened: list[str] = []
     closed: list[str] = []

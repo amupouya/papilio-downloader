@@ -11,6 +11,7 @@ from src.apps.channels.instagram.stories.app.interfaces.queries import (
     IInstagramStories,
 )
 from src.apps.core.downloader.download.domain.errors import DownloadRouteError
+from src.apps.core.downloader.download.domain.routing import DownloadRouting
 from src.apps.core.downloader.links.domain.enums.operations import (
     LinkOperation,
 )
@@ -45,9 +46,7 @@ class InstagramDownloadSource:
             DownloadRouteError: Missing identity or unsupported operation.
             MediaSourceError: The Instagram catalogue could not select media.
         """
-        identity = target.identity
-        if identity is None:
-            raise DownloadRouteError("missing_download_identity")
+        identity = DownloadRouting.identity(target)
 
         match target.operation:
             case LinkOperation.POST:

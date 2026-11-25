@@ -14,6 +14,19 @@ from src.apps.core.downloader.download.app.interfaces.sources import (
 from src.apps.core.downloader.download.infra.channels.instagram import (
     InstagramDownloadSource,
 )
+from src.apps.core.downloader.download.infra.channels.pinterest import (
+    PinterestDownloadSource,
+)
+from src.apps.core.downloader.download.infra.channels.radiojavan import (
+    RadioJavanDownloadSource,
+)
+from src.apps.core.downloader.download.infra.channels.soundcloud import (
+    SoundCloudDownloadSource,
+)
+from src.apps.core.downloader.download.infra.channels.tiktok import (
+    TikTokDownloadSource,
+)
+from src.apps.core.downloader.download.infra.channels.x import XDownloadSource
 from src.bootstrap.providers.public_http import PublicHTTPProvider
 from src.bootstrap.telegram import TelegramDispatcherProvider
 from src.settings.config import DownloaderSettings
@@ -73,6 +86,11 @@ class ChannelDownloadsProvider(Provider):
     scope = Scope.APP
 
     instagram = provide(InstagramDownloadSource, provides=IDownloadSource)
+    pinterest = provide(PinterestDownloadSource, provides=IDownloadSource)
+    radiojavan = provide(RadioJavanDownloadSource, provides=IDownloadSource)
+    soundcloud = provide(SoundCloudDownloadSource, provides=IDownloadSource)
+    tiktok = provide(TikTokDownloadSource, provides=IDownloadSource)
+    x = provide(XDownloadSource, provides=IDownloadSource)
 
 
 class DisabledRedisProvider(Provider):
