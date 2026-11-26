@@ -2,12 +2,10 @@ from anyio.streams.buffered import BufferedByteReceiveStream
 from papilio.core.config import StorageConfig
 
 from src.apps.core.downloader.download.domain.results.files import (
-    DownloadFailed,
-    DownloadItem,
     DownloadStored,
 )
 from src.apps.core.downloader.download.domain.results.selections import (
-    DownloadFile,
+    BorrowedFile,
 )
 from src.apps.core.downloader.download.infra.storage.mappers import (
     DownloadUploadMapper,
@@ -15,55 +13,53 @@ from src.apps.core.downloader.download.infra.storage.mappers import (
 from src.apps.core.downloader.download.infra.storage.streams import (
     DownloadChunks,
 )
-from src.apps.core.downloader.media.app.interfaces.downloads import (
-    IDownloaderMedia,
-)
 from src.apps.core.storage.files.app.interfaces.uploads import IFileUpload
 from src.apps.core.storage.files.domain.dtos.uploads import FileUpload
-from src.shared.media.errors import MediaSourceError
-from src.shared.media.results import MediaBody
+from src.shared.media.results import MediaAsset, MediaBody
 
 
 class DownloadFileStorage:
-    def __init__(
-        self,
-        media: IDownloaderMedia,
-        uploads: IFileUpload,
-        settings: StorageConfig,
-    ) -> None:
-        self.media = media
+    def __init__(self, uploads: IFileUpload, settings: StorageConfig) -> None:
         self.uploads = uploads
         self.settings = settings
 
-    async def store(self, position: int, file: DownloadFile) -> DownloadItem:
-        """Pipe original bytes into the existing storage operation.
+    async def store_asset(
+        self, position: int, asset: MediaAsset, body: MediaBody
+    ) -> DownloadStored:
+        """Write an open asset body through the native storage operation.
 
         Args:
             position: One-based position in the selected collection.
-            file: Original asset or a stream borrowed from the source.
+            asset: Provider metadata for naming the stored file.
+            body: Byte stream borrowed from its caller.
         Returns:
-            A committed file reference or a definite source failure.
+            The stored file ID and original byte count.
         Raises:
-            Exception: Storage failed to stage, publish or commit the file.
+            MediaSourceError: The original file is empty or incomplete.
+            Exception: Native storage staging, publication or SQL failed.
         """
-        try:
-            saved = await self._transfer(position, file)
-        except MediaSourceError as error:
-            return DownloadFailed(position, str(error))
+        data = DownloadUploadMapper.upload(asset)
+        saved = await self._store(position, body, data)
         return saved
 
-    async def _transfer(
-        self, position: int, file: DownloadFile
+    async def store_borrowed(
+        self, position: int, file: BorrowedFile
     ) -> DownloadStored:
-        if file.kind == "borrowed":
-            data = FileUpload(
-                original_name=file.filename, mime_type=file.mime_type
-            )
-            saved = await self._store(position, file.body, data)
-            return saved
-        data = DownloadUploadMapper.upload(file.asset)
-        async with self.media.open(file.asset) as body:
-            saved = await self._store(position, body, data)
+        """Write a caller-owned source while keeping its name and MIME type.
+
+        Args:
+            position: One-based position in the selected collection.
+            file: Named source body already open in the caller's scope.
+        Returns:
+            The stored file ID and original byte count.
+        Raises:
+            MediaSourceError: The original file is empty or incomplete.
+            Exception: Native storage staging, publication or SQL failed.
+        """
+        data = FileUpload(
+            original_name=file.filename, mime_type=file.mime_type
+        )
+        saved = await self._store(position, file.body, data)
         return saved
 
     async def _store(
