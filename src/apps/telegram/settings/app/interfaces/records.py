@@ -7,6 +7,10 @@ from src.apps.telegram.settings.domain.models.records import (
 
 
 class ITelegramSettings(Protocol):
+    async def find_current(
+        self, bot_id: int
+    ) -> TelegramSettingModel | None: ...
+
     async def current(self, bot_id: int) -> TelegramSettingModel: ...
 
     async def save(

@@ -16,6 +16,10 @@ class ITelegramWebhooks(Protocol):
         self, bot_id: int, data: TelegramWebhookRegistration
     ) -> None: ...
 
+    async def register_access(
+        self, access: TelegramBotAccess, data: TelegramWebhookRegistration
+    ) -> None: ...
+
     async def remove(self, bot_id: int) -> None: ...
 
 

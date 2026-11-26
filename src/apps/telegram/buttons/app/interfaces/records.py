@@ -14,6 +14,10 @@ class ITelegramButtons(Protocol):
         self, bot_id: int, key: str, data: TelegramButtonWrite
     ) -> TelegramButtonModel: ...
 
+    async def find_appearance(
+        self, bot_id: int, key: str
+    ) -> TelegramButtonAppearance | None: ...
+
     async def appearance(
         self, bot_id: int, key: str
     ) -> TelegramButtonAppearance: ...

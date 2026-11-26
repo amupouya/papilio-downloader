@@ -20,6 +20,17 @@ class TelegramSettings(Checks[TelegramSettingModel]):
         self.records = records
         self.bots = bots
 
+    async def find_current(self, bot_id: int) -> TelegramSettingModel | None:
+        """Read optional design settings for the selected bot.
+
+        Args:
+            bot_id: Registered bot's local identity.
+        Returns:
+            Saved record, or None if the bot uses defaults.
+        """
+        result = await self.records.find_current(bot_id)
+        return result
+
     async def current(self, bot_id: int) -> TelegramSettingModel:
         """Require the saved Telegram appearance.
 
@@ -28,7 +39,7 @@ class TelegramSettings(Checks[TelegramSettingModel]):
         Raises:
             NotFoundException: The appearance has never been saved.
         """
-        record = await self.records.find_current(bot_id)
+        record = await self.find_current(bot_id)
         return self._check_for_existence("bot_id", bot_id, record)
 
     @transactional

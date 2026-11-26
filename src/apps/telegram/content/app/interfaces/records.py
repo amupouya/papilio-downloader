@@ -7,6 +7,10 @@ from src.apps.telegram.content.domain.models.records import (
 
 
 class ITelegramContent(Protocol):
+    async def find_current(
+        self, bot_id: int
+    ) -> TelegramContentModel | None: ...
+
     async def current(self, bot_id: int) -> TelegramContentModel: ...
 
     async def save(
