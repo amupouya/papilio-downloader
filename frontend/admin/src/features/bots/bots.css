@@ -7,14 +7,6 @@
   gap: 1rem;
   margin-block-end: 1.4rem;
 }
-.bots-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: .4rem;
-  color: var(--accent);
-  font-size: .79rem;
-  font-weight: 690;
-}
 .bots-heading h1 { margin-block: .35rem; font-size: clamp(1.9rem, 4vw, 2.65rem); letter-spacing: -.05em; }
 :lang(fa) .bots-heading h1 { letter-spacing: normal; }
 .bots-heading h1:focus { outline: 0; }
@@ -35,7 +27,7 @@
   border-block-end: 1px solid var(--line);
 }
 .bot-card-header h2 { font-size: .98rem; }
-.bot-count { padding: .2rem .55rem; border-radius: 99px; color: var(--accent); background: var(--accent-soft); font-size: .76rem; font-weight: 690; }
+.bot-count { padding: .15rem .45rem; border-radius: 6px; color: var(--muted); background: var(--field); font-size: .76rem; font-weight: 690; }
 .bot-empty, .bot-placeholder {
   display: grid;
   justify-items: center;
@@ -48,14 +40,13 @@
 .bot-empty-icon {
   display: grid;
   place-items: center;
-  inline-size: 4.8rem;
-  block-size: 4.8rem;
+  inline-size: 3.2rem;
+  block-size: 3.2rem;
   margin-block-end: .35rem;
   border: 1px solid var(--line);
-  border-radius: 1.45rem;
+  border-radius: var(--control-radius);
   color: var(--accent);
   background: var(--accent-soft);
-  animation: bot-icon-in 540ms var(--ease-out) both;
 }
 .bot-empty h3 { margin: 0; font-size: 1.18rem; }
 .bot-empty p, .bot-placeholder p { color: var(--muted); font-size: .89rem; line-height: 1.6; }
@@ -67,6 +58,8 @@
 .bot-table th, .bot-table td { padding: .85rem 1.1rem; text-align: start; }
 .bot-table th { border-block-end: 1px solid var(--line); background: var(--field); color: var(--muted); font-size: .77rem; font-weight: 650; }
 .bot-table td { border-block-end: 1px solid var(--line); font-size: .83rem; }
+.bot-table tbody tr { transition: background var(--motion-fast); }
+.bot-table tbody tr:hover { background: var(--field); }
 .bot-table tbody tr:last-child td { border-block-end: 0; }
 .bot-table time, .bot-id { color: var(--muted); white-space: nowrap; }
 .bot-mobile-label { display: none; }
@@ -74,7 +67,7 @@
 .bot-identity div { min-inline-size: 0; overflow-wrap: anywhere; }
 .bot-identity strong, .bot-identity small { display: block; }
 .bot-identity small { margin-block-start: .16rem; color: var(--muted); font-size: .74rem; }
-.bot-avatar, .dialog-icon {
+.bot-avatar {
   display: grid;
   place-items: center;
   inline-size: 2.45rem;
@@ -104,7 +97,7 @@
 .bot-pagination { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .65rem; padding: .8rem 1rem; border-block-start: 1px solid var(--line); color: var(--muted); font-size: .79rem; }
 .bot-pagination div { display: flex; flex-wrap: wrap; gap: .4rem; }
 .ui-button.page-button { min-block-size: 2.1rem; padding-inline: .6rem; font-size: .76rem; }
-.register-overlay { position: fixed; z-index: 5; inset: 0; background: #100d23a0; }
+.register-overlay { position: fixed; z-index: 5; inset: 0; background: #100d237a; }
 .register-dialog {
   position: fixed;
   z-index: 6;
@@ -121,22 +114,21 @@
   box-shadow: var(--shadow);
 }
 .register-overlay[data-state='open'] { animation: bot-fade-in var(--motion) both; }
-.register-overlay[data-state='closed'] { animation: bot-fade-out 130ms both; }
-.register-dialog[data-state='open'] { animation: bot-dialog-in 260ms var(--ease-out) both; }
-.register-dialog[data-state='closed'] { animation: bot-fade-out 130ms both; }
-.dialog-header { display: flex; align-items: center; justify-content: space-between; }
-.dialog-icon { inline-size: 2.9rem; block-size: 2.9rem; }
-.dialog-close { display: grid; place-items: center; inline-size: 2.1rem; min-block-size: 2.1rem; padding: 0; color: var(--muted); }
-.dialog-title { margin-block-start: .8rem; font-size: 1.36rem; }
+.register-overlay[data-state='closed'] { animation: bot-fade-out var(--motion-fast) both; }
+.register-dialog[data-state='open'] { animation: bot-dialog-in var(--motion-enter) var(--ease-out) both; }
+.register-dialog[data-state='closed'] { animation: bot-fade-out var(--motion-fast) both; }
+.dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
+.dialog-close { border-color: transparent; background: transparent; color: var(--muted); }
+.dialog-close:hover:not(:disabled) { background: var(--field); color: var(--ink); }
+.dialog-title { font-size: 1.36rem; }
 .dialog-description { margin-block: .38rem 1rem; color: var(--muted); font-size: .86rem; line-height: 1.6; }
 .register-form { display: grid; gap: .6rem; }
 .token-note { color: var(--muted); font-size: .75rem; line-height: 1.55; }
 .dialog-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: .55rem; margin-block-start: .55rem; }
 .dialog-actions .ui-button { min-block-size: 2.85rem; padding: .25rem .4rem; font-size: .85rem; }
-@keyframes bot-icon-in { from { opacity: 0; transform: translateY(7px) scale(.92); } }
 @keyframes bot-fade-in { from { opacity: 0; } }
 @keyframes bot-fade-out { to { opacity: 0; } }
-@keyframes bot-dialog-in { from { opacity: 0; transform: translateY(12px) scale(.97); } }
+@keyframes bot-dialog-in { from { opacity: 0; transform: translateY(6px) scale(.985); } }
 @media (max-width: 610px) {
   .bot-table { display: block; min-inline-size: 0; }
   .bot-table thead {

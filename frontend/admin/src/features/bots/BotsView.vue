@@ -10,7 +10,7 @@ import { useBotInventory } from './inventory'
 import { botCopy } from './locales'
 import './bots.css'
 
-const props = defineProps<{ locale: Locale; gateway: BotGateway; preview?: boolean }>()
+const props = defineProps<{ locale: Locale; gateway: BotGateway }>()
 const copy = computed(() => botCopy[props.locale])
 const digits = computed(() => new Intl.NumberFormat(props.locale))
 const {
@@ -56,9 +56,8 @@ async function reconcile() {
 
 <template>
   <main class="bot-workspace" aria-labelledby="bots-title">
-    <header class="bots-heading">
+    <header class="bots-heading motion-enter">
       <div>
-        <span class="bots-eyebrow"><PhPaperPlaneTilt :size="15" aria-hidden="true" />{{ copy.section }}</span>
         <h1 id="bots-title" ref="heading" tabindex="-1">{{ copy.title }}</h1>
         <p>{{ copy.subtitle }}</p>
       </div>
@@ -80,17 +79,17 @@ async function reconcile() {
       <UiButton variant="secondary" class="bot-action" :busy="loading" @click="reconcile">{{ copy.refresh }}</UiButton>
     </div>
 
-    <section class="bot-card" aria-labelledby="inventory-title" :aria-busy="loading">
+    <section class="bot-card motion-enter" aria-labelledby="inventory-title" :aria-busy="loading">
       <header class="bot-card-header">
         <h2 id="inventory-title">{{ copy.inventory }}</h2>
         <span v-if="inventory && !listIssue" class="bot-count">{{ digits.format(inventory.total) }}</span>
       </header>
 
-      <div v-if="loading" class="bot-placeholder">
+      <div v-if="loading" class="bot-placeholder motion-enter">
         <PhArrowsClockwise class="bot-loading" :size="27" aria-hidden="true" />
         <p role="status">{{ copy.loading }}</p>
       </div>
-      <div v-else-if="listIssue" class="bot-placeholder">
+      <div v-else-if="listIssue" class="bot-placeholder motion-enter">
         <PhWarningCircle :size="32" weight="duotone" aria-hidden="true" />
         <p role="alert">{{ copy[listIssue] }}</p>
         <UiButton v-if="listIssue === 'loadFailed'" variant="secondary" class="bot-action" @click="load()">{{ copy.retry }}</UiButton>
@@ -111,8 +110,8 @@ async function reconcile() {
           </div>
         </footer>
       </template>
-      <div v-else-if="inventory" class="bot-empty">
-        <span class="bot-empty-icon" aria-hidden="true"><PhPaperPlaneTilt :size="36" weight="duotone" /></span>
+      <div v-else-if="inventory" class="bot-empty motion-enter">
+        <span class="bot-empty-icon" aria-hidden="true"><PhPaperPlaneTilt :size="26" /></span>
         <h3>{{ copy.emptyTitle }}</h3>
         <p>{{ copy.emptyDescription }}</p>
         <UiButton class="bot-action" :disabled="requiresRefresh" @click="openDialog">
@@ -125,7 +124,7 @@ async function reconcile() {
     <RegisterBotDialog
       :open="dialogOpen" :copy="copy" :busy="submitting || loading"
       :issue="registrationIssue && copy[registrationIssue]" :requires-refresh="requiresRefresh"
-      :preview="preview" :has-bots="Boolean(inventory?.total)"
+      :has-bots="Boolean(inventory?.total)"
       @close="closeDialog" @submit="submit" @edit="clearRegistrationIssue"
       @refresh="reconcile" @restore-focus="restoreFocus"
     />

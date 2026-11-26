@@ -40,7 +40,6 @@ async function submit() {
 
 <template>
   <div class="auth-content">
-    <div class="console-tag"><span></span>{{ copy.console }}</div>
     <header class="auth-heading">
       <h1 id="auth-title">{{ copy.title }}</h1>
       <p>{{ copy.introduction }}</p>
@@ -49,7 +48,7 @@ async function submit() {
     <form class="sign-in-form" novalidate :aria-busy="busy" @submit.prevent="submit">
       <UiTextField
         id="mobile" ref="mobileInput" v-model="mobile" :label="copy.mobile" type="tel"
-        autocomplete="username" inputmode="tel" direction="ltr" :placeholder="copy.mobileExample"
+        autocomplete="username" inputmode="tel" direction="ltr"
         :error="mobileError && copy[mobileError]" :disabled="busy"
         @update:model-value="mobileError = undefined; emit('edit')"
       >
@@ -59,14 +58,14 @@ async function submit() {
       <UiTextField
         id="password" ref="passwordInput" v-model="password" :label="copy.password"
         :type="visiblePassword ? 'text' : 'password'" autocomplete="current-password"
-        :placeholder="copy.passwordExample" :error="passwordError && copy[passwordError]" :disabled="busy"
+        :error="passwordError && copy[passwordError]" :disabled="busy"
         @update:model-value="passwordError = undefined; emit('edit')"
       >
         <template #icon><PhLockSimple :size="19" /></template>
         <template #trailing>
           <button type="button" class="reveal-button" :aria-label="revealLabel" aria-controls="password"
             :aria-pressed="visiblePassword" :disabled="busy" @click="visiblePassword = !visiblePassword">
-            <component :is="visiblePassword ? PhEyeSlash : PhEye" :size="19" aria-hidden="true" />
+            <component :is="visiblePassword ? PhEyeSlash : PhEye" :key="String(visiblePassword)" class="icon-enter" :size="19" aria-hidden="true" />
           </button>
         </template>
       </UiTextField>

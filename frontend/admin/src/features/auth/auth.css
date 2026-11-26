@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
   grid-template-areas: "art form";
-  min-block-size: 622px;
+  min-block-size: 570px;
   max-inline-size: 76rem;
   inline-size: 100%;
   margin-inline: auto;
@@ -11,7 +11,7 @@
   border-radius: 30px;
   background: var(--surface);
   box-shadow: var(--shadow);
-  animation: panel-in 500ms var(--ease-out) both;
+  animation: surface-in var(--motion-enter) var(--ease-out) both;
 }
 .auth-panel {
   grid-area: form;
@@ -23,25 +23,7 @@
   padding: 2.8rem clamp(2.4rem, 5.4vw, 5rem) 2rem;
 }
 .auth-content { inline-size: 100%; max-inline-size: 25rem; min-inline-size: 0; }
-.console-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: .45rem;
-  padding: .35rem .65rem;
-  border-radius: 99px;
-  color: var(--accent);
-  background: var(--accent-soft);
-  font-size: .72rem;
-  font-weight: 750;
-  letter-spacing: .07em;
-}
-.console-tag span, .art-label span {
-  inline-size: .43rem;
-  block-size: .43rem;
-  border-radius: 50%;
-  background: currentColor;
-}
-.auth-heading { margin-block: .95rem 1.8rem; }
+.auth-heading { margin-block: 0 1.65rem; }
 .auth-heading h1 {
   font-size: clamp(2.2rem, 3.7vw, 3.2rem);
   line-height: 1.17;
@@ -82,34 +64,18 @@
   position: relative;
   grid-area: art;
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: 1fr auto;
   min-inline-size: 0;
   padding: 2rem clamp(1.75rem, 3.5vw, 3.1rem) 2.1rem;
   color: #f7f1ff;
-  background:
-    radial-gradient(ellipse at 90% 0%, #4a2b8c 0%, transparent 53%),
-    radial-gradient(ellipse at 5% 100%, #27194d 0%, transparent 64%),
-    #17112e;
-}
-.art-label {
-  display: flex;
-  align-items: center;
-  gap: .55rem;
-  justify-self: start;
-  border: 1px solid #b6a0ef49;
-  border-radius: 99px;
-  padding: .47rem .7rem;
-  color: #e0d3ff;
-  font-size: .68rem;
-  font-weight: 620;
-  letter-spacing: .1em;
-  background: #ddc9ff0b;
+  background: radial-gradient(ellipse at 50% 22%, #382666 0%, transparent 64%), #1d1536;
 }
 .orbit-art { inline-size: 100%; align-self: center; overflow: visible; }
-.orbit-tile { animation: tile-hover 5s ease-in-out infinite; }
-.orbit-node { animation: tile-hover 6.5s ease-in-out infinite reverse; }
-.orbit-signal { animation: signal-breathe 3s ease-in-out infinite alternate; }
-.orbit-signal-late { animation-delay: -1.4s; }
+.orbit-tile {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: icon-in var(--motion-enter) var(--ease-out) both;
+}
 .art-copy h2 {
   font-size: clamp(1.8rem, 3.3vw, 3rem);
   line-height: 1.13;
@@ -118,41 +84,15 @@
   font-weight: 740;
 }
 .art-copy p { margin-block-start: .65rem; color: #d9cfee; font-size: .94rem; line-height: 1.6; max-inline-size: 26rem; }
-.art-stages {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: .5rem;
-  padding: 0;
-  margin: 1.3rem 0 0;
-  list-style: none;
-}
-.art-stages li {
-  display: inline-flex;
-  align-items: center;
-  gap: .36rem;
-  padding: .4rem .59rem;
-  border: 1px solid #d3bbff35;
-  border-radius: 8px;
-  background: #c7abff14;
-  color: #eee4ff;
-  font-size: .76rem;
-}
-.art-stages svg { color: #c4aaff; }
-:lang(fa) .auth-heading h1, :lang(fa) .art-copy h2, :lang(fa) .console-tag, :lang(fa) .art-label { letter-spacing: normal; }
-@keyframes panel-in { from { opacity: 0; translate: 0 11px; } }
-@keyframes tile-hover { 50% { transform: translateY(-8px); } }
-@keyframes signal-breathe { from { opacity: .43; } }
+:lang(fa) .auth-heading h1, :lang(fa) .art-copy h2 { letter-spacing: normal; }
 
 @media (max-width: 820px) {
   .auth-layout { min-block-size: 0; grid-template-columns: minmax(0, 1fr); grid-template-areas: "form" "art"; max-inline-size: 35rem; }
   .auth-panel { min-block-size: 530px; }
-  .download-art { padding-block: 1.35rem; grid-template-rows: auto auto; }
+  .download-art { padding-block: 1.35rem; grid-template-rows: auto; }
   .orbit-art { display: none; }
-  .art-copy { margin-block-start: .85rem; }
   .art-copy h2 { font-size: 1.55rem; }
   .art-copy p { font-size: .85rem; }
-  .art-stages { margin-block-start: .85rem; }
 }
 @media (max-width: 460px) {
   .auth-layout { border-radius: 22px; }

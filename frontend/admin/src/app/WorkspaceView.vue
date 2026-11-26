@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { PhPaperPlaneTilt, PhSignOut, PhSquaresFour, PhUserCircle } from '@phosphor-icons/vue'
+import { PhPaperPlaneTilt, PhSignOut, PhUserCircle } from '@phosphor-icons/vue'
 import BotsView from '../features/bots/BotsView.vue'
 import type { BotGateway } from '../features/bots/contracts'
 import type { Locale } from '../shared/preferences'
@@ -11,7 +11,6 @@ const props = defineProps<{
   gateway: BotGateway
   operatorName: string
   loggingOut?: boolean
-  demo?: boolean
 }>()
 const emit = defineEmits<{ logout: [] }>()
 const copy = computed(() => props.locale === 'fa'
@@ -21,9 +20,9 @@ const copy = computed(() => props.locale === 'fa'
 
 <template>
   <div class="admin-workspace">
-    <aside class="workspace-sidebar">
+    <aside class="workspace-sidebar motion-enter">
       <div>
-        <p class="workspace-label"><PhSquaresFour :size="17" weight="duotone" aria-hidden="true" />{{ copy.workspace }}</p>
+        <p class="workspace-label">{{ copy.workspace }}</p>
         <nav :aria-label="copy.workspace">
           <a class="workspace-current" href="#bots-title" aria-current="page">
             <PhPaperPlaneTilt :size="18" weight="duotone" aria-hidden="true" />{{ copy.nav }}
@@ -38,13 +37,13 @@ const copy = computed(() => props.locale === 'fa'
             <strong><bdi>{{ operatorName }}</bdi></strong>
           </div>
         </div>
-        <UiButton v-if="!demo" variant="secondary" class="workspace-logout" :busy="loggingOut" @click="emit('logout')">
+        <UiButton variant="secondary" class="workspace-logout" :busy="loggingOut" @click="emit('logout')">
           <template #icon><PhSignOut :size="16" class="directional-icon" aria-hidden="true" /></template>
           {{ loggingOut ? copy.loggingOut : copy.logout }}
         </UiButton>
       </div>
     </aside>
-    <BotsView :locale="locale" :gateway="gateway" :preview="demo" />
+    <BotsView :locale="locale" :gateway="gateway" />
   </div>
 </template>
 
@@ -68,9 +67,6 @@ const copy = computed(() => props.locale === 'fa'
   background: var(--surface);
 }
 .workspace-label {
-  display: flex;
-  align-items: center;
-  gap: .46rem;
   padding: .45rem .5rem .9rem;
   color: var(--muted);
   font-size: .82rem;
@@ -87,7 +83,9 @@ const copy = computed(() => props.locale === 'fa'
   font-size: .87rem;
   font-weight: 680;
   text-decoration: none;
+  transition: background var(--motion-fast), color var(--motion-fast);
 }
+.workspace-current:hover { background: var(--hover); }
 .workspace-current:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .workspace-operator { display: grid; gap: .7rem; }
 .operator-profile {

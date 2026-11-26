@@ -16,10 +16,22 @@
 }
 .control[data-invalid='true'] { border-color: var(--danger); }
 .control[data-invalid='true']:focus-within { box-shadow: 0 0 0 3px var(--danger-soft); }
+.control.icon-control {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: 0;
+  transition: background var(--motion-fast), border-color var(--motion-fast), color var(--motion-fast), scale var(--motion-fast) var(--ease-out);
+}
+.control.icon-control:active:not(:disabled) { scale: .96; }
 .field { display: grid; gap: .45rem; }
 .field label { font-size: .87rem; font-weight: 650; }
 .field-control { padding-inline: .95rem .6rem; }
-.field-icon { color: var(--muted); }
+.field-icon { color: var(--muted); transition: color var(--motion-fast); }
+.field-control:focus-within .field-icon { color: var(--accent); }
 .field-control input {
   inline-size: 100%;
   min-inline-size: 0;
@@ -30,7 +42,6 @@
   font-size: .95rem;
 }
 .field-control input[dir='ltr'] { text-align: left; }
-.field-control input::placeholder { color: var(--muted); }
 .field-error { color: var(--danger); font-size: .8rem; line-height: 1.5; }
 .reveal-button {
   display: grid;
@@ -77,6 +88,7 @@
   font-size: .87rem;
   cursor: pointer;
   outline: 0;
+  transition: background var(--motion-fast), color var(--motion-fast);
 }
 .select-option[data-highlighted] { background: var(--hover); color: var(--accent); }
 .select-option svg { color: var(--accent); }
@@ -97,17 +109,16 @@
   min-block-size: var(--control-size);
   border-radius: var(--control-radius);
   font-weight: 680;
-  transition: background var(--motion), box-shadow var(--motion), translate var(--motion) var(--ease-out);
+  transition: background var(--motion-fast), border-color var(--motion-fast), color var(--motion-fast), scale var(--motion-fast) var(--ease-out);
 }
 .ui-button.primary {
   border: 0;
   color: #fff;
-  background: linear-gradient(112deg, var(--primary), #5237bd);
-  box-shadow: 0 8px 21px #603fde42;
+  background: var(--primary);
 }
-.ui-button:hover:not(:disabled) { translate: 0 -2px; }
-.ui-button.primary:hover:not(:disabled) { box-shadow: 0 12px 26px #603fde60; }
-.ui-button:active:not(:disabled) { translate: 0 0; }
+.ui-button.primary:hover:not(:disabled) { background: var(--primary-hover); }
+.ui-button.secondary:hover:not(:disabled) { background: var(--hover); }
+.ui-button:active:not(:disabled) { scale: .985; }
 .ui-button:disabled { opacity: .72; }
 .button-spinner {
   inline-size: 1.1rem;

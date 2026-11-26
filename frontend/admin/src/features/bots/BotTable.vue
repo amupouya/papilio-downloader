@@ -16,7 +16,7 @@ function status(bot: Bot) {
 </script>
 
 <template>
-  <div class="bot-table-scroll" role="region" :aria-label="copy.inventory" tabindex="0">
+  <div class="bot-table-scroll motion-enter" role="region" :aria-label="copy.inventory" tabindex="0">
     <table class="bot-table" role="table" :aria-label="copy.inventory">
       <thead role="rowgroup">
         <tr role="row">

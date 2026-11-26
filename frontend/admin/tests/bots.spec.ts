@@ -22,6 +22,29 @@ async function signIn(page: Page) {
   await page.getByRole('button', { name: 'Sign in to panel' }).click()
 }
 
+test('keeps the close control square and returns focus to the register button', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.route('**/api/admin/telegram/bots?*', (route) =>
+    route.fulfill({ json: {
+      success: true, data: [],
+      meta: { total_items: 0, total_pages: 0, has_prev: false, has_next: false },
+    } }))
+  await signIn(page)
+  const register = page.getByRole('button', { name: 'Register first bot' })
+  await register.click()
+  const dialog = page.getByRole('dialog', { name: 'Register a bot' })
+  const close = dialog.getByRole('button', { name: 'Close' })
+  const { width, height } = await close.evaluate(button => ({
+    width: button.getBoundingClientRect().width,
+    height: button.getBoundingClientRect().height,
+  }))
+  expect(width).toBeCloseTo(height, 1)
+  await expect(dialog.getByLabel('Bot token')).not.toHaveAttribute('placeholder', /.+/)
+  await close.click()
+  await expect(dialog).toBeHidden()
+  await expect(register).toBeFocused()
+})
+
 test('registers the first bot only after the API confirms it', async ({ page }) => {
   let registered = false
   let submissions = 0

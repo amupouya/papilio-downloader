@@ -18,8 +18,8 @@ const languages = [
   { value: 'en', label: 'English', lang: 'en', image: englishFlag },
 ]
 const shellCopy = {
-  fa: { language: 'زبان پنل', light: 'حالت روشن', dark: 'حالت تیره', product: 'پنل مدیریت' },
-  en: { language: 'Panel language', light: 'Light mode', dark: 'Dark mode', product: 'Administration panel' },
+  fa: { language: 'زبان پنل', light: 'حالت روشن', dark: 'حالت تیره' },
+  en: { language: 'Panel language', light: 'Light mode', dark: 'Dark mode' },
 }
 const copy = computed(() => shellCopy[locale.value])
 </script>
@@ -27,7 +27,7 @@ const copy = computed(() => shellCopy[locale.value])
 <template>
   <ConfigProvider :dir="direction">
     <div class="site">
-      <header class="site-header">
+      <header class="site-header motion-enter">
         <div class="site-brand">
           <BrandMark class="site-logo" />
           <div lang="en" dir="ltr">
@@ -36,25 +36,21 @@ const copy = computed(() => shellCopy[locale.value])
           </div>
         </div>
         <div class="site-controls">
-          <button type="button" class="control theme-toggle"
+          <button type="button" class="control icon-control theme-toggle"
             :aria-label="theme === 'light' ? copy.dark : copy.light" @click="toggleTheme">
-            <component :is="theme === 'light' ? PhMoonStars : PhSun" :size="19" aria-hidden="true" />
+            <component :is="theme === 'light' ? PhMoonStars : PhSun" :key="theme" class="icon-enter" :size="19" aria-hidden="true" />
           </button>
           <UiSelect v-model="language" :label="copy.language" :options="languages" />
         </div>
       </header>
       <slot :locale="locale" />
-      <footer class="site-footer">
-        <span lang="en" dir="ltr">Papilio Downloader</span>
-        <span>{{ copy.product }}</span>
-      </footer>
     </div>
   </ConfigProvider>
 </template>
 
 <style scoped>
 .site { padding: 1.75rem clamp(1rem, 5vw, 5rem) 1rem; }
-.site-header, .site-footer {
+.site-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -69,16 +65,10 @@ const copy = computed(() => shellCopy[locale.value])
 .site-brand strong { font-size: 1.2rem; line-height: 1.2; font-weight: 800; letter-spacing: -.055em; }
 .site-brand span { color: var(--muted); font-size: .58rem; line-height: 1.25; font-weight: 730; letter-spacing: .15em; }
 .theme-toggle {
-  justify-content: center;
-  padding: 0;
-  inline-size: 2.75rem;
-  min-block-size: 2.75rem;
   color: var(--muted);
   background: var(--surface);
 }
 .theme-toggle:hover { color: var(--accent); }
-.site-footer { margin-block-start: 1.15rem; color: var(--muted); font-size: .75rem; }
-.site-footer span[lang='en'] { font-family: 'Inter Variable', system-ui, sans-serif; }
 @media (max-width: 460px) {
   .site { padding: .95rem .75rem; }
   .site-controls { gap: .4rem; }

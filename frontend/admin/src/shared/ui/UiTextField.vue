@@ -6,7 +6,6 @@ defineProps<{
   label: string
   type: 'text' | 'tel' | 'password'
   autocomplete: string
-  placeholder?: string
   inputmode?: 'numeric' | 'tel'
   error?: string
   disabled?: boolean
@@ -29,7 +28,6 @@ defineExpose({ focus: () => input.value?.focus() })
         :name="id"
         :type="type"
         :autocomplete="autocomplete"
-        :placeholder="placeholder"
         :inputmode="inputmode"
         :dir="direction"
         :disabled="disabled"

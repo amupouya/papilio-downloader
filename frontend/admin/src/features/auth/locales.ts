@@ -1,13 +1,10 @@
 import type { Locale } from '../../shared/preferences'
 
 const en = {
-  console: 'ADMIN CONSOLE',
   title: 'Sign in',
   introduction: 'Enter your administrator credentials to continue.',
   mobile: 'Mobile number',
-  mobileExample: '0912 123 4567',
   password: 'Password',
-  passwordExample: 'Enter your password',
   showPassword: 'Show password',
   hidePassword: 'Hide password',
   submit: 'Sign in to panel',
@@ -22,22 +19,17 @@ const en = {
   unavailable: 'Could not connect to the backend. Try again in a moment.',
   expired: 'Your session expired. Sign in again to continue.',
   logoutUnconfirmed: 'You signed out on this device. The server session could not be closed.',
-  heroLabel: 'DOWNLOAD OPERATIONS',
   heroTitle: 'Every download. One place.',
   heroDescription: 'A control panel for your sources, download queues, and Telegram delivery.',
-  stages: ['Download', 'Process', 'Deliver'],
 }
 
 export const authCopy = {
   en,
   fa: {
-    console: 'پنل مدیریت',
     title: 'ورود به پنل',
     introduction: 'برای ادامه، اطلاعات حساب مدیریت را وارد کنید.',
     mobile: 'شماره موبایل',
-    mobileExample: '۰۹۱۲ ۱۲۳ ۴۵۶۷',
     password: 'رمز عبور',
-    passwordExample: 'رمز عبور خود را وارد کنید',
     showPassword: 'نمایش رمز عبور',
     hidePassword: 'پنهان کردن رمز عبور',
     submit: 'ورود به پنل',
@@ -52,10 +44,8 @@ export const authCopy = {
     unavailable: 'ارتباط با بک‌اند برقرار نشد. کمی بعد دوباره تلاش کنید.',
     expired: 'نشست شما منقضی شده. برای ادامه دوباره وارد شوید.',
     logoutUnconfirmed: 'از این دستگاه خارج شدید، اما بستن نشست روی سرور تأیید نشد.',
-    heroLabel: 'مرکز مدیریت دانلود',
     heroTitle: 'همهٔ دانلودها، یک‌جا.',
     heroDescription: 'منابع دانلود، صف پردازش و تحویل تلگرام را از یک پنل مدیریت کنید.',
-    stages: ['دریافت', 'پردازش', 'تحویل'],
   },
 } satisfies Record<Locale, typeof en>
 

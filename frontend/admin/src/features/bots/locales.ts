@@ -1,7 +1,6 @@
 import type { Locale } from '../../shared/preferences'
 
 const en = {
-  section: 'Telegram',
   title: 'Telegram bots',
   subtitle: 'Register your bots and see the latest connection check.',
   register: 'Register bot',
@@ -26,11 +25,9 @@ const en = {
   next: 'Next page',
   pageLabel: (page: string, pages: string) => `Page ${page} of ${pages}`,
   dialogTitle: 'Register a bot',
-  dialogDescription: 'Paste the token from BotFather. The backend checks it with Telegram before saving.',
-  previewDescription: 'Try the sample token shown in the preview. This form does not connect to Telegram.',
+  dialogDescription: 'Enter the token from BotFather. Telegram verifies it before registration.',
   replacementNote: 'Registering an existing bot replaces its stored token and clears its owner link.',
   token: 'Bot token',
-  tokenExample: '123456789:ABC…',
   invalidFormat: 'Enter a valid BotFather token.',
   cancel: 'Cancel',
   close: 'Close',
@@ -45,7 +42,6 @@ const en = {
 export const botCopy = {
   en,
   fa: {
-    section: 'تلگرام',
     title: 'بات‌های تلگرام',
     subtitle: 'بات‌ها رو ثبت کن و آخرین وضعیت اتصالشون رو ببین.',
     register: 'ثبت بات',
@@ -70,11 +66,9 @@ export const botCopy = {
     next: 'صفحهٔ بعد',
     pageLabel: (page: string, pages: string) => `صفحهٔ ${page} از ${pages}`,
     dialogTitle: 'ثبت بات تلگرام',
-    dialogDescription: 'توکن BotFather رو وارد کن. بک‌اند قبل از ذخیره، توکن رو با تلگرام بررسی می‌کنه.',
-    previewDescription: 'توکن نمونهٔ پیش‌نمایش رو وارد کن. این فرم به تلگرام وصل نمی‌شه.',
+    dialogDescription: 'توکن BotFather رو وارد کن. توکن قبل از ثبت با تلگرام بررسی می‌شه.',
     replacementNote: 'ثبت دوبارهٔ یک بات، توکن ذخیره‌شده رو جایگزین می‌کنه و ارتباط صاحب بات رو برمی‌داره.',
     token: 'توکن بات',
-    tokenExample: '123456789:ABC…',
     invalidFormat: 'یک توکن معتبر BotFather وارد کن.',
     cancel: 'انصراف',
     close: 'بستن',

@@ -15,10 +15,13 @@
   --danger-soft: #fff3f6;
   --focus: #7958f0;
   --primary: #6848e1;
-  --shadow: 0 25px 72px #281c5912, 0 3px 14px #281c5909;
+  --primary-hover: #5836cc;
+  --shadow: 0 12px 36px #281c5918;
   --control-radius: 13px;
   --control-size: 3.4rem;
-  --motion: 220ms;
+  --motion-fast: 140ms;
+  --motion: 200ms;
+  --motion-enter: 300ms;
   --ease-out: cubic-bezier(.22, 1, .36, 1);
 }
 
@@ -40,11 +43,18 @@
   --danger-soft: #3e233a;
   --focus: #ad93ff;
   --primary: #7350e3;
-  --shadow: 0 25px 72px #07051563, 0 3px 15px #07051533;
+  --primary-hover: #6440d3;
+  --shadow: 0 12px 36px #07051570;
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; min-inline-size: 320px; color: var(--ink); background: var(--page); }
+body {
+  margin: 0;
+  min-inline-size: 320px;
+  color: var(--ink);
+  background: var(--page);
+  transition: color var(--motion), background var(--motion);
+}
 body, button, input { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
@@ -60,6 +70,10 @@ svg { flex: none; vertical-align: middle; }
   transition: opacity var(--motion) var(--ease-out), translate var(--motion) var(--ease-out);
 }
 .feedback-enter-from, .feedback-leave-to { opacity: 0; translate: 0 -4px; }
+.motion-enter { animation: surface-in var(--motion-enter) var(--ease-out) both; }
+.icon-enter { animation: icon-in var(--motion) var(--ease-out) both; }
+@keyframes surface-in { from { opacity: 0; translate: 0 5px; } }
+@keyframes icon-in { from { opacity: 0; scale: .87; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
