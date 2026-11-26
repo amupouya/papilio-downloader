@@ -26,9 +26,9 @@
 .auth-heading { margin-block: 0 1.65rem; }
 .auth-heading h1 {
   font-size: clamp(2.2rem, 3.7vw, 3.2rem);
-  line-height: 1.17;
-  letter-spacing: -.06em;
-  font-weight: 780;
+  line-height: 1.25;
+  letter-spacing: -.035em;
+  font-weight: 720;
   text-wrap: balance;
 }
 .auth-heading h1:focus { outline: 0; }
@@ -78,10 +78,10 @@
 }
 .art-copy h2 {
   font-size: clamp(1.8rem, 3.3vw, 3rem);
-  line-height: 1.13;
-  letter-spacing: -.055em;
+  line-height: 1.24;
+  letter-spacing: -.035em;
   text-wrap: balance;
-  font-weight: 740;
+  font-weight: 710;
 }
 .art-copy p { margin-block-start: .65rem; color: #d9cfee; font-size: .94rem; line-height: 1.6; max-inline-size: 26rem; }
 :lang(fa) .auth-heading h1, :lang(fa) .art-copy h2 { letter-spacing: normal; }

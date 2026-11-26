@@ -28,20 +28,25 @@
 }
 .control.icon-control:active:not(:disabled) { scale: .96; }
 .field { display: grid; gap: .45rem; }
-.field label { font-size: .87rem; font-weight: 650; }
-.field-control { padding-inline: .95rem .6rem; }
+.field label { font-size: .9rem; font-weight: 620; line-height: 1.5; }
+.field-control { padding-inline: .85rem; }
 .field-icon { color: var(--muted); transition: color var(--motion-fast); }
 .field-control:focus-within .field-icon { color: var(--accent); }
 .field-control input {
   inline-size: 100%;
   min-inline-size: 0;
   min-block-size: calc(var(--control-size) - 2px);
+  padding: 0;
   border: 0;
   outline: 0;
   background: transparent;
-  font-size: .95rem;
+  font-size: 1rem;
+  line-height: 1.5;
 }
 .field-control input[dir='ltr'] { text-align: left; }
+.field-control input[data-digit-locale='fa'] { text-align: right; }
+.field-control input[data-digit-locale] { font-variant-numeric: tabular-nums; }
+.field-hint { color: var(--muted); font-size: .79rem; line-height: 1.6; }
 .field-error { color: var(--danger); font-size: .8rem; line-height: 1.5; }
 .reveal-button {
   display: grid;

@@ -1,18 +1,44 @@
 <script setup lang="ts">
-import { useTemplateRef } from 'vue'
+import { computed, useTemplateRef } from 'vue'
+import { localizeDigits } from '../locale/digits'
+import type { Locale } from '../preferences'
 
-defineProps<{
+const props = defineProps<{
   id: string
   label: string
   type: 'text' | 'tel' | 'password'
   autocomplete: string
   inputmode?: 'numeric' | 'tel'
   error?: string
+  hint?: string
   disabled?: boolean
   direction?: 'ltr' | 'rtl' | 'auto'
+  digitLocale?: Locale
 }>()
 const value = defineModel<string>({ required: true })
 const input = useTemplateRef<HTMLInputElement>('input')
+const describedBy = computed(() => [
+  props.hint && props.id + '-hint',
+  props.error && props.id + '-error',
+].filter(Boolean).join(' ') || undefined)
+
+const displayed = computed({
+  get: () => props.digitLocale ? localizeDigits(value.value, props.digitLocale) : value.value,
+  set: (entered: string) => {
+    const next = props.digitLocale ? localizeDigits(entered, props.digitLocale) : entered
+    const field = input.value
+    if (field && field.value !== next) {
+      // Replacing a digit keeps its length, so editing in the middle keeps the caret.
+      const { selectionStart, selectionEnd, selectionDirection } = field
+      field.value = next
+      if (selectionStart !== null && selectionEnd !== null) {
+        field.setSelectionRange(selectionStart, selectionEnd, selectionDirection ?? undefined)
+      }
+    }
+    value.value = next
+  },
+})
+
 defineExpose({ focus: () => input.value?.focus() })
 </script>
 
@@ -24,19 +50,21 @@ defineExpose({ focus: () => input.value?.focus() })
       <input
         :id="id"
         ref="input"
-        v-model="value"
+        v-model="displayed"
         :name="id"
         :type="type"
         :autocomplete="autocomplete"
         :inputmode="inputmode"
         :dir="direction"
+        :data-digit-locale="digitLocale"
         :disabled="disabled"
         :aria-invalid="!!error"
-        :aria-describedby="error ? id + '-error' : undefined"
+        :aria-describedby="describedBy"
         required
       >
       <slot name="trailing" />
     </div>
+    <p v-if="hint" :id="id + '-hint'" class="field-hint">{{ hint }}</p>
     <Transition name="feedback">
       <p v-if="error" :id="id + '-error'" class="field-error">{{ error }}</p>
     </Transition>

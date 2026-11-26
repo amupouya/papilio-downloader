@@ -20,7 +20,7 @@ const notice = computed(() => {
 <template>
   <main class="auth-layout" aria-labelledby="auth-title">
     <section class="auth-panel">
-      <SignInForm :copy="copy" :busy="busy" :notice="notice" @submit="emit('submit', $event)" @edit="emit('edit')" />
+      <SignInForm :copy="copy" :locale="locale" :busy="busy" :notice="notice" @submit="emit('submit', $event)" @edit="emit('edit')" />
       <p class="admin-access"><PhShieldCheck :size="17" weight="duotone" aria-hidden="true" />{{ copy.access }}</p>
     </section>
     <DownloadArtwork :copy="copy" />

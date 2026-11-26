@@ -3,10 +3,12 @@ import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { PhArrowRight, PhDeviceMobile, PhEye, PhEyeSlash, PhLockSimple, PhWarningCircle } from '@phosphor-icons/vue'
 import UiButton from '../../shared/ui/UiButton.vue'
 import UiTextField from '../../shared/ui/UiTextField.vue'
+import { asciiDigits } from '../../shared/locale/digits'
+import type { Locale } from '../../shared/preferences'
 import type { AuthCopy } from './locales'
 import type { SignInInput } from './api'
 
-const props = defineProps<{ copy: AuthCopy; busy: boolean; notice?: string }>()
+const props = defineProps<{ copy: AuthCopy; locale: Locale; busy: boolean; notice?: string }>()
 const emit = defineEmits<{ submit: [input: SignInInput]; edit: [] }>()
 const mobile = ref('')
 const password = ref('')
@@ -17,13 +19,9 @@ const mobileInput = useTemplateRef('mobileInput')
 const passwordInput = useTemplateRef('passwordInput')
 const revealLabel = computed(() => visiblePassword.value ? props.copy.hidePassword : props.copy.showPassword)
 
-function asciiMobile(value: string): string {
-  return value.replace(/[\s-]+/g, '').replace(/[۰-۹٠-٩]/g, (digit) => String(digit.charCodeAt(0) & 0x0f))
-}
-
 async function submit() {
   if (props.busy) return
-  const normalizedMobile = asciiMobile(mobile.value)
+  const normalizedMobile = asciiDigits(mobile.value).replace(/[\s-]+/g, '')
   mobileError.value = !normalizedMobile ? 'mobileRequired' : /^09\d{9}$/.test(normalizedMobile) ? undefined : 'mobileInvalid'
   const passwordLength = Array.from(password.value).length
   passwordError.value = passwordLength === 0 ? 'passwordRequired' : passwordLength < 8 || passwordLength > 72 ? 'passwordInvalid' : undefined
@@ -48,8 +46,8 @@ async function submit() {
     <form class="sign-in-form" novalidate :aria-busy="busy" @submit.prevent="submit">
       <UiTextField
         id="mobile" ref="mobileInput" v-model="mobile" :label="copy.mobile" type="tel"
-        autocomplete="username" inputmode="tel" direction="ltr"
-        :error="mobileError && copy[mobileError]" :disabled="busy"
+        autocomplete="username" inputmode="numeric" direction="ltr" :digit-locale="locale"
+        :hint="copy.mobileHint" :error="mobileError && copy[mobileError]" :disabled="busy"
         @update:model-value="mobileError = undefined; emit('edit')"
       >
         <template #icon><PhDeviceMobile :size="20" /></template>

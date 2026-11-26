@@ -1,5 +1,8 @@
 :root {
-  font-family: 'Inter Variable', system-ui, sans-serif;
+  --font-latin: 'Manrope Variable', system-ui, sans-serif;
+  --font-persian: 'Estedad Variable', system-ui, sans-serif;
+  font-family: var(--font-latin);
+  line-height: 1.55;
   color-scheme: light;
   --page: #f6f6fb;
   --surface: #fff;
@@ -25,7 +28,7 @@
   --ease-out: cubic-bezier(.22, 1, .36, 1);
 }
 
-:root[lang='fa'] { font-family: 'Vazirmatn Variable', system-ui, sans-serif; }
+:root[lang='fa'] { font-family: var(--font-persian); }
 
 :root[data-theme='dark'] {
   color-scheme: dark;

@@ -61,8 +61,8 @@ const copy = computed(() => shellCopy[locale.value])
 .site-header { margin-block-end: clamp(1.45rem, 4.1vh, 3.25rem); }
 .site-brand, .site-controls { display: flex; align-items: center; gap: .65rem; }
 .site-logo { inline-size: 2.75rem; block-size: 2.75rem; }
-.site-brand strong, .site-brand span { display: block; font-family: 'Inter Variable', system-ui, sans-serif; }
-.site-brand strong { font-size: 1.2rem; line-height: 1.2; font-weight: 800; letter-spacing: -.055em; }
+.site-brand strong, .site-brand span { display: block; font-family: var(--font-latin); }
+.site-brand strong { font-size: 1.2rem; line-height: 1.2; font-weight: 760; letter-spacing: -.035em; }
 .site-brand span { color: var(--muted); font-size: .58rem; line-height: 1.25; font-weight: 730; letter-spacing: .15em; }
 .theme-toggle {
   color: var(--muted);
