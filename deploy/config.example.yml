@@ -1,0 +1,58 @@
+app:
+  settings: src.settings.config.DownloaderSettings
+  tables_path: infra.pg.tables
+  modules:
+    - src.apps.core
+    - src.apps.telegram
+    - src.apps.telegram_ui
+    - src.apps.channels
+
+run:
+  entrypoint: src.entrypoints.api:app
+  mode: prod
+  host: 0.0.0.0
+  port: 8080
+
+fastapi:
+  title: Papilio Downloader
+  description: Downloader application API
+  version: "0.1.0"
+
+db:
+  dsn: postgresql+asyncpg://downloader:@DB_PASSWORD@@postgres:5432/downloader
+  test_dsn: postgresql+asyncpg://downloader:@DB_PASSWORD@@postgres:5432/downloader_test
+  pool_timeout: 5
+  pool_recycle: 1800
+  pool_size: 5
+  max_overflow: 5
+
+crypto:
+  encryption_key: "@ENCRYPTION_KEY@"
+  password_salt: "@PASSWORD_SALT@"
+
+jwt:
+  algorithm: HS256
+  secret_key: "@JWT_SECRET@"
+  api_secret: "@API_SECRET@"
+  access_token_expire_minutes: 15
+
+redis:
+  url: redis://redis:6379/0
+  max_connections: 8
+  socket_timeout: 1
+  socket_connect_timeout: 1
+  health_check_interval: 10
+
+nats:
+  servers: [nats://nats:4222]
+
+storage:
+  path: /var/lib/downloader/files
+  temp_dir: /var/lib/downloader/tmp
+  max_file_size: 52428800
+  allowed_extensions: []
+
+logging:
+  level: INFO
+  format: console
+  service: papilio-downloader

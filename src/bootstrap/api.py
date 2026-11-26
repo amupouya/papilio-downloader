@@ -12,6 +12,14 @@ from papilio.api.responses.envelope import APIResponse
 from src.bootstrap.providers.infrastructure import infrastructure_providers
 from src.settings.config import DownloaderSettings
 
+health_router = APIRouter()
+
+
+@health_router.get("/healthz", include_in_schema=False)
+async def health() -> dict[str, str]:
+    """Report HTTP liveness for the container probe."""
+    return {"status": "ok"}
+
 
 async def _validation_error(
     _request: Request, error: Exception
@@ -45,7 +53,7 @@ def create_api_app(
     app = create_app(
         settings,
         providers=(*infrastructure_providers(settings), *providers),
-        routers=routers,
+        routers=(health_router, *routers),
         middleware=[],
         exception_handlers={RequestValidationError: _validation_error},
         docs_url=None,

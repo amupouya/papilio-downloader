@@ -5,6 +5,10 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "papilio-downloader"
 version = "0.1.0"
+description = "Self-hosted Telegram media downloader"
+readme = "README.md"
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
 requires-python = ">=3.13"
 dependencies = [
     "aiogram==3.33.0",
@@ -55,6 +59,11 @@ namespaces = false
 
 [tool.setuptools.package-data]
 "src.apps.core.storage.files.infra.native" = ["*.pyi"]
+
+[tool.setuptools.data-files]
+"share/papilio-downloader" = ["alembic.ini", "config.yml.sample"]
+"share/papilio-downloader/migrations" = ["migrations/env.py", "migrations/script.py.mako"]
+"share/papilio-downloader/migrations/versions" = ["migrations/versions/*.py"]
 
 [tool.ruff]
 line-length = 79
