@@ -1,5 +1,5 @@
 from collections.abc import AsyncGenerator
-from contextlib import asynccontextmanager
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 
 from papilio.core.config import StorageConfig
 from pydantic import SecretStr
@@ -25,6 +25,12 @@ class VideoDownloads:
         self.catalogue = catalogue
         self.transfer = transfer
         self.storage = storage
+
+    def open_short(
+        self, request: VideoRequest, *, session: SecretStr | None = None
+    ) -> AbstractAsyncContextManager[VideoDownload]:
+        """Use the shared download workflow for the canonical Shorts page."""
+        return self.open(request, page=VideoPage.SHORTS, session=session)
 
     @asynccontextmanager
     async def open(

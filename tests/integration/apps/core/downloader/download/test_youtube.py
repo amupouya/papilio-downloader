@@ -60,7 +60,7 @@ async def test_youtube_prepares_original_ready_mp4(
 
     sessions.read.assert_awaited_once()
     videos.select.assert_awaited_once_with(
-        VideoRequest(video_id="abcdefghijk", max_height=4320),
+        VideoRequest(video_id="abcdefghijk"),
         page=page,
         max_bytes=settings.storage.max_file_size,
         session=sessions.read.return_value,

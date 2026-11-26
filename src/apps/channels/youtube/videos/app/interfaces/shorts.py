@@ -10,7 +10,7 @@ from src.apps.channels.youtube.videos.domain.results.downloads import (
 
 
 class IYouTubeShorts(Protocol):
-    def open(
+    def open_short(
         self, request: VideoRequest, *, session: SecretStr | None = None
     ) -> AbstractAsyncContextManager[VideoDownload]:
         """Open the original file selected for a YouTube Short."""

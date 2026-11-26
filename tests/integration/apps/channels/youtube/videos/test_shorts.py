@@ -79,8 +79,11 @@ async def test_shorts_and_watch_select_their_page_and_share_the_file_pipeline(
         shorts = await container.get(IYouTubeShorts)
         watch = await container.get(IYouTubeVideos)
         cookie = SecretStr("example session")
-        for downloads, session in ((shorts, cookie), (watch, None)):
-            async with downloads.open(request, session=session) as result:
+        for stream in (
+            shorts.open_short(request, session=cookie),
+            watch.open(request),
+        ):
+            async with stream as result:
                 assert result.video.id == _VIDEO_ID
                 assert result.video.height == 640
                 assert (

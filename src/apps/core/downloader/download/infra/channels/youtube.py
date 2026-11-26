@@ -51,9 +51,7 @@ class YouTubeDownloadSource:
                 page = VideoPage.SHORTS
             case _:
                 raise DownloadRouteError("unsupported_download_operation")
-        request = VideoRequest(
-            video_id=DownloadRouting.identity(target), max_height=4320
-        )
+        request = VideoRequest(video_id=DownloadRouting.identity(target))
         try:
             session = await self.session.read()
             source = await self.catalogue.select(

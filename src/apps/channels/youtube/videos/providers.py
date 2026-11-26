@@ -1,4 +1,4 @@
-from dishka import Provider, Scope, provide
+from dishka import Provider, Scope, alias, provide
 
 from src.apps.channels.youtube.videos.app.interfaces.downloads import (
     IVideoCatalogue,
@@ -11,9 +11,6 @@ from src.apps.channels.youtube.videos.app.interfaces.shorts import (
 from src.apps.channels.youtube.videos.app.pipelines.downloads import (
     VideoDownloads,
 )
-from src.apps.channels.youtube.videos.app.pipelines.shorts import (
-    ShortDownloads,
-)
 from src.apps.channels.youtube.videos.infra.catalogues.videos import (
     YouTubeCatalogue,
 )
@@ -25,5 +22,6 @@ class YouTubeVideosProvider(Provider):
 
     catalogue = provide(YouTubeCatalogue, provides=IVideoCatalogue)
     transfer = provide(VideoTransfer, provides=IVideoTransfer)
-    downloads = provide(VideoDownloads, provides=IYouTubeVideos)
-    shorts = provide(ShortDownloads, provides=IYouTubeShorts)
+    downloads = provide(VideoDownloads)
+    videos = alias(VideoDownloads, provides=IYouTubeVideos)
+    shorts = alias(VideoDownloads, provides=IYouTubeShorts)
