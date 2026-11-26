@@ -98,7 +98,7 @@ class TelegramDeliveryRepository(
         )
         await self.uow.execute(stmt)
 
-    async def finish(self, id: int, status: DeliveryStatus) -> None:
+    async def finish(self, id: int, status: DeliveryStatus) -> bool:
         """Advance a locked or actively sending delivery."""
         previous = (
             DeliveryStatus.WAITING
@@ -111,8 +111,10 @@ class TelegramDeliveryRepository(
                 col(self.table.id) == id, col(self.table.status) == previous
             )
             .values(status=status, updated_at=func.now())
+            .returning(col(self.table.id))
         )
-        await self.uow.execute(stmt)
+        result = await self.uow.execute(stmt)
+        return result.scalar_one_or_none() is not None
 
     async def recover(self, cutoff: datetime, limit: int) -> None:
         """Mark interrupted external sends as unknown, with no replay."""

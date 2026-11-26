@@ -8,6 +8,7 @@ class JobItem(TypedDict):
     position: int
     file_id: NotRequired[int]
     reason: NotRequired[str]
+    channel: NotRequired[str]
 
 
 @dataclass(frozen=True, slots=True)

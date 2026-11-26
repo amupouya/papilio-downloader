@@ -4,6 +4,9 @@ from src.apps.telegram_ui.deliveries.app.interfaces.records import (
     ITelegramDeliveryExecution,
     ITelegramFileDelivery,
 )
+from src.apps.telegram_ui.deliveries.domain.results.records import (
+    DeliveryOutcome,
+)
 from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
 
 
@@ -28,8 +31,8 @@ class TelegramDeliveryWorker:
         ready = await self.execution.prepare(id)
         if ready is None:
             return
-        result = DeliveryStatus.UNKNOWN
+        result = DeliveryOutcome(DeliveryStatus.UNKNOWN)
         try:
             result = await self.gateway.send(ready)
         finally:
-            await self.execution.finish(id, result)
+            await self.execution.finish(ready, result)

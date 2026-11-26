@@ -8,6 +8,7 @@ from src.apps.telegram_ui.deliveries.domain.models.records import (
 )
 from src.apps.telegram_ui.deliveries.domain.results.records import (
     DeliveryCheck,
+    DeliveryOutcome,
     DeliverySubmission,
     ReadyDelivery,
 )
@@ -39,7 +40,7 @@ class ITelegramDeliveryRecords(Protocol):
 
     async def postpone(self, id: int, due_at: datetime) -> None: ...
 
-    async def finish(self, id: int, status: DeliveryStatus) -> None: ...
+    async def finish(self, id: int, status: DeliveryStatus) -> bool: ...
 
     async def recover(self, cutoff: datetime, limit: int) -> None: ...
 
@@ -49,7 +50,9 @@ class ITelegramDeliveryExecution(Protocol):
 
     async def prepare(self, id: int) -> ReadyDelivery | None: ...
 
-    async def finish(self, id: int, status: DeliveryStatus) -> None: ...
+    async def finish(
+        self, delivery: ReadyDelivery, outcome: DeliveryOutcome
+    ) -> None: ...
 
 
 class ITelegramDeliveryWorker(Protocol):
@@ -57,4 +60,4 @@ class ITelegramDeliveryWorker(Protocol):
 
 
 class ITelegramFileDelivery(Protocol):
-    async def send(self, delivery: ReadyDelivery) -> DeliveryStatus: ...
+    async def send(self, delivery: ReadyDelivery) -> DeliveryOutcome: ...

@@ -1,10 +1,12 @@
 from dataclasses import dataclass
+from datetime import datetime
 
 from src.apps.telegram.bots.domain.results.accounts import TelegramBotAccess
 from src.apps.telegram.memberships.domain.results.access import (
     PromotionMembership,
 )
 from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
+from src.shared.enums.channels import DownloadChannel
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,10 +30,31 @@ class DeliveryCheck:
 
 
 @dataclass(frozen=True, slots=True)
+class DeliveryFile:
+    download_id: int
+    file_id: int
+    channel: DownloadChannel
+
+
+@dataclass(frozen=True, slots=True)
 class ReadyDelivery:
     id: int
+    profile_id: int
     chat_id: int
     access: TelegramBotAccess
-    files: tuple[int, ...]
+    files: tuple[DeliveryFile, ...]
     incomplete: bool
     unconfirmed: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class ConfirmedFile:
+    file: DeliveryFile
+    size_bytes: int
+    confirmed_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class DeliveryOutcome:
+    status: DeliveryStatus
+    confirmed: tuple[ConfirmedFile, ...] = ()

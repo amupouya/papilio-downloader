@@ -55,6 +55,7 @@ from src.bootstrap.events import create_events_app
 from src.bootstrap.relay import create_relay_app
 from src.bootstrap.scheduler import create_scheduler
 from src.settings.config import DownloaderSettings, NatsConfig
+from src.shared.enums.channels import DownloadChannel
 
 pytestmark = pytest.mark.integration
 
@@ -71,6 +72,7 @@ async def test_webhook_search_and_links_deliver_originals_once(
     assert pg.db is not None
     token = "123454321:isolated-bot-secret"
     source_url = "https://youtu.be/abcdefghijk"
+    partial_url = "https://youtu.be/bcdefghijkl"
     payload = b"the original file from the controlled source"
     source_path = tmp_path / "original"
     source_path.write_bytes(payload)
@@ -80,6 +82,7 @@ async def test_webhook_search_and_links_deliver_originals_once(
     sent: list[tuple[str, str]] = []
     uploads: list[bytes] = []
     downloaded: list[str] = []
+    refused: list[bytes] = []
     unavailable = False
 
     class Source:
@@ -93,18 +96,29 @@ async def test_webhook_search_and_links_deliver_originals_once(
             download_id: int | None = None,
         ) -> AsyncGenerator[DownloadStored]:
             downloaded.append(url)
-            async with await FileReadStream.from_path(source_path) as stream:
-                saved = await self.files.upload(
-                    stream,
-                    FileUpload(
-                        original_name="original.bin",
-                        mime_type="application/octet-stream",
-                    ),
-                    max_bytes=1024,
-                )
-            yield DownloadStored(
-                position=1, file_id=saved.file.id, size_bytes=len(payload)
+            names = (
+                ("original.bin", "refused.bin")
+                if url == partial_url
+                else ("original.bin",)
             )
+            for position, filename in enumerate(names, 1):
+                async with await FileReadStream.from_path(
+                    source_path
+                ) as stream:
+                    saved = await self.files.upload(
+                        stream,
+                        FileUpload(
+                            original_name=filename,
+                            mime_type="application/octet-stream",
+                        ),
+                        max_bytes=1024,
+                    )
+                yield DownloadStored(
+                    position=position,
+                    file_id=saved.file.id,
+                    size_bytes=len(payload),
+                    channel=DownloadChannel.YOUTUBE,
+                )
 
     class Search:
         async def find(
@@ -154,6 +168,16 @@ async def test_webhook_search_and_links_deliver_originals_once(
             attachment = str(form["document"]).removeprefix("attach://")
             document = form[attachment]
             assert isinstance(document, web.FileField)
+            if document.filename == "refused.bin":
+                refused.append(document.file.read())
+                return web.json_response(
+                    {
+                        "ok": False,
+                        "error_code": 400,
+                        "description": "File refused",
+                    },
+                    status=400,
+                )
             assert document.filename == "original.bin"
             uploads.append(document.file.read())
             response["document"] = {
@@ -392,6 +416,27 @@ async def test_webhook_search_and_links_deliver_originals_once(
 
         assert uploads == [payload, payload]
         assert len(downloaded) == 2
+        profile = await client.get(
+            "/admin/bot-users",
+            headers=admin_headers,
+            params={"telegram_user_id": actor["id"]},
+        )
+        (owner,) = profile.json()["data"]
+        stats_path = f"/admin/bot-users/{owner['id']}/stats"
+        expected = [
+            {
+                "channel": "youtube",
+                "download_count": 2,
+                "download_bytes": 2 * len(payload),
+            }
+        ]
+        async with timeout(10):
+            while True:
+                stats = await client.get(stats_path, headers=admin_headers)
+                assert stats.status_code == 200, stats.text
+                if stats.json().get("data") == expected:
+                    break
+                await sleep(0.1)
         await post(
             {
                 "update_id": 14,
@@ -408,6 +453,26 @@ async def test_webhook_search_and_links_deliver_originals_once(
         await beat.on_ready(schedules, task)
         await sleep(0.2)
         assert uploads == [payload, payload]
+        assert (await client.get(stats_path, headers=admin_headers)).json()[
+            "data"
+        ] == expected
+
+        await post({"update_id": 16, "message": message(partial_url)})
+        async with timeout(20):
+            while not refused:
+                await beat.on_ready(schedules, task)
+                await sleep(0.2)
+        assert uploads == [payload] * 3
+        assert refused == [payload]
+        expected[0]["download_count"] = 3
+        expected[0]["download_bytes"] = 3 * len(payload)
+        async with timeout(10):
+            while True:
+                stats = await client.get(stats_path, headers=admin_headers)
+                assert stats.status_code == 200, stats.text
+                if stats.json().get("data") == expected:
+                    break
+                await sleep(0.1)
 
         unavailable = True
         failed_reply = await client.post(

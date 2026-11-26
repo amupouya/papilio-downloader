@@ -15,6 +15,8 @@ from papilio.errors.exceptions import NotFoundException
 
 from src.apps.core.storage.files.app.interfaces.downloads import IFileDownload
 from src.apps.telegram_ui.deliveries.domain.results.records import (
+    ConfirmedFile,
+    DeliveryOutcome,
     ReadyDelivery,
 )
 from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
@@ -39,24 +41,29 @@ class TelegramFileDelivery:
         self.downloads = downloads
         self.session = session
 
-    async def send(self, delivery: ReadyDelivery) -> DeliveryStatus:
+    async def send(self, delivery: ReadyDelivery) -> DeliveryOutcome:
         """Send originals in order and preserve uncertain outcomes."""
         bot = Bot(
             delivery.access.token.get_secret_value(), session=self.session
         )
-        sent = 0
+        confirmed: list[ConfirmedFile] = []
         uncertain = False
-        for id in delivery.files:
+        for item in delivery.files:
             try:
-                async with self.downloads.open(id) as file:
+                async with self.downloads.open(item.file_id) as file:
                     if file.metadata.size_bytes > self.max_file_bytes:
                         continue
-                    await bot.send_document(
+                    message = await bot.send_document(
                         chat_id=delivery.chat_id,
                         document=TelegramFileInput(
                             file.metadata.original_name, file.source
                         ),
                         request_timeout=self.request_timeout,
+                    )
+                    confirmed.append(
+                        ConfirmedFile(
+                            item, file.metadata.size_bytes, message.date
+                        )
                     )
             except (
                 NotFoundException,
@@ -68,8 +75,8 @@ class TelegramFileDelivery:
             except (TelegramAPIError, ClientDecodeError):
                 uncertain = True
                 break
-            sent += 1
 
+        sent = len(confirmed)
         if uncertain or (not sent and delivery.unconfirmed):
             status = DeliveryStatus.UNKNOWN
         elif sent and sent == len(delivery.files) and not delivery.incomplete:
@@ -90,4 +97,4 @@ class TelegramFileDelivery:
             except (TelegramAPIError, ClientDecodeError):
                 pass
             status = DeliveryStatus.PARTIAL if sent else DeliveryStatus.FAILED
-        return status
+        return DeliveryOutcome(status, tuple(confirmed))

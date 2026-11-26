@@ -15,13 +15,19 @@ from src.apps.core.downloader.handler.domain.dtos.requests import (
 from src.apps.core.downloader.handler.domain.status import DownloadStatus
 from src.apps.core.users.profiles.app.interfaces.queries import IUserProfiles
 from src.apps.telegram.bots.app.interfaces.accounts import ITelegramBots
+from src.apps.telegram_ui.deliveries.app.commands.completion import (
+    TelegramDeliveryCompletion,
+)
 from src.apps.telegram_ui.deliveries.app.interfaces.records import (
     ITelegramDeliveryRecords,
 )
 from src.apps.telegram_ui.deliveries.domain.results.records import (
+    DeliveryFile,
+    DeliveryOutcome,
     ReadyDelivery,
 )
 from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
+from src.shared.enums.channels import DownloadChannel
 
 
 class TelegramDeliveryExecution:
@@ -66,7 +72,11 @@ class TelegramDeliveryExecution:
             await records.postpone(id, utc_now() + self.recheck)
             return None
         files = tuple(
-            item["file_id"]
+            DeliveryFile(
+                job.id,
+                item["file_id"],
+                DownloadChannel(item.get("channel", DownloadChannel.PH)),
+            )
             for job in outcomes
             for item in job.items
             if "file_id" in item
@@ -81,17 +91,22 @@ class TelegramDeliveryExecution:
             job.status is DownloadStatus.UNKNOWN for job in outcomes
         )
         return ReadyDelivery(
-            id, owner.telegram_user_id, access, files, incomplete, unconfirmed
+            id,
+            row.profile_id,
+            owner.telegram_user_id,
+            access,
+            files,
+            incomplete,
+            unconfirmed,
         )
 
     @request_scoped
-    @transactional
     async def finish(
         self,
-        id: int,
-        status: DeliveryStatus,
+        delivery: ReadyDelivery,
+        outcome: DeliveryOutcome,
         *,
-        records: ITelegramDeliveryRecords = Inject(),
+        completion: TelegramDeliveryCompletion = Inject(),
     ) -> None:
         """Record the observed Telegram delivery result."""
-        await records.finish(id, status)
+        await completion.commit(delivery, outcome)

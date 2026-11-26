@@ -43,9 +43,12 @@ class DownloadJobRunner:
             ):
                 if item.kind == "stored":
                     stored += 1
-                    items.append(
-                        JobItem(position=item.position, file_id=item.file_id)
+                    saved = JobItem(
+                        position=item.position, file_id=item.file_id
                     )
+                    if item.channel is not None:
+                        saved["channel"] = item.channel.value
+                    items.append(saved)
                 else:
                     items.append(
                         JobItem(position=item.position, reason=item.reason)

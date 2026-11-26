@@ -1,5 +1,6 @@
 from collections.abc import AsyncGenerator
 from contextlib import aclosing
+from dataclasses import replace
 
 from src.apps.core.downloader.download.app.interfaces.preparation import (
     IDownloadPreparation,
@@ -50,6 +51,8 @@ class DownloadPipeline:
                 result = await self.transfer.store(
                     position, item, download_id=download_id
                 )
+                if result.kind == "stored":
+                    result = replace(result, channel=target.channel)
                 yield result
         if not position:
             raise MediaSourceError("empty_download_selection")
