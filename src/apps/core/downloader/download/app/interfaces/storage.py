@@ -13,15 +13,28 @@ from src.shared.media.results import MediaAsset, MediaBody
 
 class IDownloadTransfer(Protocol):
     async def store(
-        self, position: int, member: DownloadMember
+        self,
+        position: int,
+        member: DownloadMember,
+        *,
+        download_id: int | None = None,
     ) -> DownloadItem: ...
 
 
 class IDownloadFileStorage(Protocol):
     async def store_asset(
-        self, position: int, asset: MediaAsset, body: MediaBody
+        self,
+        position: int,
+        asset: MediaAsset,
+        body: MediaBody,
+        *,
+        download_id: int | None = None,
     ) -> DownloadStored: ...
 
     async def store_borrowed(
-        self, position: int, file: BorrowedFile
+        self,
+        position: int,
+        file: BorrowedFile,
+        *,
+        download_id: int | None = None,
     ) -> DownloadStored: ...

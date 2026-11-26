@@ -23,13 +23,18 @@ class DownloadTransfer:
         self.storage = storage
 
     async def store(
-        self, position: int, member: DownloadMember
+        self,
+        position: int,
+        member: DownloadMember,
+        *,
+        download_id: int | None = None,
     ) -> DownloadItem:
         """Consume one selected file within its source scope.
 
         Args:
             position: One-based position in the source collection.
             member: An asset, an open body, or a definite source rejection.
+            download_id: Owning job when a queued upload is needed.
         Returns:
             A committed file reference, or an unavailable source outcome.
         Raises:
@@ -40,11 +45,16 @@ class DownloadTransfer:
 
         try:
             if member.kind == "borrowed":
-                saved = await self.storage.store_borrowed(position, member)
+                saved = await self.storage.store_borrowed(
+                    position, member, download_id=download_id
+                )
             else:
                 async with self.media.open(member.asset) as body:
                     saved = await self.storage.store_asset(
-                        position, member.asset, body
+                        position,
+                        member.asset,
+                        body,
+                        download_id=download_id,
                     )
         except MediaSourceError as error:
             return DownloadFailed(position, str(error))

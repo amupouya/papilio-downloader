@@ -23,11 +23,17 @@ class DownloadPipeline:
         self.preparation = preparation
         self.transfer = transfer
 
-    async def store(self, url: str) -> AsyncGenerator[DownloadItem]:
+    async def store(
+        self,
+        url: str,
+        *,
+        download_id: int | None = None,
+    ) -> AsyncGenerator[DownloadItem]:
         """Resolve, select and store the originals in source order.
 
         Args:
             url: Input link, possibly using an opaque short link.
+            download_id: Owning job when a queued upload is needed.
         Yields:
             Each committed file or a definite source failure at its position.
         Raises:
@@ -41,7 +47,9 @@ class DownloadPipeline:
         async with aclosing(self.preparation.prepare(target)) as selection:
             async for item in selection:
                 position += 1
-                result = await self.transfer.store(position, item)
+                result = await self.transfer.store(
+                    position, item, download_id=download_id
+                )
                 yield result
         if not position:
             raise MediaSourceError("empty_download_selection")

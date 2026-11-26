@@ -8,6 +8,9 @@ from papilio_tasks.apps.events.application import Application, create_app
 from papilio_tasks.apps.events.registry.jetstream import JetRegistrar
 from papilio_tasks.infra.faststream.brokers.backends.nats import NatsBroker
 
+from src.apps.core.downloader.download.infra.broker.transfers import (
+    upload_ready,
+)
 from src.bootstrap.providers.infrastructure import infrastructure_providers
 from src.settings.config import DownloaderSettings
 
@@ -15,7 +18,7 @@ from src.settings.config import DownloaderSettings
 def create_events_producer(settings: DownloaderSettings) -> Application:
     """Compose the native producer for forwarding stored events."""
     return create_app(
-        registrar=_registrar(settings),
+        registrar=JetRegistrar(NatsBroker(_broker(settings))),
         publishers=settings.app.modules,
     )
 
@@ -27,11 +30,13 @@ def create_events_app(
     discovery = Bootstrapper(
         settings.app.modules, tables_path=settings.app.tables_path
     )
+    broker = _broker(settings)
     return create_app(
-        registrar=_registrar(settings),
+        registrar=JetRegistrar(NatsBroker(broker)),
+        publishers=(upload_ready,),
         providers=[
             CoreProvider(settings),
-            *infrastructure_providers(settings),
+            *infrastructure_providers(settings, broker=broker),
             *discovery.boot_providers(),
             *providers,
         ],
@@ -39,7 +44,7 @@ def create_events_app(
     )
 
 
-def _registrar(settings: DownloaderSettings) -> JetRegistrar:
+def _broker(settings: DownloaderSettings) -> NativeNatsBroker:
     nats = settings.nats
     if nats is None:
         raise ValueError("Configure nats.servers to start the event worker")
@@ -48,4 +53,4 @@ def _registrar(settings: DownloaderSettings) -> JetRegistrar:
         # nats-py passes this value to asyncio.wait_for as seconds.
         connect_timeout=nats.connect_timeout,  # pyright: ignore[reportArgumentType]
     )
-    return JetRegistrar(NatsBroker(native))
+    return native

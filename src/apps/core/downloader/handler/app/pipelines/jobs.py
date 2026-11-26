@@ -38,7 +38,9 @@ class DownloadJobRunner:
         stored = 0
         failure = None
         try:
-            async for item in self.download.store(job.source_url):
+            async for item in self.download.store(
+                job.source_url, download_id=download_id
+            ):
                 if item.kind == "stored":
                     stored += 1
                     items.append(

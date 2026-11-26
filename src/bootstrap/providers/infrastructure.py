@@ -1,6 +1,7 @@
 """Select shared infrastructure for the application."""
 
 from dishka import Provider, Scope, provide
+from faststream.nats import NatsBroker
 from papilio.core.config import Settings, StorageConfig
 from papilio.infra.db.uow import PGUnitOfWork
 from papilio.infra.redis.client import RedisClient
@@ -120,13 +121,25 @@ class ChannelDownloadsProvider(Provider):
     youtube = provide(YouTubeDownloadSource, provides=IDownloadSource)
 
 
+class EventsBrokerProvider(Provider):
+    def __init__(self, broker: NatsBroker | None = None) -> None:
+        super().__init__()
+        self._broker = broker
+
+    @provide(scope=Scope.APP)
+    def broker(self) -> NatsBroker | None:
+        return self._broker
+
+
 class DisabledRedisProvider(Provider):
     @provide(scope=Scope.APP)
     def redis(self) -> RedisClient | None:
         return None
 
 
-def infrastructure_providers(settings: DownloaderSettings) -> list[Provider]:
+def infrastructure_providers(
+    settings: DownloaderSettings, *, broker: NatsBroker | None = None
+) -> list[Provider]:
     """Bind infrastructure through native scopes.
 
     Args:
@@ -138,6 +151,7 @@ def infrastructure_providers(settings: DownloaderSettings) -> list[Provider]:
         raise ValueError("Configure db.dsn for the Access and Storage modules")
     providers: list[Provider] = [
         StorageInfraProvider(),
+        EventsBrokerProvider(broker),
         PGProvider(settings.db),
         OutboxProvider(),
         PasswordSettingsProvider(),
