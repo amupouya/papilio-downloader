@@ -1,5 +1,5 @@
 from papilio.core import resources
-from papilio.errors.exceptions import NotFoundException, UnAuthorizedException
+from papilio.errors.exceptions import UnAuthorizedException
 from papilio.types.aliases import IdType
 from pydantic import TypeAdapter
 
@@ -9,6 +9,7 @@ from src.apps.core.access.tokens.domain.results.issued import IssuedToken
 from src.apps.core.downloader.handler.app.interfaces.jobs import (
     IDownloadJobStatus,
 )
+from src.apps.core.downloader.handler.domain.errors import job_not_found
 
 
 class ProcessAccess:
@@ -33,13 +34,7 @@ class ProcessAccess:
             NotFoundException: The job does not belong to the profile.
         """
         if await self.jobs.state_owned(profile_id, download_id) is None:
-            raise NotFoundException(
-                message="Download job not found",
-                message_code="download_job_not_found",
-                entity="download_job",
-                identifier="id",
-                identifier_value=download_id,
-            )
+            raise job_not_found(download_id)
         token = await self.tokens.issue_access(
             TokenIdentity(
                 subject=str(profile_id),

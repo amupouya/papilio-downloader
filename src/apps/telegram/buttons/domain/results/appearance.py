@@ -13,7 +13,15 @@ class TelegramButtonAppearance:
 
     @classmethod
     def for_account(
-        cls, record: TelegramButtonModel, premium: bool | None
+        cls,
+        record: TelegramButtonModel,
+        *,
+        premium: bool | None,
+        connected: bool | None,
     ) -> "TelegramButtonAppearance":
-        icon = record.custom_emoji_id if premium is True else None
+        icon = (
+            record.custom_emoji_id
+            if premium is True and connected is True
+            else None
+        )
         return cls(record.style, record.emoji if icon is None else None, icon)

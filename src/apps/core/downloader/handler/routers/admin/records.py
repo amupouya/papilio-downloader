@@ -4,7 +4,7 @@ from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import APIRouter, Depends, Query, Response
 from papilio.api.responses.envelope import APIResponse
 from papilio.api.responses.meta import PagerMeta
-from papilio.errors.exceptions import ConflictException, NotFoundException
+from papilio.errors.exceptions import ConflictException
 from papilio.types.aliases import IdType
 
 from src.apps.core.access.auth.routers.dependencies.authorization import (
@@ -17,6 +17,7 @@ from src.apps.core.downloader.handler.app.interfaces.jobs import (
 from src.apps.core.downloader.handler.domain.dtos.requests import (
     DownloadJobPage,
 )
+from src.apps.core.downloader.handler.domain.errors import job_not_found
 from src.apps.core.downloader.handler.domain.results.jobs import (
     DownloadJobView,
 )
@@ -111,13 +112,7 @@ async def _require_job(
 ) -> DownloadJobView:
     result = await jobs.find_owned(profile_id, id)
     if result is None:
-        raise NotFoundException(
-            message="Download job not found",
-            message_code="download_job_not_found",
-            entity="download_job",
-            identifier="id",
-            identifier_value=id,
-        )
+        raise job_not_found(id)
     return result
 
 

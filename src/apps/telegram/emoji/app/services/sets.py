@@ -1,8 +1,10 @@
 from src.apps.telegram.bots.app.interfaces.accounts import ITelegramBots
-from src.apps.telegram.bots.domain.results.accounts import TelegramBotAccess
 from src.apps.telegram.emoji.app.interfaces.sets import ITelegramEmojiGateway
+from src.apps.telegram.emoji.app.validators.sets import (
+    require_accepted,
+    require_owner,
+)
 from src.apps.telegram.emoji.domain.dtos.sets import EmojiAsset, EmojiSetCreate
-from src.apps.telegram.emoji.domain.errors import TelegramEmojiError
 from src.apps.telegram.emoji.domain.results.sets import EmojiPreview, EmojiSet
 
 
@@ -28,35 +30,15 @@ class TelegramEmoji:
     async def create_set(self, bot_id: int, data: EmojiSetCreate) -> str:
         """Create a static sticker set under the bot's configured owner."""
         access = await self.bots.access(bot_id)
-        owner_id = self._owner(access)
+        owner_id = require_owner(access.owner_telegram_id)
         accepted = await self.gateway.create_set(access, data, owner_id)
-        self._require_acceptance(accepted)
+        require_accepted(accepted)
         return data.name
 
     async def add(self, bot_id: int, name: str, asset: EmojiAsset) -> None:
         """Add one static image to a set owned through the selected bot."""
         access = await self.bots.access(bot_id)
         accepted = await self.gateway.add(
-            access, name, asset, self._owner(access)
+            access, name, asset, require_owner(access.owner_telegram_id)
         )
-        self._require_acceptance(accepted)
-
-    @staticmethod
-    def _owner(access: TelegramBotAccess) -> int:
-        owner_id = access.owner_telegram_id
-        if owner_id is None:
-            raise TelegramEmojiError(
-                message="Set a Telegram owner before editing emoji sets",
-                message_code="telegram_emoji_owner_required",
-                status_code=409,
-            )
-        return owner_id
-
-    @staticmethod
-    def _require_acceptance(accepted: bool) -> None:
-        if not accepted:
-            raise TelegramEmojiError(
-                message="Telegram rejected the emoji set operation",
-                message_code="telegram_emoji_rejected",
-                status_code=502,
-            )
+        require_accepted(accepted)

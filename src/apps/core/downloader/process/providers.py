@@ -13,6 +13,7 @@ from src.apps.core.downloader.process.app.interfaces.queries import (
 from src.apps.core.downloader.process.app.queries.progress import (
     ProcessQueries,
 )
+from src.apps.core.downloader.process.app.queries.samples import LiveProgress
 from src.apps.core.downloader.process.app.services.access import ProcessAccess
 from src.apps.core.downloader.process.app.services.progress import (
     ProcessObserver,
@@ -27,6 +28,7 @@ class DownloadProcessProvider(Provider):
 
     samples = provide(ProcessSamples, provides=IProcessSamples)
     observer = provide(ProcessObserver, provides=IProcessObserver)
+    live = provide(LiveProgress)
     access = provide(
         ProcessAccess, provides=IProcessAccess, scope=Scope.REQUEST
     )

@@ -71,9 +71,12 @@ class TelegramButtons(Checks[TelegramButtonModel]):
             Effective appearance or None when no preference was saved.
         """
         record = await self.records.find(bot_id, key)
-        if record is None:
-            return None
-        result = await self._appearance(record)
+        result = None
+        if record is not None:
+            bot = await self.account.get(record.bot_id)
+            result = TelegramButtonAppearance.for_account(
+                record, premium=bot.owner_premium, connected=bot.connected
+            )
         return result
 
     async def appearance(
@@ -87,12 +90,7 @@ class TelegramButtons(Checks[TelegramButtonModel]):
             The color and usable icon. Unknown Premium uses the plain emoji.
         """
         record = await self.current(bot_id, key)
-        result = await self._appearance(record)
-        return result
-
-    async def _appearance(
-        self, record: TelegramButtonModel
-    ) -> TelegramButtonAppearance:
-        bot = await self.account.get(record.bot_id)
-        premium = bot.owner_premium if bot.connected is True else None
-        return TelegramButtonAppearance.for_account(record, premium)
+        bot = await self.account.get(bot_id)
+        return TelegramButtonAppearance.for_account(
+            record, premium=bot.owner_premium, connected=bot.connected
+        )

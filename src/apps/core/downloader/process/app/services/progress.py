@@ -42,7 +42,9 @@ class TransferMeter:
         now = monotonic()
         elapsed = now - self._download_at
         self.received_bytes += size
-        self.download_rate = self._smooth(self.download_rate, size, elapsed)
+        self.download_rate = TransferTiming.smooth_rate(
+            self.download_rate, size, elapsed
+        )
         self._download_at = now
         if now - self._sample_at >= TransferTiming.sample_interval:
             await self.flush()
@@ -58,7 +60,7 @@ class TransferMeter:
         now = monotonic()
         first_upload = self.uploaded_bytes == 0
         self.uploaded_bytes += size
-        self.upload_rate = self._smooth(
+        self.upload_rate = TransferTiming.smooth_rate(
             self.upload_rate, size, now - self._upload_at
         )
         self._upload_at = now
@@ -98,11 +100,6 @@ class TransferMeter:
                 ),
                 ttl=TransferTiming.retention,
             )
-
-    @staticmethod
-    def _smooth(previous: float | None, size: int, elapsed: float) -> float:
-        rate = size / max(elapsed, 1e-6)
-        return rate if previous is None else (previous * 0.8 + rate * 0.2)
 
 
 class ProcessObserver:

@@ -11,13 +11,12 @@ class InstagramPosts:
 
     async def post(self, shortcode: str) -> MediaCollection:
         """Resolve every original item of one post in source order."""
-        return await self._read("p", shortcode)
+        check_post_code(shortcode)
+        result = await self.catalogue.read("p", shortcode)
+        return result
 
     async def shared_post(self, code: str) -> MediaCollection:
         """Resolve a shared post and keep every carousel item."""
-        return await self._read("share/p", code)
-
-    async def _read(self, path: str, code: str) -> MediaCollection:
         check_post_code(code)
-        page = await self.catalogue.read(path, code)
-        return page
+        result = await self.catalogue.read("share/p", code)
+        return result

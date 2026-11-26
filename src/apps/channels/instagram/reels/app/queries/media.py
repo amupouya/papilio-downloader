@@ -12,14 +12,14 @@ class InstagramReels:
 
     async def reel(self, shortcode: str) -> MediaCollection:
         """Resolve the selected Reel as one original video."""
-        return await self._read("reel", shortcode)
+        check_post_code(shortcode)
+        result = await self.catalogue.read("reel", shortcode)
+        check_reel_media(result)
+        return result
 
     async def shared_reel(self, code: str) -> MediaCollection:
         """Resolve a shared Reel without using a preview."""
-        return await self._read("share/reel", code)
-
-    async def _read(self, path: str, code: str) -> MediaCollection:
         check_post_code(code)
-        page = await self.catalogue.read(path, code)
-        check_reel_media(page)
-        return page
+        result = await self.catalogue.read("share/reel", code)
+        check_reel_media(result)
+        return result

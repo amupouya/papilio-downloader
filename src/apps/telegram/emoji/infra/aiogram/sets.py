@@ -3,7 +3,6 @@ from aiogram.client.session.base import BaseSession
 from aiogram.exceptions import ClientDecodeError, TelegramAPIError
 from aiogram.methods import AddStickerToSet, CreateNewStickerSet, GetStickerSet
 from aiogram.methods.base import TelegramMethod
-from aiogram.types import BufferedInputFile, InputSticker
 from aiohttp import ClientError
 from papilio.errors.exceptions import NotFoundException
 
@@ -11,7 +10,10 @@ from src.apps.telegram.bots.domain.results.accounts import TelegramBotAccess
 from src.apps.telegram.emoji.domain.dtos.sets import EmojiAsset, EmojiSetCreate
 from src.apps.telegram.emoji.domain.errors import TelegramEmojiError
 from src.apps.telegram.emoji.domain.results.sets import EmojiPreview, EmojiSet
-from src.apps.telegram.emoji.infra.aiogram.mappers import EmojiSetMapper
+from src.apps.telegram.emoji.infra.aiogram.mappers import (
+    EmojiAssetMapper,
+    EmojiSetMapper,
+)
 
 
 class TelegramEmojiGateway:
@@ -57,13 +59,10 @@ class TelegramEmojiGateway:
         ):
             raise self._provider_error() from None
         data = stream.read() if stream is not None else b""
-        if data.startswith(b"\xff\xd8\xff"):
-            return EmojiPreview(data, "image/jpeg")
-        if data.startswith(b"RIFF") and data[8:12] == b"WEBP":
-            return EmojiPreview(data, "image/webp")
-        if data.startswith(b"\x89PNG\r\n\x1a\n"):
-            return EmojiPreview(data, "image/png")
-        raise self._provider_error()
+        result = EmojiAssetMapper.preview(data)
+        if result is None:
+            raise self._provider_error()
+        return result
 
     async def create_set(
         self, access: TelegramBotAccess, data: EmojiSetCreate, owner_id: int
@@ -75,7 +74,7 @@ class TelegramEmojiGateway:
                 user_id=owner_id,
                 name=data.name,
                 title=data.title,
-                stickers=[self._sticker(data.asset)],
+                stickers=[EmojiAssetMapper.sticker(data.asset)],
                 sticker_type=data.kind.value,
             ),
         )
@@ -92,18 +91,12 @@ class TelegramEmojiGateway:
         result = await self._request(
             self._bot(access),
             AddStickerToSet(
-                user_id=owner_id, name=name, sticker=self._sticker(asset)
+                user_id=owner_id,
+                name=name,
+                sticker=EmojiAssetMapper.sticker(asset),
             ),
         )
         return result
-
-    @staticmethod
-    def _sticker(asset: EmojiAsset) -> InputSticker:
-        return InputSticker(
-            sticker=BufferedInputFile(asset.data, filename=asset.filename),
-            format="static",
-            emoji_list=[asset.fallback],
-        )
 
     def _bot(self, access: TelegramBotAccess) -> Bot:
         return Bot(access.token.get_secret_value(), session=self.session)
