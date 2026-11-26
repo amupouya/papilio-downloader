@@ -1,6 +1,8 @@
 """Coordinate encrypted staging, scoped SQL and the selected file adapter."""
 
+from asyncio import Lock
 from collections.abc import Awaitable, Callable
+from weakref import WeakValueDictionary
 
 from anyio.abc import ByteReceiveStream
 from papilio.infra.db.transaction import active_transaction
@@ -33,6 +35,9 @@ class FileUploadPipeline:
         self.local = local
         self.s3 = s3
         self.execution = execution
+        self._content_locks: WeakValueDictionary[str, Lock] = (
+            WeakValueDictionary()
+        )
 
     async def upload(
         self,
@@ -50,15 +55,25 @@ class FileUploadPipeline:
             if validator is not None:
                 async with self.stager.open(staged) as clear:
                     await validator(clear)
+            saved = await self._commit(data, staged)
+        return saved
+
+    async def _commit(
+        self, data: FileUpload, staged: StagedFile
+    ) -> FileUploadResult:
+        # Equal content shares one publication within this process.
+        lock = self._content_locks.setdefault(staged.fingerprint, Lock())
+        async with lock:
             destination = await self.execution.prepare(staged.fingerprint)
             published = (
                 await self._publish(staged, destination)
                 if destination is not None
                 else None
             )
-            return await self.execution.complete(
+            saved = await self.execution.complete(
                 data, fingerprint=staged.fingerprint, published=published
             )
+        return saved
 
     async def _publish(
         self, staged: StagedFile, destination: FileUploadDestination
