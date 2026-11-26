@@ -1,7 +1,7 @@
 from src.apps.core.downloader.download.domain.errors import DownloadRouteError
 from src.apps.core.downloader.download.domain.routing import DownloadRouting
 from src.apps.core.downloader.handler.app.interfaces.jobs import (
-    IDownloadJobExecution,
+    IDownloadJobAdmission,
 )
 from src.apps.core.downloader.handler.domain.dtos.requests import (
     DownloadRequest,
@@ -20,7 +20,7 @@ class DownloadHandler:
     def __init__(
         self,
         links: ILinkQueries,
-        jobs: IDownloadJobExecution,
+        jobs: IDownloadJobAdmission,
     ) -> None:
         self.links = links
         self.jobs = jobs

@@ -32,6 +32,9 @@ from src.apps.channels.x.spaces.app.interfaces.queries import IXSpaces
 from src.apps.core.downloader.download.app.interfaces.preparation import (
     IDownloadPreparation,
 )
+from src.apps.core.downloader.download.domain.results.selections import (
+    SelectedAsset,
+)
 from src.apps.core.downloader.links.app.interfaces.queries import ILinkQueries
 from src.bootstrap.api import create_api_app
 from src.settings.config import DownloaderSettings
@@ -146,7 +149,7 @@ pytestmark = pytest.mark.integration
             "short_link",
             ("d840nN8p",),
             {"variant": "p"},
-            True,
+            False,
         ),
     ],
 )
@@ -175,6 +178,6 @@ async def test_channel_route_calls_only_the_owning_operation(
         actual = tuple(
             [item async for item in preparation.prepare(links.resolve(url))]
         )
-        assert actual == originals.items
+        assert actual == tuple(SelectedAsset(item) for item in originals.items)
     request.assert_awaited_once_with(*args, **kwargs)
     assert len(service.mock_calls) == 1

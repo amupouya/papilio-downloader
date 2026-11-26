@@ -1,9 +1,6 @@
 from papilio_tasks.apps.events.publishers.base import publish
 
 from src.apps.core.downloader.links.app.interfaces.queries import ILinkQueries
-from src.apps.core.downloader.links.domain.enums.operations import (
-    LinkOperation,
-)
 from src.apps.core.downloader.links.domain.results.targets import LinkTarget
 from src.apps.core.downloader.links.infra.broker.publishers import (
     link_resolved,
@@ -26,7 +23,5 @@ class LinkResolution:
             LinkError: The link or a redirect destination is unsupported.
             Exception: JetStream could not confirm publication.
         """
-        target = self.queries.resolve(url)
-        if target.operation is LinkOperation.REDIRECT:
-            target = await self.queries.follow(target)
+        target = await self.queries.resolve_final(url)
         return target

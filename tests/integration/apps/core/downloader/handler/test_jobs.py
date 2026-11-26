@@ -12,6 +12,9 @@ from dishka import Provider, Scope, provide
 from src.apps.core.downloader.download.app.interfaces.preparation import (
     IDownloadPreparation,
 )
+from src.apps.core.downloader.download.domain.results.selections import (
+    SelectedAsset,
+)
 from src.apps.core.downloader.handler.app.interfaces.jobs import (
     IDownloadHandler,
     IDownloadJobStatus,
@@ -62,11 +65,15 @@ async def test_jetstream_stores_one_owned_job_even_on_duplicate_delivery(
     class Selection:
         async def prepare(
             self, target: LinkTarget
-        ) -> AsyncGenerator[MediaAsset]:
+        ) -> AsyncGenerator[SelectedAsset]:
             assert target.url == source_url
             for i in range(1, 4):
-                yield MediaAsset(
-                    f"https://cdninstagram.com/{i}.jpg", MediaKind.PHOTO, "jpg"
+                yield SelectedAsset(
+                    MediaAsset(
+                        f"https://cdninstagram.com/{i}.jpg",
+                        MediaKind.PHOTO,
+                        "jpg",
+                    )
                 )
 
     def payload(url: str) -> bytes:
@@ -101,7 +108,10 @@ async def test_jetstream_stores_one_owned_job_even_on_duplicate_delivery(
     async with await nats.connect(server) as connection:
         jetstream = connection.jetstream()
         producer = create_api_app(pg)
-        async with producer.router.lifespan_context(producer):
+        async with (
+            producer.router.lifespan_context(producer),
+            producer.state.dishka_container() as request,
+        ):
             container = producer.state.dishka_container
             async with container() as scope:
                 profiles = await scope.get(IUserStart)
@@ -115,12 +125,12 @@ async def test_jetstream_stores_one_owned_job_even_on_duplicate_delivery(
                 await configs.save(
                     StorageConfigWrite(backend=StorageBackend.LOCAL)
                 )
-            handler = await container.get(IDownloadHandler)
+            handler = await request.get(IDownloadHandler)
             download_id = await handler.submit(
                 DownloadRequest(profile_id=owner.id, url=source_url)
             )
             assert 10**9 <= download_id < 10**10
-            current = await container.get(IDownloadJobStatus)
+            current = await request.get(IDownloadJobStatus)
             ready = await current.find_owned(owner.id, download_id)
             assert ready is not None and ready.status is DownloadStatus.READY
             assert await current.find_owned(other.id, download_id) is None
@@ -143,10 +153,13 @@ async def test_jetstream_stores_one_owned_job_even_on_duplicate_delivery(
             )
             assert loads(message.data or b"{}") == {"download_id": download_id}
             await worker.start()
-            status = await worker.container.get(IDownloadJobStatus)
             async with timeout(8):
                 while True:
-                    completed = await status.find_owned(owner.id, download_id)
+                    async with worker.container() as request:
+                        status = await request.get(IDownloadJobStatus)
+                        completed = await status.find_owned(
+                            owner.id, download_id
+                        )
                     info = await jetstream.consumer_info(
                         BrokerConfig.stream.name, BrokerConfig.durable
                     )

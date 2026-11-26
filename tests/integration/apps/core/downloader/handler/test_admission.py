@@ -56,7 +56,10 @@ async def test_admits_independent_links_and_exposes_only_owned_statuses(
         )
 
     app = create_api_app(pg, providers=(Fixtures(),))
-    async with app.router.lifespan_context(app):
+    async with (
+        app.router.lifespan_context(app),
+        app.state.dishka_container() as request,
+    ):
         container = app.state.dishka_container
         async with container() as scope:
             profiles = await scope.get(IUserStart)
@@ -66,8 +69,8 @@ async def test_admits_independent_links_and_exposes_only_owned_statuses(
             stranger = await profiles.register(
                 BotUserStart(telegram_user_id=67532111, first_name="Stranger")
             )
-        handler = await container.get(IDownloadHandler)
-        statuses = await container.get(IDownloadJobStatus)
+        handler = await request.get(IDownloadHandler)
+        statuses = await request.get(IDownloadJobStatus)
         jobs = await container.get(IDownloadJobExecution)
         database = await container.get(DBConnection[PGUnitOfWork])
         statements: list[str] = []
@@ -143,6 +146,20 @@ async def test_admits_independent_links_and_exposes_only_owned_statuses(
         assert all(item.status is DownloadStatus.READY for item in owned)
         assert await statuses.find_owned_batch(stranger.id, lookup) == ()
         assert not await handler.cancel_ready(stranger.id, ids[0])
+        event.listen(
+            database.engine.sync_engine, "before_cursor_execute", record
+        )
+        try:
+            statements.clear()
+            assert not await handler.enqueue_ready(stranger.id, ids[0])
+            assert len(statements) == 1
+            assert "EXISTS" in statements[0]
+            assert "items" not in statements[0]
+            assert "source_url" not in statements[0]
+        finally:
+            event.remove(
+                database.engine.sync_engine, "before_cursor_execute", record
+            )
         async with database.engine.begin() as connection:
             events = await connection.execute(
                 select(pending.c.id, pending.c.payload)
@@ -174,8 +191,14 @@ async def test_admits_independent_links_and_exposes_only_owned_statuses(
         claimed = await jobs.claim(ids[1])
         assert claimed is not None and claimed.source_url == short
         assert not await handler.cancel_ready(owner.id, ids[1])
+
+        async def cancel_from_request() -> bool:
+            async with container() as isolated:
+                scoped = await isolated.get(IDownloadHandler)
+                return await scoped.cancel_ready(owner.id, ids[2])
+
         cancelled_by_owner, claim = await gather(
-            handler.cancel_ready(owner.id, ids[2]), jobs.claim(ids[2])
+            cancel_from_request(), jobs.claim(ids[2])
         )
         assert cancelled_by_owner != (claim is not None)
         if claim is not None:
@@ -187,14 +210,17 @@ async def test_rolls_back_the_job_when_outbox_insert_fails(
 ) -> None:
     source = "https://t.co/rollback"
     app = create_api_app(pg)
-    async with app.router.lifespan_context(app):
+    async with (
+        app.router.lifespan_context(app),
+        app.state.dishka_container() as request,
+    ):
         container = app.state.dishka_container
         async with container() as scope:
             profiles = await scope.get(IUserStart)
             profile = await profiles.register(
                 BotUserStart(telegram_user_id=67532112, first_name="Owner")
             )
-        handler = await container.get(IDownloadHandler)
+        handler = await request.get(IDownloadHandler)
         database = await container.get(DBConnection[PGUnitOfWork])
 
         def reject_insert(

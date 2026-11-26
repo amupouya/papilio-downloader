@@ -13,6 +13,9 @@ from src.apps.core.downloader.credentials.app.interfaces.cookies import (
 )
 from src.apps.core.downloader.credentials.domain.errors import CredentialError
 from src.apps.core.downloader.download.domain.errors import DownloadRouteError
+from src.apps.core.downloader.download.domain.results.selections import (
+    SelectedAsset,
+)
 from src.apps.core.downloader.download.domain.routing import DownloadRouting
 from src.apps.core.downloader.links.domain.enums.operations import (
     LinkOperation,
@@ -37,7 +40,9 @@ class YouTubeDownloadSource:
         self.session = session
         self.storage = storage
 
-    async def select(self, target: LinkTarget) -> AsyncGenerator[MediaAsset]:
+    async def select(
+        self, target: LinkTarget
+    ) -> AsyncGenerator[SelectedAsset]:
         """Select an original MP4 using the optional registered session."""
         match target.operation:
             case LinkOperation.VIDEO:
@@ -71,4 +76,4 @@ class YouTubeDownloadSource:
             artwork_url=video.artwork_url,
             metadata=video.metadata,
         )
-        yield asset
+        yield SelectedAsset(asset)

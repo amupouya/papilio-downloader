@@ -10,13 +10,15 @@ from src.apps.channels.soundcloud.tracks.app.interfaces.queries import (
     ISoundCloudTracks,
 )
 from src.apps.core.downloader.download.domain.errors import DownloadRouteError
+from src.apps.core.downloader.download.domain.results.selections import (
+    SelectedAsset,
+)
 from src.apps.core.downloader.download.domain.routing import DownloadRouting
 from src.apps.core.downloader.links.domain.enums.operations import (
     LinkOperation,
 )
 from src.apps.core.downloader.links.domain.results.targets import LinkTarget
 from src.shared.enums.channels import DownloadChannel
-from src.shared.media.results import MediaAsset
 
 
 class SoundCloudDownloadSource:
@@ -32,7 +34,9 @@ class SoundCloudDownloadSource:
         self.sets = sets
         self.shares = shares
 
-    async def select(self, target: LinkTarget) -> AsyncGenerator[MediaAsset]:
+    async def select(
+        self, target: LinkTarget
+    ) -> AsyncGenerator[SelectedAsset]:
         """Select one track, a complete ordered set or a shared recording."""
         identity = DownloadRouting.identity(target)
         match target.operation:
@@ -49,4 +53,4 @@ class SoundCloudDownloadSource:
             case _:
                 raise DownloadRouteError("unsupported_download_operation")
         for asset in result.items:
-            yield asset
+            yield SelectedAsset(asset)

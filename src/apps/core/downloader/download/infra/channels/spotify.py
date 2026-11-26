@@ -3,9 +3,6 @@ from collections.abc import AsyncGenerator
 from src.apps.channels.spotify.catalogue.app.interfaces.downloads import (
     ISpotifyDownloads,
 )
-from src.apps.channels.spotify.catalogue.domain.results.recordings import (
-    UnavailableRecording,
-)
 from src.apps.channels.spotify.tracks.app.interfaces.matching import (
     ISpotifyMatching,
 )
@@ -18,6 +15,7 @@ from src.apps.core.downloader.credentials.app.interfaces.cookies import (
 from src.apps.core.downloader.credentials.domain.errors import CredentialError
 from src.apps.core.downloader.download.domain.errors import DownloadRouteError
 from src.apps.core.downloader.download.domain.results.selections import (
+    SelectedAsset,
     UnavailableAsset,
 )
 from src.apps.core.downloader.download.domain.routing import DownloadRouting
@@ -27,7 +25,6 @@ from src.apps.core.downloader.links.domain.enums.operations import (
 from src.apps.core.downloader.links.domain.results.targets import LinkTarget
 from src.shared.enums.channels import DownloadChannel
 from src.shared.media.errors import MediaSourceError
-from src.shared.media.results import MediaAsset
 
 
 class SpotifyDownloadSource:
@@ -47,7 +44,7 @@ class SpotifyDownloadSource:
 
     async def select(
         self, target: LinkTarget
-    ) -> AsyncGenerator[MediaAsset | UnavailableAsset]:
+    ) -> AsyncGenerator[SelectedAsset | UnavailableAsset]:
         """Yield complete matched recordings one at a time in source order."""
         identity = DownloadRouting.identity(target)
         try:
@@ -60,7 +57,7 @@ class SpotifyDownloadSource:
                 match = await self.matching.match(
                     track, youtube_session=session
                 )
-                yield match.audio
+                yield SelectedAsset(match.audio)
                 return
             case LinkOperation.ALBUM:
                 collection = self.downloads.album(
@@ -73,7 +70,7 @@ class SpotifyDownloadSource:
             case _:
                 raise DownloadRouteError("unsupported_download_operation")
         async for result in collection:
-            if isinstance(result, UnavailableRecording):
+            if result.kind == "unavailable":
                 yield UnavailableAsset(result.reason)
             else:
-                yield result.audio
+                yield SelectedAsset(result.audio)

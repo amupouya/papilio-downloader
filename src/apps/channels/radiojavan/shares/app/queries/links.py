@@ -13,7 +13,7 @@ from src.apps.channels.radiojavan.shares.app.interfaces.links import (
     IRadioJavanShareLinks,
 )
 from src.apps.channels.radiojavan.shares.domain.targets import ShareKind
-from src.shared.media.results import MediaAsset, MediaCollection
+from src.shared.media.results import MediaCollection
 
 
 class RadioJavanShares:
@@ -33,7 +33,7 @@ class RadioJavanShares:
         api_key: SecretStr | None = None,
         *,
         variant: ShareKind = "m",
-    ) -> MediaAsset | MediaCollection:
+    ) -> MediaCollection:
         """Read the recording or playlist identified by a Radio Javan share.
 
         Args:
@@ -41,7 +41,7 @@ class RadioJavanShares:
             api_key: Optional credential for catalogue access.
             variant: The link's original short path.
         Returns:
-            The original selected asset or ordered playlist.
+            An ordered collection, containing one item for a recording.
         Raises:
             MediaSourceError: The link or the referenced source cannot be read.
         """
@@ -49,13 +49,14 @@ class RadioJavanShares:
         target = await self.links.resolve(code, variant=variant)
         match target.kind:
             case "song":
-                result = await self.recordings.song(target.identity, api_key)
+                asset = await self.recordings.song(target.identity, api_key)
+                result = MediaCollection((asset,))
             case "video":
-                result = await self.recordings.video(target.identity, api_key)
+                asset = await self.recordings.video(target.identity, api_key)
+                result = MediaCollection((asset,))
             case "podcast":
-                result = await self.recordings.podcast(
-                    target.identity, api_key
-                )
+                asset = await self.recordings.podcast(target.identity, api_key)
+                result = MediaCollection((asset,))
             case "playlist":
                 result = await self.playlists.playlist(
                     target.identity, api_key

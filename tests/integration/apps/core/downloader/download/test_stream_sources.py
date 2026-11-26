@@ -29,7 +29,7 @@ from src.apps.core.downloader.download.app.interfaces.preparation import (
     IDownloadPreparation,
 )
 from src.apps.core.downloader.download.domain.results.selections import (
-    BorrowedFile,
+    SelectedAsset,
     UnavailableAsset,
 )
 from src.apps.core.downloader.links.app.interfaces.queries import ILinkQueries
@@ -86,7 +86,7 @@ async def test_ph_redirect_reclassifies_and_borrows_one_open_file(
             preparation.prepare(links.resolve(source_url))
         ) as selected:
             item = await anext(selected)
-            assert isinstance(item, BorrowedFile)
+            assert item.kind == "borrowed"
             assert (
                 item.filename == "report.pdf"
                 and item.mime_type == "application/pdf"
@@ -144,10 +144,11 @@ async def test_spotify_handoff_is_lazy_and_keeps_missing_positions(
                 )
             )
         ) as selected:
-            assert await anext(selected) == audio and visits == [1]
+            assert await anext(selected) == SelectedAsset(audio)
+            assert visits == [1]
             assert await anext(selected) == UnavailableAsset(
                 "spotify_recording_match_unavailable"
             )
             assert visits == [1, 2]
-            assert [item async for item in selected] == [audio]
+            assert [item async for item in selected] == [SelectedAsset(audio)]
     assert visits == [1, 2, 3]

@@ -4,7 +4,7 @@ from papilio.infra.db.repositories.backends.postgresql import (
     PGPersistenceRepository,
 )
 from papilio.schemas.results import PagedType
-from sqlalchemy import func, select, update
+from sqlalchemy import func, literal, select, update
 from sqlmodel import col
 
 from src.apps.core.downloader.handler.domain.models.jobs import (
@@ -68,6 +68,16 @@ class DownloadJobRepository(PGPersistenceRepository[DownloadJobModel]):
         )
         result = await self.uow.execute(stmt)
         return result.scalar_one_or_none() is not None
+
+    async def is_owned_ready(self, profile_id: int, download_id: int) -> bool:
+        """Check queue eligibility without fetching the job's results."""
+        eligible = select(literal(1)).where(
+            col(self.table.id) == download_id,
+            col(self.table.profile_id) == profile_id,
+            col(self.table.status) == DownloadStatus.READY,
+        )
+        result = await self.uow.execute(select(eligible.exists()))
+        return result.scalar_one()
 
     async def claim(self, download_id: int) -> str | None:
         """Atomically claim a ready job once, returning only its source URL."""

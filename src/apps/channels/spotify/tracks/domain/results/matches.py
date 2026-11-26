@@ -1,4 +1,5 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Literal
 
 from src.apps.channels.spotify.tracks.domain.results.tracks import SpotifyTrack
 from src.shared.enums.channels import DownloadChannel
@@ -10,3 +11,4 @@ class SpotifyMatch:
     track: SpotifyTrack
     audio: MediaAsset
     source: DownloadChannel
+    kind: Literal["matched"] = field(init=False, default="matched")

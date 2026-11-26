@@ -23,7 +23,6 @@ from src.apps.core.downloader.links.app.interfaces.queries import ILinkQueries
 from src.bootstrap.api import create_api_app
 from src.settings.config import DownloaderSettings
 from src.shared.enums.media import MediaKind
-from src.shared.media.results import MediaAsset
 
 pytestmark = pytest.mark.integration
 
@@ -66,8 +65,9 @@ async def test_youtube_prepares_original_ready_mp4(
         max_bytes=settings.storage.max_file_size,
         session=sessions.read.return_value,
     )
-    (asset,) = selected
-    assert isinstance(asset, MediaAsset)
+    (selection,) = selected
+    assert selection.kind == "asset"
+    asset = selection.asset
     assert asset.kind is MediaKind.VIDEO
     assert asset.extension == "mp4"
     assert asset.url == "https://videos.googlevideo.com/original"

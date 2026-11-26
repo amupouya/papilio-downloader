@@ -15,7 +15,7 @@ from src.shared.infra.gallerydl.schemas import GalleryRequest
 from src.shared.infra.instagram.client import InstagramEmbed
 from src.shared.infra.instagram.feed import InstagramReelFeed
 from src.shared.media.errors import MediaSourceError
-from src.shared.media.results import MediaAsset, MediaCollection
+from src.shared.media.results import MediaCollection
 
 pytestmark = pytest.mark.integration
 
@@ -101,7 +101,7 @@ async def test_resolved_instagram_operation_prepares_original_items(
 
     assert requested == [f"https://www.instagram.com/{source_path}"]
     assert (
-        tuple(item.url for item in selection if isinstance(item, MediaAsset))
+        tuple(item.asset.url for item in selection if item.kind == "asset")
         == originals
     )
 

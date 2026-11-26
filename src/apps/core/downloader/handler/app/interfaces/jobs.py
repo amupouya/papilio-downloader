@@ -76,6 +76,10 @@ class IDownloadJobRecords(Protocol):
         self, profile_id: int, ids: Sequence[int]
     ) -> Sequence[DownloadJobView]: ...
 
+    async def is_owned_ready(
+        self, profile_id: int, download_id: int
+    ) -> bool: ...
+
     async def cancel_ready(
         self, profile_id: int, download_id: int
     ) -> bool: ...
@@ -91,7 +95,7 @@ class IDownloadJobRecords(Protocol):
     ) -> bool: ...
 
 
-class IDownloadJobExecution(Protocol):
+class IDownloadJobAdmission(Protocol):
     async def register(self, profile_id: int, source_url: str) -> int: ...
 
     async def register_batch(
@@ -106,6 +110,8 @@ class IDownloadJobExecution(Protocol):
         self, profile_id: int, download_id: int
     ) -> bool: ...
 
+
+class IDownloadJobExecution(Protocol):
     async def claim(self, download_id: int) -> ClaimedDownload | None: ...
 
     async def finish(

@@ -14,7 +14,9 @@ from src.apps.core.downloader.download.app.interfaces.preparation import (
 )
 from src.apps.core.downloader.download.domain.results.files import (
     DownloadFailed,
-    DownloadStored,
+)
+from src.apps.core.downloader.download.domain.results.selections import (
+    SelectedAsset,
 )
 from src.apps.core.downloader.links.app.interfaces.queries import ILinkQueries
 from src.apps.core.downloader.links.domain.results.targets import LinkTarget
@@ -61,10 +63,10 @@ async def test_stores_original_members_in_order_and_leaves_no_partial_file(
     class Selection:
         async def prepare(
             self, target: LinkTarget
-        ) -> AsyncGenerator[MediaAsset]:
+        ) -> AsyncGenerator[SelectedAsset]:
             assert target.identity == "abc123"
             for asset in assets:
-                yield asset
+                yield SelectedAsset(asset)
 
     class Media:
         @asynccontextmanager
@@ -111,7 +113,7 @@ async def test_stores_original_members_in_order_and_leaves_no_partial_file(
             if broken and result.position == 2:
                 assert result == DownloadFailed(2, "incomplete_media")
                 continue
-            assert isinstance(result, DownloadStored)
+            assert result.kind == "stored"
             original = originals[asset.url]
             assert result.size_bytes == len(original)
             async with stored.open(result.file_id) as restored:

@@ -3,7 +3,7 @@ from typing import Protocol
 from pydantic import SecretStr
 
 from src.apps.channels.radiojavan.shares.domain.targets import ShareKind
-from src.shared.media.results import MediaAsset, MediaCollection
+from src.shared.media.results import MediaCollection
 
 
 class IRadioJavanShares(Protocol):
@@ -13,4 +13,4 @@ class IRadioJavanShares(Protocol):
         api_key: SecretStr | None = None,
         *,
         variant: ShareKind = "m",
-    ) -> MediaAsset | MediaCollection: ...
+    ) -> MediaCollection: ...

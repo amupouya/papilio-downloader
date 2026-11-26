@@ -36,6 +36,13 @@ class LinkQueries:
         """Classify an input URL without issuing a network request."""
         return self.router.route(self.parser.parse(url))
 
+    async def resolve_final(self, url: str) -> LinkTarget:
+        """Classify one input and follow it only if it is an opaque link."""
+        target = self.resolve(url)
+        if target.operation is LinkOperation.REDIRECT:
+            target = await self.follow(target)
+        return target
+
     def scan(self, text: str) -> tuple[LinkMatch, ...]:
         """Keep URL matches and failures in their original message order."""
         matches: list[LinkMatch] = []

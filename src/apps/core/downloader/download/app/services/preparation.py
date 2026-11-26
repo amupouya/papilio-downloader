@@ -7,13 +7,9 @@ from src.apps.core.downloader.download.app.interfaces.sources import (
 from src.apps.core.downloader.download.domain.errors import DownloadRouteError
 from src.apps.core.downloader.download.domain.results.selections import (
     DownloadMember,
-    RedirectDownload,
 )
 from src.apps.core.downloader.download.domain.routing import DownloadRouting
 from src.apps.core.downloader.links.app.interfaces.queries import ILinkQueries
-from src.apps.core.downloader.links.domain.enums.operations import (
-    LinkOperation,
-)
 from src.apps.core.downloader.links.domain.results.targets import LinkTarget
 
 
@@ -52,13 +48,11 @@ class DownloadPreparation:
             redirect = None
             async with aclosing(source.select(target)) as selected:
                 async for item in selected:
-                    if isinstance(item, RedirectDownload):
+                    if item.kind == "redirect":
                         redirect = item.url
                         break
                     yield item
             if redirect is None:
                 return
-            target = self.links.resolve(redirect)
-            if target.operation is LinkOperation.REDIRECT:
-                target = await self.links.follow(target)
+            target = await self.links.resolve_final(redirect)
         raise DownloadRouteError("download_redirect_limit")

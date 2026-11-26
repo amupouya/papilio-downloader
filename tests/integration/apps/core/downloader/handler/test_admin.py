@@ -167,10 +167,11 @@ async def test_admin_admission_defers_short_links_and_reports_queue_status(
     await relay.start()
     try:
         await worker.start()
-        status = await worker.container.get(IDownloadJobStatus)
         async with timeout(6):
             while True:
-                stored = await status.find_owned(owner.id, download_id)
+                async with worker.container() as scope:
+                    status = await scope.get(IDownloadJobStatus)
+                    stored = await status.find_owned(owner.id, download_id)
                 if (
                     stored is not None
                     and stored.status is DownloadStatus.FAILED
