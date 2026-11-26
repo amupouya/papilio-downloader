@@ -148,6 +148,17 @@ class DownloadJobRepository(PGPersistenceRepository[DownloadJobModel]):
         result = await self.uow.execute(stmt)
         return result.scalar_one_or_none() is not None
 
+    async def state_owned(
+        self, profile_id: int, download_id: int
+    ) -> DownloadStatus | None:
+        """Read only the current state for an owned job."""
+        stmt = select(col(self.table.status)).where(
+            col(self.table.id) == download_id,
+            col(self.table.profile_id) == profile_id,
+        )
+        result = await self.uow.execute(stmt)
+        return result.scalar_one_or_none()
+
     async def find_owned(
         self, profile_id: int, download_id: int
     ) -> DownloadJobView | None:

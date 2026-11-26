@@ -6,7 +6,10 @@ from src.apps.core.access.tokens.domain.models.tokens import (
     TokenIdentity,
     VerifiedToken,
 )
-from src.apps.core.access.tokens.domain.results.issued import TokenPair
+from src.apps.core.access.tokens.domain.results.issued import (
+    IssuedToken,
+    TokenPair,
+)
 
 
 class ITokenService(Protocol):
@@ -23,6 +26,8 @@ class ITokenService(Protocol):
             issuance does not itself create or validate a session.
         """
         ...
+
+    async def issue_access(self, identity: TokenIdentity) -> IssuedToken: ...
 
     async def verify_access(
         self, token: str, *, audience: str

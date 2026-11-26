@@ -9,7 +9,10 @@ from src.apps.core.access.tokens.domain.models.tokens import (
     TokenIdentity,
     VerifiedToken,
 )
-from src.apps.core.access.tokens.domain.results.issued import TokenPair
+from src.apps.core.access.tokens.domain.results.issued import (
+    IssuedToken,
+    TokenPair,
+)
 from src.apps.core.access.tokens.infra.jwt.codec import JWTCodec
 
 
@@ -46,13 +49,7 @@ class TokenService:
         Raises:
             PyJWTError: The codec cannot sign a credential.
         """
-        access = self.codec.encode(
-            identity,
-            kind=TokenType.ACCESS,
-            expires_in=timedelta(
-                minutes=self.config.access_token_expire_minutes
-            ),
-        )
+        access = await self.issue_access(identity)
         refresh = self.codec.encode(
             identity,
             kind=TokenType.REFRESH,
@@ -67,6 +64,23 @@ class TokenService:
             refresh_expires_at=refresh.expires_at,
         )
         return result
+
+    async def issue_access(self, identity: TokenIdentity) -> IssuedToken:
+        """Issue an access credential for the approved audience and claims.
+
+        Args:
+            identity: Trusted subject, audience and owner-built claims.
+        Returns:
+            Signed access credential and its configured expiration.
+        """
+        access = self.codec.encode(
+            identity,
+            kind=TokenType.ACCESS,
+            expires_in=timedelta(
+                minutes=self.config.access_token_expire_minutes
+            ),
+        )
+        return access
 
     async def verify_access(
         self, token: str, *, audience: str

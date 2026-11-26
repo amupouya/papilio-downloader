@@ -11,6 +11,7 @@ from src.apps.core.downloader.handler.domain.results.jobs import (
     DownloadJobSummary,
     DownloadJobView,
 )
+from src.apps.core.downloader.handler.domain.status import DownloadStatus
 
 
 class DownloadJobQueries:
@@ -38,6 +39,13 @@ class DownloadJobQueries:
         """Read the owner's status without handing off an active session."""
         result = await self.records.find_owned(profile_id, download_id)
         return result
+
+    async def state_owned(
+        self, profile_id: int, download_id: int
+    ) -> DownloadStatus | None:
+        """Read the authoritative state without loading outcome details."""
+        status = await self.records.state_owned(profile_id, download_id)
+        return status
 
     async def find_owned_batch(
         self,

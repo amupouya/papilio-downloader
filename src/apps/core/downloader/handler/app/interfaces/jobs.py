@@ -49,6 +49,10 @@ class IDownloadJobStatus(Protocol):
         self, profile_id: int, download_id: int
     ) -> DownloadJobView | None: ...
 
+    async def state_owned(
+        self, profile_id: int, download_id: int
+    ) -> DownloadStatus | None: ...
+
     async def find_owned_batch(
         self, profile_id: int, request: DownloadJobBatch
     ) -> tuple[DownloadJobView, ...]: ...
@@ -77,6 +81,10 @@ class IDownloadJobRecords(Protocol):
     async def find_owned_ids(
         self, profile_id: int, ids: Sequence[int]
     ) -> Sequence[DownloadJobView]: ...
+
+    async def state_owned(
+        self, profile_id: int, download_id: int
+    ) -> DownloadStatus | None: ...
 
     async def is_owned_ready(
         self, profile_id: int, download_id: int

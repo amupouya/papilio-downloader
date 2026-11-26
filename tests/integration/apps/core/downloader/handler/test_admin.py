@@ -156,6 +156,46 @@ async def test_admin_admission_defers_short_links_and_reports_queue_status(
             json={"profile_id": owner.id, "url": "https://t.co/cancelled"},
         )
         assert spare.status_code == 202
+        public_path = f"/downloader/jobs/{download_id}/process"
+        admin_path = f"{ROOT}/{download_id}/process"
+        assert (await client.get(public_path)).status_code == 401
+        admin_process = await client.get(
+            admin_path, headers=headers, params=params
+        )
+        assert admin_process.json()["data"] == {
+            "id": download_id,
+            "status": "ready",
+            "items": [],
+            "failure": None,
+            "progress": None,
+            "complete_in": None,
+        }
+        grant = await client.post(
+            f"{admin_path}/access", headers=headers, params=params
+        )
+        assert grant.status_code == 200, grant.text
+        bearer = {"Authorization": f"Bearer {grant.json()['data']['token']}"}
+        public_process = await client.get(public_path, headers=bearer)
+        assert public_process.json()["data"] == {
+            "id": download_id,
+            "status": "ready",
+            "position": None,
+            "complete_in": None,
+        }
+        assert (
+            await client.get(admin_path, headers=bearer, params=params)
+        ).status_code == 401
+        spare_path = f"/downloader/jobs/{spare.json()['data']['id']}/process"
+        assert (
+            await client.get(spare_path, headers=bearer)
+        ).status_code == 401
+        assert (
+            await client.post(
+                f"{admin_path}/access",
+                headers=headers,
+                params={"profile_id": other.id},
+            )
+        ).status_code == 404
         queue = f"{ROOT}/{spare.json()['data']['id']}/queue"
         cancelled = await client.delete(queue, headers=headers, params=params)
         assert cancelled.status_code == 204

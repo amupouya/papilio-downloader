@@ -35,7 +35,7 @@ db:
 #   api_secret: <private API secret>
 #   access_token_expire_minutes: 15
 
-# Optional short-lived cache for encrypted source credentials.
+# Optional short-lived cache for source credentials and live download progress.
 # redis:
 #   url: redis://127.0.0.1:6379/0
 #   max_connections: 8
