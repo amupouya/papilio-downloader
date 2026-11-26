@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { ConfigProvider } from 'reka-ui'
-import { PhGlobeSimple, PhMoonStars, PhSun } from '@phosphor-icons/vue'
+import { PhMoonStars, PhSun } from '@phosphor-icons/vue'
 import AuthView from './features/auth/AuthView.vue'
+import englishFlag from './shared/locale/flags/gb.svg'
+import persianFlag from './shared/locale/flags/ir-lion-and-sun.svg'
 import { usePreferences } from './shared/preferences'
 import BrandMark from './shared/ui/BrandMark.vue'
 import UiSelect from './shared/ui/UiSelect.vue'
@@ -13,8 +15,8 @@ const language = computed({
   set: (value: string) => { if (value === 'fa' || value === 'en') locale.value = value },
 })
 const languages = [
-  { value: 'fa', label: 'فارسی', lang: 'fa' },
-  { value: 'en', label: 'English', lang: 'en' },
+  { value: 'fa', label: 'فارسی', lang: 'fa', image: persianFlag },
+  { value: 'en', label: 'English', lang: 'en', image: englishFlag },
 ]
 const shellCopy = {
   fa: { language: 'زبان پنل', light: 'حالت روشن', dark: 'حالت تیره', product: 'پنل مدیریت' },
@@ -39,9 +41,7 @@ const copy = computed(() => shellCopy[locale.value])
             :aria-label="theme === 'light' ? copy.dark : copy.light" @click="toggleTheme">
             <component :is="theme === 'light' ? PhMoonStars : PhSun" :size="19" aria-hidden="true" />
           </button>
-          <UiSelect v-model="language" :label="copy.language" :options="languages">
-            <template #icon><PhGlobeSimple :size="19" aria-hidden="true" /></template>
-          </UiSelect>
+          <UiSelect v-model="language" :label="copy.language" :options="languages" />
         </div>
       </header>
       <AuthView :locale="locale" />

@@ -80,6 +80,14 @@
 }
 .select-option[data-highlighted] { background: var(--hover); color: var(--accent); }
 .select-option svg { color: var(--accent); }
+.select-option-label { display: inline-flex; align-items: center; gap: .55rem; }
+.select-thumbnail {
+  display: block;
+  flex: none;
+  object-fit: contain;
+  border-radius: 2px;
+  outline: 1px solid var(--line);
+}
 .ui-button {
   display: flex;
   justify-content: center;
