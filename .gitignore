@@ -10,4 +10,14 @@ __pycache__/
 /.env
 /.env.*
 /var/
-/src/apps/core/storage/files/infra/native/xor*.so
+/backend/dist/
+/backend/build/
+/backend/.venv
+/backend/.pytest_cache/
+/backend/.ruff_cache/
+/backend/config.yml
+/backend/.env
+/backend/.env.*
+/backend/var/
+/backend/src/apps/core/storage/files/infra/native/xor*.so
+/backend/src/apps/core/storage/files/infra/native/xor*.pyd

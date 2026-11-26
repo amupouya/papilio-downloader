@@ -12,6 +12,9 @@ jobs:
   check:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: backend
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
@@ -20,7 +23,7 @@ jobs:
         with:
           python-version: '3.13'
           cache: pip
-          cache-dependency-path: pyproject.toml
+          cache-dependency-path: backend/pyproject.toml
       - name: Install the development package
         run: |
           python -m venv .venv
@@ -39,5 +42,5 @@ jobs:
           compression-level: 0
           if-no-files-found: error
           path: |
-            dist/*.whl
-            dist/*.whl.sha256
+            backend/dist/*.whl
+            backend/dist/*.whl.sha256
