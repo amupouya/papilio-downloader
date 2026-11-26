@@ -2,21 +2,21 @@
 
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from hashlib import sha256
 from pathlib import Path
-from secrets import token_bytes
-from uuid import uuid4
 
 from anyio import EndOfStream, TemporaryDirectory, open_file, to_thread
 from anyio.abc import ByteReceiveStream
 from anyio.streams.file import FileReadStream
 
+from src.apps.core.storage.files.app.interfaces.progress import (
+    IFileTransferObserver,
+)
 from src.apps.core.storage.files.domain.results.staging import StagedFile
+from src.apps.core.storage.files.infra.content.masking import FileMask
 from src.apps.core.storage.files.infra.content.reader import (
     CHUNK_SIZE,
     XORFileReader,
 )
-from src.apps.core.storage.files.infra.native.xor import NONCE_BYTES, xor_chunk
 
 
 class FileStager:
@@ -25,13 +25,18 @@ class FileStager:
 
     @asynccontextmanager
     async def stage(
-        self, source: ByteReceiveStream, *, max_bytes: int
+        self,
+        source: ByteReceiveStream,
+        *,
+        max_bytes: int,
+        observer: IFileTransferObserver | None = None,
     ) -> AsyncGenerator[StagedFile]:
         """Stage a bounded source and yield the masked file until context exit.
 
         Args:
             source: Caller-owned file stream.
             max_bytes: Maximum accepted input bytes.
+            observer: Optional counters for the local encrypted write.
 
         Yields:
             The staged path, nonce and completed hashes.
@@ -40,12 +45,11 @@ class FileStager:
             ValueError: A negative limit or an input that exceeds the limit.
             OSError: The temporary file cannot be written completely.
         """
-        if max_bytes < 0:
-            raise ValueError("max_bytes must be nonnegative")
+        mask = FileMask(max_bytes)
         parent = str(self.directory) if self.directory is not None else None
         async with TemporaryDirectory(prefix="upload-", dir=parent) as folder:
             path = Path(folder) / "content"
-            staged = await self._write(source, path, max_bytes)
+            staged = await self._write(source, mask, path, observer)
             yield staged
 
     @asynccontextmanager
@@ -65,40 +69,37 @@ class FileStager:
             yield restored
 
     async def _write(
-        self, source: ByteReceiveStream, path: Path, max_bytes: int
+        self,
+        source: ByteReceiveStream,
+        mask: FileMask,
+        path: Path,
+        observer: IFileTransferObserver | None,
     ) -> StagedFile:
-        nonce = token_bytes(NONCE_BYTES)
-        stored_hash = sha256()
-        fingerprint = sha256()
-        size_bytes = 0
-
         async with await open_file(path, "xb") as target:
 
-            def write_chunk(chunk: bytes, offset: int) -> None:
-                masked = xor_chunk(chunk, nonce, offset)
-                if target.wrapped.write(masked) != len(masked):
+            def write_chunk(chunk: bytes) -> None:
+                if target.wrapped.write(mask.update(chunk)) != len(chunk):
                     raise OSError("Incomplete staged file write")
-                stored_hash.update(masked)
-                fingerprint.update(chunk)
 
             while True:
                 try:
-                    chunk = await source.receive(
-                        min(CHUNK_SIZE, max_bytes - size_bytes + 1)
-                    )
+                    chunk = await source.receive(mask.read_limit(CHUNK_SIZE))
                 except EndOfStream:
                     break
-                if size_bytes + len(chunk) > max_bytes:
-                    raise ValueError("File exceeds max_bytes")
-                await to_thread.run_sync(write_chunk, chunk, size_bytes)
-                size_bytes += len(chunk)
+                if observer is not None:
+                    await observer.received(len(chunk))
+                await to_thread.run_sync(write_chunk, chunk)
+                if observer is not None:
+                    await observer.uploaded(len(chunk))
 
-        object_id = uuid4().hex
+        if observer is not None:
+            await observer.source_finished()
+        content = mask.content()
         return StagedFile(
             path=path,
-            storage_key=f"{object_id[:2]}/{object_id}",
-            sha256=stored_hash.hexdigest(),
-            size_bytes=size_bytes,
-            fingerprint=fingerprint.hexdigest(),
-            nonce=nonce.hex(),
+            storage_key=content.storage_key,
+            sha256=content.sha256,
+            size_bytes=content.size_bytes,
+            fingerprint=content.fingerprint,
+            nonce=content.nonce,
         )

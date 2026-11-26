@@ -19,14 +19,19 @@ from src.apps.core.storage.files.app.interfaces.downloads import (
     IStoredFileReader,
 )
 from src.apps.core.storage.files.app.interfaces.local import ILocalFileStorage
+from src.apps.core.storage.files.app.interfaces.multipart import IS3Multipart
 from src.apps.core.storage.files.app.interfaces.s3 import IS3FileStorage
 from src.apps.core.storage.files.app.interfaces.uploads import (
     IFileStager,
     IFileUpload,
     IFileUploadExecution,
+    IStreamingFileUpload,
 )
 from src.apps.core.storage.files.app.pipelines.downloads import (
     FileDownloadPipeline,
+)
+from src.apps.core.storage.files.app.pipelines.streaming import (
+    StreamingFileUpload,
 )
 from src.apps.core.storage.files.app.pipelines.uploads import (
     FileUploadPipeline,
@@ -35,6 +40,7 @@ from src.apps.core.storage.files.infra.content.reader import XORFileReader
 from src.apps.core.storage.files.infra.content.staging import FileStager
 from src.apps.core.storage.files.infra.local.storage import LocalFileStorage
 from src.apps.core.storage.files.infra.s3.client import S3Clients
+from src.apps.core.storage.files.infra.s3.multipart import S3Multipart
 from src.apps.core.storage.files.infra.s3.storage import S3FileStorage
 
 
@@ -42,6 +48,8 @@ class StorageFileAppProvider(Provider):
     scope = Scope.APP
 
     s3 = provide(S3FileStorage, provides=IS3FileStorage, scope=Scope.APP)
+    multipart = provide(S3Multipart, provides=IS3Multipart)
+    streaming = provide(StreamingFileUpload, provides=IStreamingFileUpload)
     upload_execution = provide(
         FileUploadExecution, provides=IFileUploadExecution, scope=Scope.APP
     )

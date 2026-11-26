@@ -1,6 +1,7 @@
 """Own short native SQL requests around file transfer."""
 
 from dishka import AsyncContainer
+from papilio.errors.exceptions import NotFoundException, ValidationException
 from papilio.infra.db.tools.decorators import transactional
 from papilio.infra.scopes import Inject, request_scoped
 
@@ -25,6 +26,9 @@ from src.apps.core.storage.files.domain.results.uploads import (
 )
 from src.apps.core.storage.providers.app.interfaces.services import (
     IStorageProviderConfigService,
+)
+from src.apps.core.storage.providers.domain.results.records import (
+    StorageProviderConnection,
 )
 
 
@@ -70,6 +74,41 @@ class FileUploadExecution:
                 connection = await providers.get_active_connection()
             destination = FileUploadDestination(s3_connection=connection)
         return destination
+
+    @request_scoped
+    async def streaming_connection(
+        self,
+        *,
+        configs: IStorageConfigService = Inject(),
+        providers: IStorageProviderConfigService = Inject(),
+    ) -> StorageProviderConnection | None:
+        """Use multipart when a usable S3 connection is selected.
+
+        Local or unusable selections take the staged path, which can reuse
+        registered content using the original fingerprint.
+        """
+        if await configs.find_backend() is not StorageBackend.S3:
+            return None
+        try:
+            connection = await providers.get_active_connection()
+        except (NotFoundException, ValidationException):
+            connection = None
+        return connection
+
+    @request_scoped
+    async def exists(
+        self, fingerprint: str, *, contents: IFileContentService = Inject()
+    ) -> bool:
+        """Check whether a fully read original already has registered bytes.
+
+        Args:
+            fingerprint: SHA-256 digest of the original bytes.
+            contents: Request-owned content record service.
+        Returns:
+            Whether the content already has a committed registration.
+        """
+        exists = await contents.exists_by_fingerprint(fingerprint)
+        return exists
 
     @request_scoped
     @transactional

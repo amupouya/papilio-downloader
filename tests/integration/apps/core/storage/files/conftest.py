@@ -9,6 +9,8 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+from xml.etree import ElementTree
 
 import pytest
 from pydantic import HttpUrl
@@ -28,6 +30,9 @@ class S3Peer:
     requested_keys: list[str] = field(default_factory=list)
     access_keys: list[str] = field(default_factory=list)
     ports: list[int] = field(default_factory=list)
+    parts: dict[int, Path] = field(default_factory=dict)
+    part_written: threading.Event = field(default_factory=threading.Event)
+    aborted: threading.Event = field(default_factory=threading.Event)
     lock: threading.Lock = field(default_factory=threading.Lock)
 
     def path(self, key: str) -> Path:
@@ -52,7 +57,64 @@ def s3_peer(tmp_path: Path) -> Iterator[S3Peer]:
             self.end_headers()
             self.wfile.write(body)
 
+        def reply(self, body: bytes = b"", etag: str | None = None) -> None:
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            if etag is not None:
+                self.send_header("ETag", etag)
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_POST(self) -> None:
+            url = urlsplit(self.path)
+            if url.query == "uploads":
+                self.reply(
+                    b"<InitiateMultipartUploadResult><UploadId>test</UploadId>"
+                    b"</InitiateMultipartUploadResult>"
+                )
+                return
+            assert parse_qs(url.query) == {"uploadId": ["test"]}
+            assert self.headers["If-None-Match"] == "*"
+            body = self.rfile.read(int(self.headers["Content-Length"]))
+            root = ElementTree.fromstring(body)
+            numbers = [
+                int(part.text or "")
+                for part in root.findall(".//{*}PartNumber")
+            ]
+            assert numbers == sorted(peer.parts)
+            with peer.path(url.path).open("wb") as target:
+                for number in numbers:
+                    path = peer.parts.pop(number)
+                    with path.open("rb") as chunk:
+                        shutil.copyfileobj(chunk, target)
+                    path.unlink()
+            self.reply(b"<CompleteMultipartUploadResult/>")
+
+        def do_DELETE(self) -> None:
+            assert parse_qs(urlsplit(self.path).query) == {
+                "uploadId": ["test"]
+            }
+            for path in peer.parts.values():
+                path.unlink()
+            peer.parts.clear()
+            peer.aborted.set()
+            self.reply()
+
+        def put_part(self, number: int) -> None:
+            body = self.rfile.read(int(self.headers["Content-Length"]))
+            checksum = b64encode(hashlib.sha256(body).digest()).decode("ascii")
+            assert self.headers["x-amz-checksum-sha256"] == checksum
+            path = peer.root / f"part-{number}"
+            path.write_bytes(body)
+            peer.parts[number] = path
+            self.reply(etag=f'"part-{number}"')
+            peer.part_written.set()
+
         def do_PUT(self) -> None:
+            query = parse_qs(urlsplit(self.path).query)
+            if "partNumber" in query:
+                self.put_part(int(query["partNumber"][0]))
+                return
             peer.ports.append(self.client_address[1])
             assert self.headers["If-None-Match"] == "*"
             assert self.headers["Authorization"].startswith("AWS4-HMAC-SHA256")

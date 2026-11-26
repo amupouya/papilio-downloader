@@ -7,11 +7,15 @@ from papilio.infra.db.transaction import active_transaction
 
 from src.apps.core.storage.configs.domain.enums.backends import StorageBackend
 from src.apps.core.storage.files.app.interfaces.local import ILocalFileStorage
+from src.apps.core.storage.files.app.interfaces.progress import (
+    IFileTransferObserver,
+)
 from src.apps.core.storage.files.app.interfaces.s3 import IS3FileStorage
 from src.apps.core.storage.files.app.interfaces.uploads import (
     IFileStager,
     IFileUploadExecution,
 )
+from src.apps.core.storage.files.app.mappers.uploads import UploadedContent
 from src.apps.core.storage.files.domain.dtos.uploads import FileUpload
 from src.apps.core.storage.files.domain.models.contents import FileContentModel
 from src.apps.core.storage.files.domain.results.staging import StagedFile
@@ -40,13 +44,16 @@ class FileUploadPipeline:
         data: FileUpload,
         *,
         max_bytes: int,
+        observer: IFileTransferObserver | None = None,
         validator: Callable[[ByteReceiveStream], Awaitable[None]]
         | None = None,
     ) -> FileUploadResult:
         """Encrypt, publish and register a logical file in separate phases."""
         if active_transaction() is not None:
             raise RuntimeError("Upload requires its own SQL transaction")
-        async with self.stager.stage(source, max_bytes=max_bytes) as staged:
+        async with self.stager.stage(
+            source, max_bytes=max_bytes, observer=observer
+        ) as staged:
             if validator is not None:
                 async with self.stager.open(staged) as clear:
                     await validator(clear)
@@ -56,9 +63,11 @@ class FileUploadPipeline:
                 if destination is not None
                 else None
             )
-            return await self.execution.complete(
+            result = await self.execution.complete(
                 data, fingerprint=staged.fingerprint, published=published
             )
+
+        return result
 
     async def _publish(
         self, staged: StagedFile, destination: FileUploadDestination
@@ -85,17 +94,4 @@ class FileUploadPipeline:
         )
         if key is None:
             return None
-        return FileContentModel(
-            sha256=staged.sha256,
-            nonce=staged.nonce,
-            fingerprint=staged.fingerprint,
-            size_bytes=staged.size_bytes,
-            backend=StorageBackend.S3,
-            storage_key=key,
-            provider_id=connection.provider_id,
-            bucket=config.bucket,
-            endpoint_url=str(config.endpoint_url)
-            if config.endpoint_url
-            else None,
-            region_name=config.region_name,
-        )
+        return UploadedContent.s3(staged, connection, key)

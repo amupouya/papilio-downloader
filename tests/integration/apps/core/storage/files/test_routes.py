@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator
 from hashlib import sha256
 from pathlib import Path
 from typing import cast
+from unittest.mock import AsyncMock
 
 import pytest
 from anyio.streams.file import FileReadStream
@@ -24,11 +25,17 @@ from src.apps.core.access.users.app.interfaces.commands import (
     IUserCreateCommand,
 )
 from src.apps.core.access.users.domain.dtos.records import UserCreate
+from src.apps.core.storage.files.app.interfaces.progress import (
+    IFileTransferObserver,
+)
 from src.apps.core.storage.files.app.interfaces.services import (
     IFileContentService,
     IFileService,
 )
-from src.apps.core.storage.files.app.interfaces.uploads import IFileUpload
+from src.apps.core.storage.files.app.interfaces.uploads import (
+    IFileUpload,
+    IStreamingFileUpload,
+)
 from src.apps.core.storage.files.domain.dtos.uploads import FileUpload
 from src.apps.core.storage.providers.domain.dtos.configs import S3Config
 from src.settings.config import DownloaderSettings
@@ -215,6 +222,27 @@ async def test_local_and_s3(
     )
     assert download.status_code == 200, download.text
     assert download.content == remote_payload
+
+    streaming = await container.get(IStreamingFileUpload)
+    observer = AsyncMock(spec=IFileTransferObserver)
+    streamed_payload = b"streamed multipart payload"
+    original.write_bytes(streamed_payload)
+    async with await FileReadStream.from_path(original) as source:
+        streamed = await streaming.upload(
+            source, data, max_bytes=1024, observer=observer
+        )
+    observer.source_finished.assert_awaited_once()
+    observer.uploaded.assert_awaited_once_with(len(streamed_payload))
+    restored = await client.get(streamed.url, headers=headers)
+    assert restored.content == streamed_payload
+    async with await FileReadStream.from_path(original) as source:
+        reused = await streaming.upload(
+            source, data, max_bytes=1024, observer=observer
+        )
+    assert reused.file.id != streamed.file.id
+    assert reused.file.content_id == streamed.file.content_id
+    assert s3_peer.aborted.is_set()
+    assert not s3_peer.parts
 
     rows = await client.get(
         FILES, headers=headers, params={"content_id": local.file.content_id}

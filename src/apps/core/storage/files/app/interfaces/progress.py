@@ -1,0 +1,9 @@
+from typing import Protocol
+
+
+class IFileTransferObserver(Protocol):
+    async def received(self, size: int) -> None: ...
+
+    async def uploaded(self, size: int) -> None: ...
+
+    async def source_finished(self) -> None: ...
