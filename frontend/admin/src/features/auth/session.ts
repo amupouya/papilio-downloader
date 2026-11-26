@@ -1,13 +1,23 @@
 import { ref, shallowRef } from 'vue'
-import { AuthError, readAccount, revokeSession, signIn } from './api'
-import type { Account, AuthIssue, SignInInput } from './api'
+import { AdminHttpError, requestAdmin } from '../../shared/http/admin'
+import type { AdminRequest } from '../../shared/http/admin'
+import { readAccount, revokeSession, signIn } from './api'
+import type { Account, AuthIssue, Session, SignInInput } from './api'
+
+function loginIssue(error: unknown): AuthIssue {
+  if (error instanceof AdminHttpError) {
+    if (error.status === 401 || error.status === 403) return 'rejected'
+    if (error.status === 422) return 'invalid'
+  }
+  return 'unavailable'
+}
 
 export function useAdminSession() {
   const account = shallowRef<Account>()
   const issue = ref<AuthIssue>()
   const logoutUnconfirmed = ref(false)
   const busy = ref(false)
-  let refreshToken: string | undefined
+  let session: Session | undefined
 
   function clearIssue() {
     issue.value = undefined
@@ -20,32 +30,50 @@ export function useAdminSession() {
     busy.value = true
     let pendingRefresh: string | undefined
     try {
-      const session = await signIn(input)
-      pendingRefresh = session.refreshToken
-      const profile = await readAccount(session.accessToken)
-      refreshToken = pendingRefresh
+      const signedIn = await signIn(input)
+      pendingRefresh = signedIn.refreshToken
+      const profile = await readAccount(signedIn.accessToken)
+      session = signedIn
       account.value = profile
     } catch (error) {
       if (pendingRefresh) void revokeSession(pendingRefresh).catch(() => undefined)
-      issue.value = error instanceof AuthError ? error.issue : 'unavailable'
+      issue.value = loginIssue(error)
     } finally {
       busy.value = false
     }
   }
 
   async function logout() {
-    if (busy.value || !refreshToken) return
+    if (busy.value || !session) return
     busy.value = true
     try {
-      await revokeSession(refreshToken)
+      await revokeSession(session.refreshToken)
     } catch {
       logoutUnconfirmed.value = true
     } finally {
-      refreshToken = undefined
+      session = undefined
       account.value = undefined
       busy.value = false
     }
   }
 
-  return { account, busy, clearIssue, issue, login, logout, logoutUnconfirmed }
+  const authorizedRequest: AdminRequest = async (path, init) => {
+    const active = session
+    if (!active) throw new AdminHttpError(401)
+    const headers = new Headers(init?.headers)
+    headers.set('Authorization', 'Bearer ' + active.accessToken)
+
+    try {
+      return await requestAdmin(path, { ...init, headers })
+    } catch (error) {
+      if (session === active && error instanceof AdminHttpError && error.status === 401) {
+        session = undefined
+        account.value = undefined
+        issue.value = 'expired'
+      }
+      throw error
+    }
+  }
+
+  return { account, authorizedRequest, busy, clearIssue, issue, login, logout, logoutUnconfirmed }
 }

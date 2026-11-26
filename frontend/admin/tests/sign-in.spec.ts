@@ -62,6 +62,8 @@ test('uses bearer authentication and revokes the session without persisting toke
     expect(route.request().headers().authorization).toBe('Bearer browser-test-access')
     await route.fulfill({ json: { success: true, data: { first_name: 'Test', last_name: 'Operator', mobile: '09121234567' } } })
   })
+  await page.route('**/api/admin/telegram/bots?*', (route) =>
+    route.fulfill({ json: { success: true, data: [], meta: { total_items: 0, total_pages: 0, has_prev: false, has_next: false } } }))
   await page.route('**/api/admin/auth/refresh-tokens', async (route) => {
     expect(route.request().method()).toBe('DELETE')
     expect(route.request().postDataJSON()).toEqual({ refresh_token: 'browser-test-refresh' })
@@ -71,7 +73,7 @@ test('uses bearer authentication and revokes the session without persisting toke
   await page.getByLabel('Mobile number').fill('09121234567')
   await page.getByLabel('Password', { exact: true }).fill('sample-password')
   await page.getByRole('button', { name: 'Sign in to panel' }).click()
-  await expect(page.getByRole('heading', { name: 'You’re signed in' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Telegram bots' })).toBeVisible()
   await expect(page.getByText('Test Operator')).toBeVisible()
   expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain('browser-test-')
   await page.getByRole('button', { name: 'Sign out' }).click()

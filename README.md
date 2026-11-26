@@ -21,7 +21,7 @@
 
 ## Quick start
 
-Start with the [backend setup guide](backend/README.md#quick-start) to install the API, run the download workers and register your Telegram bot. The Python backend owns the bot and its webhooks. The separate [admin frontend](frontend/admin/README.md) currently provides administrator sign-in. The Telegram Mini App web interface is planned.
+Start with the [backend setup guide](backend/README.md#quick-start) to install the API and run the download workers. The Python backend owns the bot and its webhooks. Use the separate [admin frontend](frontend/admin/README.md) to sign in, register a Telegram bot and check its latest connection status. The Telegram Mini App web interface is planned.
 
 ## Capabilities
 
