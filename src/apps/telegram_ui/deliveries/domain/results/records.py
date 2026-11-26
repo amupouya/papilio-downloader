@@ -27,6 +27,7 @@ class DeliveryCheck:
     status: DeliveryStatus
     ready: int
     total: int
+    job_ids: tuple[int, ...]
 
 
 @dataclass(frozen=True, slots=True)

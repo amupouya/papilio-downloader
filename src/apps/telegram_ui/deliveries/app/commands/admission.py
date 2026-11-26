@@ -13,6 +13,7 @@ from src.apps.telegram_ui.deliveries.app.interfaces.records import (
 from src.apps.telegram_ui.deliveries.domain.models.records import (
     TelegramDeliveryModel,
 )
+from src.apps.telegram_ui.deliveries.domain.requests import DeliveryRequestKey
 from src.apps.telegram_ui.deliveries.domain.results.records import (
     DeliveryAccepted,
 )
@@ -28,14 +29,14 @@ class TelegramAdmission:
 
     @transactional
     async def admit(
-        self, bot_id: int, profile_id: int, update_id: int, text: str
+        self, bot_id: int, profile_id: int, key: DeliveryRequestKey, text: str
     ) -> DeliveryAccepted | None:
         """Accept an eligible update and its Core queue intents atomically.
 
         Args:
             bot_id: Bot that received the update.
             profile_id: Authorized user with a saved start observation.
-            update_id: Telegram's idempotency key within the bot.
+            key: An update ID or a Mini App key scoped to the profile and bot.
             text: Link text or the selected result URL.
         Returns:
             Admission counters, or None when Telegram replays the update.
@@ -43,7 +44,10 @@ class TelegramAdmission:
         row = TelegramDeliveryModel(
             bot_id=bot_id,
             profile_id=profile_id,
-            update_id=update_id,
+            update_id=key.value if key.source == "update" else None,
+            mini_app_request_id=key.value
+            if key.source == "mini_app"
+            else None,
             job_ids=[],
             status=DeliveryStatus.WAITING,
             due_at=utc_now(),
@@ -59,8 +63,15 @@ class TelegramAdmission:
                 for item in submissions
                 if item.download_id is not None
             ]
-            await self.records.attach(id, jobs)
-            result = DeliveryAccepted(
-                id, len(jobs), len(submissions) - len(jobs)
+            rejected = len(submissions) - len(jobs)
+            await self.records.attach(id, jobs, rejected)
+            result = DeliveryAccepted(id, len(jobs), rejected)
+        elif key.source == "mini_app":
+            previous = await self.records.find_by_mini_app_key(
+                bot_id, profile_id, key.value
             )
+            if previous is not None:
+                result = DeliveryAccepted(
+                    previous.id, len(previous.job_ids), previous.rejected
+                )
         return result

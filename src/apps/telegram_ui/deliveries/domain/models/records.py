@@ -6,6 +6,7 @@ from papilio.infra.db.schema.fields import (
     BigIntField,
     EnumField,
     ForeignKeyField,
+    IntField,
     TimestampField,
 )
 from papilio.infra.db.schema.postgresql import PermutedBigIntField
@@ -19,7 +20,9 @@ class TelegramDeliveryModel(PersistenceEntity):
     profile_id: int = ForeignKeyField(
         "tbl_user_profiles.id", ondelete="CASCADE"
     )
-    update_id: int = BigIntField()
+    update_id: int | None = BigIntField(default=None, nullable=True)
+    mini_app_request_id: int | None = BigIntField(default=None, nullable=True)
     job_ids: list[int] = JSONBField()
+    rejected: int = IntField(default=0, server_default="0")
     status: DeliveryStatus = EnumField(DeliveryStatus, length=12)
     due_at: datetime = TimestampField()

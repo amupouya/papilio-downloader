@@ -27,25 +27,41 @@ class TelegramDeliveryRepository(
         stmt = (
             insert(self.table)
             .values(row.to_row())
-            .on_conflict_do_nothing(constraint="uq_telegram_delivery_update")
+            .on_conflict_do_nothing(
+                constraint="uq_telegram_delivery_mini_app"
+                if row.mini_app_request_id is not None
+                else "uq_telegram_delivery_update"
+            )
             .returning(col(self.table.id))
         )
         result = await self.uow.execute(stmt)
         return result.scalar_one_or_none()
 
-    async def attach(self, id: int, jobs: list[int]) -> None:
+    async def attach(self, id: int, jobs: list[int], rejected: int) -> None:
         """Attach ordered Core jobs or record an empty admission."""
         stmt = (
             update(self.table)
             .where(col(self.table.id) == id)
             .values(
                 job_ids=jobs,
+                rejected=rejected,
                 status=DeliveryStatus.WAITING
                 if jobs
                 else DeliveryStatus.EMPTY,
             )
         )
         await self.uow.execute(stmt)
+
+    async def find_by_mini_app_key(
+        self, bot_id: int, profile_id: int, request_id: int
+    ) -> TelegramDeliveryModel | None:
+        """Read an exact Mini App replay under the same bot and user."""
+        result = await self.get_one(
+            col(self.table.bot_id) == bot_id,
+            col(self.table.profile_id) == profile_id,
+            col(self.table.mini_app_request_id) == request_id,
+        )
+        return result
 
     async def find_owned(
         self, bot_id: int, profile_id: int, id: int

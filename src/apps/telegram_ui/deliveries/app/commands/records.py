@@ -17,6 +17,7 @@ from src.apps.telegram_ui.deliveries.app.commands.admission import (
 from src.apps.telegram_ui.deliveries.app.interfaces.records import (
     ITelegramDeliveryRecords,
 )
+from src.apps.telegram_ui.deliveries.domain.requests import DeliveryRequestKey
 from src.apps.telegram_ui.deliveries.domain.results.records import (
     DeliveryCheck,
     DeliverySubmission,
@@ -37,13 +38,17 @@ class TelegramRequests:
         self.memberships = memberships
 
     async def submit(
-        self, bot_id: int, profile: UserProfileModel, update_id: int, text: str
+        self,
+        bot_id: int,
+        profile: UserProfileModel,
+        key: DeliveryRequestKey,
+        text: str,
     ) -> DeliverySubmission:
         """Check eligibility before creating a delivery and Core jobs."""
         access = await self.memberships.check(bot_id, profile.telegram_user_id)
         if access.allowed:
             accepted = await self.admission.admit(
-                bot_id, profile.id, update_id, text
+                bot_id, profile.id, key, text
             )
             result = DeliverySubmission(admission=accepted)
         else:
@@ -69,5 +74,18 @@ class TelegramRequests:
                 job.status in (DownloadStatus.STORED, DownloadStatus.PARTIAL)
                 for job in jobs
             )
-            result = DeliveryCheck(request.status, ready, len(request.job_ids))
+            result = DeliveryCheck(
+                request.status,
+                ready,
+                len(request.job_ids),
+                tuple(request.job_ids),
+            )
         return result
+
+    @transactional
+    async def owns_job(
+        self, bot_id: int, profile_id: int, id: int, job_id: int
+    ) -> bool:
+        """Verify that a Core job belongs to this user's bot delivery."""
+        request = await self.records.find_owned(bot_id, profile_id, id)
+        return request is not None and job_id in request.job_ids

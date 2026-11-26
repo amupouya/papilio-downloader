@@ -21,6 +21,7 @@ from src.apps.telegram.memberships.app.interfaces.records import (
 from src.apps.telegram_ui.deliveries.app.interfaces.records import (
     ITelegramRequests,
 )
+from src.apps.telegram_ui.deliveries.domain.requests import DeliveryRequestKey
 from src.apps.telegram_ui.interaction.app.interfaces.views import (
     ITelegramHome,
     ITelegramSearch,
@@ -110,7 +111,9 @@ async def submit(
         )
         return
     try:
-        submission = await requests.submit(bot_id, profile, update_id, text)
+        submission = await requests.submit(
+            bot_id, profile, DeliveryRequestKey("update", update_id), text
+        )
     except LinkError:
         await message.answer(
             "لینک‌ها قابل خواندن نبودند. دوباره با لینک‌های کمتری بفرست."

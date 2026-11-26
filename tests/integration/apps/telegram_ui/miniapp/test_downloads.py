@@ -1,0 +1,273 @@
+from asyncio import gather
+from hmac import digest
+from json import dumps
+from time import time
+from urllib.parse import urlencode
+
+import pytest
+from dishka import Provider, Scope, provide
+from httpx import ASGITransport, AsyncClient
+from papilio.infra.db.connection import DBConnection
+from papilio.infra.db.uow import PGUnitOfWork
+from papilio.utils.dates import utc_now
+from sqlalchemy import delete
+from sqlmodel import col
+
+from src.apps.core.downloader.handler.app.interfaces.jobs import (
+    IDownloadJobAdmission,
+)
+from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
+from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
+from src.apps.telegram.bots.app.interfaces.accounts import (
+    ITelegramAccountGateway,
+    ITelegramBots,
+)
+from src.apps.telegram.bots.domain.dtos.records import TelegramBotWrite
+from src.apps.telegram.bots.domain.results.accounts import (
+    TelegramBotAccess,
+    TelegramBotIdentity,
+)
+from src.apps.telegram.memberships.app.interfaces.records import (
+    ITelegramMemberships,
+)
+from src.apps.telegram.memberships.domain.results.access import (
+    PromotionMembership,
+)
+from src.apps.telegram.promotions.domain.models.records import (
+    TelegramPromotionModel,
+)
+from src.apps.telegram_ui.deliveries.infra.pg.tables import (
+    TelegramDeliveryTable,
+)
+from src.apps.telegram_ui.interaction.app.interfaces.views import (
+    ITelegramSearch,
+)
+from src.apps.telegram_ui.interaction.domain.search import (
+    SearchResult,
+    SearchSource,
+)
+from src.bootstrap.api import create_api_app
+from src.settings.config import DownloaderSettings
+
+pytestmark = pytest.mark.integration
+
+
+def launch(token: str, user_id: int, age: int = 0) -> str:
+    fields = {
+        "auth_date": str(int(time()) - age),
+        "query_id": "isolated-instance",
+        "user": dumps(
+            {"id": user_id, "first_name": "Reader"}, separators=(",", ":")
+        ),
+    }
+    canonical = "\n".join(
+        f"{key}={value}" for key, value in sorted(fields.items())
+    )
+    secret = digest(b"WebAppData", token.encode(), "sha256")
+    fields["hash"] = digest(secret, canonical.encode(), "sha256").hex()
+    return urlencode(fields)
+
+
+async def test_mini_app_uses_bot_bound_identity_and_shared_admission(
+    pg: DownloaderSettings,
+) -> None:
+    token = "123456841:mini-app-test-token"
+    other_token = "123456842:mini-app-second-token"
+    user_id, other_user_id = 671123941, 671123942
+    source_url = "https://youtu.be/abcdefghijk"
+    blocked = True
+    rechecks: list[bool] = []
+
+    class Accounts:
+        async def identify(
+            self, access: TelegramBotAccess
+        ) -> TelegramBotIdentity:
+            telegram_id = int(access.token.get_secret_value().split(":")[0])
+            return TelegramBotIdentity(telegram_id, "Test bot", None)
+
+        async def owner_premium(
+            self, access: TelegramBotAccess
+        ) -> bool | None:
+            return None
+
+    class Memberships:
+        async def check(
+            self, bot_id: int, telegram_user_id: int, *, refresh: bool = False
+        ) -> PromotionMembership:
+            assert telegram_user_id == user_id
+            if refresh:
+                rechecks.append(blocked)
+            return PromotionMembership(
+                missing=(
+                    TelegramPromotionModel(
+                        bot_id=bot_id,
+                        chat_id=-1001231231231,
+                        title="Sponsor",
+                        username="sponsor",
+                        banner_url="https://example.test/banner.png",
+                        active=True,
+                        active_since=utc_now(),
+                    ),
+                )
+                if blocked
+                else ()
+            )
+
+    class Search:
+        async def find(
+            self, source: SearchSource, text: str
+        ) -> tuple[SearchResult, ...]:
+            assert source is SearchSource.YOUTUBE and text == "demo"
+            return (SearchResult("Video", source_url, duration_seconds=20),)
+
+    class Fixtures(Provider):
+        bots = provide(
+            Accounts,
+            provides=ITelegramAccountGateway,
+            scope=Scope.APP,
+            override=True,
+        )
+        memberships = provide(
+            Memberships,
+            provides=ITelegramMemberships,
+            scope=Scope.REQUEST,
+            override=True,
+        )
+        search = provide(
+            Search, provides=ITelegramSearch, scope=Scope.APP, override=True
+        )
+
+    app = create_api_app(pg, providers=(Fixtures(),))
+    async with (
+        app.router.lifespan_context(app),
+        AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as client,
+    ):
+        async with app.state.dishka_container() as scope:
+            bots = await scope.get(ITelegramBots)
+            bot = await bots.register(
+                TelegramBotWrite.model_validate({"token": token})
+            )
+            other_bot = await bots.register(
+                TelegramBotWrite.model_validate({"token": other_token})
+            )
+            users = await scope.get(IUserStart)
+            owner = await users.register(
+                BotUserStart(telegram_user_id=user_id, first_name="Reader")
+            )
+            await users.register(
+                BotUserStart(
+                    telegram_user_id=other_user_id, first_name="Other"
+                )
+            )
+
+        base = f"/telegram/bots/{bot.id}/mini-app"
+        other_base = f"/telegram/bots/{other_bot.id}/mini-app"
+        signed = launch(token, user_id)
+        for invalid in (
+            signed.replace("Reader", "Different"),
+            launch(token, user_id, age=400),
+        ):
+            rejected = await client.post(
+                f"{base}/session", json={"init_data": invalid}
+            )
+            assert rejected.status_code == 401, rejected.text
+        assert (
+            await client.post(
+                f"{other_base}/session", json={"init_data": signed}
+            )
+        ).status_code == 401
+        assert (
+            await client.post(
+                f"{base}/session",
+                json={"init_data": launch(token, user_id + 5)},
+            )
+        ).status_code == 403
+
+        async def authorize(data: str) -> dict[str, str]:
+            response = await client.post(
+                f"{base}/session", json={"init_data": data}
+            )
+            assert response.status_code == 200, response.text
+            assert response.headers["Cache-Control"] == "no-store"
+            return {
+                "Authorization": f"Bearer {response.json()['data']['token']}"
+            }
+
+        auth = await authorize(signed)
+        other_user = await authorize(launch(token, other_user_id))
+        query = {"source": "youtube", "query": "demo"}
+        assert (
+            await client.get(
+                f"{other_base}/search", headers=auth, params=query
+            )
+        ).status_code == 401
+        assert (
+            await client.get(f"{base}/search", params=query)
+        ).status_code == 401
+        search = await client.get(f"{base}/search", headers=auth, params=query)
+        assert search.status_code == 200, search.text
+        assert search.json()["data"][0]["url"] == source_url
+
+        url = f"{base}/downloads"
+        data = {"request_id": 1101, "text": source_url}
+        membership = await client.post(url, headers=auth, json=data)
+        assert membership.status_code == 403, membership.text
+        assert membership.json()["data"]["membership"]["missing"] == [
+            {
+                "title": "Sponsor",
+                "url": "https://t.me/sponsor",
+                "banner_url": "https://example.test/banner.png",
+            }
+        ]
+        blocked = False
+        refreshed = await client.post(
+            f"{base}/membership/checks", headers=auth
+        )
+        assert refreshed.status_code == 200, refreshed.text
+        assert refreshed.json()["data"]["allowed"] is True
+        assert rechecks == [False]
+        first, replay = await gather(
+            client.post(url, headers=auth, json=data),
+            client.post(url, headers=auth, json=data),
+        )
+        assert first.status_code == replay.status_code == 202, first.text
+        assert first.json() == replay.json()
+        item = first.json()["data"]
+        assert item["accepted"] == 1 and item["rejected"] == 0
+        state_url = f"{url}/{item['id']}"
+        assert (
+            await client.get(state_url, headers=other_user)
+        ).status_code == 404
+        state = await client.get(state_url, headers=auth)
+        assert state.status_code == 200, state.text
+        (job_id,) = state.json()["data"]["job_ids"]
+        progress = await client.get(
+            f"{state_url}/jobs/{job_id}/process", headers=auth
+        )
+        assert progress.json()["data"] == {
+            "id": job_id,
+            "status": "ready",
+            "position": None,
+            "complete_in": None,
+        }
+        assert (
+            await client.get(
+                f"{state_url}/jobs/{job_id + 1}/process", headers=auth
+            )
+        ).status_code == 404
+
+        async with app.state.dishka_container() as scope:
+            jobs = await scope.get(IDownloadJobAdmission)
+            assert await jobs.cancel_ready(owner.id, job_id)
+        database = await app.state.dishka_container.get(
+            DBConnection[PGUnitOfWork]
+        )
+        async with database.engine.begin() as connection:
+            await connection.execute(
+                delete(TelegramDeliveryTable).where(
+                    col(TelegramDeliveryTable.id) == item["id"],
+                    col(TelegramDeliveryTable.profile_id) == owner.id,
+                )
+            )
