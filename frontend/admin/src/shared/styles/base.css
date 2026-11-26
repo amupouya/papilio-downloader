@@ -1,6 +1,14 @@
+@font-face {
+  font-family: 'Arad';
+  src: url('./fonts/arad-2.5.1.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 1000;
+  font-display: swap;
+}
+
 :root {
-  --font-latin: 'Manrope Variable', system-ui, sans-serif;
-  --font-persian: 'Estedad Variable', system-ui, sans-serif;
+  --font-latin: 'Geist Variable', 'Arad', system-ui, sans-serif;
+  --font-persian: 'Arad', 'Geist Variable', system-ui, sans-serif;
   font-family: var(--font-latin);
   line-height: 1.55;
   color-scheme: light;
@@ -28,7 +36,8 @@
   --ease-out: cubic-bezier(.22, 1, .36, 1);
 }
 
-:root[lang='fa'] { font-family: var(--font-persian); }
+[lang='fa'] { font-family: var(--font-persian); }
+[lang='en'] { font-family: var(--font-latin); }
 
 :root[data-theme='dark'] {
   color-scheme: dark;

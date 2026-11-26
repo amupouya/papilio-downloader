@@ -11,7 +11,9 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Start the [backend API](../../backend/README.md#quick-start) to sign in with an existing administrator. The Vite server forwards `/api` to `http://127.0.0.1:8080` and removes that prefix. Set `PAPILIO_API_ORIGIN` when starting Vite to use a different upstream origin. The browser keeps credentials in memory, so a reload requires signing in again.
+Start the [backend API](../../backend/README.md#quick-start) and open `http://127.0.0.1:5173`. Sign in with the mobile number and password of an administrator in that backend. For a fresh database, create the first administrator with `papilio-downloader users owner` using the same backend configuration. There is no default login.
+
+The Vite server forwards `/api` to `http://127.0.0.1:8080` and removes that prefix. Set `PAPILIO_API_ORIGIN` when starting Vite to use a different upstream origin. The browser keeps credentials in memory, so a reload requires signing in again.
 
 ## Build and test
 
@@ -22,3 +24,5 @@ pnpm test
 ```
 
 Browser tests use controlled responses for authentication. For a production deployment, serve `dist/` and route `/api/admin/` to the backend's `/admin/` on the same origin.
+
+The app serves [Arad 2.5.1](https://github.com/MohamadDarvishi/Arad/tree/2.5.1) (non-Latin variable edition) and [Geist](https://github.com/vercel/geist-font) locally. Both are licensed under the SIL Open Font License 1.1. Their notices are included in [public/licenses](public/licenses/).

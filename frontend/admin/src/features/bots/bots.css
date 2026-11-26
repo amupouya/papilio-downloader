@@ -7,7 +7,7 @@
   gap: 1rem;
   margin-block-end: 1.4rem;
 }
-.bots-heading h1 { margin-block: .35rem; font-size: clamp(1.9rem, 4vw, 2.65rem); letter-spacing: -.05em; }
+.bots-heading h1 { margin-block: .35rem; font-size: clamp(1.9rem, 4vw, 2.65rem); line-height: 1.25; font-weight: 680; letter-spacing: -.04em; }
 :lang(fa) .bots-heading h1 { letter-spacing: normal; }
 .bots-heading h1:focus { outline: 0; }
 .bots-heading p { color: var(--muted); line-height: 1.6; font-size: .93rem; }
@@ -57,7 +57,7 @@
 .bot-table { inline-size: 100%; min-inline-size: 38rem; border-collapse: collapse; text-align: start; }
 .bot-table th, .bot-table td { padding: .85rem 1.1rem; text-align: start; }
 .bot-table th { border-block-end: 1px solid var(--line); background: var(--field); color: var(--muted); font-size: .77rem; font-weight: 650; }
-.bot-table td { border-block-end: 1px solid var(--line); font-size: .83rem; }
+.bot-table td { border-block-end: 1px solid var(--line); font-size: .875rem; }
 .bot-table tbody tr { transition: background var(--motion-fast); }
 .bot-table tbody tr:hover { background: var(--field); }
 .bot-table tbody tr:last-child td { border-block-end: 0; }
@@ -120,7 +120,7 @@
 .dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
 .dialog-close { border-color: transparent; background: transparent; color: var(--muted); }
 .dialog-close:hover:not(:disabled) { background: var(--field); color: var(--ink); }
-.dialog-title { font-size: 1.36rem; }
+.dialog-title { font-size: 1.4rem; font-weight: 680; }
 .dialog-description { margin-block: .38rem 1rem; color: var(--muted); font-size: .86rem; line-height: 1.6; }
 .register-form { display: grid; gap: .6rem; }
 .token-note { color: var(--muted); font-size: .75rem; line-height: 1.55; }
