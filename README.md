@@ -9,7 +9,7 @@
 <p align="center"><strong>English</strong> · <a href="README.fa.md" lang="fa">فارسی</a></p>
 
 <p align="center">
-  <a href="https://github.com/stupidprogrammer4/papilio-downloader/actions/workflows/check.yml"><img alt="Checks" src="https://github.com/stupidprogrammer4/papilio-downloader/actions/workflows/check.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/amupouya/papilio-downloader/actions/workflows/check.yml"><img alt="Checks" src="https://github.com/amupouya/papilio-downloader/actions/workflows/check.yml/badge.svg?branch=main"></a>
 </p>
 
 <p align="center">
