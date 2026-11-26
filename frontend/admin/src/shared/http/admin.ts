@@ -17,6 +17,7 @@ export const requestAdmin: AdminRequest = async (path, init) => {
     signal: AbortSignal.timeout(12_000),
     ...init,
   })
+  if (response.status === 204) return { data: undefined, meta: undefined }
   const body: unknown = await response.json().catch(() => undefined)
 
   if (!response.ok) {

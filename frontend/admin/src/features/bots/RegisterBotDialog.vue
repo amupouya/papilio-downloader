@@ -52,8 +52,8 @@ function submit() {
 <template>
   <DialogRoot :open="open" @update:open="requestClose">
     <DialogPortal>
-      <DialogOverlay class="register-overlay" />
-      <DialogContent class="register-dialog" @open-auto-focus="focusToken" @close-auto-focus="restoreFocus">
+      <DialogOverlay class="dialog-overlay" />
+      <DialogContent class="dialog-sheet" @open-auto-focus="focusToken" @close-auto-focus="restoreFocus">
         <header class="dialog-header">
           <div>
             <DialogTitle class="dialog-title">{{ copy.dialogTitle }}</DialogTitle>

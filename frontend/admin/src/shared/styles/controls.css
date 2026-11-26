@@ -137,3 +137,31 @@
 @keyframes rotate { to { rotate: 1turn; } }
 @keyframes option-in { from { opacity: 0; transform: translateY(-5px) scale(.97); } }
 @keyframes option-out { to { opacity: 0; transform: translateY(-3px) scale(.98); } }
+
+.dialog-overlay { position: fixed; z-index: 5; inset: 0; background: #100d237a; }
+.dialog-sheet {
+  position: fixed;
+  z-index: 6;
+  inset: 0;
+  inline-size: min(var(--dialog-width, 29rem), calc(100% - 1.5rem));
+  block-size: fit-content;
+  max-block-size: calc(100dvh - 1.5rem);
+  margin: auto;
+  overflow: auto;
+  padding: clamp(1rem, 4vw, 1.55rem);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.dialog-overlay[data-state='open'] { animation: dialog-fade-in var(--motion) both; }
+.dialog-overlay[data-state='closed'], .dialog-sheet[data-state='closed'] { animation: dialog-fade-out var(--motion-fast) both; }
+.dialog-sheet[data-state='open'] { animation: dialog-enter var(--motion-enter) var(--ease-out) both; }
+.dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
+.dialog-close { border-color: transparent; background: transparent; color: var(--muted); }
+.dialog-close:hover:not(:disabled) { background: var(--field); color: var(--ink); }
+.dialog-title { font-size: 1.4rem; font-weight: 680; }
+.dialog-description { margin-block: .38rem 1rem; color: var(--muted); font-size: .86rem; line-height: 1.6; }
+@keyframes dialog-fade-in { from { opacity: 0; } }
+@keyframes dialog-fade-out { to { opacity: 0; } }
+@keyframes dialog-enter { from { opacity: 0; transform: translateY(6px) scale(.985); } }

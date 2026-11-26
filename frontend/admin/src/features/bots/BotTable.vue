@@ -1,17 +1,23 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { PhPaperPlaneTilt } from '@phosphor-icons/vue'
+import { PhLink, PhPaperPlaneTilt } from '@phosphor-icons/vue'
 import type { Locale } from '../../shared/preferences'
+import UiButton from '../../shared/ui/UiButton.vue'
 import type { Bot } from './contracts'
 import type { BotCopy } from './locales'
 
 const props = defineProps<{ bots: readonly Bot[]; copy: BotCopy; locale: Locale }>()
+const emit = defineEmits<{ manageWebhook: [bot: Bot, trigger: HTMLElement] }>()
 const dates = computed(() => new Intl.DateTimeFormat(props.locale, { dateStyle: 'medium', timeStyle: 'short' }))
 
 function status(bot: Bot) {
   if (bot.connected === true) return 'connected'
   if (bot.connected === false) return 'disconnected'
   return 'unknown'
+}
+
+function manageWebhook(bot: Bot, event: MouseEvent) {
+  if (event.currentTarget instanceof HTMLElement) emit('manageWebhook', bot, event.currentTarget)
 }
 </script>
 
@@ -24,6 +30,7 @@ function status(bot: Bot) {
           <th scope="col" role="columnheader">{{ copy.telegramId }}</th>
           <th scope="col" role="columnheader">{{ copy.status }}</th>
           <th scope="col" role="columnheader">{{ copy.checkedAt }}</th>
+          <th scope="col" role="columnheader">{{ copy.actions }}</th>
         </tr>
       </thead>
       <tbody role="rowgroup">
@@ -46,6 +53,14 @@ function status(bot: Bot) {
           <td class="bot-cell-time" role="cell">
             <span class="bot-mobile-label" aria-hidden="true">{{ copy.checkedAt }}</span>
             <time :datetime="bot.checkedAt">{{ dates.format(new Date(bot.checkedAt)) }}</time>
+          </td>
+          <td class="bot-cell-actions" role="cell">
+            <UiButton variant="secondary" class="bot-webhook-button" :aria-label="copy.webhookFor(bot.name)" aria-haspopup="dialog"
+              @click="manageWebhook(bot, $event)"
+            >
+              <template #icon><PhLink :size="16" aria-hidden="true" /></template>
+              {{ copy.webhook }}
+            </UiButton>
           </td>
         </tr>
       </tbody>

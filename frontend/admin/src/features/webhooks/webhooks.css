@@ -1,0 +1,46 @@
+.webhook-dialog { --dialog-width: 34rem; }
+.webhook-heading { min-inline-size: 0; }
+.webhook-heading:focus, .webhook-confirm p:focus { outline: 0; }
+.webhook-bot { margin-block-start: .25rem; color: var(--accent); font-size: .86rem; font-weight: 650; overflow-wrap: anywhere; }
+.webhook-summary {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: .8rem;
+  margin-block-end: 1rem;
+  padding: .85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  background: var(--field);
+}
+.webhook-observation { inline-size: 100%; min-inline-size: 0; }
+.webhook-state { display: flex; align-items: center; gap: .4rem; font-size: .9rem; font-weight: 680; }
+.webhook-state[data-registered='true'] { color: var(--accent); }
+.webhook-facts { display: grid; gap: .36rem; margin-block: .6rem 0; font-size: .84rem; }
+.webhook-facts div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .55rem; }
+.webhook-facts dt, .webhook-muted { color: var(--muted); }
+.webhook-facts dd { margin: 0; text-align: end; overflow-wrap: anywhere; }
+.webhook-details { margin-block-start: .65rem; color: var(--muted); font-size: .81rem; }
+.webhook-details summary { cursor: pointer; }
+.webhook-details summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.webhook-refresh.ui-button, .webhook-actions .ui-button {
+  inline-size: auto;
+  min-block-size: 2.65rem;
+  padding-inline: .7rem;
+  font-size: .84rem;
+}
+.webhook-refresh.ui-button { background: var(--surface); }
+.webhook-form, .webhook-confirm { display: grid; gap: .85rem; }
+.webhook-confirm, .webhook-muted { font-size: .88rem; }
+.webhook-remove.ui-button { color: var(--danger); }
+.webhook-remove.ui-button:hover:not(:disabled) { background: var(--danger-soft); }
+.webhook-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .55rem; }
+.webhook-alert, .webhook-notice {
+  padding: .65rem .8rem;
+  margin-block-end: .65rem;
+  border-radius: 9px;
+  font-size: .84rem;
+  animation: surface-in var(--motion) var(--ease-out) both;
+}
+.webhook-alert { color: var(--danger); background: var(--danger-soft); }
+.webhook-notice { color: var(--accent); background: var(--accent-soft); }

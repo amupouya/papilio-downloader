@@ -1,14 +1,17 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { PhPaperPlaneTilt, PhSignOut, PhUserCircle } from '@phosphor-icons/vue'
 import BotsView from '../features/bots/BotsView.vue'
-import type { BotGateway } from '../features/bots/contracts'
+import type { Bot, BotGateway } from '../features/bots/contracts'
+import WebhookDialog from '../features/webhooks/WebhookDialog.vue'
+import type { WebhookGateway } from '../features/webhooks/contracts'
 import type { Locale } from '../shared/preferences'
 import UiButton from '../shared/ui/UiButton.vue'
 
 const props = defineProps<{
   locale: Locale
   gateway: BotGateway
+  webhookGateway: WebhookGateway
   operatorName: string
   loggingOut?: boolean
 }>()
@@ -16,6 +19,22 @@ const emit = defineEmits<{ logout: [] }>()
 const copy = computed(() => props.locale === 'fa'
   ? { workspace: 'محیط مدیریت', nav: 'بات‌های تلگرام', operator: 'مدیر', logout: 'خروج از حساب', loggingOut: 'در حال خروج…' }
   : { workspace: 'Workspace', nav: 'Telegram bots', operator: 'Administrator', logout: 'Sign out', loggingOut: 'Signing out…' })
+
+const webhookBot = shallowRef<Bot>()
+const webhookOpen = ref(false)
+let webhookTrigger: HTMLElement | undefined
+
+function manageWebhook(bot: Bot, trigger: HTMLElement) {
+  webhookTrigger = trigger
+  webhookBot.value = bot
+  webhookOpen.value = true
+}
+
+function restoreWebhookFocus() {
+  webhookBot.value = undefined
+  webhookTrigger?.focus()
+  webhookTrigger = undefined
+}
 </script>
 
 <template>
@@ -43,7 +62,12 @@ const copy = computed(() => props.locale === 'fa'
         </UiButton>
       </div>
     </aside>
-    <BotsView :locale="locale" :gateway="gateway" />
+    <BotsView :locale="locale" :gateway="gateway" @manage-webhook="manageWebhook" />
+    <WebhookDialog
+      v-if="webhookBot" :key="webhookBot.id" :bot-id="webhookBot.id" :bot-name="webhookBot.name"
+      :open="webhookOpen" :locale="locale" :gateway="webhookGateway"
+      @close="webhookOpen = false" @restore-focus="restoreWebhookFocus"
+    />
   </div>
 </template>
 

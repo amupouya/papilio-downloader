@@ -6,7 +6,7 @@ import type { Locale } from '../preferences'
 const props = defineProps<{
   id: string
   label: string
-  type: 'text' | 'tel' | 'password'
+  type: 'text' | 'tel' | 'password' | 'url'
   autocomplete: string
   inputmode?: 'numeric' | 'tel'
   error?: string

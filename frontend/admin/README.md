@@ -1,6 +1,6 @@
 # Papilio Downloader Admin
 
-The admin app provides administrator sign-in and sign-out, Telegram bot registration, and a paged inventory with the latest stored connection status. It supports Persian and English layouts and light and dark themes.
+The admin app provides administrator sign-in and sign-out, Telegram bot registration, and a paged inventory with the latest stored connection status. A bot's webhook panel shows its status from Telegram and can register or remove its managed callback. It supports Persian and English layouts and light and dark themes.
 
 ## Development
 
@@ -14,6 +14,8 @@ pnpm dev
 Start the [backend API](../../backend/README.md#quick-start) and open `http://127.0.0.1:5173`. Sign in with the mobile number and password of an administrator in that backend. For a fresh database, create the first administrator with `papilio-downloader users owner` using the same backend configuration. There is no default login.
 
 The Vite server forwards `/api` to `http://127.0.0.1:8080` and removes that prefix. Set `PAPILIO_API_ORIGIN` when starting Vite to use a different upstream origin. The browser keeps credentials in memory, so a reload requires signing in again.
+
+To register a webhook, use the public HTTPS base address of the backend, not the admin app's address. Papilio adds the selected bot's callback path and secret. A loopback preview can manage the setting but cannot receive updates from Telegram.
 
 ## Build and test
 
