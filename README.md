@@ -21,41 +21,34 @@
 
 ## Quick start
 
-On Linux amd64, download the installer for a published version from [Releases](https://github.com/stupidprogrammer4/papilio-downloader/releases). The installer verifies the archive, prepares Docker Compose and starts the application. On Debian and Ubuntu it can install Docker when needed.
+Use Python 3.13 and a C compiler to install from source. Provision PostgreSQL with the `permuteseq` extension, NATS with JetStream, and Redis separately. Install FFmpeg and Deno for supported media processing and extraction paths.
 
 ```bash
-version=0.1.0
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL "https://github.com/stupidprogrammer4/papilio-downloader/releases/download/v$version/papilio-downloader-$version-linux-amd64-install.sh" -o "$f" && sudo bash "$f")
+python3.13 -m venv .venv
+source .venv/bin/activate
+python -m pip install '.[tasks]'
+cp config.yml.sample config.yml
+export PAPILIO_CONFIG="$PWD/config.yml"
 ```
 
-<details>
-<summary>Unattended and offline install</summary>
-
-Pass `--yes` to install without an interactive prompt. With Docker and Compose already available, use the full archive and its adjacent SHA-256 file for an offline installation.
+Edit `config.yml` for your services and credentials using the [sample configuration](config.yml.sample). Apply the migrations, create the owner account and start the API.
 
 ```bash
-sudo bash papilio-downloader-0.1.0-linux-amd64-install.sh --yes \
-  --archive ./papilio-downloader-0.1.0-linux-amd64.tar.gz
+alembic upgrade head
+papilio-downloader users owner
+uvicorn src.entrypoints.api:app --host 127.0.0.1 --port 8080
 ```
 
-Use `--directory` to select an installation directory and `--port` to set the loopback HTTP port.
-
-For the smaller registry-based download, pass `--compose-archive ./papilio-downloader-0.1.0-linux-amd64-compose.tar.gz` instead. Keep its SHA-256 file alongside it. This mode pulls the release images from their registries.
-
-</details>
-
-The default installation directory is `/opt/papilio-downloader`. The HTTP API listens at `127.0.0.1:8080`. PostgreSQL, NATS JetStream and Redis run on the Compose network. The installer initializes local storage and preserves the configuration and data on updates.
-
-Create the first administrator after installation.
+Run each of the following in a separate process with the same configuration to process downloads and deliver files.
 
 ```bash
-cd /opt/papilio-downloader
-sudo docker compose --env-file .env --env-file release.env exec api \
-  papilio-downloader users owner
-curl -fsS http://127.0.0.1:8080/healthz
+papilio_tasks events run src.entrypoints.events:app
+faststream run src.entrypoints.outbox:app
+taskiq worker --workers 1 src.entrypoints.scheduler:broker
+taskiq scheduler src.entrypoints.scheduler:beat
 ```
 
-Register a bot through the [admin API](src/apps/telegram/bots/routers/admin/accounts.py) and point its [managed webhook](src/apps/telegram_ui/updates/routers/inbox.py) at your HTTPS reverse proxy. Use the [deployment configuration template](deploy/config.example.yml) for runtime settings. File delivery through Telegram's public Bot API supports files up to 50 MB.
+Select a backend through the [storage admin API](src/apps/core/storage/configs/routers/admin/records.py). Register a bot through the [bot admin API](src/apps/telegram/bots/routers/admin/accounts.py) and point its [managed webhook](src/apps/telegram_ui/updates/routers/inbox.py) at your HTTPS reverse proxy. File delivery through Telegram's public Bot API supports files up to 50 MB.
 
 ## Capabilities
 
@@ -73,28 +66,24 @@ Downloads run in the background through PostgreSQL, a transactional outbox and N
 
 ## Development
 
-Use Python 3.13, a C compiler and Docker Compose. FFmpeg and Deno are needed for supported media processing and extraction paths outside the packaged runtime.
+Install the development dependencies and run the same checks as CI.
 
 ```bash
-python3.13 -m venv .venv
 .venv/bin/pip install -e '.[dev,tasks]'
 bash scripts/ci/check.sh
 ```
 
-For a source run, copy [the sample configuration](config.yml.sample), configure PostgreSQL with the `permuteseq` extension and use the following commands. Start the events, outbox, worker and scheduler processes as defined in [Compose](deploy/compose.yml) to process downloads and deliver files.
+Database and broker integration tests use separately provisioned test services. Set `PAPILIO_TEST_POSTGRES_DSN` to a migrated test database and set `PAPILIO_TEST_NATS_URL` and `PAPILIO_TEST_REDIS_URL` to isolated services before running them.
 
 ```bash
-cp config.yml.sample config.yml
-export PAPILIO_CONFIG="$PWD/config.yml"
-.venv/bin/alembic upgrade head
-.venv/bin/uvicorn src.entrypoints.api:app --host 127.0.0.1 --port 8080
+.venv/bin/python -m pytest tests/integration
 ```
 
 ## Releases
 
-The [Checks workflow](.github/workflows/check.yml) runs lint, typing, integration tests and the installer smoke test. It builds a Linux amd64 installer, offline image archive, registry-based Compose bundle and CPython 3.13 wheel with SHA-256 files. Build the same artifacts locally with `bash scripts/ci/package.sh`.
+The [Checks workflow](.github/workflows/check.yml) runs lint, typing and unit tests. It builds a Linux amd64 wheel for CPython 3.13 with a SHA-256 checksum. Build a wheel locally with `.venv/bin/python -m pip wheel --no-deps --wheel-dir dist .`.
 
-The [release workflow](.github/workflows/release.yml) publishes the checked artifacts and container images from a successful check of the selected `main` commit. Supply the matching version tag, check run ID and release notes when dispatching it.
+The [release workflow](.github/workflows/release.yml) publishes the checked wheel and checksum from a successful check of the selected `main` commit. Supply the matching version tag, check run ID and release notes when dispatching it.
 
 The current package runs the backend and Telegram bot. The admin panel and Telegram Mini App frontend are separate deliverables and are not part of this package.
 

@@ -29,7 +29,6 @@ jobs:
     permissions:
       actions: read
       contents: write
-      packages: write
     env:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ inputs.tag }}
@@ -57,34 +56,17 @@ jobs:
           printf '%s  %s\n' "${digest#sha256:}" "$RUNNER_TEMP/downloader.zip" | sha256sum --strict -c
           mkdir "$RUNNER_TEMP/downloader-release"
           unzip -q "$RUNNER_TEMP/downloader.zip" -d "$RUNNER_TEMP/downloader-release"
-      - name: Validate packages and container images
+      - name: Validate the wheel
         shell: bash
         run: |
           set -Eeuo pipefail
           cd "$RUNNER_TEMP/downloader-release"
           version="${TAG#v}"
-          package="papilio-downloader-$version-linux-amd64"
           wheel="papilio_downloader-$version-cp313-cp313-linux_x86_64.whl"
-          for file in "$package.tar.gz" "$package-compose.tar.gz" "$package-install.sh" "$wheel"; do
-            read -r digest filename < "$file.sha256"
-            [[ "$digest" =~ ^[0-9a-f]{64}$ && "$filename" == "$file" ]]
-            printf '%s  %s\n' "$digest" "$file" | sha256sum --strict -c
-          done
-          image="ghcr.io/${GITHUB_REPOSITORY,,}:$version"
-          for archive in "$package.tar.gz" "$package-compose.tar.gz"; do
-            [[ $(tar --occurrence=1 -xOzf "$archive" papilio-downloader/version) == "$version" ]]
-            diff <(printf 'DOWNLOADER_IMAGE=%s\nDOWNLOADER_POSTGRES_IMAGE=%s-postgres\n' "$image" "$image") \
-              <(tar --occurrence=1 -xOzf "$archive" papilio-downloader/release.env)
-          done
-          tar --occurrence=1 -xOzf "$package.tar.gz" papilio-downloader/images.tar.gz | docker load
-          for tag in "$image" "$image-postgres"; do
-            docker image inspect "$tag" | jq -e --arg sha "$GITHUB_SHA" --arg v "$version" '
-              .[0] | .Os == "linux" and .Architecture == "amd64" and
-              .Config.Labels["org.opencontainers.image.revision"] == $sha and
-              .Config.Labels["org.opencontainers.image.version"] == $v
-            ' >/dev/null
-          done
-      - name: Publish images and the GitHub release
+          read -r digest filename < "$wheel.sha256"
+          [[ "$digest" =~ ^[0-9a-f]{64}$ && "$filename" == "$wheel" ]]
+          printf '%s  %s\n' "$digest" "$wheel" | sha256sum --strict -c
+      - name: Publish the GitHub release
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -92,14 +74,12 @@ jobs:
           repo="$GITHUB_REPOSITORY"
           [[ $(gh api "repos/$repo/git/ref/heads/main" --jq .object.sha) == "$GITHUB_SHA" ]]
           [[ -z $(gh release list --repo "$repo" --json tagName --limit 100 --jq ".[] | select(.tagName == \"$TAG\")") ]]
-          existing_tag=$(gh api "repos/$repo/git/matching-refs/tags/$TAG" --jq +            ".[] | select(.ref == \"refs/tags/$TAG\") | .object.sha")
+          existing_tag=$(gh api "repos/$repo/git/matching-refs/tags/$TAG" --jq \
+            ".[] | select(.ref == \"refs/tags/$TAG\") | .object.sha")
           [[ -z "$existing_tag" || "$existing_tag" == "$GITHUB_SHA" ]]
           version="${TAG#v}"
-          image="ghcr.io/${repo,,}:$version"
-          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          docker push --platform linux/amd64 "$image"
-          docker push --platform linux/amd64 "$image-postgres"
+          wheel="papilio_downloader-$version-cp313-cp313-linux_x86_64.whl"
           printf '%s\n' "$RELEASE_NOTES" > "$RUNNER_TEMP/release-notes.md"
-          gh release create "$TAG" papilio-downloader-"$version"-linux-amd64* papilio_downloader-"$version"-*.whl* \
+          gh release create "$TAG" "$wheel" "$wheel.sha256" \
             --repo "$repo" --target "$GITHUB_SHA" --title "Papilio Downloader $TAG" --latest \
             --notes-file "$RUNNER_TEMP/release-notes.md"

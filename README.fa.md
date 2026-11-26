@@ -8,19 +8,19 @@
 
 ## نصب سریع
 
-روی Linux amd64، نصب‌کنندهٔ نسخهٔ مورد نظر و در صورت نیاز آرشیو کامل را از [Releases](https://github.com/stupidprogrammer4/papilio-downloader/releases) بگیرید. نصب‌کننده صحت آرشیو را بررسی می‌کند و سرویس‌ها را با Compose بالا می‌آورد.
+برای نصب از سورس، به Python 3.13 و کامپایلر C نیاز دارید. PostgreSQL با افزونهٔ `permuteseq`، سرویس NATS با JetStream و Redis را جداگانه راه‌اندازی کنید. برای پردازش رسانه به FFmpeg و Deno هم نیاز دارید.
 
 <div dir="ltr">
 
 ```bash
-sudo bash papilio-downloader-0.1.0-linux-amd64-install.sh --yes
+python3.13 -m venv .venv
+source .venv/bin/activate
+python -m pip install '.[tasks]'
 ```
 
 </div>
 
-برای نصب آفلاین، آرشیو کامل و فایل SHA-256 آن را کنار هم بگذارید و گزینهٔ `--archive` را بدهید. مسیر پیش‌فرض `/opt/papilio-downloader` است و API روی `127.0.0.1:8080` در دسترس است. در به‌روزرسانی، تنظیمات و داده‌ها حفظ می‌شوند.
-
-آرشیو سبک Compose با گزینهٔ `--compose-archive` نصب می‌شود و ایمیج‌ها را از رجیستری دریافت می‌کند.
+برای تنظیم برنامه، ساخت حساب ادمین، اجرای API و بالا آوردن پردازش‌های دانلود به [راهنمای انگلیسی](README.md#quick-start) مراجعه کنید.
 
 ## قابلیت‌ها
 

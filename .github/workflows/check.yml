@@ -25,16 +25,19 @@ jobs:
         run: |
           python -m venv .venv
           .venv/bin/pip install -e '.[dev,tasks]'
-      - name: Check lint, types and integration tests
+      - name: Check lint, types and unit tests
         run: bash scripts/ci/check.sh
-      - name: Build and smoke test release artifacts
-        id: package
-        run: bash scripts/ci/package.sh
+      - name: Build and verify the wheel
+        run: |
+          .venv/bin/python -m pip wheel --no-deps --wheel-dir dist .
+          cd dist
+          sha256sum *.whl > "$(basename -- *.whl).sha256"
+          sha256sum -c *.whl.sha256
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: downloader-linux-amd64
           compression-level: 0
           if-no-files-found: error
           path: |
-            dist/${{ steps.package.outputs.name }}*
-            dist/${{ steps.package.outputs.wheel }}*
+            dist/*.whl
+            dist/*.whl.sha256
