@@ -1,5 +1,5 @@
 from aiogram import Bot
-from aiogram.enums import ChatType, MessageEntityType, ParseMode
+from aiogram.enums import MessageEntityType, ParseMode
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import CommandObject
 from aiogram.types import (
@@ -15,6 +15,9 @@ from src.apps.core.downloader.links.domain.errors import LinkError
 from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
 from src.apps.core.users.profiles.app.interfaces.queries import IUserProfiles
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
+from src.apps.telegram.memberships.app.interfaces.records import (
+    ITelegramMemberships,
+)
 from src.apps.telegram_ui.deliveries.app.interfaces.records import (
     ITelegramRequests,
 )
@@ -33,11 +36,13 @@ from src.apps.telegram_ui.interaction.tg.bindings import (
     ProviderPick,
     ResultPick,
 )
+from src.apps.telegram_ui.interaction.tg.ownership import private_message
 from src.apps.telegram_ui.interaction.tg.presentation import (
     DeliveryCard,
     Menu,
     SearchCard,
 )
+from src.apps.telegram_ui.interaction.tg.promotions import PromotionCard
 
 
 async def show_home(message: Message, home: Home) -> None:
@@ -69,25 +74,24 @@ async def show_search(
         hits = await search.find(source, text)
     except ValidationError:
         await message.answer("عبارت جست‌وجو باید بین ۱ تا ۲۰۰ نویسه باشد.")
-        return
     except SearchUnavailable:
         await message.answer(
             "جست‌وجو در این منبع فعلاً در دسترس نیست.",
             reply_markup=SearchCard.pick(),
         )
-        return
-    if not hits:
-        await message.answer(
-            "نتیجه‌ای پیدا نشد. یک عبارت یا منبع دیگر را امتحان کن.",
-            reply_markup=SearchCard.pick(),
-        )
-        return
-    await message.answer(
-        SearchCard.text(SearchCard.labels[source], hits),
-        parse_mode=ParseMode.HTML,
-        link_preview_options=LinkPreviewOptions(is_disabled=True),
-        reply_markup=SearchCard.actions(len(hits)),
-    )
+    else:
+        if hits:
+            await message.answer(
+                SearchCard.text(SearchCard.labels[source], hits),
+                parse_mode=ParseMode.HTML,
+                link_preview_options=LinkPreviewOptions(is_disabled=True),
+                reply_markup=SearchCard.actions(len(hits)),
+            )
+        else:
+            await message.answer(
+                "نتیجه‌ای پیدا نشد. یک عبارت یا منبع دیگر را امتحان کن.",
+                reply_markup=SearchCard.pick(),
+            )
 
 
 async def submit(
@@ -106,23 +110,25 @@ async def submit(
         )
         return
     try:
-        result = await requests.submit(bot_id, profile.id, update_id, text)
+        submission = await requests.submit(bot_id, profile, update_id, text)
     except LinkError:
         await message.answer(
             "لینک‌ها قابل خواندن نبودند. دوباره با لینک‌های کمتری بفرست."
         )
-        return
-    if result is not None:
-        keys = (
-            DeliveryCard.key(result.id)
-            if result.accepted
-            else SearchCard.pick()
-        )
-        await message.answer(
-            DeliveryCard.accepted(result),
-            parse_mode=ParseMode.HTML,
-            reply_markup=keys,
-        )
+    else:
+        if submission.membership is not None:
+            await PromotionCard.show(message, submission.membership)
+        elif (result := submission.admission) is not None:
+            keys = (
+                DeliveryCard.key(result.id)
+                if result.accepted
+                else SearchCard.pick()
+            )
+            await message.answer(
+                DeliveryCard.accepted(result),
+                parse_mode=ParseMode.HTML,
+                reply_markup=keys,
+            )
 
 
 @inject
@@ -185,41 +191,28 @@ async def input_message(
         return
     text = message.text or message.caption or ""
     parent = message.reply_to_message
-    if (
-        parent
-        and parent.from_user
-        and parent.from_user.id == bot.id
-        and parent.text
-    ):
-        source = SearchCard.source_from_prompt(parent.text)
-        if source is not None:
-            await show_search(message, source, text, search)
-            return
-    links = [
-        item.url
-        for item in (message.entities or message.caption_entities or ())
-        if item.type == MessageEntityType.TEXT_LINK and item.url
-    ]
-    text = " ".join((text, *links))
-    await submit(
-        message, text, user.id, local_bot_id, update_id, profiles, requests
+    source = (
+        SearchCard.source_from_prompt(parent.text)
+        if (
+            parent
+            and parent.from_user
+            and parent.from_user.id == bot.id
+            and parent.text
+        )
+        else None
     )
-
-
-def private_message(callback: CallbackQuery, bot: Bot) -> Message | None:
-    message = callback.message
-    if (
-        not isinstance(message, Message)
-        or message.chat.type != ChatType.PRIVATE
-    ):
-        return None
-    if (
-        message.chat.id != callback.from_user.id
-        or not message.from_user
-        or message.from_user.id != bot.id
-    ):
-        return None
-    return message
+    if source is not None:
+        await show_search(message, source, text, search)
+    else:
+        links = [
+            item.url
+            for item in (message.entities or message.caption_entities or ())
+            if item.type == MessageEntityType.TEXT_LINK and item.url
+        ]
+        text = " ".join((text, *links))
+        await submit(
+            message, text, user.id, local_bot_id, update_id, profiles, requests
+        )
 
 
 @inject
@@ -229,6 +222,7 @@ async def menu_action(
     bot: Bot,
     local_bot_id: int,
     home: FromDishka[ITelegramHome],
+    memberships: FromDishka[ITelegramMemberships],
 ) -> None:
     message = private_message(callback, bot)
     await callback.answer()
@@ -236,16 +230,27 @@ async def menu_action(
         return
     if callback_data.action == "search":
         await show_search_menu(message)
-        return
-    view = await home.read(local_bot_id)
-    if callback_data.action == "home":
-        await show_home(message, view)
-    else:
-        await message.answer(
-            Menu.help(view),
-            parse_mode=ParseMode.HTML,
-            reply_markup=Menu.back(),
+    elif callback_data.action == "membership":
+        result = await memberships.check(
+            local_bot_id, callback.from_user.id, refresh=True
         )
+        if result.allowed:
+            await message.answer(
+                "✅ عضویت تأیید شد. لینک را دوباره بفرست "
+                "یا نتیجهٔ جست‌وجو را انتخاب کن."
+            )
+        else:
+            await PromotionCard.show(message, result)
+    else:
+        view = await home.read(local_bot_id)
+        if callback_data.action == "home":
+            await show_home(message, view)
+        else:
+            await message.answer(
+                Menu.help(view),
+                parse_mode=ParseMode.HTML,
+                reply_markup=Menu.back(),
+            )
 
 
 async def provider_pick(

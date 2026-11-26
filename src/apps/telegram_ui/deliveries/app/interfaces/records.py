@@ -2,12 +2,13 @@ from collections.abc import Sequence
 from datetime import datetime
 from typing import Protocol
 
+from src.apps.core.users.profiles.domain.models.records import UserProfileModel
 from src.apps.telegram_ui.deliveries.domain.models.records import (
     TelegramDeliveryModel,
 )
 from src.apps.telegram_ui.deliveries.domain.results.records import (
-    DeliveryAccepted,
     DeliveryCheck,
+    DeliverySubmission,
     ReadyDelivery,
 )
 from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
@@ -15,8 +16,8 @@ from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
 
 class ITelegramRequests(Protocol):
     async def submit(
-        self, bot_id: int, profile_id: int, update_id: int, text: str
-    ) -> DeliveryAccepted | None: ...
+        self, bot_id: int, profile: UserProfileModel, update_id: int, text: str
+    ) -> DeliverySubmission: ...
 
     async def check(
         self, bot_id: int, profile_id: int, id: int

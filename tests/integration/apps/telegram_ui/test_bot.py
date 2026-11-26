@@ -139,6 +139,7 @@ async def test_webhook_search_and_links_deliver_originals_once(
                 assert form["secret_token"] == WebhookSecret.derive(token)
                 assert set(loads(str(form["allowed_updates"]))) == {
                     "callback_query",
+                    "chat_member",
                     "inline_query",
                     "message",
                 }

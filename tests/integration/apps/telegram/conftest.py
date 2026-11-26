@@ -64,6 +64,10 @@ class BotPeer:
     packs: dict[str, str] = field(default_factory=dict)
     calls: list[tuple[int, str]] = field(default_factory=list)
     unavailable: set[str] = field(default_factory=set)
+    channels: dict[str, int] = field(default_factory=dict)
+    channel_status: dict[tuple[int, int], str] = field(default_factory=dict)
+    membership_reads: list[tuple[int, int]] = field(default_factory=list)
+    replies: list[tuple[str, str, str]] = field(default_factory=list)
 
     async def request(self, request: web.Request) -> web.Response:
         token = request.match_info["token"]
@@ -88,15 +92,54 @@ class BotPeer:
                 "first_name": f"Bot {id}",
                 "username": f"bot_{id}",
             }
+        elif method == "getChat":
+            username = str(data["chat_id"]).removeprefix("@")
+            result = {
+                "id": self.channels[username],
+                "type": "channel",
+                "title": f"Channel {username}",
+                "username": username,
+                "accent_color_id": 0,
+                "max_reaction_count": 1,
+                "accepted_gift_types": {
+                    "unlimited_gifts": False,
+                    "limited_gifts": False,
+                    "unique_gifts": False,
+                    "premium_subscription": False,
+                    "gifts_from_channels": False,
+                },
+            }
         elif method == "getChatMember":
+            channel = int(str(data["chat_id"]))
+            member = int(str(data["user_id"]))
             user = {
-                "id": int(str(data["user_id"])),
+                "id": member,
                 "is_bot": False,
                 "first_name": "Owner",
             }
             if self.premium.get(id, False):
                 user["is_premium"] = True
-            result = {"status": "member", "user": user}
+            if channel in self.channels.values():
+                self.membership_reads.append((channel, member))
+            status = self.channel_status.get((channel, member), "member")
+            result = {"status": status, "user": user}
+            if status == "creator":
+                result["is_anonymous"] = False
+        elif method in ("sendMessage", "sendPhoto"):
+            self.replies.append(
+                (
+                    method,
+                    str(data.get("text", data.get("photo", ""))),
+                    str(data.get("reply_markup", "")),
+                )
+            )
+            result = {
+                "message_id": len(self.replies),
+                "date": 1900000000,
+                "chat": {"id": int(str(data["chat_id"])), "type": "private"},
+            }
+        elif method == "answerCallbackQuery":
+            result = True
         elif method == "setWebhook":
             self.hooks[id] = {key: str(value) for key, value in data.items()}
             result = True

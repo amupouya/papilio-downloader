@@ -68,6 +68,7 @@ class TelegramBots(Checks[TelegramBotModel]):
         result = await self._save(record)
         return result
 
+    @transactional
     async def access(self, id: int) -> TelegramBotAccess:
         """Materialize the credential for an authorized operation."""
         record = await self.get(id)

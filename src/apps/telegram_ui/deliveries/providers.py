@@ -1,5 +1,8 @@
 from dishka import Provider, Scope, provide
 
+from src.apps.telegram_ui.deliveries.app.commands.admission import (
+    TelegramAdmission,
+)
 from src.apps.telegram_ui.deliveries.app.commands.records import (
     TelegramRequests,
 )
@@ -35,6 +38,7 @@ class TelegramDeliveryProvider(Provider):
     requests = provide(
         TelegramRequests, provides=ITelegramRequests, scope=Scope.REQUEST
     )
+    admission = provide(TelegramAdmission, scope=Scope.REQUEST)
     execution = provide(
         TelegramDeliveryExecution, provides=ITelegramDeliveryExecution
     )
