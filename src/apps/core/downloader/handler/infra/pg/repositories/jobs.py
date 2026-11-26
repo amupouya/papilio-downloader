@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from datetime import timedelta
 
 from papilio.infra.db.repositories.backends.postgresql import (
     PGPersistenceRepository,
@@ -87,11 +88,43 @@ class DownloadJobRepository(PGPersistenceRepository[DownloadJobModel]):
                 col(self.table.id) == download_id,
                 col(self.table.status) == DownloadStatus.READY,
             )
-            .values(status=DownloadStatus.RUNNING)
+            .values(status=DownloadStatus.RUNNING, updated_at=func.now())
             .returning(col(self.table.source_url))
         )
         result = await self.uow.execute(stmt)
         return result.scalar_one_or_none()
+
+    async def mark_stale_running(self, *, age: timedelta, limit: int) -> int:
+        """Mark one bounded batch with no recorded result as unknown.
+
+        Args:
+            age: Minimum time since the claim, measured on the database clock.
+            limit: Maximum number of jobs changed in oldest-first order.
+        Returns:
+            Number of changed rows.
+        """
+        identity = col(self.table.id)
+        updated_at = col(self.table.updated_at)
+        running = col(self.table.status) == DownloadStatus.RUNNING
+        stale = (
+            select(identity)
+            .where(running, updated_at < func.now() - age)
+            .order_by(updated_at, identity)
+            .limit(limit)
+            .with_for_update(skip_locked=True)
+        )
+        stmt = (
+            update(self.table)
+            .where(identity.in_(stale), running)
+            .values(
+                status=DownloadStatus.UNKNOWN,
+                failure="download_execution_stale",
+                updated_at=func.now(),
+            )
+            .returning(identity)
+        )
+        result = await self.uow.execute(stmt)
+        return len(result.scalars().all())
 
     async def finish(
         self,
@@ -100,12 +133,14 @@ class DownloadJobRepository(PGPersistenceRepository[DownloadJobModel]):
         items: list[JobItem],
         failure: str | None,
     ) -> bool:
-        """Persist the ordered outcome only for a previously claimed job."""
+        """Persist results from the one worker that claimed this job."""
         stmt = (
             update(self.table)
             .where(
                 col(self.table.id) == download_id,
-                col(self.table.status) == DownloadStatus.RUNNING,
+                col(self.table.status).in_(
+                    (DownloadStatus.RUNNING, DownloadStatus.UNKNOWN)
+                ),
             )
             .values(status=status, items=items, failure=failure)
             .returning(col(self.table.id))

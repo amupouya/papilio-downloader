@@ -10,3 +10,10 @@ class BrokerConfig:
         subjects=[ready_subject],
         retention=RetentionPolicy.WORK_QUEUE,
     )
+    recovery_schedule = [
+        {
+            "schedule_id": "download-job-recovery",
+            "interval": 60,
+            "kwargs": {"query": {"older_than_seconds": 3600, "limit": 1000}},
+        },
+    ]

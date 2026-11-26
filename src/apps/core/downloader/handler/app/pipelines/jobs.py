@@ -28,8 +28,8 @@ class DownloadJobRunner:
         Returns:
             None after recording its outcome or skipping an existing claim.
         Raises:
-            Exception: An uncertain failure leaves the job running. It must
-                not be restarted because files may have committed.
+            Exception: An uncertain failure leaves the claim for scheduled
+                recovery, which can record an unknown outcome.
         """
         job = await self.jobs.claim(download_id)
         if job is None:

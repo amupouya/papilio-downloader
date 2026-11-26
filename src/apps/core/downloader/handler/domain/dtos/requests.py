@@ -6,6 +6,7 @@ from papilio.types.aliases import (
     PageType,
     PerPageType,
 )
+from pydantic import Field, PositiveInt
 
 from src.apps.core.downloader.handler.domain.status import DownloadStatus
 
@@ -33,3 +34,8 @@ class DownloadJobPage(BaseDTO):
     status: DownloadStatus | None = None
     page: PageType = 1
     per_page: PerPageType = 20
+
+
+class DownloadRecovery(BaseDTO):
+    older_than_seconds: PositiveInt
+    limit: PositiveInt = Field(le=1000)

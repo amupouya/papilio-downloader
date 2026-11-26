@@ -1,9 +1,14 @@
+from datetime import timedelta
+
 from dishka import AsyncContainer
 from papilio.infra.db.tools.decorators import transactional
 from papilio.infra.scopes import Inject, request_scoped
 
 from src.apps.core.downloader.handler.app.interfaces.jobs import (
     IDownloadJobRecords,
+)
+from src.apps.core.downloader.handler.domain.dtos.requests import (
+    DownloadRecovery,
 )
 from src.apps.core.downloader.handler.domain.results.jobs import (
     ClaimedDownload,
@@ -27,6 +32,27 @@ class DownloadJobExecution:
 
     @request_scoped
     @transactional
+    async def recover_running(
+        self,
+        query: DownloadRecovery,
+        *,
+        records: IDownloadJobRecords = Inject(),
+    ) -> int:
+        """Mark a bounded set of jobs with unconfirmed outcomes as unknown.
+
+        Args:
+            query: Minimum running age in seconds and maximum rows per tick.
+            records: Request-owned job repository.
+        Returns:
+            Number of jobs changed.
+        """
+        count = await records.mark_stale_running(
+            age=timedelta(seconds=query.older_than_seconds), limit=query.limit
+        )
+        return count
+
+    @request_scoped
+    @transactional
     async def finish(
         self,
         download_id: int,
@@ -36,6 +62,6 @@ class DownloadJobExecution:
         *,
         records: IDownloadJobRecords = Inject(),
     ) -> None:
-        """Commit the visible final status and outcomes together."""
+        """Commit the worker's observed outcome, including late results."""
         if not await records.finish(download_id, status, items, failure):
             raise RuntimeError("Download is no longer claimed")

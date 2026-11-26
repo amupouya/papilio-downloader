@@ -4,6 +4,7 @@ from enum import StrEnum
 class DownloadStatus(StrEnum):
     READY = "ready"
     RUNNING = "running"
+    UNKNOWN = "unknown"
     STORED = "stored"
     PARTIAL = "partial"
     FAILED = "failed"

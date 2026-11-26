@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from datetime import timedelta
 from typing import Protocol
 
 from papilio.schemas.results import PagedType
@@ -6,6 +7,7 @@ from papilio.schemas.results import PagedType
 from src.apps.core.downloader.handler.domain.dtos.requests import (
     DownloadJobBatch,
     DownloadJobPage,
+    DownloadRecovery,
     DownloadRequest,
     DownloadTextRequest,
 )
@@ -86,6 +88,10 @@ class IDownloadJobRecords(Protocol):
 
     async def claim(self, download_id: int) -> str | None: ...
 
+    async def mark_stale_running(
+        self, *, age: timedelta, limit: int
+    ) -> int: ...
+
     async def finish(
         self,
         download_id: int,
@@ -97,6 +103,8 @@ class IDownloadJobRecords(Protocol):
 
 class IDownloadJobExecution(Protocol):
     async def claim(self, download_id: int) -> ClaimedDownload | None: ...
+
+    async def recover_running(self, query: DownloadRecovery) -> int: ...
 
     async def finish(
         self,
