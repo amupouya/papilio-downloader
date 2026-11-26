@@ -11,7 +11,7 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
 from src.apps.core.downloader.handler.app.interfaces.jobs import (
-    IDownloadHandler,
+    IDownloadJobAdmission,
     IDownloadJobStatus,
 )
 from src.apps.core.downloader.handler.domain.dtos.requests import (
@@ -83,7 +83,7 @@ async def get_job(
 async def post_queue(
     id: IdType,
     profile_id: IdType,
-    handler: FromDishka[IDownloadHandler],
+    handler: FromDishka[IDownloadJobAdmission],
     jobs: FromDishka[IDownloadJobStatus],
 ) -> APIResponse[DownloadAcceptedOutput, None]:
     """Accept forwarding for an existing job without creating another."""
@@ -98,7 +98,7 @@ async def post_queue(
 async def delete_queue(
     id: IdType,
     profile_id: IdType,
-    handler: FromDishka[IDownloadHandler],
+    handler: FromDishka[IDownloadJobAdmission],
     jobs: FromDishka[IDownloadJobStatus],
 ) -> None:
     """Cancel a ready job without interrupting an already claimed transfer."""

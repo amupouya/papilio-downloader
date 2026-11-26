@@ -7,7 +7,6 @@ from src.apps.core.downloader.handler.app.interfaces.jobs import (
 )
 from src.apps.core.downloader.handler.domain.results.jobs import JobItem
 from src.apps.core.downloader.handler.domain.status import DownloadStatus
-from src.apps.core.downloader.links.app.interfaces.queries import ILinkQueries
 from src.apps.core.downloader.links.domain.errors import LinkError
 from src.shared.media.errors import MediaSourceError
 
@@ -15,11 +14,9 @@ from src.shared.media.errors import MediaSourceError
 class DownloadJobRunner:
     def __init__(
         self,
-        links: ILinkQueries,
         jobs: IDownloadJobExecution,
         download: IDownload,
     ) -> None:
-        self.links = links
         self.jobs = jobs
         self.download = download
 
@@ -41,8 +38,7 @@ class DownloadJobRunner:
         stored = 0
         failure = None
         try:
-            target = await self.links.resolve_final(job.source_url)
-            async for item in self.download.store(target):
+            async for item in self.download.store(job.source_url):
                 if item.kind == "stored":
                     stored += 1
                     items.append(
@@ -54,10 +50,7 @@ class DownloadJobRunner:
                     )
         except (DownloadRouteError, LinkError, MediaSourceError) as error:
             failure = str(error)
-        if not stored:
-            status = DownloadStatus.FAILED
-        elif stored != len(items) or failure is not None:
-            status = DownloadStatus.PARTIAL
-        else:
-            status = DownloadStatus.STORED
+        status = DownloadStatus.from_outcome(
+            stored=stored, total=len(items), failure=failure
+        )
         await self.jobs.finish(download_id, status, items, failure)

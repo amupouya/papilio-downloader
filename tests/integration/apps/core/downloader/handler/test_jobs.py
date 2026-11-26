@@ -8,6 +8,7 @@ from pathlib import Path
 import nats
 import pytest
 from dishka import Provider, Scope, provide
+from papilio.infra.db.transaction import active_transaction
 
 from src.apps.core.downloader.download.app.interfaces.preparation import (
     IDownloadPreparation,
@@ -16,7 +17,7 @@ from src.apps.core.downloader.download.domain.results.selections import (
     SelectedAsset,
 )
 from src.apps.core.downloader.handler.app.interfaces.jobs import (
-    IDownloadHandler,
+    IDownloadJobAdmission,
     IDownloadJobStatus,
 )
 from src.apps.core.downloader.handler.domain.dtos.requests import (
@@ -66,6 +67,7 @@ async def test_jetstream_stores_one_owned_job_even_on_duplicate_delivery(
         async def prepare(
             self, target: LinkTarget
         ) -> AsyncGenerator[SelectedAsset]:
+            assert active_transaction() is None
             assert target.url == source_url
             for i in range(1, 4):
                 yield SelectedAsset(
@@ -82,6 +84,7 @@ async def test_jetstream_stores_one_owned_job_even_on_duplicate_delivery(
     class Media:
         @asynccontextmanager
         async def open(self, asset: MediaAsset) -> AsyncGenerator[MediaBody]:
+            assert active_transaction() is None
             seen.append(asset.url)
             original = payload(asset.url)
 
@@ -125,7 +128,7 @@ async def test_jetstream_stores_one_owned_job_even_on_duplicate_delivery(
                 await configs.save(
                     StorageConfigWrite(backend=StorageBackend.LOCAL)
                 )
-            handler = await request.get(IDownloadHandler)
+            handler = await request.get(IDownloadJobAdmission)
             download_id = await handler.submit(
                 DownloadRequest(profile_id=owner.id, url=source_url)
             )

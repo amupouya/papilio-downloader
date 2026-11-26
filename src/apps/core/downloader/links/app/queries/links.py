@@ -38,10 +38,25 @@ class LinkQueries:
 
     async def resolve_final(self, url: str) -> LinkTarget:
         """Classify one input and follow it only if it is an opaque link."""
-        target = self.resolve(url)
-        if target.operation is LinkOperation.REDIRECT:
-            target = await self.follow(target)
-        return target
+        current = self.resolve(url)
+        channel = current.channel
+        seen: set[str] = set()
+        for _ in range(self._MAX_REDIRECTS):
+            if current.operation is not LinkOperation.REDIRECT:
+                return current
+            if current.url in seen:
+                raise LinkError("short_link_cycle")
+            seen.add(current.url)
+            location = await self.redirects.location(current.url)
+            current = self.resolve(location)
+            if (
+                channel is not DownloadChannel.PH
+                and current.channel is not channel
+            ):
+                raise LinkError("unexpected_short_link_destination")
+        if current.operation is LinkOperation.REDIRECT:
+            raise LinkError("short_link_redirect_limit")
+        return current
 
     def scan(self, text: str) -> tuple[LinkMatch, ...]:
         """Keep URL matches and failures in their original message order."""
@@ -54,24 +69,3 @@ class LinkQueries:
             else:
                 matches.append(LinkMatch(offset, target=target))
         return tuple(matches)
-
-    async def follow(self, target: LinkTarget) -> LinkTarget:
-        """Follow opaque shorteners to a concrete source."""
-        current = self.resolve(target.url)
-        channel = current.channel
-        seen: set[str] = set()
-        for _ in range(self._MAX_REDIRECTS):
-            if current.operation is not LinkOperation.REDIRECT:
-                return current
-            if current.url in seen:
-                raise LinkError("short_link_cycle")
-            seen.add(current.url)
-            current = self.resolve(await self.redirects.location(current.url))
-            if (
-                channel is not DownloadChannel.PH
-                and current.channel is not channel
-            ):
-                raise LinkError("unexpected_short_link_destination")
-        if current.operation is LinkOperation.REDIRECT:
-            raise LinkError("short_link_redirect_limit")
-        return current

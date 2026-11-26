@@ -341,7 +341,7 @@ async def test_opaque_links_follow_only_redirect_hops() -> None:
         {source: intermediate, intermediate: destination}
     )
     links = _queries(redirect)
-    result = await links.follow(links.resolve(source))
+    result = await links.resolve_final(source)
     assert result.operation is Op.VIDEO
     assert result.identity == "jNQXAC9IVRw"
     assert redirect.calls == [source, intermediate]
@@ -353,6 +353,6 @@ async def test_redirect_cycle_and_source_mismatch_are_distinct() -> None:
     redirect = RedirectFixture({a: b, b: a, source: "https://example.org/"})
     links = _queries(redirect)
     with pytest.raises(LinkError, match="short_link_cycle"):
-        await links.follow(links.resolve(a))
+        await links.resolve_final(a)
     with pytest.raises(LinkError, match="unexpected_short_link_destination"):
-        await links.follow(links.resolve(source))
+        await links.resolve_final(source)

@@ -8,7 +8,7 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
 )
 from src.apps.core.downloader.download.domain.errors import DownloadRouteError
 from src.apps.core.downloader.handler.app.interfaces.jobs import (
-    IDownloadHandler,
+    IDownloadJobAdmission,
 )
 from src.apps.core.downloader.handler.domain.dtos.requests import (
     DownloadRequest,
@@ -34,7 +34,7 @@ router = APIRouter(
 )
 async def post_job(
     data: DownloadRequest,
-    handler: FromDishka[IDownloadHandler],
+    handler: FromDishka[IDownloadJobAdmission],
 ) -> APIResponse[DownloadAcceptedOutput, None]:
     """Accept one job durably without waiting for the broker."""
     try:
@@ -56,7 +56,7 @@ async def post_job(
 async def post_text(
     data: DownloadTextRequest,
     response: Response,
-    handler: FromDishka[IDownloadHandler],
+    handler: FromDishka[IDownloadJobAdmission],
 ) -> APIResponse[DownloadSubmissionOutput, None]:
     """Register text links independently and preserve their original order."""
     try:

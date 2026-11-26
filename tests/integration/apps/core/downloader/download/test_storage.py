@@ -18,7 +18,6 @@ from src.apps.core.downloader.download.domain.results.files import (
 from src.apps.core.downloader.download.domain.results.selections import (
     SelectedAsset,
 )
-from src.apps.core.downloader.links.app.interfaces.queries import ILinkQueries
 from src.apps.core.downloader.links.domain.results.targets import LinkTarget
 from src.apps.core.downloader.media.app.interfaces.downloads import (
     IDownloaderMedia,
@@ -102,11 +101,10 @@ async def test_stores_original_members_in_order_and_leaves_no_partial_file(
             await configs.save(
                 StorageConfigWrite(backend=StorageBackend.LOCAL)
             )
-        links = await container.get(ILinkQueries)
         pipeline = await container.get(IDownload)
         stored = await container.get(IFileDownload)
-        target = links.resolve("https://www.instagram.com/p/abc123/")
-        results = [r async for r in pipeline.store(target)]
+        url = "https://www.instagram.com/p/abc123/"
+        results = [item async for item in pipeline.store(url)]
         assert [r.position for r in results] == list(range(1, len(assets) + 1))
         assert opened == closed == list(originals)
         for result, asset in zip(results, assets, strict=True):

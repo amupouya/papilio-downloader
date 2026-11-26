@@ -1,5 +1,8 @@
 from dishka import Provider, Scope, provide
 
+from src.apps.core.downloader.links.app.commands.resolution import (
+    LinkResolution,
+)
 from src.apps.core.downloader.links.app.interfaces.parsers import (
     ITextLinkParser,
     IURLParser,
@@ -13,9 +16,6 @@ from src.apps.core.downloader.links.app.interfaces.services import (
     ILinkResolution,
 )
 from src.apps.core.downloader.links.app.queries.links import LinkQueries
-from src.apps.core.downloader.links.app.services.resolution import (
-    LinkResolution,
-)
 from src.apps.core.downloader.links.infra.http.redirects import LinkRedirect
 from src.apps.core.downloader.links.infra.routes.selection import LinkRouter
 from src.apps.core.downloader.links.infra.urls.parsers import (

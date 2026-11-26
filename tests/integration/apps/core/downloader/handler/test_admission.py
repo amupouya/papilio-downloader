@@ -9,7 +9,7 @@ from sqlalchemy import delete, event, select
 from sqlmodel import col
 
 from src.apps.core.downloader.handler.app.interfaces.jobs import (
-    IDownloadHandler,
+    IDownloadJobAdmission,
     IDownloadJobExecution,
     IDownloadJobStatus,
 )
@@ -69,7 +69,7 @@ async def test_admits_independent_links_and_exposes_only_owned_statuses(
             stranger = await profiles.register(
                 BotUserStart(telegram_user_id=67532111, first_name="Stranger")
             )
-        handler = await request.get(IDownloadHandler)
+        handler = await request.get(IDownloadJobAdmission)
         statuses = await request.get(IDownloadJobStatus)
         jobs = await container.get(IDownloadJobExecution)
         database = await container.get(DBConnection[PGUnitOfWork])
@@ -194,7 +194,7 @@ async def test_admits_independent_links_and_exposes_only_owned_statuses(
 
         async def cancel_from_request() -> bool:
             async with container() as isolated:
-                scoped = await isolated.get(IDownloadHandler)
+                scoped = await isolated.get(IDownloadJobAdmission)
                 return await scoped.cancel_ready(owner.id, ids[2])
 
         cancelled_by_owner, claim = await gather(
@@ -220,7 +220,7 @@ async def test_rolls_back_the_job_when_outbox_insert_fails(
             profile = await profiles.register(
                 BotUserStart(telegram_user_id=67532112, first_name="Owner")
             )
-        handler = await request.get(IDownloadHandler)
+        handler = await request.get(IDownloadJobAdmission)
         database = await container.get(DBConnection[PGUnitOfWork])
 
         def reject_insert(

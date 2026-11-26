@@ -7,17 +7,13 @@ from src.apps.core.downloader.handler.app.executions.jobs import (
     DownloadJobExecution,
 )
 from src.apps.core.downloader.handler.app.interfaces.jobs import (
-    IDownloadHandler,
     IDownloadJobAdmission,
     IDownloadJobExecution,
     IDownloadJobRecords,
     IDownloadJobRunner,
     IDownloadJobStatus,
 )
-from src.apps.core.downloader.handler.app.pipelines.admission import (
-    DownloadHandler,
-)
-from src.apps.core.downloader.handler.app.pipelines.execution import (
+from src.apps.core.downloader.handler.app.pipelines.jobs import (
     DownloadJobRunner,
 )
 from src.apps.core.downloader.handler.app.queries.jobs import (
@@ -44,8 +40,5 @@ class DownloadHandlerProvider(Provider):
     jobs = provide(DownloadJobExecution, provides=IDownloadJobExecution)
     status = provide(
         DownloadJobQueries, provides=IDownloadJobStatus, scope=Scope.REQUEST
-    )
-    handler = provide(
-        DownloadHandler, provides=IDownloadHandler, scope=Scope.REQUEST
     )
     runner = provide(DownloadJobRunner, provides=IDownloadJobRunner)

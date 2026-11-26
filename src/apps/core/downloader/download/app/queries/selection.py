@@ -14,6 +14,8 @@ from src.apps.core.downloader.links.domain.results.targets import LinkTarget
 
 
 class DownloadPreparation:
+    _MAX_SOURCE_REDIRECTS = 5
+
     def __init__(
         self, sources: list[IDownloadSource], links: ILinkQueries
     ) -> None:
@@ -37,7 +39,7 @@ class DownloadPreparation:
             MediaSourceError: The selected source could not resolve the media.
         """
         visited: set[str] = set()
-        for _ in range(6):
+        for redirects_followed in range(self._MAX_SOURCE_REDIRECTS + 1):
             DownloadRouting.check_operation(target.operation)
             source = self.sources.get(target.channel)
             if source is None:
@@ -54,5 +56,7 @@ class DownloadPreparation:
                     yield item
             if redirect is None:
                 return
+            if redirects_followed == self._MAX_SOURCE_REDIRECTS:
+                break
             target = await self.links.resolve_final(redirect)
         raise DownloadRouteError("download_redirect_limit")

@@ -12,10 +12,10 @@ from src.apps.core.downloader.download.app.interfaces.sources import (
 from src.apps.core.downloader.download.app.interfaces.storage import (
     IDownloadFileStorage,
 )
-from src.apps.core.downloader.download.app.pipelines.storage import (
+from src.apps.core.downloader.download.app.pipelines.downloads import (
     DownloadPipeline,
 )
-from src.apps.core.downloader.download.app.services.preparation import (
+from src.apps.core.downloader.download.app.queries.selection import (
     DownloadPreparation,
 )
 from src.apps.core.downloader.download.infra.storage.files import (

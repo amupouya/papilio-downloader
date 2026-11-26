@@ -22,7 +22,7 @@ from src.apps.core.downloader.handler.domain.results.jobs import (
 from src.apps.core.downloader.handler.domain.status import DownloadStatus
 
 
-class IDownloadHandler(Protocol):
+class IDownloadJobAdmission(Protocol):
     async def submit(self, request: DownloadRequest) -> int: ...
 
     async def submit_text(
@@ -92,22 +92,6 @@ class IDownloadJobRecords(Protocol):
         status: DownloadStatus,
         items: list[JobItem],
         failure: str | None,
-    ) -> bool: ...
-
-
-class IDownloadJobAdmission(Protocol):
-    async def register(self, profile_id: int, source_url: str) -> int: ...
-
-    async def register_batch(
-        self, profile_id: int, source_urls: tuple[str, ...]
-    ) -> tuple[int, ...]: ...
-
-    async def enqueue_ready(
-        self, profile_id: int, download_id: int
-    ) -> bool: ...
-
-    async def cancel_ready(
-        self, profile_id: int, download_id: int
     ) -> bool: ...
 
 

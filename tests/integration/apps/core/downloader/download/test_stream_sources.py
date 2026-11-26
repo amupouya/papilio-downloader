@@ -28,11 +28,15 @@ from src.apps.core.downloader.credentials.app.interfaces.cookies import (
 from src.apps.core.downloader.download.app.interfaces.preparation import (
     IDownloadPreparation,
 )
+from src.apps.core.downloader.download.domain.errors import DownloadRouteError
 from src.apps.core.downloader.download.domain.results.selections import (
     SelectedAsset,
     UnavailableAsset,
 )
 from src.apps.core.downloader.links.app.interfaces.queries import ILinkQueries
+from src.apps.core.downloader.links.app.interfaces.redirects import (
+    ILinkRedirect,
+)
 from src.bootstrap.api import create_api_app
 from src.settings.config import DownloaderSettings
 from src.shared.enums.channels import DownloadChannel
@@ -98,6 +102,52 @@ async def test_ph_redirect_reclassifies_and_borrows_one_open_file(
         ("open", file_url),
         ("close", file_url),
     ]
+
+
+async def test_source_redirect_limit_does_not_resolve_another_link(
+    settings: DownloaderSettings,
+) -> None:
+    base = "https://files.example.org"
+    visited: list[str] = []
+
+    class Files:
+        @asynccontextmanager
+        async def open(
+            self, url: str, *, max_bytes: int
+        ) -> AsyncGenerator[FileSource]:
+            visited.append(url)
+            destination = (
+                f"{base}/{len(visited)}"
+                if len(visited) <= 5
+                else "https://t.co/next"
+            )
+            yield SourceRedirect(destination)
+
+    class Redirects:
+        async def location(self, url: str) -> str:
+            pytest.fail(
+                f"Unexpected request past source redirect limit: {url}"
+            )
+
+    class Fixtures(Provider):
+        files = provide(
+            Files, scope=Scope.APP, provides=IFileSource, override=True
+        )
+        redirects = provide(
+            Redirects, scope=Scope.APP, provides=ILinkRedirect, override=True
+        )
+
+    app = create_api_app(settings, providers=(Fixtures(),))
+    async with app.router.lifespan_context(app):
+        links = await app.state.dishka_container.get(ILinkQueries)
+        preparation = await app.state.dishka_container.get(
+            IDownloadPreparation
+        )
+        with pytest.raises(
+            DownloadRouteError, match="download_redirect_limit"
+        ):
+            await anext(preparation.prepare(links.resolve(f"{base}/0")))
+    assert visited == [f"{base}/{index}" for index in range(6)]
 
 
 async def test_spotify_handoff_is_lazy_and_keeps_missing_positions(

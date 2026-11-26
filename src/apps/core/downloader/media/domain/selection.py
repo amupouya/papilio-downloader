@@ -2,19 +2,24 @@ from src.apps.core.downloader.media.domain.results.manifests import (
     HLSVariant,
     StreamTrack,
 )
+from src.shared.enums.manifests import ManifestFormat
 from src.shared.enums.media import MediaKind
 from src.shared.media.errors import MediaSourceError
+from src.shared.media.results import MediaAsset
 
 
 class MediaSelection:
     @classmethod
     def split_mp4(
-        cls, tracks: tuple[StreamTrack, ...]
+        cls, asset: MediaAsset, tracks: tuple[StreamTrack, ...]
     ) -> tuple[StreamTrack, StreamTrack] | None:
-        if {track.media_type for track in tracks} != {
-            "video/mp4",
-            "audio/mp4",
-        }:
+        if (
+            asset.manifest is not ManifestFormat.DASH
+            or asset.kind is not MediaKind.VIDEO
+            or asset.extension != "mp4"
+            or {track.media_type for track in tracks}
+            != {"video/mp4", "audio/mp4"}
+        ):
             return None
         videos = tuple(
             track for track in tracks if track.media_type == "video/mp4"
@@ -23,6 +28,20 @@ class MediaSelection:
             cls.select_complete_track(videos, MediaKind.VIDEO),
             cls.select_complete_track(tracks, MediaKind.AUDIO),
         )
+
+    @classmethod
+    def complete_track(
+        cls, asset: MediaAsset, tracks: tuple[StreamTrack, ...]
+    ) -> StreamTrack:
+        if (
+            asset.manifest is ManifestFormat.DASH
+            and asset.kind is MediaKind.AUDIO
+            and asset.extension in {"m4a", "mp4"}
+        ):
+            tracks = tuple(
+                track for track in tracks if track.media_type == "audio/mp4"
+            )
+        return cls.select_complete_track(tracks, asset.kind)
 
     @staticmethod
     def select_hls_variant(
