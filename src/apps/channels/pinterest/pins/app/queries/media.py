@@ -12,11 +12,13 @@ class PinterestPins:
     async def pin(self, pin_id: str) -> MediaCollection:
         """Read the original file or ordered media from a pin."""
         check_pin_code(pin_id)
-        return await self.catalogue.read(
+        result = await self.catalogue.read(
             f"https://www.pinterest.com/pin/{pin_id}/"
         )
+        return result
 
     async def short_link(self, code: str) -> MediaCollection:
         """Resolve a Pinterest short link through the native pin resolver."""
         check_pin_code(code)
-        return await self.catalogue.read(f"https://pin.it/{code}")
+        result = await self.catalogue.read(f"https://pin.it/{code}")
+        return result

@@ -10,4 +10,5 @@ class XPosts:
     async def post(self, status_id: str) -> MediaCollection:
         """Read original tweet media in post order."""
         check_status_id(status_id)
-        return await self.catalogue.read(status_id)
+        result = await self.catalogue.read(status_id)
+        return result

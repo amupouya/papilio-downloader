@@ -76,22 +76,26 @@ class FileUploadPipeline:
         if connection is None:
             path = await self.local.save_if_absent(staged)
             if path is None:
-                return None
-            return FileContentModel(
-                sha256=staged.sha256,
-                nonce=staged.nonce,
-                fingerprint=staged.fingerprint,
-                size_bytes=staged.size_bytes,
-                backend=StorageBackend.LOCAL,
-                storage_key=str(path),
-            )
+                result = None
+            else:
+                result = FileContentModel(
+                    sha256=staged.sha256,
+                    nonce=staged.nonce,
+                    fingerprint=staged.fingerprint,
+                    size_bytes=staged.size_bytes,
+                    backend=StorageBackend.LOCAL,
+                    storage_key=str(path),
+                )
 
-        config = connection.config
-        key = await self.s3.save_if_absent(
-            staged,
-            config,
-            storage_key=staged.storage_key,
-        )
-        if key is None:
-            return None
-        return UploadedContent.s3(staged, connection, key)
+        else:
+            config = connection.config
+            key = await self.s3.save_if_absent(
+                staged,
+                config,
+                storage_key=staged.storage_key,
+            )
+            if key is None:
+                result = None
+            else:
+                result = UploadedContent.s3(staged, connection, key)
+        return result

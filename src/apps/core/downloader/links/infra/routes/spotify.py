@@ -31,28 +31,31 @@ class SpotifyLinkParser:
     @classmethod
     def parse(cls, address: LinkAddress) -> LinkTarget:
         channel = DownloadChannel.SPOTIFY
-        if address.host in {"spotify.link", "spoti.fi"}:
-            match address.parts:
-                case [code]:
-                    key = LinkIdentity.require(code, r"[A-Za-z0-9_-]{1,80}")
-                    return LinkTarget(channel, Op.REDIRECT, address.url, key)
-            raise LinkError("unsupported_spotify_link")
         parts = address.parts
-        if parts and re.fullmatch(
-            r"intl-[a-zA-Z]{2}(?:-[a-zA-Z]{2})?", parts[0]
-        ):
-            parts = parts[1:]
-        if parts == ("embed",):
-            uri = cls.uri_parts(address.parameter("uri") or "")
-            if uri is not None:
-                return LinkTarget(channel, Op(uri[0]), address.url, uri[1])
-        if parts and parts[0] == "embed":
-            parts = parts[1:]
-        match parts:
-            case [(("track" | "album" | "playlist") as kind), code]:
+        if address.host in {"spotify.link", "spoti.fi"}:
+            if len(parts) != 1:
+                raise LinkError("unsupported_spotify_link")
+            operation = Op.REDIRECT
+            key = LinkIdentity.require(parts[0], r"[A-Za-z0-9_-]{1,80}")
+        else:
+            if parts and re.fullmatch(
+                r"intl-[a-zA-Z]{2}(?:-[a-zA-Z]{2})?", parts[0]
+            ):
+                parts = parts[1:]
+            if parts == ("embed",) and (
+                uri := cls.uri_parts(address.parameter("uri") or "")
+            ):
+                kind, key = uri
+                operation = Op(kind)
+            else:
+                if parts and parts[0] == "embed":
+                    parts = parts[1:]
+                match parts:
+                    case [("track" | "album" | "playlist") as resource, code]:
+                        operation = Op(resource)
+                    case ["user", _, "playlist", code]:
+                        operation = Op.PLAYLIST
+                    case _:
+                        raise LinkError("unsupported_spotify_link")
                 key = LinkIdentity.require(code, r"[A-Za-z0-9]{22}")
-                return LinkTarget(channel, Op(kind), address.url, key)
-            case ["user", _, "playlist", code]:
-                key = LinkIdentity.require(code, r"[A-Za-z0-9]{22}")
-                return LinkTarget(channel, Op.PLAYLIST, address.url, key)
-        raise LinkError("unsupported_spotify_link")
+        return LinkTarget(channel, operation, address.url, key)

@@ -22,7 +22,8 @@ class InstagramReelFeed:
         self, highlight_id: str, member_id: str | None
     ) -> MediaCollection:
         """Read the full public highlight directly by ID."""
-        return await self._read(f"highlight:{highlight_id}", member_id)
+        result = await self._read(f"highlight:{highlight_id}", member_id)
+        return result
 
     async def _read(
         self, reel_id: str, member_id: str | None

@@ -24,53 +24,39 @@ class TikTokLinkParser:
     @classmethod
     def parse(cls, address: LinkAddress) -> LinkTarget:
         channel = DownloadChannel.TIKTOK
-        if address.host in {"vm.tiktok.com", "vt.tiktok.com"}:
-            match address.parts:
-                case [code]:
-                    key = LinkIdentity.require(code, r"[A-Za-z0-9_]{1,48}")
-                    return LinkTarget(
-                        channel,
-                        Op.SHORT_LINK,
-                        address.url,
-                        key,
-                        short_variant=address.host[:2],
-                    )
-            raise LinkError("unsupported_tiktok_link")
-        match address.parts:
-            case ["t", code]:
+        variant = user = None
+        match address.host, address.parts:
+            case ("vm.tiktok.com" | "vt.tiktok.com") as short, [code]:
+                operation, variant = Op.SHORT_LINK, short[:2]
                 key = LinkIdentity.require(code, r"[A-Za-z0-9_]{1,48}")
-                return LinkTarget(
-                    channel,
-                    Op.SHORT_LINK,
-                    address.url,
-                    key,
-                    short_variant="web",
-                )
-            case [owner, "video", code] if owner.startswith("@"):
+            case (("vm.tiktok.com" | "vt.tiktok.com"), _):
+                raise LinkError("unsupported_tiktok_link")
+            case _, ["t", code]:
+                operation, variant = Op.SHORT_LINK, "web"
+                key = LinkIdentity.require(code, r"[A-Za-z0-9_]{1,48}")
+            case _, [owner, "video", code] if owner.startswith("@"):
                 user = LinkIdentity.require(owner[1:], r"[A-Za-z0-9_.]{1,40}")
-                return LinkTarget(
-                    channel,
+                operation, key = (
                     Op.VIDEO,
-                    address.url,
                     LinkIdentity.require(code, cls._VIDEO),
-                    owner=user,
                 )
-            case (
+            case _, (
                 ["share", "video", code]
                 | ["embed", "v2", code]
                 | ["embed", code]
             ):
-                return LinkTarget(
-                    channel,
-                    Op.VIDEO_SHARE,
-                    address.url,
-                    LinkIdentity.require(code, cls._VIDEO),
-                )
-            case ["v", filename] if filename.endswith(".html"):
-                return LinkTarget(
-                    channel,
-                    Op.VIDEO_SHARE,
-                    address.url,
-                    LinkIdentity.require(filename[:-5], cls._VIDEO),
-                )
-        raise LinkError("unsupported_tiktok_link")
+                operation = Op.VIDEO_SHARE
+                key = LinkIdentity.require(code, cls._VIDEO)
+            case _, ["v", filename] if filename.endswith(".html"):
+                operation = Op.VIDEO_SHARE
+                key = LinkIdentity.require(filename[:-5], cls._VIDEO)
+            case _:
+                raise LinkError("unsupported_tiktok_link")
+        return LinkTarget(
+            channel,
+            operation,
+            address.url,
+            key,
+            owner=user,
+            short_variant=variant,
+        )

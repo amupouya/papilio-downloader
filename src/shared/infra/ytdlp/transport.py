@@ -93,7 +93,8 @@ class ExtractionTransport:
                 method, url, headers=hop_headers, data=data
             ) as response:
                 if response.status not in REDIRECT_STATUSES:
-                    return await self._response(response)
+                    result = await self._response(response)
+                    return result
                 target = self.http.redirect(response)
                 if response.status == 303 or (
                     method == "POST" and response.status in {301, 302}
@@ -127,23 +128,28 @@ class ExtractionTransport:
                 and path.endswith("/AudioSpaceById")
             )
             if target.port == 443 and (api or graphql):
-                return headers
-            return {
-                key: value
-                for key, value in headers.items()
-                if key not in _X_GUEST_HEADERS
-            }
-        if self.cookies is None:
-            return headers
-        host = self.http.urls.parse(url).raw_host
-        outbound = headers.copy()
-        if host not in _YOUTUBE_AUTH_HOSTS:
-            for key in _YOUTUBE_AUTH_HEADERS:
-                outbound.pop(key, None)
-        if host == "youtube.com" or (host and host.endswith(".youtube.com")):
-            if cookie := self.cookies.get_cookie_header(url):
-                outbound["cookie"] = cookie
-        return outbound
+                result = headers
+            else:
+                result = {
+                    key: value
+                    for key, value in headers.items()
+                    if key not in _X_GUEST_HEADERS
+                }
+        elif self.cookies is None:
+            result = headers
+        else:
+            host = self.http.urls.parse(url).raw_host
+            outbound = headers.copy()
+            if host not in _YOUTUBE_AUTH_HOSTS:
+                for key in _YOUTUBE_AUTH_HEADERS:
+                    outbound.pop(key, None)
+            if host == "youtube.com" or (
+                host and host.endswith(".youtube.com")
+            ):
+                if cookie := self.cookies.get_cookie_header(url):
+                    outbound["cookie"] = cookie
+            result = outbound
+        return result
 
     def _check_host(self, url: str) -> None:
         target = self.http.urls.parse(url)

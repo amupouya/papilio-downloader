@@ -22,7 +22,7 @@ class HighlightsCatalogue:
     ) -> MediaCollection:
         """Extract original highlights from its native provider route."""
         try:
-            return await self.feed.highlight(highlight_id, media_id)
+            result = await self.feed.highlight(highlight_id, media_id)
         except MediaSourceError as error:
             if str(error) not in {
                 "catalogue_http_401",
@@ -32,16 +32,17 @@ class HighlightsCatalogue:
                 "transfer_failed",
             }:
                 raise
-        if media_id is None:
-            path = f"stories/highlights/{highlight_id}/"
-        else:
-            share_id = (
-                urlsafe_b64encode(f"highlight:{highlight_id}".encode())
-                .decode()
-                .rstrip("=")
+            if media_id is None:
+                path = f"stories/highlights/{highlight_id}/"
+            else:
+                share_id = (
+                    urlsafe_b64encode(f"highlight:{highlight_id}".encode())
+                    .decode()
+                    .rstrip("=")
+                )
+                path = f"s/{share_id}?story_media_id={media_id}"
+            result = await self.gallery.read(
+                instagram_request(path, subcategory="highlights"),
+                media_hosts=INSTAGRAM_MEDIA_HOSTS,
             )
-            path = f"s/{share_id}?story_media_id={media_id}"
-        return await self.gallery.read(
-            instagram_request(path, subcategory="highlights"),
-            media_hosts=INSTAGRAM_MEDIA_HOSTS,
-        )
+        return result

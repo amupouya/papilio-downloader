@@ -45,20 +45,15 @@ class PinterestLinkParser:
     @classmethod
     def parse(cls, address: LinkAddress) -> LinkTarget:
         channel = DownloadChannel.PINTEREST
-        if address.host == "pin.it":
-            match address.parts:
-                case [code]:
-                    return LinkTarget(
-                        channel,
-                        Op.SHORT_LINK,
-                        address.url,
-                        LinkIdentity.require(code, cls._CODE),
-                    )
-            raise LinkError("unsupported_pinterest_link")
-        match address.parts:
-            case ["pin", code] | ["pin", code, "sent"]:
+        match address.host, address.parts:
+            case "pin.it", [code]:
+                operation = Op.SHORT_LINK
+                key = LinkIdentity.require(code, cls._CODE)
+            case "pin.it", _:
+                raise LinkError("unsupported_pinterest_link")
+            case _, (["pin", code] | ["pin", code, "sent"]):
                 operation, key = Op.PIN, LinkIdentity.require(code, cls._CODE)
-            case ["search"] | ["search", "pins"]:
+            case _, (["search"] | ["search", "pins"]):
                 operation, key = (
                     Op.SEARCH,
                     LinkIdentity.search_query(address.parameter("q")),

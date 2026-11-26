@@ -55,17 +55,19 @@ class LinkRouter:
     def route(cls, address: LinkAddress) -> LinkTarget:
         parser = cls._ROUTES.get(address.host)
         if parser is not None:
-            return parser(address)
-        if address.host in cls._SHORTENERS:
+            result = parser(address)
+        elif address.host in cls._SHORTENERS:
             if len(address.parts) != 1:
                 raise LinkError("unsupported_short_link")
             key = LinkIdentity.require(
                 address.parts[0], r"[A-Za-z0-9_-]{1,100}"
             )
-            return LinkTarget(
+            result = LinkTarget(
                 DownloadChannel.PH, Op.REDIRECT, address.url, key
             )
-        return cls._public_source(address)
+        else:
+            result = cls._public_source(address)
+        return result
 
     @staticmethod
     def _public_source(address: LinkAddress) -> LinkTarget:

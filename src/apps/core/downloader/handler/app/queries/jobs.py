@@ -55,7 +55,9 @@ class DownloadJobQueries:
         """Read owned jobs once, in first-requested order, omitting missing."""
         ids = tuple(dict.fromkeys(request.ids))
         if not ids:
-            return ()
-        jobs = await self.records.find_owned_ids(profile_id, ids)
-        by_id = {job.id: job for job in jobs}
-        return tuple(by_id[id] for id in ids if id in by_id)
+            result = ()
+        else:
+            jobs = await self.records.find_owned_ids(profile_id, ids)
+            by_id = {job.id: job for job in jobs}
+            result = tuple(by_id[id] for id in ids if id in by_id)
+        return result

@@ -20,15 +20,17 @@ class PostsCatalogue:
             path == "p"
             and (media := await self.embed.read("p", code)) is not None
         ):
-            return media
-        if (
+            result = media
+        elif (
             path == "share/p"
             and (media := await self.embed.shared("p", code)) is not None
         ):
-            return media
-        path = f"{path}/{code}/"
-        media = await self.gallery.read(
-            instagram_request(path, subcategory="post"),
-            media_hosts=INSTAGRAM_MEDIA_HOSTS,
-        )
-        return media
+            result = media
+        else:
+            path = f"{path}/{code}/"
+            media = await self.gallery.read(
+                instagram_request(path, subcategory="post"),
+                media_hosts=INSTAGRAM_MEDIA_HOSTS,
+            )
+            result = media
+        return result

@@ -33,7 +33,8 @@ class PinnedRequest(ClientRequest):
             authority = self.original_url.host_port_subcomponent
             assert authority is not None
             self.headers["Host"] = authority
-        return await super().send(conn)
+        result = await super().send(conn)
+        return result
 
 
 class ProxyHTTPClient(PublicHTTPClient):
@@ -93,11 +94,15 @@ class ProxyHTTPClient(PublicHTTPClient):
             literal = None
         if literal is not None:
             check_public_ip(host)
-            return str(literal)
-        if entry := self.cache.get(host):
-            if entry[1] > monotonic():
-                return entry[0]
+            address = str(literal)
+        elif (entry := self.cache.get(host)) and entry[1] > monotonic():
+            address = entry[0]
+        else:
+            address = await self.query_dns(host)
+        return address
 
+    async def query_dns(self, host: str) -> str:
+        """Query the configured DNS endpoint and cache a verified address."""
         try:
             async with self.session.get(
                 self._DNS,

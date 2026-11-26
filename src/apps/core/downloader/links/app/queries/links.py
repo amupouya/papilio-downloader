@@ -43,7 +43,7 @@ class LinkQueries:
         seen: set[str] = set()
         for _ in range(self._MAX_REDIRECTS):
             if current.operation is not LinkOperation.REDIRECT:
-                return current
+                break
             if current.url in seen:
                 raise LinkError("short_link_cycle")
             seen.add(current.url)

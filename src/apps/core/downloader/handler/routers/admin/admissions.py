@@ -71,8 +71,12 @@ async def post_text(
         ) from None
     output = DownloadSubmissionOutput.from_objs(submissions)
     if any(item.download_id is not None for item in submissions):
-        return APIResponse[DownloadSubmissionOutput, None].from_data(output)
-    response.status_code = 400
-    return APIResponse[DownloadSubmissionOutput, None](
-        success=False, message_code="no_accepted_download_links", data=output
-    )
+        result = APIResponse[DownloadSubmissionOutput, None].from_data(output)
+    else:
+        response.status_code = 400
+        result = APIResponse[DownloadSubmissionOutput, None](
+            success=False,
+            message_code="no_accepted_download_links",
+            data=output,
+        )
+    return result

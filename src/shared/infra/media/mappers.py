@@ -29,8 +29,10 @@ class MediaSourceMapper:
     @classmethod
     def artwork(cls, url: str | None, hosts: tuple[str, ...]) -> str | None:
         if url and cls._valid_url(url, hosts):
-            return url
-        return None
+            result = url
+        else:
+            result = None
+        return result
 
     @staticmethod
     def facts(item: ExtractedFacts) -> MediaMetadata:
@@ -129,7 +131,7 @@ class MediaSourceMapper:
         try:
             target = urlsplit(url)
             host = target.hostname or ""
-            return (
+            result = (
                 target.scheme == "https"
                 and target.port in {None, 443}
                 and target.username is None
@@ -139,4 +141,5 @@ class MediaSourceMapper:
                 )
             )
         except ValueError:
-            return False
+            result = False
+        return result

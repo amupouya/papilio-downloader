@@ -38,6 +38,7 @@ class S3FileStorage:
             ClientError: An S3 error other than PreconditionFailed.
         """
         checksum = b64encode(bytes.fromhex(data.sha256)).decode("ascii")
+        result: str | None = storage_key
         async with await open_file(data.path, "rb") as source:
             stat = await to_thread.run_sync(fstat, source.wrapped.fileno())
             if stat.st_size != data.size_bytes:
@@ -62,9 +63,10 @@ class S3FileStorage:
                         and body
                         and body.get("Code") == "PreconditionFailed"
                     ):
-                        return None
-                    raise
-        return storage_key
+                        result = None
+                    else:
+                        raise
+        return result
 
     async def save(
         self, data: StagedFile, config: S3Config, *, storage_key: str

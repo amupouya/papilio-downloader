@@ -56,16 +56,15 @@ class TelegramAccountGateway:
             The owner's observed Premium flag, or None when unavailable.
         """
         owner = access.owner_telegram_id
-        if owner is None:
-            return None
-        bot = Bot(access.token.get_secret_value(), session=self.session)
-        try:
-            member = await bot(GetChatMember(chat_id=owner, user_id=owner))
-        except (TelegramAPIError, ClientDecodeError):
-            return None
-        user = member.user
-        return (
-            bool(user.is_premium)
-            if user.id == owner and not user.is_bot
-            else None
-        )
+        result = None
+        if owner is not None:
+            bot = Bot(access.token.get_secret_value(), session=self.session)
+            try:
+                member = await bot(GetChatMember(chat_id=owner, user_id=owner))
+            except (TelegramAPIError, ClientDecodeError):
+                pass
+            else:
+                user = member.user
+                if user.id == owner and not user.is_bot:
+                    result = bool(user.is_premium)
+        return result

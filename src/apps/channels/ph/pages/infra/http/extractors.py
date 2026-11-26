@@ -76,6 +76,7 @@ class HTMLMediaExtractor:
 
     def _resolve(self, origin: URL, value: str | None) -> URL | None:
         try:
-            return self.http.urls.redirect(origin, value)
+            result = self.http.urls.redirect(origin, value)
         except PublicHTTPError:
-            return None
+            result = None
+        return result

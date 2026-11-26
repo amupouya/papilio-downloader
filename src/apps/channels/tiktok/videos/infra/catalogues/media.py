@@ -24,21 +24,20 @@ class TikTokCatalogue:
     async def read(self, url: str, *, extractor: str) -> MediaCollection:
         """Resolve a complete source through the bounded native engine."""
         try:
-            if (
-                selected := await self.resolver.read(url, hosts=self._hosts)
-            ) is not None:
-                return selected
+            result = await self.resolver.read(url, hosts=self._hosts)
         except MediaSourceError as error:
             if str(error) != "tiktok_resolver_unavailable":
                 raise
-        request = ExtractionRequest(
-            url=url,
-            extractor=extractor,
-            hosts=self._hosts,
-            format="best[protocol=https]/best[protocol^=m3u8]",
-            max_entries=1,
-        )
-        return await self.catalogue.read(
-            request,
-            media_hosts=self._hosts,
-        )
+            result = None
+        if result is None:
+            request = ExtractionRequest(
+                url=url,
+                extractor=extractor,
+                hosts=self._hosts,
+                format="best[protocol=https]/best[protocol^=m3u8]",
+                max_entries=1,
+            )
+            result = await self.catalogue.read(
+                request, media_hosts=self._hosts
+            )
+        return result

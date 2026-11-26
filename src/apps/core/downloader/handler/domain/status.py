@@ -15,7 +15,9 @@ class DownloadStatus(StrEnum):
         cls, *, stored: int, total: int, failure: str | None
     ) -> "DownloadStatus":
         if not stored:
-            return cls.FAILED
-        if stored != total or failure is not None:
-            return cls.PARTIAL
-        return cls.STORED
+            result = cls.FAILED
+        elif stored != total or failure is not None:
+            result = cls.PARTIAL
+        else:
+            result = cls.STORED
+        return result

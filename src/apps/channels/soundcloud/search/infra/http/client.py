@@ -28,7 +28,8 @@ class SoundCloudSearchGateway:
     async def first_page(self, query: str) -> MediaSearchPage[SearchCursor]:
         client_id = await self.identity.public_id()
         url = _API.with_query(q=query, limit=20, linked_partitioning=1)
-        return await self._page(url, client_id)
+        result = await self._page(url, client_id)
+        return result
 
     async def next_page(
         self, cursor: SearchCursor
@@ -42,7 +43,8 @@ class SoundCloudSearchGateway:
             or url.port != _API.port
         ):
             raise MediaSourceError("unsafe_search_cursor")
-        return await self._page(url, cursor.client_id)
+        result = await self._page(url, cursor.client_id)
+        return result
 
     async def _page(
         self, url: URL, client_id: str

@@ -16,12 +16,15 @@ HTML_TYPES = frozenset({"text/html", "application/xhtml+xml"})
 def manifest_format(url: URL, media_type: str) -> ManifestFormat | None:
     """Recognize a media manifest from its declared type or URL path."""
     if media_type in _HLS_TYPES:
-        return ManifestFormat.HLS
-    if media_type == "application/dash+xml":
-        return ManifestFormat.DASH
-    path = url.path.lower()
-    if path.endswith(".m3u8"):
-        return ManifestFormat.HLS
-    if path.endswith(".mpd"):
-        return ManifestFormat.DASH
-    return None
+        result = ManifestFormat.HLS
+    elif media_type == "application/dash+xml":
+        result = ManifestFormat.DASH
+    else:
+        path = url.path.lower()
+        if path.endswith(".m3u8"):
+            result = ManifestFormat.HLS
+        elif path.endswith(".mpd"):
+            result = ManifestFormat.DASH
+        else:
+            result = None
+    return result

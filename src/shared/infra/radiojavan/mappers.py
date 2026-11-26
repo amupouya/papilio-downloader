@@ -35,10 +35,12 @@ def public_path(url: str) -> str | None:
             )
             or "preview" in target.path.lower()
         ):
-            return None
-        return target.path
+            result = None
+        else:
+            result = target.path
     except ValueError:
-        return None
+        result = None
+    return result
 
 
 def media(record: RadioMedia, kind: MediaKind) -> MediaAsset:

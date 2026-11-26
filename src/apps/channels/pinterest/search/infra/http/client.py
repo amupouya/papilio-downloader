@@ -22,12 +22,14 @@ class PinterestSearchGateway:
         self.http = http
 
     async def first_page(self, query: str) -> MediaSearchPage[SearchCursor]:
-        return await self._page(query, bookmark=None)
+        result = await self._page(query, bookmark=None)
+        return result
 
     async def next_page(
         self, cursor: SearchCursor
     ) -> MediaSearchPage[SearchCursor]:
-        return await self._page(cursor.query, bookmark=cursor.bookmark)
+        result = await self._page(cursor.query, bookmark=cursor.bookmark)
+        return result
 
     async def _page(
         self, query: str, *, bookmark: str | None

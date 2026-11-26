@@ -35,7 +35,8 @@ async def _register(container: AsyncContainer, source: SecretStr) -> int:
     try:
         async with container() as scope:
             credentials = await scope.get(IYouTubeCredentials)
-            return await credentials.register(source)
+            result = await credentials.register(source)
+            return result
     finally:
         await container.close()
 

@@ -14,7 +14,7 @@ class YouTubeAudioCatalogue:
         self, video_id: str, *, session: SecretStr | None = None
     ) -> MediaCollection:
         """Read the best complete audio over HTTPS for one video."""
-        return await self.catalogue.read(
+        result = await self.catalogue.read(
             ExtractionRequest(
                 url=f"https://www.youtube.com/watch?v={video_id}",
                 extractor="Youtube",
@@ -25,3 +25,4 @@ class YouTubeAudioCatalogue:
             ),
             media_hosts=("googlevideo.com", "ytimg.com"),
         )
+        return result

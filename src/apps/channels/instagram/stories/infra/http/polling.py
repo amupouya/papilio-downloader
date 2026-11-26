@@ -38,7 +38,8 @@ class StoryPolling:
                 handshake = ViewerHandshake.model_validate_json(hello[1:])
                 connected = polling.update_query(sid=handshake.sid)
                 try:
-                    return await self._lookup(connected, username, token)
+                    result = await self._lookup(connected, username, token)
+                    return result
                 finally:
                     with move_on_after(1, shield=True):
                         try:

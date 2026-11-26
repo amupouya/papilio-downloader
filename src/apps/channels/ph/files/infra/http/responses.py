@@ -20,22 +20,26 @@ class HTTPFileResponse:
     def source(response: ClientResponse, max_bytes: int) -> FileSource:
         """Describe the source from response headers."""
         if response.status == 403:
-            return PageSource(url=str(response.url))
-        if response.status != 200:
-            raise PublicHTTPError(
-                HTTPFailure.HTTP_ERROR, status=response.status
-            )
-        if response.content_type in HTML_TYPES:
-            return PageSource(url=str(response.url))
-        kind = manifest_format(response.url, response.content_type)
-        if kind is not None:
-            return ManifestSource(url=str(response.url), format=kind)
-        return RemoteFile(
-            filename=HTTPFileResponse.filename(response),
-            media_type=response.content_type,
-            size_bytes=response.content_length,
-            chunks=body_chunks(response, max_bytes=max_bytes),
-        )
+            result = PageSource(url=str(response.url))
+        else:
+            if response.status != 200:
+                raise PublicHTTPError(
+                    HTTPFailure.HTTP_ERROR, status=response.status
+                )
+            if response.content_type in HTML_TYPES:
+                result = PageSource(url=str(response.url))
+            else:
+                kind = manifest_format(response.url, response.content_type)
+                if kind is not None:
+                    result = ManifestSource(url=str(response.url), format=kind)
+                else:
+                    result = RemoteFile(
+                        filename=HTTPFileResponse.filename(response),
+                        media_type=response.content_type,
+                        size_bytes=response.content_length,
+                        chunks=body_chunks(response, max_bytes=max_bytes),
+                    )
+        return result
 
     @staticmethod
     def filename(response: ClientResponse) -> str:

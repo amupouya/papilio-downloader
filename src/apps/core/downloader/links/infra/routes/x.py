@@ -27,7 +27,7 @@ class XLinkParser:
         match address.parts:
             case ["i", "spaces", space]:
                 key = LinkIdentity.require(space, r"[A-Za-z0-9]{13}")
-                return LinkTarget(channel, Op.SPACE, address.url, key)
+                operation = Op.SPACE
             case [_, ("status" | "statuses"), code, *tail] | [
                 "i",
                 "web",
@@ -42,5 +42,7 @@ class XLinkParser:
                 if tail:
                     LinkIdentity.require(tail[1], r"[0-9]{1,2}")
                 key = LinkIdentity.require(code, r"[0-9]{1,24}")
-                return LinkTarget(channel, Op.POST, address.url, key)
-        raise LinkError("unsupported_x_link")
+                operation = Op.POST
+            case _:
+                raise LinkError("unsupported_x_link")
+        return LinkTarget(channel, operation, address.url, key)

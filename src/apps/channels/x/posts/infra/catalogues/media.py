@@ -12,11 +12,15 @@ class XPostCatalogue:
     async def read(self, post_id: str) -> MediaCollection:
         """Resolve ordered post media through the public embed or gallery."""
         if (media := await self.embed.read(post_id)) is not None:
-            return media
-        request = GalleryRequest(
-            url=f"https://x.com/i/web/status/{post_id}",
-            category="twitter",
-            subcategories=("tweet",),
-            hosts=("x.com", "twitter.com", "twimg.com"),
-        )
-        return await self.catalogue.read(request, media_hosts=("twimg.com",))
+            result = media
+        else:
+            request = GalleryRequest(
+                url=f"https://x.com/i/web/status/{post_id}",
+                category="twitter",
+                subcategories=("tweet",),
+                hosts=("x.com", "twitter.com", "twimg.com"),
+            )
+            result = await self.catalogue.read(
+                request, media_hosts=("twimg.com",)
+            )
+        return result

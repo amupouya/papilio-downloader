@@ -15,4 +15,7 @@ class PinterestPinCatalogue:
             subcategories=("pin", "pinit"),
             hosts=("pinterest.com", "pin.it", "pinimg.com"),
         )
-        return await self.catalogue.read(request, media_hosts=("pinimg.com",))
+        result = await self.catalogue.read(
+            request, media_hosts=("pinimg.com",)
+        )
+        return result

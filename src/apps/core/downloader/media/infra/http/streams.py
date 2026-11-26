@@ -62,8 +62,10 @@ class ManifestTransfer:
                 ]
             )
         if kind is ManifestFormat.HLS:
-            return HLSManifestReader.read(data, origin, self.http.urls)
-        return self.dash.read(data, origin)
+            result = HLSManifestReader.read(data, origin, self.http.urls)
+        else:
+            result = self.dash.read(data, origin)
+        return result
 
     @asynccontextmanager
     async def open(

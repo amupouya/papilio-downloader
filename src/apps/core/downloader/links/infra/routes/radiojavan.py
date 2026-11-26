@@ -18,30 +18,24 @@ class RadioJavanLinkParser:
     @classmethod
     def parse(cls, address: LinkAddress) -> LinkTarget:
         channel = DownloadChannel.RADIOJAVAN
-        if address.host == "rj.app":
-            match address.parts:
-                case [("m" | "v" | "p") as variant, code] if code not in {
-                    ".",
-                    "..",
-                }:
-                    return LinkTarget(
-                        channel,
-                        Op.SHORT_LINK,
-                        address.url,
-                        LinkIdentity.require(code, cls._VALUE),
-                        short_variant=variant,
-                    )
-            raise LinkError("unsupported_radiojavan_link")
-        match address.parts:
-            case ["song", code] | ["mp3s", "mp3", code]:
+        variant = None
+        match address.host, address.parts:
+            case "rj.app", [("m" | "v" | "p") as short, code] if code not in {
+                ".",
+                "..",
+            }:
+                operation, variant = Op.SHORT_LINK, short
+            case "rj.app", _:
+                raise LinkError("unsupported_radiojavan_link")
+            case _, (["song", code] | ["mp3s", "mp3", code]):
                 operation = Op.SONG
-            case ["video", code] | ["videos", "video", code]:
+            case _, (["video", code] | ["videos", "video", code]):
                 operation = Op.VIDEO
-            case ["podcast", code] | ["podcasts", "podcast", code]:
+            case _, (["podcast", code] | ["podcasts", "podcast", code]):
                 operation = Op.PODCAST
-            case ["playlist", "mp3", code]:
+            case _, ["playlist", "mp3", code]:
                 operation = Op.PLAYLIST
-            case ["playlist", "video", code]:
+            case _, ["playlist", "video", code]:
                 operation = Op.VIDEO_PLAYLIST
             case _:
                 raise LinkError("unsupported_radiojavan_link")
@@ -52,4 +46,5 @@ class RadioJavanLinkParser:
             operation,
             address.url,
             LinkIdentity.require(code, cls._VALUE),
+            short_variant=variant,
         )

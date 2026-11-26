@@ -41,21 +41,21 @@ class DownloadTransfer:
             Exception: Storage or unexpected source failure, without retry.
         """
         if member.kind == "unavailable":
-            return DownloadFailed(position, member.reason)
-
-        try:
-            if member.kind == "borrowed":
-                saved = await self.storage.store_borrowed(
-                    position, member, download_id=download_id
-                )
-            else:
-                async with self.media.open(member.asset) as body:
-                    saved = await self.storage.store_asset(
-                        position,
-                        member.asset,
-                        body,
-                        download_id=download_id,
+            result: DownloadItem = DownloadFailed(position, member.reason)
+        else:
+            try:
+                if member.kind == "borrowed":
+                    result = await self.storage.store_borrowed(
+                        position, member, download_id=download_id
                     )
-        except MediaSourceError as error:
-            return DownloadFailed(position, str(error))
-        return saved
+                else:
+                    async with self.media.open(member.asset) as body:
+                        result = await self.storage.store_asset(
+                            position,
+                            member.asset,
+                            body,
+                            download_id=download_id,
+                        )
+            except MediaSourceError as error:
+                result = DownloadFailed(position, str(error))
+        return result

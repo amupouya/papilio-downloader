@@ -192,20 +192,22 @@ class DeliveryCard:
     @staticmethod
     def accepted(result: DeliveryAccepted) -> str:
         if not result.accepted:
-            return (
+            outcome = (
                 "لینک قابل دانلودی پیدا نشد. "
                 "یک لینک رسانه بفرست یا «جست‌وجو» را انتخاب کن."
             )
-        extra = (
-            f"\n{result.rejected} لینک قابل دریافت نبود."
-            if result.rejected
-            else ""
-        )
-        return (
-            f"📥 <b>درخواست ثبت شد</b>\n\n"
-            f"{result.accepted} لینک در صف آماده‌سازی است.{extra}\n"
-            f"کد پیگیری <code>{result.id}</code>"
-        )
+        else:
+            extra = (
+                f"\n{result.rejected} لینک قابل دریافت نبود."
+                if result.rejected
+                else ""
+            )
+            outcome = (
+                f"📥 <b>درخواست ثبت شد</b>\n\n"
+                f"{result.accepted} لینک در صف آماده‌سازی است.{extra}\n"
+                f"کد پیگیری <code>{result.id}</code>"
+            )
+        return outcome
 
     @staticmethod
     def key(id: int) -> InlineKeyboardMarkup:

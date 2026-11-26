@@ -19,6 +19,7 @@ class SpaceCatalogue:
             ),
             max_entries=1,
         )
-        return await self.catalogue.read(
+        result = await self.catalogue.read(
             request, media_hosts=("twimg.com", "pscp.tv")
         )
+        return result

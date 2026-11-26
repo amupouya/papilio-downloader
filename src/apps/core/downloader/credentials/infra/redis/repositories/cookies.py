@@ -10,13 +10,15 @@ class YouTubeCredentialCache:
 
     async def find(self) -> str | None:
         """Read the cached ciphertext, falling back on a miss or outage."""
+        ciphertext = None
         if self.redis is not None:
             try:
                 result = await resolve(self.redis.client.get(self.key))
-                return result if isinstance(result, str) else None
+                if isinstance(result, str):
+                    ciphertext = result
             except (ConnectionError, TimeoutError):
                 pass
-        return None
+        return ciphertext
 
     async def store(self, ciphertext: str, ttl: int) -> None:
         """Cache only encrypted bytes for the owning service's TTL."""

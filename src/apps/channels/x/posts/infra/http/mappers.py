@@ -49,13 +49,13 @@ class XEmbedMapper:
             url = URL(item.media_url_https, encoded=True).update_query(
                 name="orig"
             )
-            return {"url": str(url)}
-        if item.type != "photo" and item.video_info is not None:
+            result: dict[str, object] = {"url": str(url)}
+        elif item.type != "photo" and item.video_info is not None:
             variants = item.video_info.variants
             direct = (v for v in variants if v.content_type == "video/mp4")
             if best := max(direct, key=lambda v: v.bitrate, default=None):
                 duration = item.video_info.duration_millis
-                return {
+                result = {
                     "url": best.url,
                     "ext": "mp4",
                     "thumbnail": item.media_url_https,
@@ -63,14 +63,20 @@ class XEmbedMapper:
                     if duration is not None
                     else None,
                 }
-            for variant in variants:
-                if variant.content_type in {
-                    "application/x-mpegURL",
-                    "application/vnd.apple.mpegurl",
-                }:
-                    return {
-                        "url": variant.url,
-                        "ext": "mp4",
-                        "protocol": "m3u8",
-                    }
-        raise MediaSourceError("incomplete_x_public_post")
+            else:
+                for variant in variants:
+                    if variant.content_type in {
+                        "application/x-mpegURL",
+                        "application/vnd.apple.mpegurl",
+                    }:
+                        result = {
+                            "url": variant.url,
+                            "ext": "mp4",
+                            "protocol": "m3u8",
+                        }
+                        break
+                else:
+                    raise MediaSourceError("incomplete_x_public_post")
+        else:
+            raise MediaSourceError("incomplete_x_public_post")
+        return result

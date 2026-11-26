@@ -13,7 +13,9 @@ def check_share_code(value: str) -> None:
 def share_target(url: str) -> Literal["set", "track"]:
     parts = urlsplit(url).path.strip("/").split("/")
     if len(parts) == 3 and parts[1] == "sets":
-        return "set"
-    if len(parts) == 2:
-        return "track"
-    raise MediaSourceError("invalid_source_destination")
+        result = "set"
+    elif len(parts) == 2:
+        result = "track"
+    else:
+        raise MediaSourceError("invalid_source_destination")
+    return result

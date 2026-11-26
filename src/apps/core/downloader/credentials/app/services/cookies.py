@@ -56,20 +56,23 @@ class YouTubeCredentials:
         key = self._require_key()
         use_cache = active_transaction() is None
         cached = await self.cache.find() if use_cache else None
+        value = None
         if cached is not None:
             try:
-                return SecretStr(decrypt(cached, key))
+                value = SecretStr(decrypt(cached, key))
             except ValueError:
                 await self.cache.forget()
-        ciphertext = await self.records.ciphertext(DownloadChannel.YOUTUBE)
-        if ciphertext is None:
-            return None
-        try:
-            value = SecretStr(decrypt(ciphertext, key))
-        except ValueError:
-            raise CredentialError("youtube_cookies_unreadable") from None
-        if use_cache:
-            await self.cache.store(ciphertext, self.ttl)
+        if value is None:
+            ciphertext = await self.records.ciphertext(DownloadChannel.YOUTUBE)
+            if ciphertext is not None:
+                try:
+                    value = SecretStr(decrypt(ciphertext, key))
+                except ValueError:
+                    raise CredentialError(
+                        "youtube_cookies_unreadable"
+                    ) from None
+                if use_cache:
+                    await self.cache.store(ciphertext, self.ttl)
         return value
 
     async def registered(self) -> bool:

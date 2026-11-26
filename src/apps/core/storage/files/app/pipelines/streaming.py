@@ -53,19 +53,24 @@ class StreamingFileUpload:
             result = await self.staged.upload(
                 source, data, max_bytes=max_bytes, observer=observer
             )
-            return result
+            outcome = result
 
-        published = None
-        async with self.multipart.prepare(
-            source, connection.config, max_bytes=max_bytes, observer=observer
-        ) as prepared:
-            content = prepared.content
-            if not await self.execution.exists(content.fingerprint):
-                await prepared.complete()
-                published = UploadedContent.s3(
-                    content, connection, content.storage_key
-                )
-        result = await self.execution.complete(
-            data, fingerprint=content.fingerprint, published=published
-        )
-        return result
+        else:
+            published = None
+            async with self.multipart.prepare(
+                source,
+                connection.config,
+                max_bytes=max_bytes,
+                observer=observer,
+            ) as prepared:
+                content = prepared.content
+                if not await self.execution.exists(content.fingerprint):
+                    await prepared.complete()
+                    published = UploadedContent.s3(
+                        content, connection, content.storage_key
+                    )
+            result = await self.execution.complete(
+                data, fingerprint=content.fingerprint, published=published
+            )
+            outcome = result
+        return outcome

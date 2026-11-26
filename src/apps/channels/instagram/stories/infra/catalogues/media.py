@@ -25,7 +25,7 @@ class StoriesCatalogue:
         if media_id is not None:
             path += f"{media_id}/"
         try:
-            return await self.gallery.read(
+            result = await self.gallery.read(
                 instagram_request(path, subcategory="stories"),
                 media_hosts=INSTAGRAM_MEDIA_HOSTS,
             )
@@ -39,4 +39,5 @@ class StoriesCatalogue:
                 "incomplete_gallery",
             }:
                 raise
-        return await self.viewer.read(username, media_id)
+            result = await self.viewer.read(username, media_id)
+        return result

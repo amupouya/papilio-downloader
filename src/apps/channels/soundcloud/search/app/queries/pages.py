@@ -16,7 +16,8 @@ class SoundCloudSearch:
         self, request: MediaSearchRequest
     ) -> MediaSearchPage[SearchCursor]:
         """Read the first source search page."""
-        return await self.gateway.first_page(request.query)
+        result = await self.gateway.first_page(request.query)
+        return result
 
     async def next_page(
         self, cursor: SearchCursor

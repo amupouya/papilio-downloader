@@ -111,14 +111,17 @@ class SearchPageMapper:
     def _duration(cls, value: VideoText | None) -> int | None:
         text = cls._text(value) if value else ""
         if _DURATION.fullmatch(text) is None:
-            return None
-        seconds = 0
-        for part in text.split(":"):
-            seconds = seconds * 60 + int(part)
-        return seconds
+            result = None
+        else:
+            seconds = 0
+            for part in text.split(":"):
+                seconds = seconds * 60 + int(part)
+            result = seconds
+        return result
 
     @staticmethod
     def _thumbnail(thumbnails: tuple[Thumbnail, ...]) -> str | None:
+        selected = None
         for thumbnail in sorted(
             thumbnails, key=lambda item: item.width, reverse=True
         ):
@@ -140,7 +143,8 @@ class SearchPageMapper:
                         or host == "img.youtube.com"
                     )
                 ):
-                    return url
+                    selected = url
+                    break
             except ValueError:
                 continue
-        return None
+        return selected

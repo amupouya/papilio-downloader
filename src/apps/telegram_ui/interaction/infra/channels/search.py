@@ -43,7 +43,8 @@ class TelegramChannelSearch:
             Up to six ordered results and their original links.
         """
         try:
-            return await self._find(source, text)
+            result = await self._find(source, text)
+            return result
         except (MediaSourceError, YouTubeSearchError):
             raise SearchUnavailable from None
 
@@ -52,7 +53,7 @@ class TelegramChannelSearch:
     ) -> tuple[SearchResult, ...]:
         if source is SearchSource.YOUTUBE:
             videos = await self.youtube.search(SearchRequest(query=text))
-            return tuple(
+            result = tuple(
                 SearchResult(
                     item.title,
                     f"https://youtu.be/{item.video_id}",
@@ -61,14 +62,18 @@ class TelegramChannelSearch:
                 for item in videos.items[: self.limit]
             )
 
-        request = MediaSearchRequest(query=text)
-        gateway = (
-            self.soundcloud
-            if source is SearchSource.SOUNDCLOUD
-            else self.pinterest
-        )
-        matches = await gateway.search(request)
-        return tuple(
-            SearchResult(hit.title, hit.url, hit.artist, hit.duration_seconds)
-            for hit in matches.items[: self.limit]
-        )
+        else:
+            request = MediaSearchRequest(query=text)
+            gateway = (
+                self.soundcloud
+                if source is SearchSource.SOUNDCLOUD
+                else self.pinterest
+            )
+            matches = await gateway.search(request)
+            result = tuple(
+                SearchResult(
+                    hit.title, hit.url, hit.artist, hit.duration_seconds
+                )
+                for hit in matches.items[: self.limit]
+            )
+        return result

@@ -24,16 +24,17 @@ class ProcessSamples:
         Returns:
             Cached sample or None when absent or unavailable.
         """
+        sample = None
         if self.redis is not None:
             try:
                 value = await resolve(
                     self.redis.client.get(self._key(download_id))
                 )
                 if value is not None:
-                    return self.schema.validate_json(value)
+                    sample = self.schema.validate_json(value)
             except (ConnectionError, TimeoutError, ValidationError):
                 pass
-        return None
+        return sample
 
     async def save(
         self, download_id: int, sample: TransferProgress, *, ttl: timedelta

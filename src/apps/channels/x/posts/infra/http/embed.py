@@ -24,7 +24,9 @@ class XPostEmbed:
         try:
             data = await self.http.object(str(url))
         except MediaSourceError as error:
-            if str(error) in {"catalogue_http_403", "catalogue_http_404"}:
-                return None
-            raise
-        return XEmbedMapper.collection(data, post_id)
+            if str(error) not in {"catalogue_http_403", "catalogue_http_404"}:
+                raise
+            result = None
+        else:
+            result = XEmbedMapper.collection(data, post_id)
+        return result

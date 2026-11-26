@@ -50,8 +50,10 @@ class SpotifyMatching:
             asset = await self.youtube.select(
                 track, phrase, session=youtube_session
             )
-            return SpotifyMatch(track, asset, DownloadChannel.YOUTUBE)
-        return SpotifyMatch(track, asset, DownloadChannel.SOUNDCLOUD)
+            channel = DownloadChannel.YOUTUBE
+        else:
+            channel = DownloadChannel.SOUNDCLOUD
+        return SpotifyMatch(track, asset, channel)
 
     async def _soundcloud(self, track: SpotifyTrack, query: str) -> MediaAsset:
         page = await self.search.search(MediaSearchRequest(query=query))
@@ -69,7 +71,8 @@ class SpotifyMatching:
             page = await self.search.next_page(page.next_cursor)
         for hit in tuple(matches.values())[:6]:
             try:
-                return await self._soundcloud_recording(track, hit)
+                result = await self._soundcloud_recording(track, hit)
+                return result
             except MediaSourceError:
                 continue
         raise MediaSourceError("spotify_recording_match_unavailable")

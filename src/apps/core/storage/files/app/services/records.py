@@ -34,8 +34,10 @@ class FileService(IDChecks[FileModel]):
         """Resolve a stored file URL without making a network request."""
         id = file_id_from_url(url)
         if id is not None and await self.repo.exists_by_id(id):
-            return id
-        return None
+            result = id
+        else:
+            result = None
+        return result
 
     @transactional
     async def create(self, data: FileModel) -> FileModel:

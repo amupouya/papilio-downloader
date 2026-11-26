@@ -19,7 +19,8 @@ async def _run(request: ExtractionRequest) -> dict[str, object]:
     async with public_http_session(
         timeout=timeout, connections=2, proxy_port=worker_proxy_port()
     ) as http:
-        return await to_thread.run_sync(extract, http, request)
+        result = await to_thread.run_sync(extract, http, request)
+        return result
 
 
 def main() -> None:

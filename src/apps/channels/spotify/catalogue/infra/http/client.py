@@ -55,7 +55,8 @@ class SpotifyGateway:
             raise MediaSourceError("spotify_access_token_required")
         headers = {"Authorization": "Bearer " + credential}
         if kind == "album" and next_url is None:
-            return await self._album(media_id, headers)
+            album = await self._album(media_id, headers)
+            return album
         endpoint = _API / (
             f"albums/{media_id}/tracks"
             if kind == "album"

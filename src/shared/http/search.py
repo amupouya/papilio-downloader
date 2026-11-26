@@ -32,9 +32,11 @@ class SearchCursorToken[Cursor]:
 
     def issue(self, cursor: Cursor | None, settings: Settings) -> str | None:
         if cursor is None:
-            return None
-        payload = self.schema.dump_json(cursor).decode()
-        return encrypt(self.prefix + payload, self._key(settings))
+            result = None
+        else:
+            payload = self.schema.dump_json(cursor).decode()
+            result = encrypt(self.prefix + payload, self._key(settings))
+        return result
 
     def read(self, token: str, settings: Settings) -> Cursor:
         try:

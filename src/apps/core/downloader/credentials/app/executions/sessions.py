@@ -17,9 +17,11 @@ class YouTubeSession:
         """Read the optional session and release request resources."""
         crypto = self.settings.crypto
         if crypto is None or not crypto.encryption_key:
-            return None
-        session = await self._read()
-        return session
+            result = None
+        else:
+            session = await self._read()
+            result = session
+        return result
 
     @request_scoped
     async def _read(

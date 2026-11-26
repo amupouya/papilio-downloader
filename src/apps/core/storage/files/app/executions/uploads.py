@@ -88,12 +88,14 @@ class FileUploadExecution:
         registered content using the original fingerprint.
         """
         if await configs.find_backend() is not StorageBackend.S3:
-            return None
-        try:
-            connection = await providers.get_active_connection()
-        except (NotFoundException, ValidationException):
-            connection = None
-        return connection
+            result = None
+        else:
+            try:
+                connection = await providers.get_active_connection()
+            except (NotFoundException, ValidationException):
+                connection = None
+            result = connection
+        return result
 
     @request_scoped
     async def exists(

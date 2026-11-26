@@ -157,5 +157,9 @@ class DASHManifestReader:
         destination = self.urls.redirect(base, url) if url else base
         if byte_range:
             start, end = map(int, byte_range.split("-"))
-            return Segment(str(destination), ByteRange(start, end - start + 1))
-        return Segment(str(destination))
+            result = Segment(
+                str(destination), ByteRange(start, end - start + 1)
+            )
+        else:
+            result = Segment(str(destination))
+        return result

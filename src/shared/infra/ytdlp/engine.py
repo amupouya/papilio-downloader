@@ -86,17 +86,20 @@ def extract(
         raise ExtractionError("invalid_extraction_reply")
     metadata = dict(result)
     entries = metadata.get("entries")
+    outcome: dict[str, object]
     if entries is None:
-        return _project(metadata)
-    if not isinstance(entries, (list, tuple)):
-        raise ExtractionError("invalid_extraction_reply")
-    if len(entries) > request.max_entries:
-        raise ExtractionError("media_collection_too_large")
-    if not entries or not all(
-        isinstance(entry, dict) and entry.get("url") for entry in entries
-    ):
-        raise ExtractionError("incomplete_media_collection")
-    return {"items": [_project(entry) for entry in entries]}
+        outcome = _project(metadata)
+    else:
+        if not isinstance(entries, (list, tuple)):
+            raise ExtractionError("invalid_extraction_reply")
+        if len(entries) > request.max_entries:
+            raise ExtractionError("media_collection_too_large")
+        if not entries or not all(
+            isinstance(entry, dict) and entry.get("url") for entry in entries
+        ):
+            raise ExtractionError("incomplete_media_collection")
+        outcome = {"items": [_project(entry) for entry in entries]}
+    return outcome
 
 
 def _project(metadata: dict[str, object]) -> dict[str, object]:

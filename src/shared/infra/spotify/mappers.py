@@ -4,6 +4,7 @@ from src.shared.infra.spotify.schemas import Artwork
 
 
 def cover(images: tuple[Artwork, ...]) -> str | None:
+    selected = None
     for item in sorted(images, key=lambda row: row.width or 0, reverse=True):
         target = urlsplit(item.url)
         if (
@@ -17,5 +18,6 @@ def cover(images: tuple[Artwork, ...]) -> str | None:
             and target.port in {None, 443}
             and target.username is None
         ):
-            return item.url
-    return None
+            selected = item.url
+            break
+    return selected

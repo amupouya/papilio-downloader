@@ -45,6 +45,7 @@ class TelegramFileDelivery:
             delivery.access.token.get_secret_value(), session=self.session
         )
         sent = 0
+        uncertain = False
         for id in delivery.files:
             try:
                 async with self.downloads.open(id) as file:
@@ -65,23 +66,28 @@ class TelegramFileDelivery:
             ):
                 continue
             except (TelegramAPIError, ClientDecodeError):
-                return DeliveryStatus.UNKNOWN
+                uncertain = True
+                break
             sent += 1
 
-        if sent and sent == len(delivery.files) and not delivery.incomplete:
-            return DeliveryStatus.SENT
-        if not sent and delivery.unconfirmed:
-            return DeliveryStatus.UNKNOWN
-        text = (
-            f"📦 {sent} فایل ارسال شد. دریافت بعضی فایل‌ها کامل نشد."
-            if sent
-            else (
-                "فایلی برای ارسال آماده نبود. "
-                "از «وضعیت درخواست» نتیجه را ببین."
+        if uncertain or (not sent and delivery.unconfirmed):
+            status = DeliveryStatus.UNKNOWN
+        elif sent and sent == len(delivery.files) and not delivery.incomplete:
+            status = DeliveryStatus.SENT
+        else:
+            text = (
+                f"📦 {sent} فایل ارسال شد. دریافت بعضی فایل‌ها کامل نشد."
+                if sent
+                else (
+                    "فایلی برای ارسال آماده نبود. "
+                    "از «وضعیت درخواست» نتیجه را ببین."
+                )
             )
-        )
-        try:
-            await bot.send_message(delivery.chat_id, text, request_timeout=10)
-        except (TelegramAPIError, ClientDecodeError):
-            pass
-        return DeliveryStatus.PARTIAL if sent else DeliveryStatus.FAILED
+            try:
+                await bot.send_message(
+                    delivery.chat_id, text, request_timeout=10
+                )
+            except (TelegramAPIError, ClientDecodeError):
+                pass
+            status = DeliveryStatus.PARTIAL if sent else DeliveryStatus.FAILED
+        return status

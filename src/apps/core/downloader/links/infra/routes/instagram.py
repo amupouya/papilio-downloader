@@ -25,7 +25,7 @@ class InstagramLinkParser:
             case [*prefix, "embed", "captioned"] | [*prefix, "embed"] if (
                 len(prefix) in {2, 3} and prefix[-2] in cls._MEDIA_PATHS
             ):
-                return tuple(prefix)
+                parts = tuple(prefix)
         return parts
 
     @classmethod

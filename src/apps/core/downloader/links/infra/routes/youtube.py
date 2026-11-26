@@ -27,21 +27,15 @@ class YouTubeLinkParser:
     @classmethod
     def parse(cls, address: LinkAddress) -> LinkTarget:
         channel = DownloadChannel.YOUTUBE
-        if address.host == "youtu.be":
-            match address.parts:
-                case [code]:
-                    return LinkTarget(
-                        channel,
-                        Op.VIDEO,
-                        address.url,
-                        LinkIdentity.require(code, cls._ID),
-                    )
-            raise LinkError("unsupported_youtube_link")
-        match address.parts:
-            case ["watch"]:
+        match address.host, address.parts:
+            case "youtu.be", [code]:
+                key, operation = LinkIdentity.require(code, cls._ID), Op.VIDEO
+            case "youtu.be", _:
+                raise LinkError("unsupported_youtube_link")
+            case _, ["watch"]:
                 key = LinkIdentity.require(address.parameter("v"), cls._ID)
                 operation = Op.VIDEO
-            case ["attribution_link"]:
+            case _, ["attribution_link"]:
                 try:
                     nested = urlsplit(address.parameter("u") or "")
                 except ValueError:
@@ -53,11 +47,11 @@ class YouTubeLinkParser:
                     values[0] if len(values) == 1 else None, cls._ID
                 )
                 operation = Op.VIDEO
-            case ["shorts", code]:
+            case _, ["shorts", code]:
                 key, operation = LinkIdentity.require(code, cls._ID), Op.SHORTS
-            case [("embed" | "v" | "live"), code]:
+            case _, [("embed" | "v" | "live"), code]:
                 key, operation = LinkIdentity.require(code, cls._ID), Op.VIDEO
-            case ["results"]:
+            case _, ["results"]:
                 key = LinkIdentity.search_query(
                     address.parameter("search_query")
                 )

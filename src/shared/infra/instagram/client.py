@@ -25,25 +25,28 @@ class InstagramEmbed:
                 f"https://www.instagram.com/{page}/{code}/embed/"
             )
         except MediaSourceError as error:
-            if str(error) in {
+            if str(error) not in {
                 "catalogue_http_302",
                 "catalogue_http_403",
                 "catalogue_http_404",
             }:
-                return None
-            raise
-        return InstagramEmbedMapper.collection(body, code)
+                raise
+            result = None
+        else:
+            result = InstagramEmbedMapper.collection(body, code)
+        return result
 
     async def shared(
         self, page: Literal["p", "reel"], code: str
     ) -> MediaCollection | None:
         """Resolve a public share to its matching post or Reel embed."""
         url = f"https://www.instagram.com/share/{page}/{code}/"
+        result = None
         try:
             for _ in range(4):
                 async with self.transport.request("GET", url) as response:
                     if response.status not in REDIRECT_STATUSES:
-                        return None
+                        break
                     target = self.transport.redirect(response)
                 if target.scheme != "https" or target.raw_host not in {
                     "www.instagram.com",
@@ -53,8 +56,11 @@ class InstagramEmbed:
                 if match := fullmatch(
                     rf"/{page}/([A-Za-z0-9_-]{{4,32}})/?", target.path
                 ):
-                    return await self.read(page, match[1])
+                    result = await self.read(page, match[1])
+                    break
                 url = str(target)
+            else:
+                raise MediaSourceError("instagram_share_redirect_limit")
         except PublicHTTPError as error:
             raise MediaSourceError(error.code.value) from None
-        raise MediaSourceError("instagram_share_redirect_limit")
+        return result

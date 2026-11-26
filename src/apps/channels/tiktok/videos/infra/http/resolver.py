@@ -88,12 +88,15 @@ class TikTokResolver:
                 )
                 if video is None:
                     raise MediaSourceError("tiktok_short_video_required")
-                if url.path.startswith("/@/"):
-                    return URL(
-                        f"https://www.tiktok.com/share/video/{video[1]}/"
-                    )
-                return url.with_query(None).with_fragment(None)
-        raise MediaSourceError("tiktok_resolver_unavailable")
+                result = (
+                    URL(f"https://www.tiktok.com/share/video/{video[1]}/")
+                    if url.path.startswith("/@/")
+                    else url.with_query(None).with_fragment(None)
+                )
+                break
+        else:
+            raise MediaSourceError("tiktok_resolver_unavailable")
+        return result
 
     async def _request(self, endpoint: URL, public_url: URL) -> bytes:
         data = urlencode({"url": str(public_url), "hd": "0"}).encode()

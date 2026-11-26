@@ -35,15 +35,17 @@ class HLSManifestReader:
             ):
                 raise ManifestError("encrypted_hls")
             if playlist.is_variant:
-                return StreamManifest(
+                result = StreamManifest(
                     variants=cls._variants(playlist, origin, urls)
                 )
-            track = StreamTrack(
-                id="hls", segments=cls._segments(playlist, origin, urls)
-            )
+            else:
+                track = StreamTrack(
+                    id="hls", segments=cls._segments(playlist, origin, urls)
+                )
+                result = StreamManifest(tracks=(track,))
         except (TypeError, ValueError, KeyError):
             raise ManifestError("invalid_hls") from None
-        return StreamManifest(tracks=(track,))
+        return result
 
     @staticmethod
     def _variants(
@@ -123,16 +125,18 @@ class HLSManifestReader:
     ) -> Segment:
         url = str(urls.redirect(origin, uri))
         if not range_text:
-            return Segment(url)
-        length, delim, start = range_text.partition("@")
-        if not delim:
-            if (
-                previous is None
-                or previous.byte_range is None
-                or previous.url != url
-            ):
-                raise ManifestError("invalid_hls_range")
-            offset = previous.byte_range.end + 1
+            result = Segment(url)
         else:
-            offset = int(start)
-        return Segment(url, ByteRange(offset, int(length)))
+            length, delim, start = range_text.partition("@")
+            if not delim:
+                if (
+                    previous is None
+                    or previous.byte_range is None
+                    or previous.url != url
+                ):
+                    raise ManifestError("invalid_hls_range")
+                offset = previous.byte_range.end + 1
+            else:
+                offset = int(start)
+            result = Segment(url, ByteRange(offset, int(length)))
+        return result

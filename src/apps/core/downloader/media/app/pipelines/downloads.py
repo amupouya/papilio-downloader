@@ -69,14 +69,14 @@ class DownloaderMedia:
                     ) as chunks,
                 ):
                     yield MediaBody(None, chunks)
-                return
-            track = MediaSelection.complete_track(asset, manifest.tracks)
-            async with self.streams.open(
-                track,
-                max_bytes=self.storage.max_file_size,
-                user_agent=asset.user_agent,
-            ) as chunks:
-                yield MediaBody(None, chunks)
+            else:
+                track = MediaSelection.complete_track(asset, manifest.tracks)
+                async with self.streams.open(
+                    track,
+                    max_bytes=self.storage.max_file_size,
+                    user_agent=asset.user_agent,
+                ) as chunks:
+                    yield MediaBody(None, chunks)
         except ManifestError as error:
             raise MediaSourceError(str(error)) from None
         except PublicHTTPError as error:

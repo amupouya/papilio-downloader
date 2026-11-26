@@ -21,38 +21,33 @@ class SoundCloudLinkParser:
     @classmethod
     def parse(cls, address: LinkAddress) -> LinkTarget:
         channel = DownloadChannel.SOUNDCLOUD
-        if address.host in {"on.soundcloud.com", "snd.sc"}:
-            match address.parts:
-                case [code]:
-                    key = LinkIdentity.require(code, r"[A-Za-z0-9_-]{1,48}")
-                    operation = (
-                        Op.SHORT_LINK
-                        if address.host == "on.soundcloud.com"
-                        else Op.REDIRECT
-                    )
-                    return LinkTarget(channel, operation, address.url, key)
-            raise LinkError("unsupported_soundcloud_link")
-        match address.parts:
-            case ["search"] | ["search", "sounds"]:
-                query = LinkIdentity.search_query(address.parameter("q"))
-                return LinkTarget(channel, Op.SEARCH, address.url, query)
-            case [owner, "sets", code]:
-                operation = Op.SET
-            case [owner, code] if code not in {
+        pattern = r"[A-Za-z0-9_-]{1,160}"
+        owner = None
+        match address.host, address.parts:
+            case ("on.soundcloud.com" | "snd.sc") as short, [code]:
+                key = LinkIdentity.require(code, r"[A-Za-z0-9_-]{1,48}")
+                operation = (
+                    Op.SHORT_LINK
+                    if short == "on.soundcloud.com"
+                    else Op.REDIRECT
+                )
+            case (("on.soundcloud.com" | "snd.sc"), _):
+                raise LinkError("unsupported_soundcloud_link")
+            case _, (["search"] | ["search", "sounds"]):
+                operation = Op.SEARCH
+                key = LinkIdentity.search_query(address.parameter("q"))
+            case _, [account, "sets", code]:
+                operation, key = Op.SET, LinkIdentity.require(code, pattern)
+                owner = LinkIdentity.require(account, pattern)
+            case _, [account, code] if code not in {
                 "tracks",
                 "sets",
                 "albums",
                 "reposts",
                 "likes",
             }:
-                operation = Op.TRACK
+                operation, key = Op.TRACK, LinkIdentity.require(code, pattern)
+                owner = LinkIdentity.require(account, pattern)
             case _:
                 raise LinkError("unsupported_soundcloud_link")
-        pattern = r"[A-Za-z0-9_-]{1,160}"
-        return LinkTarget(
-            channel,
-            operation,
-            address.url,
-            LinkIdentity.require(code, pattern),
-            owner=LinkIdentity.require(owner, pattern),
-        )
+        return LinkTarget(channel, operation, address.url, key, owner=owner)

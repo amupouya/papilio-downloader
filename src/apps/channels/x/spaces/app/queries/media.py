@@ -12,6 +12,7 @@ class XSpaces:
     async def replay(self, space_id: str) -> MediaCollection:
         """Read a complete recorded Space."""
         check_space_id(space_id)
-        return await self.catalogue.read(
+        result = await self.catalogue.read(
             f"https://x.com/i/spaces/{space_id}", extractor="TwitterSpaces"
         )
+        return result

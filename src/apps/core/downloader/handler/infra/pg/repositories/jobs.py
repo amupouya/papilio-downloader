@@ -175,8 +175,12 @@ class DownloadJobRepository(PGPersistenceRepository[DownloadJobModel]):
         result = await self.uow.execute(stmt)
         row = result.tuples().one_or_none()
         if row is None:
-            return None
-        return DownloadJobView(row[0], row[1], tuple(row[2] or ()), row[3])
+            outcome = None
+        else:
+            outcome = DownloadJobView(
+                row[0], row[1], tuple(row[2] or ()), row[3]
+            )
+        return outcome
 
     async def find_owned_ids(
         self, profile_id: int, ids: Sequence[int]
