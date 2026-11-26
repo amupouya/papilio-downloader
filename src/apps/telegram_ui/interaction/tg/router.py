@@ -1,0 +1,37 @@
+from aiogram import F, Router
+from aiogram.enums import ChatType
+from aiogram.filters import Command, CommandStart
+
+from src.apps.telegram_ui.interaction.tg.bindings import (
+    DeliveryPick,
+    MenuAction,
+    ProviderPick,
+    ResultPick,
+)
+from src.apps.telegram_ui.interaction.tg.handlers import (
+    delivery_pick,
+    help_command,
+    input_message,
+    menu_action,
+    provider_pick,
+    result_pick,
+    search_command,
+    start,
+)
+from src.apps.telegram_ui.interaction.tg.inline import inline_search
+
+
+class DownloaderRouter(Router):
+    def __init__(self) -> None:
+        """Register native handlers for private downloader chats."""
+        super().__init__(name="papilio.downloader")
+        self.message.filter(F.chat.type == ChatType.PRIVATE)
+        self.message.register(start, CommandStart())
+        self.message.register(help_command, Command("help"))
+        self.message.register(search_command, Command("search"))
+        self.message.register(input_message, (F.text | F.caption))
+        self.callback_query.register(menu_action, MenuAction.filter())
+        self.callback_query.register(provider_pick, ProviderPick.filter())
+        self.callback_query.register(result_pick, ResultPick.filter())
+        self.callback_query.register(delivery_pick, DeliveryPick.filter())
+        self.inline_query.register(inline_search)

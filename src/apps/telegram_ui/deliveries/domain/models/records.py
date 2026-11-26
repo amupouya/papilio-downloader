@@ -1,0 +1,25 @@
+from datetime import datetime
+
+from papilio.infra.db.dialects.postgresql import JSONBField
+from papilio.infra.db.schema.entity import PersistenceEntity
+from papilio.infra.db.schema.fields import (
+    BigIntField,
+    EnumField,
+    ForeignKeyField,
+    TimestampField,
+)
+from papilio.infra.db.schema.postgresql import PermutedBigIntField
+
+from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
+
+
+class TelegramDeliveryModel(PersistenceEntity):
+    id: int = PermutedBigIntField(primary_key=True)
+    bot_id: int = ForeignKeyField("tbl_telegram_bots.id", ondelete="CASCADE")
+    profile_id: int = ForeignKeyField(
+        "tbl_user_profiles.id", ondelete="CASCADE"
+    )
+    update_id: int = BigIntField()
+    job_ids: list[int] = JSONBField()
+    status: DeliveryStatus = EnumField(DeliveryStatus, length=12)
+    due_at: datetime = TimestampField()

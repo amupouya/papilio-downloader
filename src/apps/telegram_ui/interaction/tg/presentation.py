@@ -1,0 +1,228 @@
+from collections.abc import Sequence
+from html import escape
+
+from aiogram.enums import ButtonStyle, MessageEntityType
+from aiogram.types import (
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    MessageEntity,
+    WebAppInfo,
+)
+
+from src.apps.telegram_ui.deliveries.domain.results.records import (
+    DeliveryAccepted,
+    DeliveryCheck,
+)
+from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
+from src.apps.telegram_ui.interaction.domain.home import Home
+from src.apps.telegram_ui.interaction.domain.search import (
+    SearchResult,
+    SearchSource,
+)
+from src.apps.telegram_ui.interaction.tg.bindings import (
+    DeliveryPick,
+    MenuAction,
+    ProviderPick,
+    ResultPick,
+)
+
+
+class Menu:
+    @staticmethod
+    def text(home: Home) -> str:
+        welcome = home.welcome or "لینک را همین‌جا بفرست یا از جست‌وجو شروع کن."
+        return (
+            f"🦋 <b>{escape(home.title)}</b>\n"
+            f"{escape(home.description or 'دانلود و جست‌وجوی رسانه')}\n\n"
+            f"{escape(welcome[:1700])}"
+        )
+
+    @staticmethod
+    def keys(home: Home) -> InlineKeyboardMarkup:
+        configured = home.search_button
+        text = "جست‌وجو"
+        if configured.icon_custom_emoji_id is None:
+            text = f"{configured.emoji or '🔎'} {text}"
+        rows = [
+            [
+                InlineKeyboardButton(
+                    text=text,
+                    callback_data=MenuAction(action="search").pack(),
+                    style=configured.style or ButtonStyle.PRIMARY,
+                    icon_custom_emoji_id=configured.icon_custom_emoji_id,
+                )
+            ]
+        ]
+        if home.mini_app_url:
+            rows.append(
+                [
+                    InlineKeyboardButton(
+                        text="✨ مینی‌اپ",
+                        web_app=WebAppInfo(url=home.mini_app_url),
+                    )
+                ]
+            )
+        rows.append(
+            [
+                InlineKeyboardButton(
+                    text="❔ راهنما",
+                    callback_data=MenuAction(action="help").pack(),
+                )
+            ]
+        )
+        return InlineKeyboardMarkup(inline_keyboard=rows)
+
+    @staticmethod
+    def help(home: Home) -> str:
+        help_text = home.help_text or Menu.default_help
+        return f"📘 <b>راهنما</b>\n\n{escape(help_text[:1800])}"
+
+    default_help = (
+        "۱٫ لینک رسانه را بفرست. می‌توانی چند لینک را در یک پیام بفرستی.\n"
+        "۲٫ برای پیدا کردن رسانه، جست‌وجو و سپس منبع را انتخاب کن.\n"
+        "۳٫ بعد از آماده‌شدن، فایل در همین چت ارسال می‌شود."
+    )
+
+    @staticmethod
+    def back() -> InlineKeyboardMarkup:
+        return InlineKeyboardMarkup(
+            inline_keyboard=[
+                [
+                    InlineKeyboardButton(
+                        text="‹ منوی اصلی",
+                        callback_data=MenuAction(action="home").pack(),
+                    )
+                ]
+            ]
+        )
+
+
+class SearchCard:
+    labels = {
+        SearchSource.YOUTUBE: "▶ YouTube",
+        SearchSource.SOUNDCLOUD: "♫ SoundCloud",
+        SearchSource.PINTEREST: "✦ Pinterest",
+    }
+
+    @classmethod
+    def pick(cls) -> InlineKeyboardMarkup:
+        rows = [
+            [
+                InlineKeyboardButton(
+                    text=title,
+                    callback_data=ProviderPick(source=source).pack(),
+                )
+            ]
+            for source, title in cls.labels.items()
+        ]
+        return InlineKeyboardMarkup(
+            inline_keyboard=rows + Menu.back().inline_keyboard
+        )
+
+    @classmethod
+    def prompt(cls, source: SearchSource) -> str:
+        return (
+            f"🔎 {cls.labels[source]}\n"
+            "عبارت جست‌وجو را در پاسخ به همین پیام بفرست."
+        )
+
+    @classmethod
+    def source_from_prompt(cls, text: str) -> SearchSource | None:
+        return next(
+            (source for source in cls.labels if text == cls.prompt(source)),
+            None,
+        )
+
+    @staticmethod
+    def text(source: str, hits: tuple[SearchResult, ...]) -> str:
+        lines = [f"🔎 <b>نتایج {escape(source)}</b>", ""]
+        for index, hit in enumerate(hits, 1):
+            title = escape(hit.title[:125])
+            href = escape(hit.url, quote=True)
+            line = f'{index:02d}  <a href="{href}">{title}</a>'
+            if hit.artist:
+                line += f"\n       <i>{escape(hit.artist[:80])}</i>"
+            if hit.duration_seconds is not None and hit.duration_seconds >= 0:
+                minute, second = divmod(int(hit.duration_seconds), 60)
+                line += f"  ·  <code>{minute}:{second:02d}</code>"
+            lines.extend((line, ""))
+        return "\n".join(lines).rstrip()
+
+    @staticmethod
+    def actions(count: int) -> InlineKeyboardMarkup:
+        picks = [
+            InlineKeyboardButton(
+                text=f"⬇ {index + 1}",
+                callback_data=ResultPick(index=index).pack(),
+            )
+            for index in range(count)
+        ]
+        rows = [picks[i : i + 3] for i in range(0, len(picks), 3)]
+        rows.append(
+            [
+                InlineKeyboardButton(
+                    text="🔎 جست‌وجوی تازه",
+                    callback_data=MenuAction(action="search").pack(),
+                )
+            ]
+        )
+        return InlineKeyboardMarkup(inline_keyboard=rows)
+
+    @staticmethod
+    def link(entities: Sequence[MessageEntity], index: int) -> str | None:
+        links = [
+            item.url
+            for item in entities
+            if item.type == MessageEntityType.TEXT_LINK
+        ]
+        return links[index] if 0 <= index < len(links) else None
+
+
+class DeliveryCard:
+    labels = {
+        DeliveryStatus.WAITING: "در صف یا در حال آماده‌سازی",
+        DeliveryStatus.SENDING: "در حال ارسال به چت",
+        DeliveryStatus.SENT: "ارسال شد",
+        DeliveryStatus.PARTIAL: "بخشی از فایل‌ها ارسال شدند",
+        DeliveryStatus.EMPTY: "درخواست قابل دانلودی ثبت نشد",
+        DeliveryStatus.FAILED: "فایلی ارسال نشد",
+        DeliveryStatus.UNKNOWN: "نتیجهٔ ارسال هنوز قطعی نیست",
+    }
+
+    @staticmethod
+    def accepted(result: DeliveryAccepted) -> str:
+        if not result.accepted:
+            return (
+                "لینک قابل دانلودی پیدا نشد. "
+                "یک لینک رسانه بفرست یا «جست‌وجو» را انتخاب کن."
+            )
+        extra = (
+            f"\n{result.rejected} لینک قابل دریافت نبود."
+            if result.rejected
+            else ""
+        )
+        return (
+            f"📥 <b>درخواست ثبت شد</b>\n\n"
+            f"{result.accepted} لینک در صف آماده‌سازی است.{extra}\n"
+            f"کد پیگیری <code>{result.id}</code>"
+        )
+
+    @staticmethod
+    def key(id: int) -> InlineKeyboardMarkup:
+        return InlineKeyboardMarkup(
+            inline_keyboard=[
+                [
+                    InlineKeyboardButton(
+                        text="◉ وضعیت درخواست",
+                        callback_data=DeliveryPick(id=id).pack(),
+                    )
+                ]
+            ]
+        )
+
+    @classmethod
+    def status(cls, check: DeliveryCheck) -> str:
+        return (
+            f"{cls.labels[check.status]} · "
+            f"{check.ready} از {check.total} لینک آماده"
+        )

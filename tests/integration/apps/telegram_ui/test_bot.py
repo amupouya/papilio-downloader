@@ -1,0 +1,418 @@
+from asyncio import Event, create_task, gather, sleep, timeout, wait_for
+from collections.abc import AsyncGenerator
+from contextlib import AsyncExitStack
+from json import loads
+from os import environ
+from pathlib import Path
+
+import pytest
+from aiogram.client.session.aiohttp import AiohttpSession
+from aiogram.client.session.base import BaseSession
+from aiogram.client.telegram import TelegramAPIServer
+from aiohttp import web
+from anyio.streams.file import FileReadStream
+from dishka import Provider, Scope, provide
+from httpx import ASGITransport, AsyncClient
+from taskiq.receiver import Receiver
+
+from src.apps.core.access.roles.app.interfaces.services import IRoleService
+from src.apps.core.access.roles.domain.dtos.records import RoleCreate
+from src.apps.core.access.users.app.interfaces.commands import (
+    IUserCreateCommand,
+)
+from src.apps.core.access.users.domain.dtos.records import UserCreate
+from src.apps.core.downloader.download.app.interfaces.downloads import (
+    IDownload,
+)
+from src.apps.core.downloader.download.domain.results.files import (
+    DownloadStored,
+)
+from src.apps.core.storage.configs.app.interfaces.services import (
+    IStorageConfigService,
+)
+from src.apps.core.storage.configs.domain.dtos.storage import (
+    StorageConfigWrite,
+)
+from src.apps.core.storage.configs.domain.enums.backends import StorageBackend
+from src.apps.core.storage.files.app.interfaces.uploads import IFileUpload
+from src.apps.core.storage.files.domain.dtos.uploads import FileUpload
+from src.apps.telegram.bots.app.interfaces.accounts import ITelegramBots
+from src.apps.telegram.bots.domain.dtos.records import TelegramBotWrite
+from src.apps.telegram.content.app.interfaces.records import ITelegramContent
+from src.apps.telegram.content.domain.dtos.records import TelegramContentWrite
+from src.apps.telegram_ui.deliveries.infra.broker.tasks import deliver_files
+from src.apps.telegram_ui.interaction.app.interfaces.views import (
+    ITelegramSearch,
+)
+from src.apps.telegram_ui.interaction.domain.search import (
+    SearchResult,
+    SearchSource,
+)
+from src.apps.telegram_ui.interaction.tg.presentation import SearchCard
+from src.apps.telegram_ui.updates.domain.secret import WebhookSecret
+from src.bootstrap.api import create_api_app
+from src.bootstrap.events import create_events_app
+from src.bootstrap.relay import create_relay_app
+from src.bootstrap.scheduler import create_scheduler
+from src.settings.config import DownloaderSettings, NatsConfig
+
+pytestmark = pytest.mark.integration
+
+
+async def test_webhook_search_and_links_deliver_originals_once(
+    pg: DownloaderSettings, tmp_path: Path
+) -> None:
+    server = environ.get("PAPILIO_TEST_NATS_URL")
+    if not server:
+        pytest.skip("Requires isolated NATS JetStream")
+    pg.nats = NatsConfig(servers=[server])
+    pg.storage.path = str(tmp_path / "storage")
+    pg.storage.temp_dir = str(tmp_path / "temporary")
+    assert pg.db is not None
+    token = "123454321:isolated-bot-secret"
+    source_url = "https://youtu.be/abcdefghijk"
+    payload = b"the original file from the controlled source"
+    source_path = tmp_path / "original"
+    source_path.write_bytes(payload)
+    actor = {"id": 671123894, "is_bot": False, "first_name": "Reader"}
+    bot_user = {"id": 123454321, "is_bot": True, "first_name": "Test bot"}
+    chat = {"id": actor["id"], "type": "private"}
+    sent: list[tuple[str, str]] = []
+    uploads: list[bytes] = []
+    downloaded: list[str] = []
+    unavailable = False
+
+    class Source:
+        def __init__(self, files: IFileUpload) -> None:
+            self.files = files
+
+        async def store(
+            self,
+            url: str,
+            *,
+            download_id: int | None = None,
+        ) -> AsyncGenerator[DownloadStored]:
+            downloaded.append(url)
+            async with await FileReadStream.from_path(source_path) as stream:
+                saved = await self.files.upload(
+                    stream,
+                    FileUpload(
+                        original_name="original.bin",
+                        mime_type="application/octet-stream",
+                    ),
+                    max_bytes=1024,
+                )
+            yield DownloadStored(
+                position=1, file_id=saved.file.id, size_bytes=len(payload)
+            )
+
+    class Search:
+        async def find(
+            self,
+            source: SearchSource,
+            text: str,
+        ) -> tuple[SearchResult, ...]:
+            assert source is SearchSource.SOUNDCLOUD
+            assert text == "test track"
+            return (SearchResult("Great <track>", source_url, "Creator", 75),)
+
+    async def telegram(request: web.Request) -> web.Response:
+        assert request.match_info["token"] == token
+        action = request.match_info["action"]
+        response = {
+            "date": 2000000000,
+            "chat": chat,
+            "message_id": len(sent) + 101,
+            "from": bot_user,
+        }
+        if action == "getMe":
+            return web.json_response({"ok": True, "result": bot_user})
+        form = await request.post()
+        if action == "answerCallbackQuery":
+            sent.append((action, str(form.get("text", ""))))
+            return web.json_response({"ok": True, "result": True})
+        if action in ("setWebhook", "answerInlineQuery"):
+            sent.append(
+                (action, str(form.get("results", form.get("url", ""))))
+            )
+            if action == "setWebhook":
+                assert form["secret_token"] == WebhookSecret.derive(token)
+                assert set(loads(str(form["allowed_updates"]))) == {
+                    "callback_query",
+                    "inline_query",
+                    "message",
+                }
+            return web.json_response({"ok": True, "result": True})
+        if unavailable and action == "sendMessage":
+            return web.json_response(
+                {"ok": False, "error_code": 500, "description": token},
+                status=500,
+            )
+        assert int(str(form["chat_id"])) == actor["id"]
+        if action == "sendDocument":
+            attachment = str(form["document"]).removeprefix("attach://")
+            document = form[attachment]
+            assert isinstance(document, web.FileField)
+            assert document.filename == "original.bin"
+            uploads.append(document.file.read())
+            response["document"] = {
+                "file_id": "confirmed-file",
+                "file_unique_id": "unique",
+            }
+        elif action == "sendMessage":
+            sent.append((str(form["text"]), str(form.get("reply_markup", ""))))
+        else:
+            assert action == "sendPhoto"
+            assert form["photo"] == "https://image.example.test/cover.jpg"
+            response["photo"] = [
+                {
+                    "file_id": "cover",
+                    "file_unique_id": "cover-id",
+                    "width": 320,
+                    "height": 180,
+                }
+            ]
+        return web.json_response({"ok": True, "result": response})
+
+    peer = web.Application()
+    peer.router.add_post("/bot{token}/{action}", telegram)
+    runner = web.AppRunner(peer)
+    await runner.setup()
+    async with AsyncExitStack() as stack:
+        stack.push_async_callback(runner.cleanup)
+        await web.TCPSite(runner, "127.0.0.1", 0).start()
+        origin = f"http://127.0.0.1:{runner.addresses[0][1]}"
+
+        class Fixtures(Provider):
+            download = provide(
+                Source, provides=IDownload, scope=Scope.APP, override=True
+            )
+            search = provide(
+                Search,
+                provides=ITelegramSearch,
+                scope=Scope.APP,
+                override=True,
+            )
+
+            @provide(scope=Scope.APP, override=True)
+            async def session(self) -> AsyncGenerator[BaseSession]:
+                async with AiohttpSession(
+                    api=TelegramAPIServer.from_base(origin), timeout=3
+                ) as session:
+                    yield session
+
+        app = create_api_app(pg, providers=(Fixtures(),))
+        await stack.enter_async_context(app.router.lifespan_context(app))
+        client = await stack.enter_async_context(
+            AsyncClient(
+                transport=ASGITransport(app=app), base_url="http://test"
+            )
+        )
+        async with app.state.dishka_container() as scope:
+            roles = await scope.get(IRoleService)
+            role = await roles.create(
+                RoleCreate(key="telegram-ui-test", title="UI test")
+            )
+            operators = await scope.get(IUserCreateCommand)
+            await operators.create(
+                UserCreate(
+                    role_id=role.id,
+                    first_name="UI",
+                    last_name="Operator",
+                    mobile="09120000857",
+                    password="test-only-ui-password",
+                ),
+                super_admin=True,
+            )
+            bots = await scope.get(ITelegramBots)
+            bot = await bots.register(
+                TelegramBotWrite.model_validate({"token": token})
+            )
+            content = await scope.get(ITelegramContent)
+            await content.save(
+                bot.id,
+                TelegramContentWrite.model_validate(
+                    {
+                        "texts": {"welcome": "سلام از تست"},
+                        "images": {
+                            "welcome": "https://image.example.test/cover.jpg"
+                        },
+                    }
+                ),
+            )
+            storage = await scope.get(IStorageConfigService)
+            await storage.save(
+                StorageConfigWrite(backend=StorageBackend.LOCAL)
+            )
+
+        path = f"/telegram/bots/{bot.id}/updates"
+        headers = {
+            "X-Telegram-Bot-Api-Secret-Token": WebhookSecret.derive(token)
+        }
+
+        def message(text: str, **extra: object) -> dict[str, object]:
+            return {
+                "message_id": 10,
+                "date": 2000000000,
+                "chat": chat,
+                "from": actor,
+                "text": text,
+                **extra,
+            }
+
+        async def post(update: dict[str, object]) -> None:
+            result = await client.post(path, headers=headers, json=update)
+            assert result.status_code == 204, result.text
+
+        managed_path = f"/admin/telegram/bots/{bot.id}/webhook/inbox"
+        inbox = {"base_url": "https://bot.example.test"}
+        assert (await client.put(managed_path, json=inbox)).status_code == 401
+        auth = await client.post(
+            "/admin/auth/tokens",
+            json={
+                "mobile": "09120000857",
+                "password": "test-only-ui-password",
+            },
+        )
+        admin_headers = {
+            "Authorization": f"Bearer {auth.json()['data']['access_token']}"
+        }
+        registered = await client.put(
+            managed_path, headers=admin_headers, json=inbox
+        )
+        assert registered.status_code == 204, registered.text
+        assert sent[-1] == ("setWebhook", f"https://bot.example.test{path}")
+
+        assert (
+            await client.post(path, content=b"malformed")
+        ).status_code == 403
+        assert (
+            await client.post(path, headers=headers, content=b"malformed")
+        ).status_code == 422
+        await post({"update_id": 10, "message": message("/start")})
+        assert "سلام از تست" in sent[-1][0]
+        assert (
+            loads(sent[-1][1])["inline_keyboard"][0][0]["style"] == "primary"
+        )
+
+        await post(
+            {
+                "update_id": 11,
+                "message": message(
+                    "test track",
+                    reply_to_message=message(
+                        SearchCard.prompt(SearchSource.SOUNDCLOUD),
+                        **{"from": bot_user},
+                    ),
+                ),
+            }
+        )
+        assert "Great &lt;track&gt;" in sent[-1][0]
+        button = loads(sent[-1][1])["inline_keyboard"][0][0]["callback_data"]
+        await post(
+            {
+                "update_id": 12,
+                "callback_query": {
+                    "id": "pick",
+                    "chat_instance": "private",
+                    "from": actor,
+                    "data": button,
+                    "message": message(
+                        "Great track",
+                        **{"from": bot_user},
+                        entities=[
+                            {
+                                "offset": 0,
+                                "length": 11,
+                                "type": "text_link",
+                                "url": source_url,
+                            }
+                        ],
+                    ),
+                },
+            }
+        )
+
+        await post(
+            {
+                "update_id": 119,
+                "inline_query": {
+                    "id": "inline",
+                    "from": actor,
+                    "query": "soundcloud: test track",
+                    "offset": "",
+                },
+            }
+        )
+        assert sent[-1][0] == "answerInlineQuery"
+        assert len(loads(sent[-1][1])) == 1
+
+        start = len(sent)
+        replay = {"update_id": 13, "message": message(source_url)}
+        await gather(post(replay), post(replay))
+        assert len(sent) == start + 1
+        assert "درخواست ثبت شد" in sent[-1][0]
+        status_button = loads(sent[-1][1])["inline_keyboard"][0][0][
+            "callback_data"
+        ]
+
+        relay = create_relay_app(pg)
+        events = create_events_app(pg, providers=(Fixtures(),))
+        await relay.start()
+        stack.push_async_callback(relay.stop)
+        await events.start()
+        stack.push_async_callback(events.stop)
+
+        broker, beat = create_scheduler(pg, providers=(Fixtures(),))
+        broker.is_worker_process = True
+        await broker.startup()
+        stack.push_async_callback(broker.shutdown)
+        (schedules,) = beat.sources
+        await schedules.startup()
+        stack.push_async_callback(schedules.shutdown)
+        receiver = Receiver(broker, run_startup=False, max_async_tasks=1)
+        stop = Event()
+        listener = create_task(receiver.listen(stop))
+
+        async def stop_worker() -> None:
+            stop.set()
+            await wait_for(listener, timeout=10)
+
+        stack.push_async_callback(stop_worker)
+        (task,) = [
+            it
+            for it in await schedules.get_schedules()
+            if it.task_name == deliver_files.name
+        ]
+        async with timeout(20):
+            while len(uploads) < 2:
+                await beat.on_ready(schedules, task)
+                await sleep(0.3)
+
+        assert uploads == [payload, payload]
+        assert len(downloaded) == 2
+        await post(
+            {
+                "update_id": 14,
+                "callback_query": {
+                    "id": "status",
+                    "chat_instance": "private",
+                    "from": actor,
+                    "data": status_button,
+                    "message": message("request", **{"from": bot_user}),
+                },
+            }
+        )
+        assert "ارسال شد" in sent[-1][1]
+        await beat.on_ready(schedules, task)
+        await sleep(0.2)
+        assert uploads == [payload, payload]
+
+        unavailable = True
+        failed_reply = await client.post(
+            path,
+            headers=headers,
+            json={"update_id": 15, "message": message("/help")},
+        )
+        assert failed_reply.status_code == 502
+        assert token not in failed_reply.text

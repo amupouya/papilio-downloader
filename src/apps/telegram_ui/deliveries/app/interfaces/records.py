@@ -1,0 +1,59 @@
+from collections.abc import Sequence
+from datetime import datetime
+from typing import Protocol
+
+from src.apps.telegram_ui.deliveries.domain.models.records import (
+    TelegramDeliveryModel,
+)
+from src.apps.telegram_ui.deliveries.domain.results.records import (
+    DeliveryAccepted,
+    DeliveryCheck,
+    ReadyDelivery,
+)
+from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
+
+
+class ITelegramRequests(Protocol):
+    async def submit(
+        self, bot_id: int, profile_id: int, update_id: int, text: str
+    ) -> DeliveryAccepted | None: ...
+
+    async def check(
+        self, bot_id: int, profile_id: int, id: int
+    ) -> DeliveryCheck | None: ...
+
+
+class ITelegramDeliveryRecords(Protocol):
+    async def reserve(self, row: TelegramDeliveryModel) -> int | None: ...
+
+    async def attach(self, id: int, jobs: list[int]) -> None: ...
+
+    async def find_owned(
+        self, bot_id: int, profile_id: int, id: int
+    ) -> TelegramDeliveryModel | None: ...
+
+    async def due(self, limit: int) -> Sequence[int]: ...
+
+    async def take(self, id: int) -> TelegramDeliveryModel | None: ...
+
+    async def postpone(self, id: int, due_at: datetime) -> None: ...
+
+    async def finish(self, id: int, status: DeliveryStatus) -> None: ...
+
+    async def recover(self, cutoff: datetime, limit: int) -> None: ...
+
+
+class ITelegramDeliveryExecution(Protocol):
+    async def due(self, limit: int) -> Sequence[int]: ...
+
+    async def prepare(self, id: int) -> ReadyDelivery | None: ...
+
+    async def finish(self, id: int, status: DeliveryStatus) -> None: ...
+
+
+class ITelegramDeliveryWorker(Protocol):
+    async def run(self, limit: int) -> int: ...
+
+
+class ITelegramFileDelivery(Protocol):
+    async def send(self, delivery: ReadyDelivery) -> DeliveryStatus: ...

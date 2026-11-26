@@ -1,0 +1,97 @@
+from collections.abc import Sequence
+from datetime import timedelta
+
+from dishka import AsyncContainer
+from papilio.infra.db.tools.decorators import transactional
+from papilio.infra.scopes import Inject, request_scoped
+from papilio.utils.dates import utc_now
+
+from src.apps.core.downloader.handler.app.interfaces.jobs import (
+    IDownloadJobStatus,
+)
+from src.apps.core.downloader.handler.domain.dtos.requests import (
+    DownloadJobBatch,
+)
+from src.apps.core.downloader.handler.domain.status import DownloadStatus
+from src.apps.core.users.profiles.app.interfaces.queries import IUserProfiles
+from src.apps.telegram.bots.app.interfaces.accounts import ITelegramBots
+from src.apps.telegram_ui.deliveries.app.interfaces.records import (
+    ITelegramDeliveryRecords,
+)
+from src.apps.telegram_ui.deliveries.domain.results.records import (
+    ReadyDelivery,
+)
+from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
+
+
+class TelegramDeliveryExecution:
+    recheck = timedelta(seconds=8)
+    send_timeout = timedelta(hours=1)
+
+    def __init__(self, container: AsyncContainer) -> None:
+        self.container = container
+
+    @request_scoped
+    @transactional
+    async def due(
+        self, limit: int, *, records: ITelegramDeliveryRecords = Inject()
+    ) -> Sequence[int]:
+        """Recover stale sends and read a bounded due batch."""
+        await records.recover(utc_now() - self.send_timeout, limit)
+        result = await records.due(limit)
+        return result
+
+    @request_scoped
+    @transactional
+    async def prepare(
+        self,
+        id: int,
+        *,
+        records: ITelegramDeliveryRecords = Inject(),
+        jobs: IDownloadJobStatus = Inject(),
+        profiles: IUserProfiles = Inject(),
+        bots: ITelegramBots = Inject(),
+    ) -> ReadyDelivery | None:
+        """Claim a terminal Core outcome before attempting Bot API delivery."""
+        row = await records.take(id)
+        if row is None:
+            return None
+        outcomes = await jobs.find_owned_batch(
+            row.profile_id, DownloadJobBatch(ids=row.job_ids)
+        )
+        if any(
+            job.status in (DownloadStatus.READY, DownloadStatus.RUNNING)
+            for job in outcomes
+        ):
+            await records.postpone(id, utc_now() + self.recheck)
+            return None
+        files = tuple(
+            item["file_id"]
+            for job in outcomes
+            for item in job.items
+            if "file_id" in item
+        )
+        owner = await profiles.get_by_id(row.profile_id)
+        access = await bots.access(row.bot_id)
+        await records.finish(id, DeliveryStatus.SENDING)
+        incomplete = len(outcomes) != len(row.job_ids) or any(
+            job.status is not DownloadStatus.STORED for job in outcomes
+        )
+        unconfirmed = len(outcomes) != len(row.job_ids) or any(
+            job.status is DownloadStatus.UNKNOWN for job in outcomes
+        )
+        return ReadyDelivery(
+            id, owner.telegram_user_id, access, files, incomplete, unconfirmed
+        )
+
+    @request_scoped
+    @transactional
+    async def finish(
+        self,
+        id: int,
+        status: DeliveryStatus,
+        *,
+        records: ITelegramDeliveryRecords = Inject(),
+    ) -> None:
+        """Record the observed Telegram delivery result."""
+        await records.finish(id, status)

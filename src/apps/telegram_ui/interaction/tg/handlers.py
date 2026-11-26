@@ -1,0 +1,317 @@
+from aiogram import Bot
+from aiogram.enums import ChatType, MessageEntityType, ParseMode
+from aiogram.exceptions import TelegramBadRequest
+from aiogram.filters import CommandObject
+from aiogram.types import (
+    CallbackQuery,
+    ForceReply,
+    LinkPreviewOptions,
+    Message,
+)
+from dishka.integrations.aiogram import FromDishka, inject
+from pydantic import ValidationError
+
+from src.apps.core.downloader.links.domain.errors import LinkError
+from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
+from src.apps.core.users.profiles.app.interfaces.queries import IUserProfiles
+from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
+from src.apps.telegram_ui.deliveries.app.interfaces.records import (
+    ITelegramRequests,
+)
+from src.apps.telegram_ui.interaction.app.interfaces.views import (
+    ITelegramHome,
+    ITelegramSearch,
+)
+from src.apps.telegram_ui.interaction.domain.home import Home
+from src.apps.telegram_ui.interaction.domain.search import (
+    SearchSource,
+    SearchUnavailable,
+)
+from src.apps.telegram_ui.interaction.tg.bindings import (
+    DeliveryPick,
+    MenuAction,
+    ProviderPick,
+    ResultPick,
+)
+from src.apps.telegram_ui.interaction.tg.presentation import (
+    DeliveryCard,
+    Menu,
+    SearchCard,
+)
+
+
+async def show_home(message: Message, home: Home) -> None:
+    if home.cover:
+        try:
+            await message.answer_photo(home.cover)
+        except TelegramBadRequest:
+            # A removed remote cover should not hide navigation.
+            pass
+    await message.answer(
+        Menu.text(home),
+        parse_mode=ParseMode.HTML,
+        reply_markup=Menu.keys(home),
+    )
+
+
+async def show_search_menu(message: Message) -> None:
+    await message.answer(
+        "🔎 <b>جست‌وجوی رسانه</b>\n\nاز کدام منبع شروع کنیم؟",
+        parse_mode=ParseMode.HTML,
+        reply_markup=SearchCard.pick(),
+    )
+
+
+async def show_search(
+    message: Message, source: SearchSource, text: str, search: ITelegramSearch
+) -> None:
+    try:
+        hits = await search.find(source, text)
+    except ValidationError:
+        await message.answer("عبارت جست‌وجو باید بین ۱ تا ۲۰۰ نویسه باشد.")
+        return
+    except SearchUnavailable:
+        await message.answer(
+            "جست‌وجو در این منبع فعلاً در دسترس نیست.",
+            reply_markup=SearchCard.pick(),
+        )
+        return
+    if not hits:
+        await message.answer(
+            "نتیجه‌ای پیدا نشد. یک عبارت یا منبع دیگر را امتحان کن.",
+            reply_markup=SearchCard.pick(),
+        )
+        return
+    await message.answer(
+        SearchCard.text(SearchCard.labels[source], hits),
+        parse_mode=ParseMode.HTML,
+        link_preview_options=LinkPreviewOptions(is_disabled=True),
+        reply_markup=SearchCard.actions(len(hits)),
+    )
+
+
+async def submit(
+    message: Message,
+    text: str,
+    user_id: int,
+    bot_id: int,
+    update_id: int,
+    profiles: IUserProfiles,
+    requests: ITelegramRequests,
+) -> None:
+    profile = await profiles.find_by_telegram_id(user_id)
+    if profile is None:
+        await message.answer(
+            "برای شروع یک‌بار /start را بزن، بعد لینک را بفرست."
+        )
+        return
+    try:
+        result = await requests.submit(bot_id, profile.id, update_id, text)
+    except LinkError:
+        await message.answer(
+            "لینک‌ها قابل خواندن نبودند. دوباره با لینک‌های کمتری بفرست."
+        )
+        return
+    if result is not None:
+        keys = (
+            DeliveryCard.key(result.id)
+            if result.accepted
+            else SearchCard.pick()
+        )
+        await message.answer(
+            DeliveryCard.accepted(result),
+            parse_mode=ParseMode.HTML,
+            reply_markup=keys,
+        )
+
+
+@inject
+async def start(
+    message: Message,
+    local_bot_id: int,
+    starts: FromDishka[IUserStart],
+    home: FromDishka[ITelegramHome],
+) -> None:
+    user = message.from_user
+    if user is None or user.is_bot or user.id != message.chat.id:
+        return
+    await starts.register(
+        BotUserStart(
+            telegram_user_id=user.id,
+            first_name=user.first_name,
+            last_name=user.last_name,
+            username=user.username,
+        )
+    )
+    await show_home(message, await home.read(local_bot_id))
+
+
+@inject
+async def help_command(
+    message: Message,
+    local_bot_id: int,
+    home: FromDishka[ITelegramHome],
+) -> None:
+    view = await home.read(local_bot_id)
+    await message.answer(
+        Menu.help(view), parse_mode=ParseMode.HTML, reply_markup=Menu.back()
+    )
+
+
+@inject
+async def search_command(
+    message: Message,
+    command: CommandObject,
+    search: FromDishka[ITelegramSearch],
+) -> None:
+    if command.args:
+        await show_search(message, SearchSource.YOUTUBE, command.args, search)
+    else:
+        await show_search_menu(message)
+
+
+@inject
+async def input_message(
+    message: Message,
+    bot: Bot,
+    local_bot_id: int,
+    update_id: int,
+    profiles: FromDishka[IUserProfiles],
+    requests: FromDishka[ITelegramRequests],
+    search: FromDishka[ITelegramSearch],
+) -> None:
+    user = message.from_user
+    if user is None or user.is_bot or user.id != message.chat.id:
+        return
+    text = message.text or message.caption or ""
+    parent = message.reply_to_message
+    if (
+        parent
+        and parent.from_user
+        and parent.from_user.id == bot.id
+        and parent.text
+    ):
+        source = SearchCard.source_from_prompt(parent.text)
+        if source is not None:
+            await show_search(message, source, text, search)
+            return
+    links = [
+        item.url
+        for item in (message.entities or message.caption_entities or ())
+        if item.type == MessageEntityType.TEXT_LINK and item.url
+    ]
+    text = " ".join((text, *links))
+    await submit(
+        message, text, user.id, local_bot_id, update_id, profiles, requests
+    )
+
+
+def private_message(callback: CallbackQuery, bot: Bot) -> Message | None:
+    message = callback.message
+    if (
+        not isinstance(message, Message)
+        or message.chat.type != ChatType.PRIVATE
+    ):
+        return None
+    if (
+        message.chat.id != callback.from_user.id
+        or not message.from_user
+        or message.from_user.id != bot.id
+    ):
+        return None
+    return message
+
+
+@inject
+async def menu_action(
+    callback: CallbackQuery,
+    callback_data: MenuAction,
+    bot: Bot,
+    local_bot_id: int,
+    home: FromDishka[ITelegramHome],
+) -> None:
+    message = private_message(callback, bot)
+    await callback.answer()
+    if message is None:
+        return
+    if callback_data.action == "search":
+        await show_search_menu(message)
+        return
+    view = await home.read(local_bot_id)
+    if callback_data.action == "home":
+        await show_home(message, view)
+    else:
+        await message.answer(
+            Menu.help(view),
+            parse_mode=ParseMode.HTML,
+            reply_markup=Menu.back(),
+        )
+
+
+async def provider_pick(
+    callback: CallbackQuery, callback_data: ProviderPick, bot: Bot
+) -> None:
+    message = private_message(callback, bot)
+    await callback.answer()
+    if message is not None:
+        await message.answer(
+            SearchCard.prompt(callback_data.source),
+            reply_markup=ForceReply(input_field_placeholder="عبارت جست‌وجو…"),
+        )
+
+
+@inject
+async def result_pick(
+    callback: CallbackQuery,
+    callback_data: ResultPick,
+    bot: Bot,
+    local_bot_id: int,
+    update_id: int,
+    profiles: FromDishka[IUserProfiles],
+    requests: FromDishka[ITelegramRequests],
+) -> None:
+    message = private_message(callback, bot)
+    url = (
+        SearchCard.link(message.entities or (), callback_data.index)
+        if message
+        else None
+    )
+    if message is None or url is None:
+        await callback.answer("این نتیجه در دسترس نیست.", show_alert=True)
+        return
+    await callback.answer()
+    await submit(
+        message,
+        url,
+        callback.from_user.id,
+        local_bot_id,
+        update_id,
+        profiles,
+        requests,
+    )
+
+
+@inject
+async def delivery_pick(
+    callback: CallbackQuery,
+    callback_data: DeliveryPick,
+    bot: Bot,
+    local_bot_id: int,
+    profiles: FromDishka[IUserProfiles],
+    requests: FromDishka[ITelegramRequests],
+) -> None:
+    message = private_message(callback, bot)
+    profile = (
+        await profiles.find_by_telegram_id(callback.from_user.id)
+        if message
+        else None
+    )
+    check = (
+        await requests.check(local_bot_id, profile.id, callback_data.id)
+        if profile
+        else None
+    )
+    text = (
+        DeliveryCard.status(check) if check else "این درخواست در دسترس نیست."
+    )
+    await callback.answer(text, show_alert=True)

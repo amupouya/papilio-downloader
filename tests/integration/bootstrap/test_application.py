@@ -137,8 +137,9 @@ class TestRouter(Router):
     async with app.router.lifespan_context(app):
         container = app.state.dishka_container
         dispatcher = await container.get(Dispatcher)
-        assert [router.name for router in dispatcher.sub_routers] == [
-            "fixture"
+        assert sorted(router.name for router in dispatcher.sub_routers) == [
+            "fixture",
+            "papilio.downloader",
         ]
 
         events = import_module("bootstrap_fixture.group.sample.tg").events
