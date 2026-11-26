@@ -1,0 +1,75 @@
+from collections.abc import Awaitable, Callable
+
+import pytest
+from fastapi import FastAPI
+from httpx import AsyncClient
+
+pytestmark = pytest.mark.integration
+
+
+async def test_admin_replaces_saved_bot_appearance(
+    app: FastAPI,
+    client: AsyncClient,
+    authorize_admin: Callable[
+        [FastAPI, AsyncClient, str, bool], Awaitable[dict[str, str]]
+    ],
+) -> None:
+    path = "/admin/telegram/bots/1/settings"
+    assert (await client.get(path)).status_code == 401
+    viewer = await authorize_admin(app, client, "09120000851", False)
+    assert (await client.get(path, headers=viewer)).status_code == 403
+    headers = await authorize_admin(app, client, "09120000852", True)
+    registered = await client.post(
+        "/admin/telegram/bots",
+        headers=headers,
+        json={"token": "123456701:test-token"},
+    )
+    assert registered.status_code == 200, registered.text
+    bot = registered.json()["data"]
+    path = f"/admin/telegram/bots/{bot['id']}/settings"
+    content_path = f"/admin/telegram/bots/{bot['id']}/content"
+    assert (await client.get(path, headers=headers)).status_code == 404
+
+    payload = {
+        "name": "Papilio Downloader",
+        "description": "Download public media",
+        "mini_app_url": "https://mini.example.test/app",
+    }
+    created = await client.put(path, json=payload, headers=headers)
+    assert created.status_code == 200, created.text
+    settings = created.json()["data"]
+    assert {key: settings[key] for key in payload} == payload
+
+    persisted = await client.get(path, headers=headers)
+    assert persisted.json()["data"] == settings
+    insecure = {**payload, "mini_app_url": "http://mini.example.test/app"}
+    rejected = await client.put(path, json=insecure, headers=headers)
+    assert rejected.status_code == 422
+
+    replaced = await client.put(
+        path, json={"name": "New name"}, headers=headers
+    )
+    assert replaced.status_code == 200, replaced.text
+    updated = replaced.json()["data"]
+    assert updated["name"] == "New name"
+    assert updated["id"] == settings["id"]
+    assert updated["created_at"] == settings["created_at"]
+    assert updated["mini_app_url"] is None
+    assert updated["description"] is None
+
+    content = {
+        "texts": {"welcome": "سلام"},
+        "images": {"welcome": "https://assets.example.test/welcome.png"},
+    }
+    saved = await client.put(content_path, json=content, headers=headers)
+    assert saved.status_code == 200
+    assert saved.json()["data"] == content
+    assert (await client.get(path, headers=headers)).json()["data"] == updated
+    other = await client.post(
+        "/admin/telegram/bots",
+        headers=headers,
+        json={"token": "123456702:another-token"},
+    )
+    assert other.status_code == 200
+    separate = f"/admin/telegram/bots/{other.json()['data']['id']}/content"
+    assert (await client.get(separate, headers=headers)).status_code == 404

@@ -1,0 +1,52 @@
+from papilio.infra.db.tools.decorators import transactional
+from papilio.tools.checks import Checks
+
+from src.apps.telegram.bots.app.interfaces.accounts import ITelegramBots
+from src.apps.telegram.content.app.interfaces.records import (
+    ITelegramContentRecords,
+)
+from src.apps.telegram.content.domain.dtos.records import TelegramContentWrite
+from src.apps.telegram.content.domain.models.records import (
+    TelegramContentModel,
+)
+
+
+class TelegramContent(Checks[TelegramContentModel]):
+    entity = "TelegramContent"
+
+    def __init__(
+        self, records: ITelegramContentRecords, bots: ITelegramBots
+    ) -> None:
+        self.records = records
+        self.bots = bots
+
+    async def current(self, bot_id: int) -> TelegramContentModel:
+        """Require the saved bot message content.
+
+        Returns:
+            The named texts and image references.
+        Raises:
+            NotFoundException: No content has been saved.
+        """
+        record = await self.records.find_current(bot_id)
+        return self._check_for_existence("bot_id", bot_id, record)
+
+    @transactional
+    async def save(
+        self, bot_id: int, data: TelegramContentWrite
+    ) -> TelegramContentModel:
+        """Replace bot content independently of profile and button settings.
+
+        Args:
+            data: Validated named texts and HTTPS image URLs.
+        Returns:
+            The committed content record.
+        """
+        await self.bots.get(bot_id)
+        record = TelegramContentModel(
+            bot_id=bot_id,
+            texts=data.texts,
+            images={key: str(url) for key, url in data.images.items()},
+        )
+        saved = await self.records.save(record)
+        return saved

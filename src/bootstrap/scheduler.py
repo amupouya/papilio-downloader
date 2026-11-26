@@ -1,5 +1,6 @@
 """Compose the native Papilio Tasks broker and module schedules."""
 
+from dishka import Provider
 from nats.js.api import RetentionPolicy, StreamConfig
 from papilio.core.bootstrap import Bootstrapper
 from papilio.providers.base import CoreProvider
@@ -20,11 +21,14 @@ from src.settings.config import DownloaderSettings
 
 def create_scheduler(
     settings: DownloaderSettings,
+    *,
+    providers: tuple[Provider, ...] = (),
 ) -> tuple[AsyncBroker, TaskiqScheduler]:
     """Bind configured NATS transport and native job discovery.
 
     Args:
         settings: Selected app roots, access to PostgreSQL and NATS settings.
+        providers: Additional process-owned integration bindings.
 
     Returns:
         Native worker broker and beat without opening network connections.
@@ -50,6 +54,7 @@ def create_scheduler(
             CoreProvider(settings),
             *infrastructure_providers(settings),
             *discovery.boot_providers(),
+            *providers,
         ],
         modules=settings.app.modules,
     )

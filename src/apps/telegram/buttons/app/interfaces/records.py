@@ -1,0 +1,29 @@
+from typing import Protocol
+
+from src.apps.telegram.buttons.domain.dtos.records import TelegramButtonWrite
+from src.apps.telegram.buttons.domain.models.records import TelegramButtonModel
+from src.apps.telegram.buttons.domain.results.appearance import (
+    TelegramButtonAppearance,
+)
+
+
+class ITelegramButtons(Protocol):
+    async def current(self, bot_id: int, key: str) -> TelegramButtonModel: ...
+
+    async def save(
+        self, bot_id: int, key: str, data: TelegramButtonWrite
+    ) -> TelegramButtonModel: ...
+
+    async def appearance(
+        self, bot_id: int, key: str
+    ) -> TelegramButtonAppearance: ...
+
+
+class ITelegramButtonRecords(Protocol):
+    async def find(
+        self, bot_id: int, key: str
+    ) -> TelegramButtonModel | None: ...
+
+    async def save(
+        self, record: TelegramButtonModel
+    ) -> TelegramButtonModel: ...

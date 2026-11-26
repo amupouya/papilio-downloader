@@ -1,0 +1,28 @@
+from dataclasses import dataclass, field
+from datetime import datetime
+
+from pydantic import SecretStr
+
+
+@dataclass(frozen=True, slots=True)
+class TelegramBotIdentity:
+    id: int
+    name: str
+    username: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class TelegramBotAccess:
+    token: SecretStr = field(repr=False)
+    owner_telegram_id: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class TelegramBotObservation:
+    id: int
+    ciphertext: str = field(repr=False)
+    name: str
+    username: str | None
+    owner_premium: bool | None
+    connected: bool | None
+    checked_at: datetime
