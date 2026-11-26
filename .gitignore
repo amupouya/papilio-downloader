@@ -21,3 +21,9 @@ __pycache__/
 /backend/var/
 /backend/src/apps/core/storage/files/infra/native/xor*.so
 /backend/src/apps/core/storage/files/infra/native/xor*.pyd
+/frontend/admin/node_modules/
+/frontend/admin/dist/
+/frontend/admin/test-results/
+/frontend/admin/playwright-report/
+/frontend/admin/.env
+/frontend/admin/.env.*
