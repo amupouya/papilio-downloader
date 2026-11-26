@@ -2,11 +2,13 @@
 
 from dishka import Provider, Scope, provide
 from papilio.core.config import Settings, StorageConfig
+from papilio.infra.db.uow import PGUnitOfWork
 from papilio.infra.redis.client import RedisClient
 from papilio.providers.db import PGProvider
 from papilio.providers.http import HTTPProvider
 from papilio.providers.redis import RedisProvider
 from papilio.security.passwords import PasswordHasher
+from papilio_tasks.apps.outbox import Outbox, OutboxWriter
 
 from src.apps.core.downloader.download.app.interfaces.sources import (
     IDownloadSource,
@@ -36,6 +38,7 @@ from src.apps.core.downloader.download.infra.channels.x import XDownloadSource
 from src.apps.core.downloader.download.infra.channels.youtube import (
     YouTubeDownloadSource,
 )
+from src.bootstrap.outbox import create_outbox
 from src.bootstrap.providers.public_http import PublicHTTPProvider
 from src.bootstrap.telegram import TelegramDispatcherProvider
 from src.settings.config import DownloaderSettings
@@ -64,6 +67,18 @@ class StorageInfraProvider(Provider):
     @provide(scope=Scope.APP)
     def storage(self, settings: Settings) -> StorageConfig:
         return settings.storage
+
+
+class OutboxProvider(Provider):
+    @provide(scope=Scope.APP)
+    def runtime(self, settings: Settings) -> Outbox:
+        """Bind configured publishers without opening the relay."""
+        return create_outbox(settings)
+
+    @provide(scope=Scope.REQUEST)
+    def writer(self, unit: PGUnitOfWork, runtime: Outbox) -> OutboxWriter:
+        """Use the same SQL session as the job record."""
+        return runtime.writer(unit.session)
 
 
 class ExtractionProvider(Provider):
@@ -124,6 +139,7 @@ def infrastructure_providers(settings: DownloaderSettings) -> list[Provider]:
     providers: list[Provider] = [
         StorageInfraProvider(),
         PGProvider(settings.db),
+        OutboxProvider(),
         PasswordSettingsProvider(),
         MessengerProvider(),
         PublicHTTPProvider(settings.download_proxy_port),

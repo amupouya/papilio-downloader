@@ -8,4 +8,5 @@ download_ready = publisher(
     subject=BrokerConfig.ready_subject,
     stream=BrokerConfig.stream,
     name=BrokerConfig.ready_subject,
+    outbox_key=BrokerConfig.ready_subject,
 )

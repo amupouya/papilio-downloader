@@ -10,8 +10,10 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
 from sqlmodel import SQLModel
 
+from src.bootstrap.outbox import metadata as outbox_metadata
+
 get_bootstrapper().boot_sqlmodels()
-metadata = SQLModel.metadata
+metadata = [SQLModel.metadata, outbox_metadata]
 database = get_settings().db
 if database is None:
     raise ValueError("Database settings are required")

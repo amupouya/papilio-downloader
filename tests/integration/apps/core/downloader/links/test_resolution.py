@@ -1,3 +1,5 @@
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 from json import loads
 from os import environ
 
@@ -17,10 +19,21 @@ from src.apps.core.downloader.links.domain.enums.operations import (
 from src.apps.core.downloader.links.domain.errors import LinkError
 from src.apps.core.downloader.links.infra.broker.config import BrokerConfig
 from src.bootstrap.api import create_api_app
+from src.bootstrap.events import create_events_producer
 from src.settings.config import DownloaderSettings, NatsConfig
 from src.shared.enums.channels import DownloadChannel
 
 pytestmark = pytest.mark.integration
+
+
+@asynccontextmanager
+async def direct_events(settings: DownloaderSettings) -> AsyncGenerator[None]:
+    producer = create_events_producer(settings)
+    try:
+        await producer.start()
+        yield
+    finally:
+        await producer.stop()
 
 
 async def test_link_resolution_publishes_only_the_resolved_target(
@@ -47,7 +60,7 @@ async def test_link_resolution_publishes_only_the_resolved_target(
         )
 
     app = create_api_app(settings, providers=(RedirectFixtureProvider(),))
-    async with app.router.lifespan_context(app):
+    async with direct_events(settings), app.router.lifespan_context(app):
         service = await app.state.dishka_container.get(ILinkResolution)
         target = await service.resolve("https://t.co/post")
         assert target.channel is DownloadChannel.INSTAGRAM

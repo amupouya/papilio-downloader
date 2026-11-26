@@ -98,6 +98,10 @@ class IDownloadJobExecution(Protocol):
         self, profile_id: int, source_urls: tuple[str, ...]
     ) -> tuple[int, ...]: ...
 
+    async def enqueue_ready(
+        self, profile_id: int, download_id: int
+    ) -> bool: ...
+
     async def cancel_ready(
         self, profile_id: int, download_id: int
     ) -> bool: ...

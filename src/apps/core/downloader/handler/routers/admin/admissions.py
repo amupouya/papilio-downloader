@@ -14,9 +14,6 @@ from src.apps.core.downloader.handler.domain.dtos.requests import (
     DownloadRequest,
     DownloadTextRequest,
 )
-from src.apps.core.downloader.handler.domain.errors import (
-    DownloadPublicationError,
-)
 from src.apps.core.downloader.handler.routers.schemas.jobs import (
     DownloadAcceptedOutput,
     DownloadSubmissionOutput,
@@ -37,25 +34,17 @@ router = APIRouter(
 )
 async def post_job(
     data: DownloadRequest,
-    response: Response,
     handler: FromDishka[IDownloadHandler],
 ) -> APIResponse[DownloadAcceptedOutput, None]:
-    """Register one job without waiting for the source or the download."""
+    """Accept one job durably without waiting for the broker."""
     try:
         download_id = await handler.submit(data)
     except (LinkError, DownloadRouteError) as error:
         raise ValidationException.get_invalid_input(
             [ValidationException("Invalid download link", str(error), ["url"])]
         ) from None
-    except DownloadPublicationError as error:
-        response.status_code = 503
-        return APIResponse[DownloadAcceptedOutput, None](
-            success=False,
-            message_code=str(error),
-            data=DownloadAcceptedOutput(id=error.download_id, queued=False),
-        )
     return APIResponse[DownloadAcceptedOutput, None].from_data(
-        DownloadAcceptedOutput(id=download_id, queued=True)
+        DownloadAcceptedOutput(id=download_id)
     )
 
 
@@ -81,17 +70,9 @@ async def post_text(
             ]
         ) from None
     output = DownloadSubmissionOutput.from_objs(submissions)
-    if any(
-        item.download_id is not None and item.error is None
-        for item in submissions
-    ):
-        return APIResponse[DownloadSubmissionOutput, None].from_data(output)
     if any(item.download_id is not None for item in submissions):
-        response.status_code = 503
-        code = "download_publication_unconfirmed"
-    else:
-        response.status_code = 400
-        code = "no_accepted_download_links"
+        return APIResponse[DownloadSubmissionOutput, None].from_data(output)
+    response.status_code = 400
     return APIResponse[DownloadSubmissionOutput, None](
-        success=False, message_code=code, data=output
+        success=False, message_code="no_accepted_download_links", data=output
     )

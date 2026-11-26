@@ -17,9 +17,6 @@ from src.apps.core.downloader.handler.app.interfaces.jobs import (
 from src.apps.core.downloader.handler.domain.dtos.requests import (
     DownloadJobPage,
 )
-from src.apps.core.downloader.handler.domain.errors import (
-    DownloadPublicationError,
-)
 from src.apps.core.downloader.handler.domain.results.jobs import (
     DownloadJobView,
 )
@@ -86,24 +83,14 @@ async def get_job(
 async def post_queue(
     id: IdType,
     profile_id: IdType,
-    response: Response,
     handler: FromDishka[IDownloadHandler],
     jobs: FromDishka[IDownloadJobStatus],
 ) -> APIResponse[DownloadAcceptedOutput, None]:
-    """Republish an existing ready job without creating a second identity."""
-    try:
-        queued = await handler.enqueue_ready(profile_id, id)
-    except DownloadPublicationError as error:
-        response.status_code = 503
-        return APIResponse[DownloadAcceptedOutput, None](
-            success=False,
-            message_code=str(error),
-            data=DownloadAcceptedOutput(id=id, queued=False),
-        )
-    if not queued:
+    """Accept forwarding for an existing job without creating another."""
+    if not await handler.enqueue_ready(profile_id, id):
         await _raise_not_ready(jobs, profile_id, id)
     return APIResponse[DownloadAcceptedOutput, None].from_data(
-        DownloadAcceptedOutput(id=id, queued=True)
+        DownloadAcceptedOutput(id=id)
     )
 
 

@@ -9,7 +9,6 @@ from src.apps.core.downloader.handler.domain.status import DownloadStatus
 
 class DownloadAcceptedOutput(BaseOutput):
     id: int
-    queued: bool
 
 
 class DownloadSubmissionOutput(BaseOutput):

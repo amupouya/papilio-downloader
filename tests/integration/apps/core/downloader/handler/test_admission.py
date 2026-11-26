@@ -1,13 +1,12 @@
 from asyncio import gather
 from json import loads
-from os import environ
 
-import nats
 import pytest
 from dishka import Provider, Scope, provide
 from papilio.infra.db.connection import DBConnection
 from papilio.infra.db.uow import PGUnitOfWork
-from sqlalchemy import event
+from sqlalchemy import delete, event, select
+from sqlmodel import col
 
 from src.apps.core.downloader.handler.app.interfaces.jobs import (
     IDownloadHandler,
@@ -16,10 +15,12 @@ from src.apps.core.downloader.handler.app.interfaces.jobs import (
 )
 from src.apps.core.downloader.handler.domain.dtos.requests import (
     DownloadJobBatch,
+    DownloadRequest,
     DownloadTextRequest,
 )
 from src.apps.core.downloader.handler.domain.status import DownloadStatus
 from src.apps.core.downloader.handler.infra.broker.config import BrokerConfig
+from src.apps.core.downloader.handler.infra.pg.tables import DownloadJobTable
 from src.apps.core.downloader.links.app.interfaces.redirects import (
     ILinkRedirect,
 )
@@ -27,24 +28,15 @@ from src.apps.core.downloader.links.domain.errors import LinkError
 from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.bootstrap.api import create_api_app
-from src.settings.config import DownloaderSettings, NatsConfig
+from src.bootstrap.outbox import pending
+from src.settings.config import DownloaderSettings
 
 pytestmark = pytest.mark.integration
 
 
-@pytest.mark.parametrize("connected", [True, False])
 async def test_admits_independent_links_and_exposes_only_owned_statuses(
-    pg: DownloaderSettings, connected: bool
+    pg: DownloaderSettings,
 ) -> None:
-    server = environ.get("PAPILIO_TEST_NATS_URL")
-    if connected and not server:
-        pytest.skip(
-            "Set PAPILIO_TEST_NATS_URL to an isolated JetStream server"
-        )
-    if connected:
-        assert server is not None
-        pg.nats = NatsConfig(servers=[server])
-
     original = "https://www.instagram.com/p/abc123/"
     invalid = "https://www.youtube.com/watch?v=invalid"
     short = "https://t.co/second"
@@ -97,9 +89,11 @@ async def test_admits_independent_links_and_exposes_only_owned_statuses(
             result = await handler.submit_text(
                 DownloadTextRequest(profile_id=owner.id, text=text)
             )
-            assert len(statements) == 2
+            assert len(statements) == 4
             assert statements[0].startswith("SELECT")
             assert statements[1].startswith("INSERT INTO tbl_download_jobs")
+            assert statements[2].startswith("INSERT INTO event_outbox ")
+            assert statements[3].startswith("SELECT pg_notify")
             statements.clear()
             assert (
                 await handler.submit_text(
@@ -132,10 +126,7 @@ async def test_admits_independent_links_and_exposes_only_owned_statuses(
             item.download_id for item in result if item.download_id is not None
         ]
         assert len(set(ids)) == len(ids) == 4
-        expected_error = (
-            None if connected else "download_publication_unconfirmed"
-        )
-        assert [result[i].error for i in (0, 2, 3, 4)] == [expected_error] * 4
+        assert all(result[i].error is None for i in (0, 2, 3, 4))
         lookup = DownloadJobBatch(ids=[ids[2], ids[0], ids[2], ids[1]])
         event.listen(
             database.engine.sync_engine, "before_cursor_execute", record
@@ -152,31 +143,23 @@ async def test_admits_independent_links_and_exposes_only_owned_statuses(
         assert all(item.status is DownloadStatus.READY for item in owned)
         assert await statuses.find_owned_batch(stranger.id, lookup) == ()
         assert not await handler.cancel_ready(stranger.id, ids[0])
-        if connected:
-            assert server is not None
-            async with await nats.connect(server) as connection:
-                jetstream = connection.jetstream()
-                state = (
-                    await jetstream.stream_info(BrokerConfig.stream.name)
-                ).state
-                assert state.last_seq is not None
-                events = [
-                    await jetstream.get_msg(BrokerConfig.stream.name, seq=seq)
-                    for seq in range(state.last_seq - 3, state.last_seq + 1)
-                ]
-                assert {
-                    loads(message.data or b"{}")["download_id"]
-                    for message in events
-                } == set(ids)
-                assert all(
-                    set(loads(message.data or b"{}")) == {"download_id"}
-                    for message in events
-                )
-                for message in events:
-                    assert message.seq is not None
-                    await jetstream.delete_msg(
-                        BrokerConfig.stream.name, message.seq
-                    )
+        async with database.engine.begin() as connection:
+            events = await connection.execute(
+                select(pending.c.id, pending.c.payload)
+                .where(pending.c.queue == BrokerConfig.ready_subject)
+                .order_by(pending.c.id)
+            )
+            owned_events = {
+                key: loads(payload)["event"]
+                for key, payload in events.tuples()
+                if loads(payload)["event"]["download_id"] in ids
+            }
+            assert list(owned_events.values()) == [
+                {"download_id": id} for id in ids
+            ]
+            await connection.execute(
+                delete(pending).where(pending.c.id.in_(list(owned_events)))
+            )
 
         assert await handler.cancel_ready(owner.id, ids[0])
         assert await jobs.claim(ids[0]) is None
@@ -197,3 +180,48 @@ async def test_admits_independent_links_and_exposes_only_owned_statuses(
         assert cancelled_by_owner != (claim is not None)
         if claim is not None:
             assert claim.source_url == original
+
+
+async def test_rolls_back_the_job_when_outbox_insert_fails(
+    pg: DownloaderSettings,
+) -> None:
+    source = "https://t.co/rollback"
+    app = create_api_app(pg)
+    async with app.router.lifespan_context(app):
+        container = app.state.dishka_container
+        async with container() as scope:
+            profiles = await scope.get(IUserStart)
+            profile = await profiles.register(
+                BotUserStart(telegram_user_id=67532112, first_name="Owner")
+            )
+        handler = await container.get(IDownloadHandler)
+        database = await container.get(DBConnection[PGUnitOfWork])
+
+        def reject_insert(
+            _connection: object,
+            _cursor: object,
+            statement: str,
+            _parameters: object,
+            _context: object,
+            _executemany: bool,
+        ) -> None:
+            if statement.startswith("INSERT INTO event_outbox "):
+                raise RuntimeError("outbox test failure")
+
+        engine = database.engine.sync_engine
+        event.listen(engine, "before_cursor_execute", reject_insert)
+        try:
+            with pytest.raises(RuntimeError, match="outbox test failure"):
+                await handler.submit(
+                    DownloadRequest(profile_id=profile.id, url=source)
+                )
+        finally:
+            event.remove(engine, "before_cursor_execute", reject_insert)
+        async with database.engine.connect() as connection:
+            found = await connection.execute(
+                select(col(DownloadJobTable.id)).where(
+                    col(DownloadJobTable.profile_id) == profile.id,
+                    col(DownloadJobTable.source_url) == source,
+                )
+            )
+            assert found.scalar_one_or_none() is None

@@ -4,6 +4,7 @@ from dishka import AsyncContainer
 from papilio.infra.db.tools.decorators import transactional
 from papilio.infra.scopes import Inject, request_scoped
 from papilio.schemas.results import PagedType
+from papilio_tasks.apps.outbox import OutboxWriter
 
 from src.apps.core.downloader.handler.app.interfaces.jobs import (
     IDownloadJobRecords,
@@ -11,6 +12,7 @@ from src.apps.core.downloader.handler.app.interfaces.jobs import (
 from src.apps.core.downloader.handler.domain.dtos.requests import (
     DownloadJobBatch,
     DownloadJobPage,
+    DownloadReady,
 )
 from src.apps.core.downloader.handler.domain.models.jobs import (
     DownloadJobModel,
@@ -22,6 +24,9 @@ from src.apps.core.downloader.handler.domain.results.jobs import (
     JobItem,
 )
 from src.apps.core.downloader.handler.domain.status import DownloadStatus
+from src.apps.core.downloader.handler.infra.broker.publishers import (
+    download_ready,
+)
 from src.apps.core.users.profiles.app.interfaces.queries import IUserProfiles
 
 
@@ -38,8 +43,9 @@ class DownloadJobExecution:
         *,
         profiles: IUserProfiles = Inject(),
         records: IDownloadJobRecords = Inject(),
+        outbox: OutboxWriter = Inject(),
     ) -> int:
-        """Register a ready download for a profile that started the bot."""
+        """Record the download and its event in the same transaction."""
         await profiles.get_by_id(profile_id)
         saved = await records.create(
             DownloadJobModel(
@@ -47,6 +53,9 @@ class DownloadJobExecution:
                 source_url=source_url,
                 status=DownloadStatus.READY,
             )
+        )
+        await outbox.append(
+            download_ready, DownloadReady(download_id=saved.id)
         )
         return saved.id
 
@@ -59,12 +68,16 @@ class DownloadJobExecution:
         *,
         profiles: IUserProfiles = Inject(),
         records: IDownloadJobRecords = Inject(),
+        outbox: OutboxWriter = Inject(),
     ) -> tuple[int, ...]:
         """Register a bounded group after checking its single owner.
 
         Args:
             profile_id: Registered owner of all entries.
-            source_urls: Resolved sources in text order, including repeats.
+            source_urls: Validated links in text order, including repeats.
+            profiles: Profile lookup on the current unit of work.
+            records: Job records on the current unit of work.
+            outbox: Native writer bound to the same transaction.
         Returns:
             Job IDs in input order. Identical sources receive distinct IDs
             and are assigned in ID order without trusting SQL return order.
@@ -85,7 +98,30 @@ class DownloadJobExecution:
         by_url: dict[str, deque[int]] = defaultdict(deque)
         for row in sorted(rows, key=lambda row: row.id):
             by_url[row.source_url].append(row.id)
-        return tuple(by_url[url].popleft() for url in source_urls)
+        ids = tuple(by_url[url].popleft() for url in source_urls)
+        await outbox.append_batch(
+            download_ready, [DownloadReady(download_id=id) for id in ids]
+        )
+        return ids
+
+    @request_scoped
+    @transactional
+    async def enqueue_ready(
+        self,
+        profile_id: int,
+        download_id: int,
+        *,
+        records: IDownloadJobRecords = Inject(),
+        outbox: OutboxWriter = Inject(),
+    ) -> bool:
+        """Register another event only for an owned, ready job."""
+        job = await records.find_owned(profile_id, download_id)
+        if job is None or job.status is not DownloadStatus.READY:
+            return False
+        await outbox.append(
+            download_ready, DownloadReady(download_id=download_id)
+        )
+        return True
 
     @request_scoped
     @transactional

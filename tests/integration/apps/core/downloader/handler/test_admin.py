@@ -23,24 +23,22 @@ from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.bootstrap.api import create_api_app
 from src.bootstrap.events import create_events_app
+from src.bootstrap.relay import create_relay_app
 from src.settings.config import DownloaderSettings, NatsConfig
 
 pytestmark = [pytest.mark.integration, pytest.mark.api]
 ROOT = "/admin/downloader/jobs"
 
 
-@pytest.mark.parametrize("connected", [True, False])
 async def test_admin_admission_defers_short_links_and_reports_queue_status(
-    pg: DownloaderSettings, connected: bool
+    pg: DownloaderSettings,
 ) -> None:
     server = environ.get("PAPILIO_TEST_NATS_URL")
-    if connected and server is None:
+    if server is None:
         pytest.skip(
             "Set PAPILIO_TEST_NATS_URL to an isolated JetStream server"
         )
-    if connected:
-        assert server is not None
-        pg.nats = NatsConfig(servers=[server])
+    pg.nats = NatsConfig(servers=["nats://127.0.0.1:1"], connect_timeout=0.05)
 
     short = "https://t.co/expired"
     calls: list[str] = []
@@ -56,7 +54,7 @@ async def test_admin_admission_defers_short_links_and_reports_queue_status(
         )
 
     app = create_api_app(pg, providers=(Fixtures(),))
-    mobile = "09120000701" if connected else "09120000702"
+    mobile = "09120000701"
     password = "isolated-downloader-admin-password"
     async with (
         app.router.lifespan_context(app),
@@ -70,9 +68,8 @@ async def test_admin_admission_defers_short_links_and_reports_queue_status(
         container = app.state.dishka_container
         async with container() as request:
             roles = await request.get(IRoleService)
-            suffix = "connected" if connected else "offline"
             role = await roles.create(
-                RoleCreate(key=f"jobs-{suffix}", title="Jobs Admin")
+                RoleCreate(key="jobs-admin", title="Jobs Admin")
             )
             operators = await request.get(IUserCreateCommand)
             await operators.create(
@@ -99,8 +96,7 @@ async def test_admin_admission_defers_short_links_and_reports_queue_status(
         headers = {
             "Authorization": f"Bearer {auth.json()['data']['access_token']}"
         }
-        if connected:
-            await _verify_companion_routes(client, headers)
+        await _verify_companion_routes(client, headers)
         invalid = await client.post(
             ROOT,
             headers=headers,
@@ -110,13 +106,11 @@ async def test_admin_admission_defers_short_links_and_reports_queue_status(
         accepted = await client.post(
             ROOT, headers=headers, json={"profile_id": owner.id, "url": short}
         )
-        assert accepted.status_code == (202 if connected else 503), (
-            accepted.text
-        )
+        assert accepted.status_code == 202, accepted.text
         assert calls == []
-        assert accepted.json()["success"] is connected
+        assert accepted.json()["success"] is True
         result = accepted.json()["data"]
-        assert result["queued"] is connected
+        assert set(result) == {"id"}
         download_id = result["id"]
         params = {"profile_id": owner.id}
         assert "Location" not in accepted.headers
@@ -156,22 +150,23 @@ async def test_admin_admission_defers_short_links_and_reports_queue_status(
         )
         assert text.status_code == 400
         assert text.json()["data"][0]["download_id"] is None
-        if not connected:
-            cancelled = await client.delete(
-                f"{ROOT}/{download_id}/queue", headers=headers, params=params
-            )
-            assert cancelled.status_code == 204
-            assert (
-                await client.post(
-                    f"{ROOT}/{download_id}/queue",
-                    headers=headers,
-                    params=params,
-                )
-            ).status_code == 409
-            return
+        spare = await client.post(
+            ROOT,
+            headers=headers,
+            json={"profile_id": owner.id, "url": "https://t.co/cancelled"},
+        )
+        assert spare.status_code == 202
+        queue = f"{ROOT}/{spare.json()['data']['id']}/queue"
+        cancelled = await client.delete(queue, headers=headers, params=params)
+        assert cancelled.status_code == 204
+        replay = await client.post(queue, headers=headers, params=params)
+        assert replay.status_code == 409
+    pg.nats = NatsConfig(servers=[server])
+    relay = create_relay_app(pg)
     worker = create_events_app(pg, providers=(Fixtures(),))
-    await worker.start()
+    await relay.start()
     try:
+        await worker.start()
         status = await worker.container.get(IDownloadJobStatus)
         async with timeout(6):
             while True:
@@ -186,6 +181,7 @@ async def test_admin_admission_defers_short_links_and_reports_queue_status(
         assert calls == [short]
     finally:
         await worker.stop()
+        await relay.stop()
 
 
 async def _verify_companion_routes(
