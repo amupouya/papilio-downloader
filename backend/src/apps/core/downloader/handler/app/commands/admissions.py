@@ -30,14 +30,14 @@ from src.apps.core.users.profiles.app.interfaces.queries import IUserProfiles
 
 
 def _ready_event(download_id: int) -> DownloadReady:
-    return DownloadReady(download_id=download_id)
+    return DownloadReady.model_construct(download_id=download_id)
 
 
 def _ready_events(
     submissions: tuple[DownloadSubmission, ...],
 ) -> list[DownloadReady]:
     return [
-        DownloadReady(download_id=item.download_id)
+        DownloadReady.model_construct(download_id=item.download_id)
         for item in submissions
         if item.download_id is not None
     ]
@@ -99,9 +99,7 @@ class DownloadJobAdmission:
         if not await self.records.is_owned_ready(profile_id, download_id):
             result = False
         else:
-            await self.outbox.append(
-                download_ready, DownloadReady(download_id=download_id)
-            )
+            await self.outbox.append(download_ready, _ready_event(download_id))
             result = True
         return result
 

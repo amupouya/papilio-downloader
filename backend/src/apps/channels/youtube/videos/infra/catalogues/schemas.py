@@ -1,12 +1,12 @@
 from typing import Literal
 
-from pydantic import BaseModel, Field, FiniteFloat, PositiveInt
+from pydantic import Field, FiniteFloat, PositiveInt
+
+from src.shared.infra.media.schemas import ExtractedFacts
 
 
-class ReadyVideo(BaseModel):
-    id: str
+class ReadyVideo(ExtractedFacts):
     title: str
-    height: PositiveInt
     duration: FiniteFloat = Field(gt=0)
     url: str = Field(repr=False)
     kind: Literal["video"] = Field("video", alias="_type")
