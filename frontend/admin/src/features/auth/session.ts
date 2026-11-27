@@ -1,5 +1,5 @@
 import { ref, shallowRef } from 'vue'
-import { AdminHttpError, requestAdmin, requestAdminImage } from '../../shared/http/admin'
+import { AdminHttpError, requestAdmin, requestAdminPreview } from '../../shared/http/admin'
 import type { AdminTransport } from '../../shared/http/admin'
 import { readAccount, revokeSession, signIn } from './api'
 import type { Account, AuthIssue, Session, SignInInput } from './api'
@@ -78,7 +78,7 @@ export function useAdminSession() {
   }
 
   const authorizedRequest = authorize(requestAdmin)
-  const authorizedImage = authorize(requestAdminImage)
+  const authorizedPreview = authorize(requestAdminPreview)
 
-  return { account, authorizedRequest, authorizedImage, busy, clearIssue, issue, login, logout, logoutUnconfirmed }
+  return { account, authorizedRequest, authorizedPreview, busy, clearIssue, issue, login, logout, logoutUnconfirmed }
 }

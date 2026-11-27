@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { PhSparkle } from '@phosphor-icons/vue'
 import { AdminHttpError } from '../../shared/http/admin'
 import type { Locale } from '../../shared/preferences'
 import UiButton from '../../shared/ui/UiButton.vue'
 import UiTextField from '../../shared/ui/UiTextField.vue'
 import type { AppearanceGateway, EmojiChoice, EmojiPack } from './contracts'
-import { useObjectImage } from './image-url'
+import EmojiMedia from './EmojiMedia.vue'
+import StandardEmojiPicker from './StandardEmojiPicker.vue'
 import type { AppearanceCopy } from './locales'
 
 const props = defineProps<{
@@ -24,33 +25,17 @@ const emit = defineEmits<{
 }>()
 
 const mode = ref<'regular' | 'custom'>('regular')
-const standard = shallowRef<readonly string[]>()
-const readingStandard = ref(false)
-const standardIssue = ref<'loadFailed' | 'forbidden'>()
 const packName = ref('')
 const pack = shallowRef<EmojiPack>()
 const packIssue = ref<'packInvalid' | 'packNotFound' | 'loadFailed' | 'forbidden'>()
 const readingPack = ref(false)
 const selected = shallowRef<EmojiChoice>()
 const image = shallowRef<Blob>()
-const imageURL = useObjectImage(image)
 const loadingImage = ref(false)
 const imageIssue = ref(false)
 const digits = computed(() => new Intl.NumberFormat(props.locale))
 const selectable = computed(() => pack.value?.kind === 'custom_emoji'
   ? pack.value.items.filter(item => item.customEmojiId !== null) : [])
-
-async function loadStandard() {
-  readingStandard.value = true
-  standardIssue.value = undefined
-  try {
-    standard.value = await props.gateway.standardEmoji()
-  } catch (error) {
-    standardIssue.value = error instanceof AdminHttpError && error.status === 403 ? 'forbidden' : 'loadFailed'
-  } finally {
-    readingStandard.value = false
-  }
-}
 
 function shortName(input: string) {
   const name = input.trim().replace(/^https:\/\/t\.me\/addemoji\/([^/?#]+)\/?$/i, '$1')
@@ -98,7 +83,6 @@ function chooseCustom() {
   if (choice?.customEmojiId && props.premium) emit('chooseCustom', choice.customEmojiId, image.value)
 }
 
-onMounted(loadStandard)
 </script>
 
 <template>
@@ -108,19 +92,10 @@ onMounted(loadStandard)
       <UiButton variant="secondary" :aria-pressed="mode === 'custom'" @click="mode = 'custom'">{{ copy.custom }}</UiButton>
     </div>
     <Transition name="feedback" mode="out-in">
-      <div v-if="mode === 'regular'" key="regular" class="appearance-fields">
-        <p v-if="readingStandard" class="appearance-muted" role="status">{{ copy.loading }}</p>
-        <p v-if="standardIssue" class="appearance-error" role="alert">{{ copy[standardIssue] }}</p>
-        <UiButton v-if="standardIssue" variant="secondary" :busy="readingStandard" @click="loadStandard">{{ copy.refresh }}</UiButton>
-        <div v-if="standard?.length" class="emoji-grid" :aria-label="copy.regular" role="group">
-          <button
-            v-for="(option, index) in standard" :key="`${option}-${index}`" type="button"
-            class="emoji-choice control icon-control" :aria-label="option" :aria-pressed="option === currentEmoji"
-            :disabled="disabled" @click="emit('choose', option)"
-          >{{ option }}</button>
-        </div>
-        <UiButton variant="secondary" :disabled="disabled" @click="emit('choose', null)">{{ copy.noEmoji }}</UiButton>
-      </div>
+      <StandardEmojiPicker
+        v-if="mode === 'regular'" key="regular" :locale="locale" :copy="copy" :gateway="gateway"
+        :disabled="disabled" :current-emoji="currentEmoji" @choose="value => emit('choose', value)"
+      />
       <div v-else key="custom" class="appearance-fields">
         <form class="appearance-fields" novalidate @submit.prevent="loadPack">
           <UiTextField
@@ -144,7 +119,9 @@ onMounted(loadStandard)
             ><span v-if="item.emoji">{{ item.emoji }}</span><PhSparkle v-else :size="18" aria-hidden="true" /></button>
           </div>
           <div v-if="selected" class="emoji-detail">
-            <img v-if="imageURL" :src="imageURL" :alt="copy.preview" width="52" height="52">
+            <EmojiMedia v-if="image" :media="image" :label="copy.preview" :size="52" interactive>
+              <p class="appearance-muted">{{ copy.imageUnavailable }}</p>
+            </EmojiMedia>
             <p v-else-if="loadingImage" class="appearance-muted" role="status">{{ copy.loading }}</p>
             <p v-else-if="imageIssue || !selected.hasPreview" class="appearance-muted">{{ copy.imageUnavailable }}</p>
             <UiButton variant="secondary" :disabled="disabled || loadingImage" @click="chooseCustom">{{ copy.selectCustom }}</UiButton>

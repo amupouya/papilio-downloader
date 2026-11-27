@@ -36,10 +36,11 @@ export const requestAdmin: AdminRequest = async (path, init) => {
   return { data: body.data, meta: body.meta }
 }
 
-export const requestAdminImage: AdminTransport<Blob> = async (path, init) => {
+export const requestAdminPreview: AdminTransport<Blob> = async (path, init) => {
   const response = await sendAdmin(path, init)
   const type = response.headers.get('Content-Type')?.split(';')[0]
-  if (type !== 'image/png' && type !== 'image/jpeg' && type !== 'image/webp') {
+  if (type !== 'image/png' && type !== 'image/jpeg' && type !== 'image/webp'
+    && type !== 'video/webm' && type !== 'application/x-tgsticker') {
     throw new AdminHttpError(502)
   }
   return response.blob()

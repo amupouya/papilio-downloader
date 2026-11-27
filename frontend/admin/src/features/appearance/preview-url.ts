@@ -1,7 +1,7 @@
 import { ref, watchEffect } from 'vue'
 import type { Ref } from 'vue'
 
-export function useObjectImage(image: Readonly<Ref<Blob | undefined>>) {
+export function usePreviewURL(image: Readonly<Ref<Blob | undefined>>) {
   const url = ref<string>()
   watchEffect(cleanup => {
     const current = image.value

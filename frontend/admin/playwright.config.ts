@@ -10,7 +10,7 @@ export default defineConfig({
     launchOptions: executablePath ? { executablePath } : {},
   },
   webServer: {
-    command: 'pnpm exec vite --host 127.0.0.1 --port 4179 --strictPort',
+    command: 'pnpm exec vite --mode test --host 127.0.0.1 --port 4179 --strictPort',
     url,
   },
 })

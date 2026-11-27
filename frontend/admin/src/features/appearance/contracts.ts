@@ -14,5 +14,6 @@ export type AppearanceGateway = {
   capability: (id: number) => Promise<ButtonCapability>
   standardEmoji: () => Promise<readonly string[]>
   emojiPack: (id: number, name: string) => Promise<EmojiPack>
+  customPreview: (id: number, emojiId: string, signal: AbortSignal) => Promise<Blob>
   emojiPreview: (id: number, name: string, item: string, signal: AbortSignal) => Promise<Blob>
 }

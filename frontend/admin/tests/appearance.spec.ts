@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+import { gzipSync } from 'node:zlib'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
@@ -97,7 +99,7 @@ test('previews an authenticated custom emoji and preserves the chosen normal fal
       items: [{ id: 'cloud-thumb', emoji: '☁️', custom_emoji_id: id, preview_available: true }],
     },
   } }))
-  await page.route(`**${base}/emoji/sets/sky_pack/previews/cloud-thumb`, route => {
+  await page.route(`**${base}/emoji/sets/sky_pack/previews/cloud-thumb?motion=true`, route => {
     previews++
     expect(route.request().headers().authorization).toBe('Bearer test-access')
     return route.fulfill({ body: png, contentType: 'image/png' })
@@ -193,4 +195,112 @@ test('requires a fresh read before retry and keeps the edit and newly added serv
   await save.click()
   await expect(dialog.getByRole('status')).toContainText('Messages saved')
   expect(changes).toBe(2)
+})
+
+test('searches the Unicode catalogue beyond the suggested emoji', async ({ page }) => {
+  await page.route(`**${base}/content`, route => route.fulfill({ status: 404 }))
+  await page.route(`**${base}`, route => route.fulfill({ json: { success: true, data: { ...bot, owner_premium: false } } }))
+  await page.route(`**${base}/buttons/search`, route => route.fulfill({ status: 404 }))
+  await page.route('**/api/admin/telegram/emoji/standard', route =>
+    route.fulfill({ json: { success: true, data: { choices: ['✅'] } } }))
+  const { dialog } = await openAppearance(page)
+  await dialog.getByRole('tab', { name: 'Search button' }).click()
+  await dialog.getByRole('button', { name: 'Choose emoji' }).click()
+  await expect(dialog.getByRole('button', { name: '✅' })).toBeVisible()
+  await dialog.getByRole('combobox', { name: 'Emoji category' }).click()
+  await page.getByRole('option', { name: 'Animals and nature' }).click()
+  await dialog.getByLabel('Search emoji or English name').fill('otter')
+  await dialog.getByRole('button', { name: '🦦' }).click()
+  await expect(dialog.getByRole('button', { name: '🦦' })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('plays original TGS and WebM previews and restores saved motion', async ({ page }) => {
+  const tgs = gzipSync(JSON.stringify({
+    v: '5.7.4', fr: 60, ip: 0, op: 48, w: 512, h: 512, assets: [],
+    layers: [{
+      ty: 4, ind: 1, ip: 0, op: 48, st: 0, sr: 1,
+      ks: {
+        o: { a: 0, k: 100 }, r: { a: 0, k: 0 }, a: { a: 0, k: [0, 0, 0] },
+        s: { a: 0, k: [100, 100, 100] },
+        p: { a: 1, k: [
+          { t: 0, s: [160, 256, 0], e: [350, 256, 0], i: { x: [0.7], y: [0.7] }, o: { x: [0.3], y: [0.3] } },
+          { t: 47, s: [350, 256, 0] },
+        ] },
+      },
+      shapes: [
+        { ty: 'el', p: { a: 0, k: [0, 0] }, s: { a: 0, k: [160, 160] }, d: 1 },
+        { ty: 'fl', c: { a: 0, k: [0.5, 0.2, 1, 1] }, o: { a: 0, k: 100 }, r: 1 },
+      ],
+    }],
+  }))
+  const webm = await readFile(new URL('./assets/emoji-motion.webm', import.meta.url))
+  let saved = false
+  let restored = 0
+  const prefs = { key: 'search', bot_id: bot.id, style: null, emoji: null, custom_emoji_id: '9002' }
+
+  await page.route(`**${base}/content`, route => route.fulfill({ status: 404 }))
+  await page.route(`**${base}`, route => route.fulfill({ json: { success: true, data: { ...bot, owner_premium: true } } }))
+  await page.route(`**${base}/buttons/search`, route => {
+    if (route.request().method() === 'PUT') {
+      expect(route.request().postDataJSON()).toEqual({ style: null, emoji: null, custom_emoji_id: '9002' })
+      saved = true
+    }
+    return saved ? route.fulfill({ json: { success: true, data: prefs } }) : route.fulfill({ status: 404 })
+  })
+  await page.route(`**${base}/buttons/search/appearance`, route =>
+    route.fulfill({ json: { success: true, data: { style: null, emoji: null, icon_custom_emoji_id: '9002' } } }))
+  await page.route(`**${base}/emoji/custom/9002/preview`, route => {
+    restored++
+    expect(route.request().headers().authorization).toBe('Bearer test-access')
+    return route.fulfill({ contentType: 'video/webm', body: webm })
+  })
+  await page.route('**/api/admin/telegram/emoji/standard', route =>
+    route.fulfill({ json: { success: true, data: { choices: ['✅'] } } }))
+  await page.route(`**${base}/emoji/sets/animated_pack`, route => route.fulfill({ json: {
+    success: true, data: {
+      name: 'animated_pack', title: 'Animated Pack', kind: 'custom_emoji',
+      items: [
+        { id: 'vector-item', emoji: '☁️', custom_emoji_id: '9001', preview_available: true },
+        { id: 'video-item', emoji: '✨', custom_emoji_id: '9002', preview_available: true },
+      ],
+    },
+  } }))
+  for (const [id, contentType, body] of [
+    ['vector-item', 'application/x-tgsticker', tgs], ['video-item', 'video/webm', webm],
+  ] as const) {
+    await page.route(`**${base}/emoji/sets/animated_pack/previews/${id}?motion=true`, route => {
+      expect(route.request().headers().authorization).toBe('Bearer test-access')
+      return route.fulfill({ contentType, body })
+    })
+  }
+
+  const { dialog, trigger } = await openAppearance(page)
+  await dialog.getByRole('tab', { name: 'Search button' }).click()
+  await dialog.getByRole('button', { name: 'Choose emoji' }).click()
+  await dialog.getByRole('button', { name: 'Custom emoji', exact: true }).click()
+  await dialog.getByLabel('Custom emoji set name').fill('animated_pack')
+  await dialog.getByRole('button', { name: 'Open set' }).click()
+  await dialog.getByRole('button', { name: 'Preview ☁️ (1)' }).click()
+  const vector = dialog.getByRole('img', { name: 'Preview' })
+  await expect(vector).toHaveAttribute('aria-busy', 'false')
+  const shape = vector.locator('svg')
+  await expect(shape).toBeVisible()
+  const initial = await shape.innerHTML()
+  await expect.poll(() => shape.innerHTML()).not.toBe(initial)
+
+  await dialog.getByRole('button', { name: 'Preview ✨ (2)' }).click()
+  const video = dialog.locator('video[aria-label="Preview"]')
+  await expect(video).toBeVisible()
+  await expect.poll(() => video.evaluate(element => (element as HTMLVideoElement).currentTime)).toBeGreaterThan(0.02)
+  await dialog.getByRole('button', { name: 'Use this emoji' }).click()
+  const buttonPreview = dialog.locator('video[aria-label="Custom emoji"]')
+  await expect(buttonPreview).toBeVisible()
+  await dialog.getByRole('button', { name: 'Save button' }).click()
+  await expect.poll(() => saved).toBe(true)
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await trigger.click()
+  await dialog.getByRole('tab', { name: 'Search button' }).click()
+  await expect(buttonPreview).toBeVisible()
+  await expect.poll(() => buttonPreview.evaluate(element => (element as HTMLVideoElement).currentTime)).toBeGreaterThan(0.02)
+  expect(restored).toBe(1)
 })

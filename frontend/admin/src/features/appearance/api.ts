@@ -69,7 +69,7 @@ function replace(body: unknown): RequestInit {
   return { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
 }
 
-export function createAppearanceGateway(request: AdminRequest, image: AdminTransport<Blob>): AppearanceGateway {
+export function createAppearanceGateway(request: AdminRequest, preview: AdminTransport<Blob>): AppearanceGateway {
   return {
     content: id => optional(async () => readContent((await request(`${botPath(id)}/content`)).data)),
     async saveContent(id, input) {
@@ -95,8 +95,11 @@ export function createAppearanceGateway(request: AdminRequest, image: AdminTrans
     async emojiPack(id, name) {
       return readPack((await request(packPath(id, name))).data)
     },
-    emojiPreview: (id, name, item, signal) => image(
-      `${packPath(id, name)}/previews/${encodeURIComponent(item)}`, { signal },
+    customPreview: (id, emojiId, signal) => preview(
+      `${botPath(id)}/emoji/custom/${encodeURIComponent(emojiId)}/preview`, { signal },
+    ),
+    emojiPreview: (id, name, item, signal) => preview(
+      `${packPath(id, name)}/previews/${encodeURIComponent(item)}?motion=true`, { signal },
     ),
   }
 }

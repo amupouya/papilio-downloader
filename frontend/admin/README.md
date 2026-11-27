@@ -17,6 +17,8 @@ The Vite server forwards `/api` to `http://127.0.0.1:8080` and removes that pref
 
 To register a webhook, use the public HTTPS base address of the backend, not the admin app's address. Papilio adds the selected bot's callback path and secret. A loopback preview can manage the setting but cannot receive updates from Telegram.
 
+In **Bot appearance → Search button**, browse the regular Unicode emoji catalogue or open an existing Telegram custom emoji pack by its short name or `t.me/addemoji/…` link. The panel previews static, TGS and WebM items, and a regular emoji can be saved as a fallback. Uploading animated assets is not part of the editor.
+
 ## Build and test
 
 ```bash

@@ -97,7 +97,7 @@
 }
 .appearance-key[data-color='success'] { background: #167553; }
 .appearance-key[data-color='danger'] { background: #ac3151; }
-.appearance-key img, .emoji-detail img { display: block; object-fit: contain; }
+.emoji-media { display: block; flex: none; object-fit: contain; }
 .appearance-effective { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; color: var(--muted); font-size: .82rem; }
 .appearance-effective svg { color: var(--accent); }
 .emoji-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }

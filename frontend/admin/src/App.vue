@@ -7,10 +7,10 @@ import { useAdminSession } from './features/auth/session'
 import { createBotGateway } from './features/bots/api'
 import { createWebhookGateway } from './features/webhooks/api'
 
-const { account, authorizedRequest, authorizedImage, busy, clearIssue, issue, login, logout, logoutUnconfirmed } = useAdminSession()
+const { account, authorizedRequest, authorizedPreview, busy, clearIssue, issue, login, logout, logoutUnconfirmed } = useAdminSession()
 const botGateway = createBotGateway(authorizedRequest)
 const webhookGateway = createWebhookGateway(authorizedRequest)
-const appearanceGateway = createAppearanceGateway(authorizedRequest, authorizedImage)
+const appearanceGateway = createAppearanceGateway(authorizedRequest, authorizedPreview)
 </script>
 
 <template>

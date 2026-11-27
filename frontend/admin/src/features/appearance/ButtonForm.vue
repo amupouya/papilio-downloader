@@ -6,7 +6,7 @@ import UiButton from '../../shared/ui/UiButton.vue'
 import UiSelect from '../../shared/ui/UiSelect.vue'
 import type { AppearanceGateway, ButtonCapability, ButtonSettings, ButtonStyle } from './contracts'
 import EmojiPicker from './EmojiPicker.vue'
-import { useObjectImage } from './image-url'
+import EmojiMedia from './EmojiMedia.vue'
 import type { AppearanceCopy } from './locales'
 import { useAppearanceResource } from './resource'
 
@@ -23,8 +23,8 @@ const effective = shallowRef<ButtonSettings | null>()
 const previewIssue = ref(false)
 const readingPreview = ref(false)
 const picker = ref(false)
-const customImage = shallowRef<Blob>()
-const customURL = useObjectImage(customImage)
+const customMedia = shallowRef<{ id: string; image: Blob }>()
+const customImage = computed(() => customMedia.value?.id === customEmoji.value ? customMedia.value?.image : undefined)
 const hasPremium = computed(() => capability.value?.connected === true && capability.value.premium === true)
 const premiumCopy = computed(() => hasPremium.value ? props.copy.premiumReady
   : capability.value?.connected === false || capability.value?.premium === false
@@ -36,12 +36,19 @@ const colors = computed(() => [
   { value: 'danger', label: props.copy.danger },
 ])
 watch(saving, value => emit('busy', value))
+watch([customEmoji, hasPremium], ([id, premium], _, cleanup) => {
+  if (!id || !premium || customMedia.value?.id === id) return
+  const request = new AbortController()
+  cleanup(() => request.abort())
+  void props.gateway.customPreview(props.botId, id, request.signal)
+    .then(image => { if (!request.signal.aborted) customMedia.value = { id, image } })
+    .catch(() => undefined)
+})
 
 function syncDraft() {
   const stored = record.value
   style.value = stored?.style ?? 'default'
   emoji.value = stored?.emoji ?? null
-  if (customEmoji.value !== stored?.customEmojiId) customImage.value = undefined
   customEmoji.value = stored?.customEmojiId ?? null
 }
 
@@ -91,14 +98,14 @@ function chooseEmoji(value: string | null) {
 }
 
 function chooseCustom(id: string, thumbnail: Blob | undefined) {
+  customMedia.value = thumbnail ? { id, image: thumbnail } : undefined
   customEmoji.value = id
-  customImage.value = thumbnail
   picker.value = false
 }
 
 function clearCustom() {
   customEmoji.value = null
-  customImage.value = undefined
+  customMedia.value = undefined
 }
 
 onMounted(refresh)
@@ -143,7 +150,9 @@ onMounted(refresh)
       <div class="appearance-message">
         <span class="appearance-key" :data-color="style">
           <template v-if="customEmoji && hasPremium">
-            <img v-if="customURL" :src="customURL" alt="" width="23" height="23">
+            <EmojiMedia v-if="customImage" :media="customImage" :label="copy.customSelected" :size="23">
+              <PhSparkle :size="17" aria-hidden="true" />
+            </EmojiMedia>
             <PhSparkle v-else :size="17" aria-hidden="true" />
           </template>
           <span v-else aria-hidden="true">{{ emoji ?? '🔎' }}</span>
