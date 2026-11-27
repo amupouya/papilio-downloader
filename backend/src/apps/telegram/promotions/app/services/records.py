@@ -52,10 +52,10 @@ class PromotionRecords(Checks[TelegramPromotionModel]):
 
     @transactional
     async def save(
-        self, row: TelegramPromotionModel
+        self, row: TelegramPromotionModel, *, data: PromotionPatch
     ) -> TelegramPromotionModel:
         """Save the verified channel and its configured appearance."""
-        result = await self.records.save(row)
+        result = await self.records.save(row, data=data)
         return result
 
     @transactional

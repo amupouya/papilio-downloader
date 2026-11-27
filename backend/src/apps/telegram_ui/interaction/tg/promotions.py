@@ -1,26 +1,32 @@
-from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message
 
+from src.apps.core.storage.files.app.interfaces.downloads import IFileDownload
 from src.apps.telegram.memberships.domain.results.access import (
     PromotionMembership,
 )
 from src.apps.telegram_ui.interaction.tg.bindings import MenuAction
+from src.apps.telegram_ui.interaction.tg.photos import send_bot_photo
 
 
 class PromotionCard:
     @staticmethod
-    async def show(message: Message, result: PromotionMembership) -> None:
+    async def show(
+        message: Message,
+        bot_id: int,
+        result: PromotionMembership,
+        downloads: IFileDownload,
+    ) -> None:
         """Show missing channels, their banners and a recheck action."""
         for channel in result.missing:
             if channel.banner_url:
-                try:
-                    await message.answer_photo(
-                        channel.banner_url,
-                        caption=channel.title,
-                        request_timeout=3,
-                    )
-                except TelegramBadRequest:
-                    pass
+                await send_bot_photo(
+                    message,
+                    bot_id,
+                    channel.banner_url,
+                    downloads,
+                    caption=channel.title,
+                    timeout=3,
+                )
 
         buttons = [
             [

@@ -37,8 +37,8 @@ from src.apps.telegram_ui.interaction.tg.bindings import (
     ProviderPick,
     ResultPick,
 )
-from src.apps.telegram_ui.interaction.tg.cover import send_cover
 from src.apps.telegram_ui.interaction.tg.ownership import private_message
+from src.apps.telegram_ui.interaction.tg.photos import send_bot_photo
 from src.apps.telegram_ui.interaction.tg.presentation import (
     DeliveryCard,
     Menu,
@@ -48,9 +48,10 @@ from src.apps.telegram_ui.interaction.tg.promotions import PromotionCard
 
 
 async def show_home(
-    message: Message, home: Home, downloads: IFileDownload
+    message: Message, bot_id: int, home: Home, downloads: IFileDownload
 ) -> None:
-    await send_cover(message, home, downloads)
+    if home.cover:
+        await send_bot_photo(message, bot_id, home.cover, downloads)
     await message.answer(
         Menu.text(home),
         parse_mode=ParseMode.HTML,
@@ -101,6 +102,7 @@ async def submit(
     update_id: int,
     profiles: IUserProfiles,
     requests: ITelegramRequests,
+    downloads: IFileDownload,
 ) -> None:
     profile = await profiles.find_by_telegram_id(user_id)
     if profile is None:
@@ -118,7 +120,9 @@ async def submit(
         )
     else:
         if submission.membership is not None:
-            await PromotionCard.show(message, submission.membership)
+            await PromotionCard.show(
+                message, bot_id, submission.membership, downloads
+            )
         elif (result := submission.admission) is not None:
             keys = (
                 DeliveryCard.key(result.id)
@@ -151,7 +155,9 @@ async def start(
             username=user.username,
         )
     )
-    await show_home(message, await home.read(local_bot_id), downloads)
+    await show_home(
+        message, local_bot_id, await home.read(local_bot_id), downloads
+    )
 
 
 @inject
@@ -187,6 +193,7 @@ async def input_message(
     profiles: FromDishka[IUserProfiles],
     requests: FromDishka[ITelegramRequests],
     search: FromDishka[ITelegramSearch],
+    downloads: FromDishka[IFileDownload],
 ) -> None:
     user = message.from_user
     if user is None or user.is_bot or user.id != message.chat.id:
@@ -213,7 +220,14 @@ async def input_message(
         ]
         text = " ".join((text, *links))
         await submit(
-            message, text, user.id, local_bot_id, update_id, profiles, requests
+            message,
+            text,
+            user.id,
+            local_bot_id,
+            update_id,
+            profiles,
+            requests,
+            downloads,
         )
 
 
@@ -243,11 +257,11 @@ async def menu_action(
                 "یا نتیجهٔ جست‌وجو را انتخاب کن."
             )
         else:
-            await PromotionCard.show(message, result)
+            await PromotionCard.show(message, local_bot_id, result, downloads)
     else:
         view = await home.read(local_bot_id)
         if callback_data.action == "home":
-            await show_home(message, view, downloads)
+            await show_home(message, local_bot_id, view, downloads)
         else:
             await message.answer(
                 Menu.help(view),
@@ -277,6 +291,7 @@ async def result_pick(
     update_id: int,
     profiles: FromDishka[IUserProfiles],
     requests: FromDishka[ITelegramRequests],
+    downloads: FromDishka[IFileDownload],
 ) -> None:
     message = private_message(callback, bot)
     url = (
@@ -296,6 +311,7 @@ async def result_pick(
         update_id,
         profiles,
         requests,
+        downloads,
     )
 
 

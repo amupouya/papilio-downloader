@@ -5,7 +5,7 @@ from typing import Annotated, Literal, Self
 from papilio.schemas.inputs import BaseDTO
 from papilio.types.aliases import ContentType
 from papilio.types.constants import INT64_MAX
-from pydantic import Field
+from pydantic import Field, HttpUrl, UrlConstraints
 
 ImageFormat = Literal["image/jpeg", "image/png", "image/webp"]
 IMAGE_ROUTE = "/admin/telegram/bots/{bot_id:int}/content/images"
@@ -15,6 +15,8 @@ IMAGE_PATH = (
 )
 MAX_PHOTO_BYTES = 10_000_000
 type StoredImagePath = Annotated[str, Field(pattern=rf"^{IMAGE_PATH}$")]
+type HTTPSImage = Annotated[HttpUrl, UrlConstraints(allowed_schemes=["https"])]
+type TelegramImage = HTTPSImage | StoredImagePath
 
 
 class TelegramImageInput(BaseDTO):

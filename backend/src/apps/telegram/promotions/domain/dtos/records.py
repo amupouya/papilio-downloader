@@ -2,8 +2,10 @@ from typing import Annotated
 
 from papilio.schemas.inputs import BaseDTO
 from papilio.types.aliases import PageType, PerPageType
-from pydantic import HttpUrl, StringConstraints, UrlConstraints
+from pydantic import StringConstraints
 from pydantic_core import MISSING
+
+from src.apps.telegram.content.domain.dtos.images import TelegramImage
 
 type ChannelUsername = Annotated[
     str,
@@ -11,18 +13,15 @@ type ChannelUsername = Annotated[
         strip_whitespace=True, pattern=r"^@?[A-Za-z][A-Za-z0-9_]{0,31}$"
     ),
 ]
-type BannerURL = Annotated[HttpUrl, UrlConstraints(allowed_schemes=["https"])]
-
-
-class PromotionWrite(BaseDTO):
-    username: ChannelUsername
-    banner_url: BannerURL | None = None
-    active: bool = True
 
 
 class PromotionPatch(BaseDTO):
-    banner_url: BannerURL | None | MISSING = MISSING
+    banner_url: TelegramImage | None | MISSING = MISSING
     active: bool | MISSING = MISSING
+
+
+class PromotionWrite(PromotionPatch):
+    username: ChannelUsername
 
 
 class PromotionPage(BaseDTO):

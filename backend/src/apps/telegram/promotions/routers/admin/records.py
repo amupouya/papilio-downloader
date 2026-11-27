@@ -65,7 +65,7 @@ async def put_promotion(
     data: PromotionWrite,
     promotions: FromDishka[ITelegramPromotions],
 ) -> APIResponse[PromotionOutput, None]:
-    """Add or refresh a public channel by username."""
+    """Add a public channel or refresh its identity and supplied settings."""
     row = await promotions.save(bot_id, data)
     return APIResponse[PromotionOutput, None].from_data(
         PromotionOutput.from_obj(row)

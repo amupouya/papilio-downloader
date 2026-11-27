@@ -5,6 +5,7 @@ from papilio.infra.db.repositories.backends.postgresql import (
 )
 from papilio.infra.db.tools.read import fetch_page
 from papilio.schemas.results import PagedType
+from pydantic_core import MISSING
 from sqlalchemy import ColumnElement, case, func, select, update
 from sqlalchemy.sql.elements import ColumnClause
 from sqlmodel import col
@@ -64,14 +65,19 @@ class PromotionRepository(PGPersistenceRepository[TelegramPromotionModel]):
         return result
 
     async def save(
-        self, row: TelegramPromotionModel
+        self, row: TelegramPromotionModel, *, data: PromotionPatch
     ) -> TelegramPromotionModel:
         """Refresh settings by channel identity without losing history."""
         columns = TelegramPromotionTable.__table__.c
         changes: dict[ColumnClause, ColumnElement] = {
             columns.updated_at: func.now()
         }
-        if row.active:
+        updates = [columns.username, columns.title]
+        if data.banner_url is not MISSING:
+            updates.append(columns.banner_url)
+        if data.active is not MISSING:
+            updates.append(columns.active)
+        if data.active is True:
             changes[columns.active_since] = case(
                 (
                     columns.active.is_(False),
@@ -82,12 +88,7 @@ class PromotionRepository(PGPersistenceRepository[TelegramPromotionModel]):
         result = await self.upsert(
             row,
             conflict_columns=[columns.bot_id, columns.chat_id],
-            update_columns=[
-                columns.username,
-                columns.title,
-                columns.banner_url,
-                columns.active,
-            ],
+            update_columns=updates,
             changes=changes,
         )
         return result

@@ -1,7 +1,9 @@
 from papilio.tools.checks import Checks
 from papilio.utils.dates import utc_now
+from pydantic_core import MISSING
 
 from src.apps.telegram.bots.app.interfaces.accounts import ITelegramBots
+from src.apps.telegram.content.app.interfaces.images import ITelegramImages
 from src.apps.telegram.promotions.app.interfaces.records import (
     IPromotionChannels,
 )
@@ -21,18 +23,28 @@ class TelegramPromotions(Checks[TelegramPromotionModel]):
         records: PromotionRecords,
         bots: ITelegramBots,
         channels: IPromotionChannels,
+        images: ITelegramImages,
     ) -> None:
         self.records = records
         self.bots = bots
         self.channels = channels
+        self.images = images
 
     async def save(
         self, bot_id: int, data: PromotionWrite
     ) -> TelegramPromotionModel:
-        """Resolve a public username and verify any active requirement."""
+        """Resolve a public username and preserve omitted settings."""
+        banner = None
+        if data.banner_url is not MISSING and data.banner_url is not None:
+            banner = str(data.banner_url)
+            await self.images.check_paths(bot_id, [banner])
         access = await self.bots.access(bot_id)
         channel = await self.channels.resolve(access, data.username)
-        if data.active:
+        if data.active is True or (
+            data.active is MISSING
+            and await self.records.find_channel(bot_id, channel.chat_id)
+            is None
+        ):
             await self.channels.require_admin(access, channel.chat_id)
         result = await self.records.save(
             TelegramPromotionModel(
@@ -40,10 +52,11 @@ class TelegramPromotions(Checks[TelegramPromotionModel]):
                 chat_id=channel.chat_id,
                 username=channel.username,
                 title=channel.title,
-                banner_url=str(data.banner_url) if data.banner_url else None,
-                active=data.active,
+                banner_url=banner,
+                active=data.active is not False,
                 active_since=utc_now().replace(microsecond=0),
-            )
+            ),
+            data=data,
         )
         return result
 
@@ -52,6 +65,8 @@ class TelegramPromotions(Checks[TelegramPromotionModel]):
     ) -> TelegramPromotionModel:
         """Allow disabling without Telegram and verify explicit activation."""
         self._check_not_empty_dict(data.to_row())
+        if data.banner_url is not MISSING and data.banner_url is not None:
+            await self.images.check_paths(bot_id, [str(data.banner_url)])
         if data.active is True:
             row = await self.records.get(bot_id, id)
             access = await self.bots.access(bot_id)

@@ -61,7 +61,7 @@ class IPromotionRecords(Protocol):
     ) -> TelegramPromotionModel | None: ...
 
     async def save(
-        self, row: TelegramPromotionModel
+        self, row: TelegramPromotionModel, *, data: PromotionPatch
     ) -> TelegramPromotionModel: ...
 
     async def change(

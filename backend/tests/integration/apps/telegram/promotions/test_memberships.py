@@ -1,19 +1,38 @@
 from collections.abc import Awaitable, Callable
+from io import BytesIO
 from json import loads
+from pathlib import Path
 from time import time
 
 import pytest
 from fastapi import FastAPI
 from httpx import AsyncClient
+from PIL import Image
 
+from src.apps.core.storage.configs.app.interfaces.services import (
+    IStorageConfigService,
+)
+from src.apps.core.storage.configs.domain.dtos.storage import (
+    StorageConfigWrite,
+)
+from src.apps.core.storage.configs.domain.enums.backends import StorageBackend
 from src.apps.telegram.webhooks.app.interfaces.changes import (
     IWebhookChangePipeline,
 )
+from src.bootstrap.api import create_api_app
+from src.settings.config import DownloaderSettings
 from src.shared.messenger.webhooks import WebhookSecret
 
 from ..conftest import BotPeer, complete_registration
 
 pytestmark = pytest.mark.integration
+
+
+@pytest.fixture
+def app(pg: DownloaderSettings, bot_peer: BotPeer, tmp_path: Path) -> FastAPI:
+    pg.storage.path = str(tmp_path / "files")
+    pg.storage.temp_dir = str(tmp_path / "temp")
+    return create_api_app(pg, providers=(bot_peer.provider(),))
 
 
 async def test_promotions_use_durable_memberships_and_retain_transitions(
@@ -59,6 +78,11 @@ async def test_promotions_use_durable_memberships_and_retain_transitions(
     assert item["chat_id"] == channel and item["username"] == "sponsors"
     assert item["banner_url"] == settings["banner_url"]
     assert (await client.get(path, headers=admin)).json()["data"] == [item]
+    repeated = await client.put(
+        path, headers=admin, json={"username": "@sponsors"}
+    )
+    assert repeated.status_code == 200, repeated.text
+    assert repeated.json()["data"] == item
     resource = f"{path}/{item['id']}"
     other = f"/admin/telegram/bots/{another_bot}/promotions/{item['id']}"
     assert (await client.get(other, headers=admin)).status_code == 404
@@ -125,7 +149,39 @@ async def test_promotions_use_durable_memberships_and_retain_transitions(
     assert "https://t.me/sponsors" in bot_peer.replies[-1][2]
     checks = bot_peer.membership_reads.count((channel, actor["id"]))
     assert checks == 1
+
+    async with app.state.dishka_container() as scope:
+        storage = await scope.get(IStorageConfigService)
+        await storage.save(StorageConfigWrite(backend=StorageBackend.LOCAL))
+    encoded = BytesIO()
+    Image.new("RGB", (48, 28), "navy").save(encoded, format="PNG")
+    banner = encoded.getvalue()
+    uploaded = await client.post(
+        f"{base}/content/images",
+        params={"original_name": "banner.png", "mime_type": "image/png"},
+        content=banner,
+        headers=admin,
+    )
+    assert uploaded.status_code == 201, uploaded.text
+    reference = uploaded.json()["data"]["path"]
+    unrelated = await client.put(
+        f"/admin/telegram/bots/{another_bot}/promotions",
+        headers=admin,
+        json={
+            "username": "@sponsors",
+            "banner_url": reference,
+            "active": False,
+        },
+    )
+    assert unrelated.status_code == 400, unrelated.text
+    updated = await client.patch(
+        resource, headers=admin, json={"banner_url": reference}
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["data"]["banner_url"] == reference
+
     await message(3, "https://youtu.be/abcdefghijk")
+    assert bot_peer.photos == [banner]
     assert bot_peer.membership_reads.count((channel, actor["id"])) == checks
     assert "عضو کانال‌های زیر شو" in bot_peer.replies[-1][1]
 
@@ -164,6 +220,11 @@ async def test_promotions_use_durable_memberships_and_retain_transitions(
     assert paused.status_code == 200, paused.text
     assert paused.json()["data"]["active"] is False
     assert paused.json()["data"]["banner_url"] is None
+    repeated = await client.put(
+        path, headers=admin, json={"username": "@sponsors"}
+    )
+    assert repeated.status_code == 200, repeated.text
+    assert repeated.json()["data"] == paused.json()["data"]
     await post(change(9, "left", "member", int(time())))
     await message(8, "https://youtu.be/abcdefghijk")
     assert "درخواست ثبت شد" in bot_peer.replies[-1][1]
