@@ -15,7 +15,9 @@ from papilio.types.aliases import IdType, ValueType
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
+from src.apps.telegram.emoji.app.interfaces.changes import IEmojiChangeCommand
 from src.apps.telegram.emoji.app.interfaces.sets import ITelegramEmoji
+from src.apps.telegram.emoji.app.services.changes import EmojiChanges
 from src.apps.telegram.emoji.domain.dtos.sets import (
     EmojiAsset,
     EmojiLabel,
@@ -25,8 +27,8 @@ from src.apps.telegram.emoji.domain.dtos.sets import (
     SetTitle,
 )
 from src.apps.telegram.emoji.domain.standard import StandardEmoji
+from src.apps.telegram.emoji.routers.schemas.changes import EmojiChangeOutput
 from src.apps.telegram.emoji.routers.schemas.sets import (
-    EmojiSetCreatedOutput,
     EmojiSetOutput,
     StandardEmojiOutput,
 )
@@ -98,36 +100,53 @@ async def read_asset(
 
 @router.post(
     "/bots/{bot_id:int}/emoji/sets",
-    status_code=201,
-    response_model=APIResponse[EmojiSetCreatedOutput, None],
+    status_code=202,
+    response_model=APIResponse[EmojiChangeOutput, None],
 )
 async def post_set(
     bot_id: IdType,
     asset: Annotated[EmojiAsset, Depends(read_asset)],
-    emoji: FromDishka[ITelegramEmoji],
+    command: FromDishka[IEmojiChangeCommand],
     name: Annotated[SetName, Form()],
     title: Annotated[SetTitle, Form()],
     kind: Annotated[SetKind, Form()],
-) -> APIResponse[EmojiSetCreatedOutput, None]:
-    """Create a Telegram set with the first static PNG or WebP asset."""
-    created = await emoji.create_set(
+) -> APIResponse[EmojiChangeOutput, None]:
+    """Accept creation of a new set from one static asset."""
+    result = await command.create(
         bot_id, EmojiSetCreate(name, title, kind, asset)
     )
-    return APIResponse[EmojiSetCreatedOutput, None].from_data(
-        EmojiSetCreatedOutput(name=created)
+    return APIResponse[EmojiChangeOutput, None].from_data(
+        EmojiChangeOutput.from_obj(result)
     )
 
 
 @router.post(
     "/bots/{bot_id:int}/emoji/sets/{name}/items",
-    status_code=204,
-    response_class=Response,
+    status_code=202,
+    response_model=APIResponse[EmojiChangeOutput, None],
 )
 async def post_item(
     bot_id: IdType,
     name: SetName,
     asset: Annotated[EmojiAsset, Depends(read_asset)],
-    emoji: FromDishka[ITelegramEmoji],
-) -> None:
-    """Add one static emoji to the selected Telegram set."""
-    await emoji.add(bot_id, name, asset)
+    command: FromDishka[IEmojiChangeCommand],
+) -> APIResponse[EmojiChangeOutput, None]:
+    """Accept one addition to an existing set."""
+    result = await command.add(bot_id, name, asset)
+    return APIResponse[EmojiChangeOutput, None].from_data(
+        EmojiChangeOutput.from_obj(result)
+    )
+
+
+@router.get(
+    "/bots/{bot_id:int}/emoji/changes/{id:int}",
+    response_model=APIResponse[EmojiChangeOutput, None],
+)
+async def get_change(
+    bot_id: IdType, id: IdType, changes: FromDishka[EmojiChanges]
+) -> APIResponse[EmojiChangeOutput, None]:
+    """Read one change under the selected bot."""
+    result = await changes.get(bot_id, id)
+    return APIResponse[EmojiChangeOutput, None].from_data(
+        EmojiChangeOutput.from_obj(result)
+    )

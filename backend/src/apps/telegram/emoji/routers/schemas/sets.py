@@ -17,7 +17,3 @@ class EmojiSetOutput(BaseOutput):
     title: str
     kind: str
     items: tuple[EmojiSetItemOutput, ...]
-
-
-class EmojiSetCreatedOutput(BaseOutput):
-    name: str

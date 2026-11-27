@@ -14,6 +14,8 @@ from src.apps.telegram.emoji.infra.aiogram.mappers import (
     EmojiAssetMapper,
     EmojiSetMapper,
 )
+from src.shared.messenger.changes import TelegramChangeStatus
+from src.shared.messenger.mutations import TelegramMutation
 
 
 class TelegramEmojiGateway:
@@ -66,9 +68,9 @@ class TelegramEmojiGateway:
 
     async def create_set(
         self, access: TelegramBotAccess, data: EmojiSetCreate, owner_id: int
-    ) -> bool:
+    ) -> TelegramChangeStatus:
         """Send a native createNewStickerSet mutation for one static asset."""
-        result = await self._request(
+        result = await TelegramMutation.apply(
             self._bot(access),
             CreateNewStickerSet(
                 user_id=owner_id,
@@ -86,9 +88,9 @@ class TelegramEmojiGateway:
         name: str,
         asset: EmojiAsset,
         owner_id: int,
-    ) -> bool:
+    ) -> TelegramChangeStatus:
         """Add an uploaded static sticker to the selected native set."""
-        result = await self._request(
+        result = await TelegramMutation.apply(
             self._bot(access),
             AddStickerToSet(
                 user_id=owner_id,

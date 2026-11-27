@@ -10,13 +10,3 @@ def require_owner(owner_id: int | None) -> int:
             status_code=409,
         )
     return owner_id
-
-
-def require_accepted(accepted: bool) -> None:
-    """Reject a remote edit that Telegram did not accept."""
-    if not accepted:
-        raise TelegramEmojiError(
-            message="Telegram rejected the emoji set operation",
-            message_code="telegram_emoji_rejected",
-            status_code=502,
-        )
