@@ -1,5 +1,6 @@
 export type AdminResponse = { data: unknown; meta: unknown }
-export type AdminRequest = (path: `/${string}`, init?: RequestInit) => Promise<AdminResponse>
+export type AdminTransport<T> = (path: `/${string}`, init?: RequestInit) => Promise<T>
+export type AdminRequest = AdminTransport<AdminResponse>
 
 export class AdminHttpError extends Error {
   constructor(readonly status: number, readonly code?: string) {
@@ -11,21 +12,35 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-export const requestAdmin: AdminRequest = async (path, init) => {
+async function sendAdmin(path: `/${string}`, init?: RequestInit): Promise<Response> {
+  const deadline = AbortSignal.timeout(12_000)
   const response = await fetch('/api/admin' + path, {
     cache: 'no-store',
-    signal: AbortSignal.timeout(12_000),
     ...init,
+    signal: init?.signal ? AbortSignal.any([deadline, init.signal]) : deadline,
   })
-  if (response.status === 204) return { data: undefined, meta: undefined }
-  const body: unknown = await response.json().catch(() => undefined)
-
   if (!response.ok) {
+    const body: unknown = await response.json().catch(() => undefined)
     const error = isRecord(body) ? body.error : undefined
     const code = isRecord(error) && typeof error.message_code === 'string' ? error.message_code : undefined
     throw new AdminHttpError(response.status, code)
   }
-  if (!isRecord(body) || body.success !== true) throw new AdminHttpError(502)
+  return response
+}
 
+export const requestAdmin: AdminRequest = async (path, init) => {
+  const response = await sendAdmin(path, init)
+  if (response.status === 204) return { data: undefined, meta: undefined }
+  const body: unknown = await response.json().catch(() => undefined)
+  if (!isRecord(body) || body.success !== true) throw new AdminHttpError(502)
   return { data: body.data, meta: body.meta }
+}
+
+export const requestAdminImage: AdminTransport<Blob> = async (path, init) => {
+  const response = await sendAdmin(path, init)
+  const type = response.headers.get('Content-Type')?.split(';')[0]
+  if (type !== 'image/png' && type !== 'image/jpeg' && type !== 'image/webp') {
+    throw new AdminHttpError(502)
+  }
+  return response.blob()
 }

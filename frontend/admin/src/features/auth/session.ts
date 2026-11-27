@@ -1,6 +1,6 @@
 import { ref, shallowRef } from 'vue'
-import { AdminHttpError, requestAdmin } from '../../shared/http/admin'
-import type { AdminRequest } from '../../shared/http/admin'
+import { AdminHttpError, requestAdmin, requestAdminImage } from '../../shared/http/admin'
+import type { AdminTransport } from '../../shared/http/admin'
 import { readAccount, revokeSession, signIn } from './api'
 import type { Account, AuthIssue, Session, SignInInput } from './api'
 
@@ -57,23 +57,28 @@ export function useAdminSession() {
     }
   }
 
-  const authorizedRequest: AdminRequest = async (path, init) => {
-    const active = session
-    if (!active) throw new AdminHttpError(401)
-    const headers = new Headers(init?.headers)
-    headers.set('Authorization', 'Bearer ' + active.accessToken)
+  function authorize<T>(transport: AdminTransport<T>): AdminTransport<T> {
+    return async (path, init) => {
+      const active = session
+      if (!active) throw new AdminHttpError(401)
+      const headers = new Headers(init?.headers)
+      headers.set('Authorization', 'Bearer ' + active.accessToken)
 
-    try {
-      return await requestAdmin(path, { ...init, headers })
-    } catch (error) {
-      if (session === active && error instanceof AdminHttpError && error.status === 401) {
-        session = undefined
-        account.value = undefined
-        issue.value = 'expired'
+      try {
+        return await transport(path, { ...init, headers })
+      } catch (error) {
+        if (session === active && error instanceof AdminHttpError && error.status === 401) {
+          session = undefined
+          account.value = undefined
+          issue.value = 'expired'
+        }
+        throw error
       }
-      throw error
     }
   }
 
-  return { account, authorizedRequest, busy, clearIssue, issue, login, logout, logoutUnconfirmed }
+  const authorizedRequest = authorize(requestAdmin)
+  const authorizedImage = authorize(requestAdminImage)
+
+  return { account, authorizedRequest, authorizedImage, busy, clearIssue, issue, login, logout, logoutUnconfirmed }
 }
