@@ -15,7 +15,14 @@ export type BotPage = {
   hasNext: boolean
 }
 
+export type Registration =
+  | { id: number; status: 'queued' }
+  | { id: number; status: 'confirmed'; botId: number }
+  | { id: number; status: 'failed'; issue: 'rejected' | 'telegramUnavailable' }
+
 export type BotGateway = {
   list: (page: number) => Promise<BotPage>
-  register: (token: string) => Promise<Bot>
+  get: (id: number) => Promise<Bot>
+  register: (token: string) => Promise<Registration>
+  registration: (id: number) => Promise<Registration>
 }

@@ -7,6 +7,7 @@ import BotTable from './BotTable.vue'
 import RegisterBotDialog from './RegisterBotDialog.vue'
 import type { Bot, BotGateway } from './contracts'
 import { useBotInventory } from './inventory'
+import { useBotRegistration } from './registration'
 import { botCopy } from './locales'
 import './bots.css'
 
@@ -14,10 +15,10 @@ const props = defineProps<{ locale: Locale; gateway: BotGateway }>()
 const emit = defineEmits<{ manageWebhook: [bot: Bot, trigger: HTMLElement] }>()
 const copy = computed(() => botCopy[props.locale])
 const digits = computed(() => new Intl.NumberFormat(props.locale))
+const { inventory, listIssue, page, loading, load } = useBotInventory(props.gateway)
 const {
-  inventory, listIssue, registrationIssue, confirmed, page, loading, submitting, requiresRefresh,
-  load, register, clearRegistrationIssue,
-} = useBotInventory(props.gateway)
+  attemptId, issue, confirmed, busy, requiresRefresh, submit, check, clearIssue, reconcileSubmission,
+} = useBotRegistration(props.gateway)
 const dialogOpen = ref(false)
 const heading = useTemplateRef<HTMLHeadingElement>('heading')
 let previousFocus: HTMLElement | undefined
@@ -29,13 +30,13 @@ onMounted(() => {
 
 function openDialog() {
   previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : undefined
-  clearRegistrationIssue()
+  clearIssue()
   dialogOpen.value = true
 }
 
 function closeDialog() {
   dialogOpen.value = false
-  clearRegistrationIssue()
+  clearIssue()
 }
 
 function restoreFocus() {
@@ -43,15 +44,19 @@ function restoreFocus() {
   target?.focus()
 }
 
-async function submit(token: string) {
-  if (await register(token)) {
+async function refreshAfterVerification(operation: Promise<void>) {
+  await operation
+  if (confirmed.value && attemptId.value === undefined) {
     closeDialog()
     await load(1)
   }
 }
 
 async function reconcile() {
-  if (await load(1)) closeDialog()
+  if (await load(1)) {
+    reconcileSubmission()
+    closeDialog()
+  }
 }
 </script>
 
@@ -64,7 +69,7 @@ async function reconcile() {
       </div>
       <UiButton v-if="inventory?.total && !listIssue && !requiresRefresh" class="bot-action" :disabled="loading" @click="openDialog">
         <template #icon><PhPlus :size="19" weight="bold" aria-hidden="true" /></template>
-        {{ copy.register }}
+        {{ attemptId === undefined ? copy.register : copy.registrationStatus }}
       </UiButton>
     </header>
 
@@ -119,17 +124,17 @@ async function reconcile() {
         <p>{{ copy.emptyDescription }}</p>
         <UiButton class="bot-action" :disabled="requiresRefresh" @click="openDialog">
           <template #icon><PhPlus :size="17" weight="bold" aria-hidden="true" /></template>
-          {{ copy.registerFirst }}
+          {{ attemptId === undefined ? copy.registerFirst : copy.registrationStatus }}
         </UiButton>
       </div>
     </section>
 
     <RegisterBotDialog
-      :open="dialogOpen" :copy="copy" :busy="submitting || loading"
-      :issue="registrationIssue && copy[registrationIssue]" :requires-refresh="requiresRefresh"
-      :has-bots="Boolean(inventory?.total)"
-      @close="closeDialog" @submit="submit" @edit="clearRegistrationIssue"
-      @refresh="reconcile" @restore-focus="restoreFocus"
+      :open="dialogOpen" :copy="copy" :busy="busy || loading"
+      :issue="issue && copy[issue]" :requires-refresh="requiresRefresh"
+      :tracking="attemptId !== undefined" :has-bots="Boolean(inventory?.total)"
+      @close="closeDialog" @submit="token => refreshAfterVerification(submit(token))" @edit="clearIssue"
+      @check="refreshAfterVerification(check())" @refresh="reconcile" @restore-focus="restoreFocus"
     />
   </main>
 </template>

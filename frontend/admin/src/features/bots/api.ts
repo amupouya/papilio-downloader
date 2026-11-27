@@ -1,6 +1,6 @@
 import { AdminHttpError, isRecord } from '../../shared/http/admin'
 import type { AdminRequest } from '../../shared/http/admin'
-import type { Bot, BotGateway, BotPage } from './contracts'
+import type { Bot, BotGateway, BotPage, Registration } from './contracts'
 
 const path = '/telegram/bots'
 
@@ -42,6 +42,20 @@ function readPage(data: unknown, meta: unknown): BotPage {
   }
 }
 
+function readRegistration(data: unknown): Registration {
+  if (!isRecord(data) || !isCount(data.id) || data.id === 0) throw new AdminHttpError(502)
+  const id = data.id
+  if (data.status === 'queued' && data.bot_id === null && data.error_code === null) return { id, status: 'queued' }
+  if (data.status === 'confirmed' && isCount(data.bot_id) && data.bot_id > 0 && data.error_code === null) {
+    return { id, status: 'confirmed', botId: data.bot_id }
+  }
+  if (data.status === 'failed' && data.bot_id === null) {
+    if (data.error_code === 'telegram_bot_rejected') return { id, status: 'failed', issue: 'rejected' }
+    if (data.error_code === 'telegram_bot_unconfirmed') return { id, status: 'failed', issue: 'telegramUnavailable' }
+  }
+  throw new AdminHttpError(502)
+}
+
 export function createBotGateway(request: AdminRequest): BotGateway {
   return {
     async list(page) {
@@ -49,13 +63,25 @@ export function createBotGateway(request: AdminRequest): BotGateway {
       const response = await request(`${path}?${query}`)
       return readPage(response.data, response.meta)
     },
+    async get(id) {
+      const response = await request(`${path}/${id}`)
+      return readBot(response.data)
+    },
+    async registration(id) {
+      const response = await request(`${path}/registrations/${id}`)
+      const attempt = readRegistration(response.data)
+      if (attempt.id !== id) throw new AdminHttpError(502)
+      return attempt
+    },
     async register(token) {
       const response = await request(path, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token }),
       })
-      return readBot(response.data)
+      const attempt = readRegistration(response.data)
+      if (attempt.status !== 'queued') throw new AdminHttpError(502)
+      return attempt
     },
   }
 }

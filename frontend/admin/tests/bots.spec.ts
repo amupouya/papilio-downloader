@@ -48,6 +48,7 @@ test('keeps the close control square and returns focus to the register button', 
 test('registers the first bot only after the API confirms it', async ({ page }) => {
   let registered = false
   let submissions = 0
+  let allowConfirmation = false
   await page.route(/\/api\/admin\/telegram\/bots(?:\?.*)?$/, async (route) => {
     expect(route.request().headers().authorization).toBe('Bearer test-access')
     if (route.request().method() === 'GET') {
@@ -59,15 +60,25 @@ test('registers the first bot only after the API confirms it', async ({ page }) 
       return
     }
     submissions++
-    if (submissions === 1) {
-      expect(route.request().postDataJSON()).toEqual({ token: '123456701:invalid' })
-      await route.fulfill({ status: 422, json: { success: false, error: { message_code: 'telegram_bot_rejected', message: 'Not authorized' } } })
-      return
-    }
-    expect(route.request().postDataJSON()).toEqual({ token: '123456701:test-token' })
-    registered = true
-    await route.fulfill({ json: { success: true, data: storedBot } })
+    const token = submissions === 1 ? '123456701:invalid' : '123456701:test-token'
+    expect(route.request().postDataJSON()).toEqual({ token })
+    await route.fulfill({ status: 202, json: {
+      success: true, data: { id: submissions, status: 'queued', bot_id: null, error_code: null },
+    } })
   })
+  await page.route('**/api/admin/telegram/bots/registrations/1', (route) =>
+    route.fulfill({ json: { success: true, data: {
+      id: 1, status: 'failed', bot_id: null, error_code: 'telegram_bot_rejected',
+    } } }))
+  await page.route('**/api/admin/telegram/bots/registrations/2', (route) => {
+    registered = allowConfirmation
+    return route.fulfill({ json: { success: true, data: {
+      id: 2, status: registered ? 'confirmed' : 'queued',
+      bot_id: registered ? storedBot.id : null, error_code: null,
+    } } })
+  })
+  await page.route(`**/api/admin/telegram/bots/${storedBot.id}`, (route) =>
+    route.fulfill({ json: { success: true, data: storedBot } }))
 
   await signIn(page)
   await page.getByRole('button', { name: 'Register first bot' }).click()
@@ -82,15 +93,63 @@ test('registers the first bot only after the API confirms it', async ({ page }) 
   await token.fill('123456701:invalid')
   await dialog.getByRole('button', { name: 'Register bot' }).click()
   await expect(dialog.getByRole('alert')).toHaveText('Telegram rejected this bot token.')
-  await expect(token).toHaveValue('123456701:invalid')
+  await expect(token).toHaveValue('')
   await token.fill('123456701:test-token')
   await dialog.getByRole('button', { name: 'Register bot' }).click()
+  await expect(dialog.getByRole('status')).toHaveText('Waiting for Telegram verification…')
+  await expect(page.getByText('No bots registered yet')).toBeVisible()
+  expect(submissions).toBe(2)
+  allowConfirmation = true
   await expect(dialog).toBeHidden()
   const bot = page.getByRole('row', { name: /Papilio Media/ })
   await expect(bot.getByText('@papilio_media_bot')).toBeVisible()
   await expect(bot.getByText('Connected', { exact: true })).toBeVisible()
   await expect(page.getByRole('status')).toContainText('Papilio Media')
   expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain('test-token')
+})
+
+test('checks an accepted registration again without another submission', async ({ page }) => {
+  let submissions = 0
+  let checks = 0
+  let registered = false
+  await page.route(/\/api\/admin\/telegram\/bots(?:\?.*)?$/, async (route) => {
+    if (route.request().method() === 'POST') {
+      submissions++
+      await route.fulfill({ status: 202, json: {
+        success: true, data: { id: 128, status: 'queued', bot_id: null, error_code: null },
+      } })
+    } else {
+      await route.fulfill({ json: {
+        success: true, data: registered ? [storedBot] : [],
+        meta: { total_items: Number(registered), total_pages: Number(registered), has_prev: false, has_next: false },
+      } })
+    }
+  })
+  await page.route('**/api/admin/telegram/bots/registrations/128', (route) => {
+    checks++
+    if (checks === 1) return route.fulfill({ status: 503 })
+    registered = true
+    return route.fulfill({ json: { success: true, data: {
+      id: 128, status: 'confirmed', bot_id: storedBot.id, error_code: null,
+    } } })
+  })
+  await page.route(`**/api/admin/telegram/bots/${storedBot.id}`, (route) =>
+    route.fulfill({ json: { success: true, data: storedBot } }))
+
+  await signIn(page)
+  await page.getByRole('button', { name: 'Register first bot' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Register a bot' })
+  const token = dialog.getByLabel('Bot token')
+  await token.fill('123456701:test-token')
+  await dialog.getByRole('button', { name: 'Register bot' }).click()
+  await expect(dialog.getByRole('alert')).toHaveText('Could not load the registration status. Check it again.')
+  await expect(token).toHaveValue('')
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('button', { name: 'Registration status' }).click()
+  await dialog.getByRole('button', { name: 'Check status' }).click()
+  await expect(page.getByRole('row', { name: /Papilio Media/ })).toBeVisible()
+  expect(submissions).toBe(1)
+  expect(checks).toBe(2)
 })
 
 test('uses server pagination and nullable status without treating missing permission as an empty list', async ({ page }) => {

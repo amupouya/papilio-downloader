@@ -12,22 +12,23 @@ const props = defineProps<{
   busy: boolean
   issue?: string
   requiresRefresh: boolean
+  tracking: boolean
   hasBots: boolean
 }>()
-const emit = defineEmits<{ close: []; submit: [token: string]; edit: []; refresh: []; restoreFocus: [] }>()
+const emit = defineEmits<{ close: []; submit: [token: string]; edit: []; check: []; refresh: []; restoreFocus: [] }>()
 const token = ref('')
 const invalid = ref(false)
 const field = useTemplateRef('field')
 
-watch(() => props.open, (open) => {
-  if (!open) {
+watch(() => [props.open, props.tracking], ([open, tracking]) => {
+  if (!open || tracking) {
     token.value = ''
     invalid.value = false
   }
 })
 
 function requestClose(open: boolean) {
-  if (!open && !props.busy) emit('close')
+  if (!open && (!props.busy || props.tracking)) emit('close')
 }
 
 function focusToken(event: Event) {
@@ -41,7 +42,7 @@ function restoreFocus(event: Event) {
 }
 
 function submit() {
-  if (props.busy || props.requiresRefresh) return
+  if (props.busy || props.requiresRefresh || props.tracking) return
   const normalized = token.value.trim()
   invalid.value = !/^[0-9]+:[A-Za-z0-9_-]+$/.test(normalized)
   if (invalid.value) field.value?.focus()
@@ -59,7 +60,7 @@ function submit() {
             <DialogTitle class="dialog-title">{{ copy.dialogTitle }}</DialogTitle>
             <DialogDescription class="dialog-description">{{ copy.dialogDescription }}</DialogDescription>
           </div>
-          <button type="button" class="control icon-control dialog-close" :aria-label="copy.close" :disabled="busy" @click="emit('close')">
+          <button type="button" class="control icon-control dialog-close" :aria-label="copy.close" :disabled="busy && !tracking" @click="emit('close')">
             <PhX :size="18" aria-hidden="true" />
           </button>
         </header>
@@ -68,19 +69,21 @@ function submit() {
           <UiTextField
             id="bot-token" ref="field" v-model="token" :label="copy.token" type="password"
             autocomplete="off" direction="ltr"
-            :disabled="busy" :error="invalid ? copy.invalidFormat : undefined"
+            :disabled="busy || tracking" :error="invalid ? copy.invalidFormat : undefined"
             @update:model-value="invalid = false; emit('edit')"
           >
             <template #icon><PhKey :size="19" /></template>
           </UiTextField>
-          <p v-if="hasBots" class="token-note">{{ copy.replacementNote }}</p>
+          <p v-if="tracking" class="token-note" role="status">{{ copy.pendingVerification }}</p>
+          <p v-else-if="hasBots" class="token-note">{{ copy.replacementNote }}</p>
           <Transition name="feedback">
             <p v-if="issue" class="bot-alert" role="alert"><PhWarningCircle :size="18" aria-hidden="true" />{{ issue }}</p>
           </Transition>
           <div class="dialog-actions">
-            <UiButton variant="secondary" :disabled="busy" @click="emit('close')">{{ copy.cancel }}</UiButton>
+            <UiButton v-if="!tracking" variant="secondary" :disabled="busy" @click="emit('close')">{{ copy.cancel }}</UiButton>
             <UiButton v-if="requiresRefresh" :busy="busy" @click="emit('refresh')">{{ copy.refresh }}</UiButton>
-            <UiButton v-else type="submit" :busy="busy">{{ busy ? copy.verifying : copy.register }}</UiButton>
+            <UiButton v-else-if="tracking" :busy="busy" @click="emit('check')">{{ copy.checkStatus }}</UiButton>
+            <UiButton v-else type="submit" :busy="busy">{{ busy ? copy.submitting : copy.register }}</UiButton>
           </div>
         </form>
       </DialogContent>
