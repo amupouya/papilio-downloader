@@ -1,6 +1,7 @@
-.appearance-dialog { --dialog-width: 50rem; }
+.appearance-dialog { --dialog-width: 44rem; }
+.appearance-dialog .dialog-description { margin-block: .18rem .65rem; }
 .appearance-heading { min-inline-size: 0; outline: none; }
-.appearance-bot { margin-block-start: .45rem; font-size: .9rem; font-weight: 660; overflow-wrap: anywhere; }
+.appearance-bot { margin-block-start: .2rem; font-size: .84rem; font-weight: 660; overflow-wrap: anywhere; }
 .appearance-tabs {
   display: flex;
   gap: .3rem;
@@ -11,12 +12,11 @@
 }
 .appearance-tab {
   display: flex;
-  flex: 1 1 0;
   align-items: center;
   justify-content: center;
   gap: .45rem;
-  min-block-size: 2.55rem;
-  padding: .2rem .45rem;
+  min-block-size: 2.125rem;
+  padding: .2rem .6rem;
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
@@ -30,14 +30,14 @@
 .appearance-tab:hover:not(:disabled) { color: var(--accent); }
 .appearance-tab:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .appearance-tab[disabled] { opacity: .68; }
-.appearance-panel { display: grid; gap: .7rem; padding-block-start: 1.1rem; }
+.appearance-panel { display: grid; gap: .6rem; padding-block-start: .82rem; }
 .appearance-panel[hidden] { display: none; }
 .appearance-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.15rem; align-items: start; }
 .appearance-fields { display: grid; min-inline-size: 0; gap: .8rem; align-items: start; }
 .appearance-label { font-weight: 580; font-size: .94rem; }
 .appearance-fields .select-trigger { justify-content: space-between; }
 .appearance-save { justify-self: start; }
-.appearance-actions, .emoji-detail { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.appearance-actions, .emoji-modes { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; }
 .appearance-preview {
   display: grid;
   gap: .6rem;
@@ -47,7 +47,7 @@
   border-radius: 14px;
   background: var(--field);
 }
-.appearance-preview h3 { font-size: .86rem; font-weight: 690; }
+.appearance-preview h3 { margin: 0; color: var(--muted); font-size: .82rem; font-weight: 650; }
 .appearance-message {
   display: grid;
   min-inline-size: 0;
@@ -57,6 +57,7 @@
   border-radius: 11px;
   background: var(--surface);
 }
+.appearance-button-layout .appearance-message { padding: 0; border: 0; background: transparent; }
 .appearance-peer { display: flex; align-items: center; gap: .5rem; font-size: .87rem; overflow-wrap: anywhere; }
 .appearance-avatar {
   display: grid;
@@ -87,8 +88,9 @@
   align-items: center;
   justify-content: center;
   gap: .4rem;
-  min-block-size: 2.45rem;
-  padding: .4rem;
+  min-block-size: 2.125rem;
+  inline-size: fit-content;
+  padding: .25rem .6rem;
   border-radius: 9px;
   color: #fff;
   background: #1f67b4;
@@ -100,34 +102,79 @@
 .emoji-media { display: block; flex: none; object-fit: contain; }
 .appearance-effective { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; color: var(--muted); font-size: .82rem; }
 .appearance-effective svg { color: var(--accent); }
-.emoji-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
 .emoji-picker {
   display: grid;
-  gap: .7rem;
-  padding: .7rem;
+  gap: .62rem;
+  padding: .62rem;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--field);
 }
+.emoji-filters {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: .38rem;
+}
+.emoji-filters > .field { flex: 1 1 9rem; min-inline-size: 0; }
+.emoji-filters .select-trigger { padding-inline: .6rem; }
+.emoji-picker .field { gap: .22rem; }
+.emoji-picker .field label, .emoji-picker .field-hint { font-size: .78rem; }
+.emoji-picker .field-control { --control-size: 2.25rem; gap: .4rem; padding-inline: .55rem; }
+.emoji-picker .field-control input { font-size: .88rem; }
+.emoji-open-pack.ui-button { flex: none; min-block-size: 1.65rem; padding: .12rem .42rem; border-radius: 5px; }
+.emoji-pack-title { font-size: .85rem; overflow-wrap: anywhere; }
 .emoji-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(2.45rem, 1fr));
-  gap: .32rem;
+  grid-template-columns: repeat(auto-fill, minmax(2rem, 1fr));
+  gap: .18rem;
   max-block-size: 12rem;
   overflow: auto;
   padding: .15rem;
 }
 .emoji-grid .emoji-choice {
+  position: relative;
   inline-size: 100%;
-  min-block-size: 2.35rem;
-  block-size: 2.35rem;
-  background: var(--surface);
-  font-size: 1.14rem;
+  min-block-size: 2rem;
+  block-size: 2rem;
+  border-color: transparent;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 1.125rem;
 }
-.emoji-choice[aria-pressed='true'], .emoji-modes [aria-pressed='true'] { border-color: var(--focus); background: var(--accent-soft); }
+.emoji-grid .emoji-choice:hover:not(:disabled) { background: var(--hover); }
+.emoji-grid .emoji-choice[aria-pressed='true'], .emoji-modes [aria-pressed='true'] {
+  border-color: var(--focus);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
 .emoji-choice:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.emoji-motion-marker { position: absolute; inset-inline-end: .1rem; inset-block-end: .13rem; color: var(--accent); }
+.emoji-detail {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .48rem;
+  padding-block-start: .55rem;
+  border-block-start: 1px solid var(--line);
+}
+.emoji-stage {
+  display: grid;
+  place-items: center;
+  inline-size: 3.2rem;
+  block-size: 3.2rem;
+  border-radius: 8px;
+  background: var(--surface);
+}
+.emoji-stage-fallback { font-size: 1.4rem; }
+.emoji-format { display: flex; align-items: center; gap: .3rem; color: var(--accent); font-size: .8rem; }
+.emoji-detail-copy p { font-size: .74rem; }
+@media (pointer: coarse) {
+  .emoji-grid { grid-template-columns: repeat(auto-fill, minmax(2.3rem, 1fr)); }
+  .emoji-grid .emoji-choice { block-size: 2.3rem; min-block-size: 2.3rem; }
+  .emoji-open-pack.ui-button { min-block-size: 2rem; }
+}
 @media (max-width: 670px) {
   .appearance-layout { grid-template-columns: minmax(0, 1fr); gap: .85rem; }
-  .appearance-button-layout > .appearance-preview { grid-row: 1; }
-  .appearance-save { justify-self: stretch; }
+  .appearance-button-layout > .appearance-preview { grid-row: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; padding: .55rem .65rem; }
 }

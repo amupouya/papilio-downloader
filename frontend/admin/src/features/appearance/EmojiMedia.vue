@@ -4,12 +4,14 @@ import { usePreviewURL } from './preview-url'
 import { decodeTGS } from './tgs'
 
 const props = defineProps<{ media: Blob; label: string; size: number; interactive?: boolean }>()
+const emit = defineEmits<{ unavailable: [] }>()
 const host = useTemplateRef<HTMLElement>('animation')
 const url = usePreviewURL(computed(() => props.media))
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
 const failed = ref(false)
 const loaded = ref(false)
 const vector = computed(() => props.media.type === 'application/x-tgsticker')
+watch(failed, value => { if (value) emit('unavailable') })
 
 watch([() => props.media, host], ([file, stage], _, cleanup) => {
   failed.value = false

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
+import { PhMagnifyingGlass } from '@phosphor-icons/vue'
 import { AdminHttpError } from '../../shared/http/admin'
 import type { Locale } from '../../shared/preferences'
 import UiButton from '../../shared/ui/UiButton.vue'
@@ -77,14 +78,15 @@ onMounted(load)
 
 <template>
   <div class="appearance-fields">
-    <div class="field">
-      <span class="appearance-label">{{ copy.emojiGroup }}</span>
+    <div class="emoji-filters">
+      <UiTextField
+        id="appearance-emoji-search" v-model="query" :label="copy.emojiSearch"
+        type="text" direction="auto" autocomplete="off" :required="false"
+      >
+        <template #icon><PhMagnifyingGlass :size="15" /></template>
+      </UiTextField>
       <UiSelect v-model="group" :label="copy.emojiGroup" :options="groups" :dir="locale === 'fa' ? 'rtl' : 'ltr'" />
     </div>
-    <UiTextField
-      id="appearance-emoji-search" v-model="query" :label="copy.emojiSearch"
-      type="text" direction="auto" autocomplete="off" :required="false"
-    />
     <p v-if="loading" class="appearance-muted" role="status">{{ copy.loading }}</p>
     <p v-else-if="issue" class="appearance-error" role="alert">{{ copy[issue] }}</p>
     <p v-else-if="choices.length === 0" class="appearance-muted">{{ copy.emojiEmpty }}</p>
@@ -96,7 +98,9 @@ onMounted(load)
         @click="emit('choose', glyph)"
       >{{ glyph }}</button>
     </div>
-    <UiButton v-if="choices.length > limit" variant="secondary" @click="limit += 56">{{ copy.emojiMore }}</UiButton>
-    <UiButton variant="secondary" :disabled="disabled" @click="emit('choose', null)">{{ copy.noEmoji }}</UiButton>
+    <div v-if="choices.length > limit || currentEmoji" class="appearance-actions">
+      <UiButton v-if="choices.length > limit" variant="secondary" @click="limit += 56">{{ copy.emojiMore }}</UiButton>
+      <UiButton v-if="currentEmoji" variant="secondary" :disabled="disabled" @click="emit('choose', null)">{{ copy.noEmoji }}</UiButton>
+    </div>
   </div>
 </template>

@@ -117,7 +117,7 @@ test('previews an authenticated custom emoji and preserves the chosen normal fal
   await expect(color).toHaveText('Green')
   await dialog.getByRole('button', { name: 'Choose emoji' }).click()
   await dialog.getByRole('button', { name: '✅' }).click()
-  await dialog.getByRole('button', { name: 'Custom emoji', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Telegram pack', exact: true }).click()
   await dialog.getByLabel('Custom emoji set name').fill('https://t.me/addemoji/sky_pack')
   await dialog.getByRole('button', { name: 'Open set' }).click()
   await dialog.getByRole('button', { name: 'Preview ☁️ (1)' }).click()
@@ -144,6 +144,15 @@ test('keeps the Persian dialog usable on mobile and shows the actual fallback fo
     route.fulfill({ json: { success: true, data: { style: 'primary', emoji: '✅', icon_custom_emoji_id: null } } }))
   await page.route('**/api/admin/telegram/emoji/standard', route =>
     route.fulfill({ json: { success: true, data: { choices: ['✅', '✨'] } } }))
+  await page.route(`**${base}/emoji/sets/video_pack`, route => route.fulfill({ json: {
+    success: true, data: {
+      name: 'video_pack', title: 'Video Pack', kind: 'custom_emoji',
+      items: [{ id: 'video-item', emoji: '✨', custom_emoji_id: '9002', preview_available: true, format: 'webm' }],
+    },
+  } }))
+  await page.route(`**${base}/emoji/sets/video_pack/previews/video-item?motion=true`, async route => route.fulfill({
+    contentType: 'video/webm', body: await readFile(new URL('./assets/emoji-motion.webm', import.meta.url)),
+  }))
   const { dialog } = await openAppearance(page, 'fa')
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
   await expect(dialog.getByRole('alert')).toContainText('دسترسی مدیریت')
@@ -158,7 +167,14 @@ test('keeps the Persian dialog usable on mobile and shows the actual fallback fo
   await expect(saved.locator('..')).toContainText('✅')
   await dialog.getByRole('button', { name: 'انتخاب ایموجی' }).click()
   await expect(dialog.getByRole('button', { name: '✨' })).toBeVisible()
-  await expect(dialog.getByRole('button', { name: 'ایموجی سفارشی', exact: true })).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'پک تلگرام', exact: true }).click()
+  await dialog.getByLabel('نام پک ایموجی سفارشی').fill('video_pack')
+  await dialog.getByRole('button', { name: 'باز کردن پک' }).click()
+  const motion = dialog.locator('video[aria-label="پیش‌نمایش"]')
+  await expect(motion).toBeInViewport()
+  await expect.poll(() => motion.evaluate(element => (element as HTMLVideoElement).currentTime)).toBeGreaterThan(0.02)
+  await expect(dialog.getByText(/این قابلیت باید برای بات فعال باشه/)).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'انتخاب این ایموجی' })).toHaveCount(0)
   expect(await dialog.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
 })
 
@@ -260,8 +276,8 @@ test('plays original TGS and WebM previews and restores saved motion', async ({ 
     success: true, data: {
       name: 'animated_pack', title: 'Animated Pack', kind: 'custom_emoji',
       items: [
-        { id: 'vector-item', emoji: '☁️', custom_emoji_id: '9001', preview_available: true },
-        { id: 'video-item', emoji: '✨', custom_emoji_id: '9002', preview_available: true },
+        { id: 'vector-item', emoji: '☁️', custom_emoji_id: '9001', preview_available: true, format: 'tgs' },
+        { id: 'video-item', emoji: '✨', custom_emoji_id: '9002', preview_available: true, format: 'webm' },
       ],
     },
   } }))
@@ -277,10 +293,10 @@ test('plays original TGS and WebM previews and restores saved motion', async ({ 
   const { dialog, trigger } = await openAppearance(page)
   await dialog.getByRole('tab', { name: 'Search button' }).click()
   await dialog.getByRole('button', { name: 'Choose emoji' }).click()
-  await dialog.getByRole('button', { name: 'Custom emoji', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Telegram pack', exact: true }).click()
   await dialog.getByLabel('Custom emoji set name').fill('animated_pack')
   await dialog.getByRole('button', { name: 'Open set' }).click()
-  await dialog.getByRole('button', { name: 'Preview ☁️ (1)' }).click()
+  await expect(dialog.getByRole('button', { name: 'Preview ☁️ (1)' })).toHaveAttribute('aria-pressed', 'true')
   const vector = dialog.getByRole('img', { name: 'Preview' })
   await expect(vector).toHaveAttribute('aria-busy', 'false')
   const shape = vector.locator('svg')

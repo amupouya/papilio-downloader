@@ -129,12 +129,12 @@ onMounted(refresh)
         <p class="appearance-muted">{{ premiumCopy }}</p>
         <div class="appearance-actions">
           <UiButton variant="secondary" :disabled="saving || loading" :aria-expanded="picker" aria-controls="appearance-emoji" @click="picker = !picker">
-            <template #icon><PhSparkle :size="17" aria-hidden="true" /></template>
+            <template #icon><PhSparkle :size="15" aria-hidden="true" /></template>
             {{ copy.chooseEmoji }}
           </UiButton>
           <UiButton v-if="customEmoji" variant="secondary" :disabled="saving || loading" @click="clearCustom">{{ copy.removeCustom }}</UiButton>
+          <UiButton type="submit" class="appearance-save" :busy="saving" :disabled="loading || needsRead || readingPreview">{{ copy.saveButton }}</UiButton>
         </div>
-        <UiButton type="submit" class="appearance-save" :busy="saving" :disabled="loading || needsRead || readingPreview">{{ copy.saveButton }}</UiButton>
       </form>
 
       <div v-if="picker" id="appearance-emoji">
@@ -151,9 +151,9 @@ onMounted(refresh)
         <span class="appearance-key" :data-color="style">
           <template v-if="customEmoji && hasPremium">
             <EmojiMedia v-if="customImage" :media="customImage" :label="copy.customSelected" :size="23">
-              <PhSparkle :size="17" aria-hidden="true" />
+              <span aria-hidden="true">{{ emoji ?? '🔎' }}</span>
             </EmojiMedia>
-            <PhSparkle v-else :size="17" aria-hidden="true" />
+            <span v-else aria-hidden="true">{{ emoji ?? '🔎' }}</span>
           </template>
           <span v-else aria-hidden="true">{{ emoji ?? '🔎' }}</span>
           {{ copy.searchButton }}

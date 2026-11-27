@@ -47,7 +47,8 @@ function readCapability(data: unknown, id: number): ButtonCapability {
 function readChoice(data: unknown): EmojiChoice {
   if (!isRecord(data) || typeof data.id !== 'string' || !nullableText(data.emoji)
     || !nullableText(data.custom_emoji_id) || typeof data.preview_available !== 'boolean') throw new AdminHttpError(502)
-  return { id: data.id, emoji: data.emoji, customEmojiId: data.custom_emoji_id, hasPreview: data.preview_available }
+  const format = data.format === 'static' || data.format === 'tgs' || data.format === 'webm' ? data.format : null
+  return { id: data.id, emoji: data.emoji, customEmojiId: data.custom_emoji_id, hasPreview: data.preview_available, format }
 }
 
 function readPack(data: unknown): EmojiPack {

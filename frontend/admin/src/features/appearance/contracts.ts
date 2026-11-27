@@ -2,7 +2,10 @@ export type AppearanceContent = { texts: Record<string, string>; images: Record<
 export type ButtonStyle = 'primary' | 'success' | 'danger'
 export type ButtonSettings = { style: ButtonStyle | null; emoji: string | null; customEmojiId: string | null }
 export type ButtonCapability = { connected: boolean | null; premium: boolean | null }
-export type EmojiChoice = { id: string; emoji: string | null; customEmojiId: string | null; hasPreview: boolean }
+export type EmojiFormat = 'static' | 'tgs' | 'webm'
+export type EmojiChoice = {
+  id: string; emoji: string | null; customEmojiId: string | null; hasPreview: boolean; format: EmojiFormat | null
+}
 export type EmojiPack = { name: string; title: string; kind: string; items: readonly EmojiChoice[] }
 
 export type AppearanceGateway = {
