@@ -1,40 +1,48 @@
-.webhook-dialog { --dialog-width: 34rem; }
+.webhook-dialog { --dialog-width: 28rem; }
 .webhook-heading { min-inline-size: 0; }
 .webhook-heading:focus, .webhook-confirm p:focus { outline: 0; }
 .webhook-bot { margin-block-start: .25rem; color: var(--accent); font-size: .86rem; font-weight: 650; overflow-wrap: anywhere; }
 .webhook-summary {
   display: grid;
-  justify-items: start;
-  align-content: start;
-  gap: .8rem;
-  margin-block-end: 1rem;
-  padding: .85rem;
+  gap: .25rem;
+  margin-block-end: .75rem;
+  padding: .55rem .7rem .65rem;
   border: 1px solid var(--line);
   border-radius: var(--control-radius);
   background: var(--field);
 }
+.webhook-summary-head { display: flex; justify-content: space-between; align-items: center; gap: .4rem; }
+.webhook-summary-head h3 { margin: 0; font-size: .8rem; font-weight: 650; color: var(--muted); }
+.webhook-refresh { color: var(--muted); background: transparent; border-color: transparent; }
+.webhook-refresh:hover:not(:disabled), .webhook-refresh:focus-visible { color: var(--accent); }
+.webhook-refresh:disabled { opacity: .55; }
+.webhook-spinning { animation: rotate 850ms linear infinite; }
 .webhook-observation { inline-size: 100%; min-inline-size: 0; }
-.webhook-state { display: flex; align-items: center; gap: .4rem; font-size: .9rem; font-weight: 680; }
-.webhook-state[data-registered='true'] { color: var(--accent); }
-.webhook-facts { display: grid; gap: .36rem; margin-block: .6rem 0; font-size: .84rem; }
+.webhook-state {
+  display: inline-flex;
+  align-items: center;
+  gap: .28rem;
+  padding: .15rem .4rem;
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: .79rem;
+  font-weight: 660;
+}
+.webhook-state[data-registered='true'] { color: var(--accent); background: var(--accent-soft); }
+.webhook-facts { display: grid; gap: .3rem; margin-block: .45rem 0; font-size: .83rem; }
 .webhook-facts div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .55rem; }
 .webhook-facts dt, .webhook-muted { color: var(--muted); }
 .webhook-facts dd { margin: 0; text-align: end; overflow-wrap: anywhere; }
-.webhook-details { margin-block-start: .65rem; color: var(--muted); font-size: .81rem; }
+.webhook-details { margin-block-start: .48rem; padding-block-start: .42rem; border-block-start: 1px solid var(--line); color: var(--muted); font-size: .78rem; }
 .webhook-details summary { cursor: pointer; }
 .webhook-details summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-.webhook-refresh.ui-button, .webhook-actions .ui-button {
-  inline-size: auto;
-  min-block-size: 2.65rem;
-  padding-inline: .7rem;
-  font-size: .84rem;
-}
-.webhook-refresh.ui-button { background: var(--surface); }
-.webhook-form, .webhook-confirm { display: grid; gap: .85rem; }
+.webhook-form, .webhook-confirm { display: grid; gap: .6rem; }
+.webhook-form .field-control { --control-size: 2.45rem; }
 .webhook-confirm, .webhook-muted { font-size: .88rem; }
 .webhook-remove.ui-button { color: var(--danger); }
 .webhook-remove.ui-button:hover:not(:disabled) { background: var(--danger-soft); }
-.webhook-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .55rem; }
+.webhook-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .38rem; }
 .webhook-alert, .webhook-notice {
   padding: .65rem .8rem;
   margin-block-end: .65rem;

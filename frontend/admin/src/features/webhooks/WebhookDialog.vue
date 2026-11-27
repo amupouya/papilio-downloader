@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
-import { PhArrowsClockwise, PhLink, PhX } from '@phosphor-icons/vue'
+import { PhArrowsClockwise, PhPencilSimple, PhTrash, PhX } from '@phosphor-icons/vue'
 import type { Locale } from '../../shared/preferences'
 import UiButton from '../../shared/ui/UiButton.vue'
 import UiTextField from '../../shared/ui/UiTextField.vue'
@@ -26,12 +26,17 @@ const { observation, issue, notice, pending, reading, writing, refresh, save, re
   useWebhookManagement(props.botId, props.gateway, props.tracking)
 const baseUrl = ref('')
 const invalid = ref(false)
-const confirming = ref(false)
+const editing = ref<'replace' | 'remove' | null>(null)
 const field = useTemplateRef('field')
 const heading = useTemplateRef<HTMLElement>('heading')
 const removalNote = useTemplateRef<HTMLElement>('removalNote')
+const replaceTrigger = useTemplateRef('replaceTrigger')
+const removeTrigger = useTemplateRef('removeTrigger')
 
 onMounted(refresh)
+watch(observation, value => {
+  if (!value && editing.value === 'replace') editing.value = null
+})
 
 function focusHeading(event: Event) {
   event.preventDefault()
@@ -60,23 +65,37 @@ async function submit() {
   const address = baseUrl.value.trim()
   invalid.value = !isPlainHttps(address)
   if (invalid.value) field.value?.focus()
-  else if (await save(address)) baseUrl.value = ''
+  else if (await save(address)) {
+    baseUrl.value = ''
+    editing.value = null
+    heading.value?.focus()
+  }
 }
 
-async function focusConfirmation() {
-  confirming.value = true
-  await nextTick()
-  removalNote.value?.focus()
-}
-
-async function cancelRemoval() {
-  confirming.value = false
+async function focusDestination() {
+  editing.value = 'replace'
   await nextTick()
   field.value?.focus()
 }
 
+async function focusConfirmation() {
+  editing.value = 'remove'
+  await nextTick()
+  removalNote.value?.focus()
+}
+
+async function cancelEdit() {
+  const previous = editing.value
+  editing.value = null
+  baseUrl.value = ''
+  invalid.value = false
+  await nextTick()
+  const trigger = previous === 'replace' ? replaceTrigger : removeTrigger
+  trigger.value?.focus()
+}
+
 async function finishRemoval() {
-  confirming.value = false
+  editing.value = null
   heading.value?.focus()
   await remove()
 }
@@ -101,37 +120,44 @@ async function finishRemoval() {
         <p v-if="notice" class="webhook-notice" role="status">{{ copy[notice] }}</p>
         <p v-if="pending" class="webhook-muted" role="status">{{ copy.queuedChange }}</p>
         <p v-if="issue" class="webhook-alert" role="alert">{{ copy[issue] }}</p>
-        <div class="webhook-summary">
-          <p v-if="reading" class="webhook-muted" role="status">{{ copy.checking }}</p>
-          <WebhookStatus v-else-if="observation" :observation="observation" :copy="copy" :locale="locale" />
-          <UiButton variant="secondary" class="webhook-refresh" :busy="reading" :disabled="writing || confirming" @click="refresh">
-            <template #icon><PhArrowsClockwise :size="17" aria-hidden="true" /></template>
-            {{ copy.refresh }}
-          </UiButton>
+        <div class="webhook-summary" :aria-busy="reading">
+          <div class="webhook-summary-head">
+            <h3>{{ copy.status }}</h3>
+            <button type="button" class="control icon-control webhook-refresh" :aria-label="copy.refresh" :title="copy.refresh"
+              :disabled="reading || writing || editing !== null" @click="refresh"
+            >
+              <PhArrowsClockwise :class="{ 'webhook-spinning': reading }" :size="16" aria-hidden="true" />
+            </button>
+          </div>
+          <WebhookStatus v-if="observation" :observation="observation" :copy="copy" :locale="locale" />
+          <p v-else class="webhook-muted" role="status">{{ reading ? copy.checking : copy.statusUnknown }}</p>
         </div>
 
-        <form v-if="observation && !confirming && !pending" class="webhook-form" novalidate @submit.prevent="submit">
+        <div v-if="observation?.registered && !editing && !pending" class="webhook-actions">
+          <UiButton ref="removeTrigger" variant="secondary" class="webhook-remove" :disabled="writing || reading" @click="focusConfirmation">
+            <template #icon><PhTrash :size="15" aria-hidden="true" /></template>{{ copy.remove }}
+          </UiButton>
+          <UiButton ref="replaceTrigger" variant="secondary" :disabled="writing || reading" @click="focusDestination">
+            <template #icon><PhPencilSimple :size="15" aria-hidden="true" /></template>{{ copy.editDestination }}
+          </UiButton>
+        </div>
+        <form v-if="observation && !pending && (!observation.registered || editing === 'replace')" class="webhook-form motion-enter" novalidate @submit.prevent="submit">
           <UiTextField
             id="webhook-base-url" ref="field" v-model="baseUrl" type="url" direction="ltr" autocomplete="off"
             :label="copy.baseUrl" :hint="copy.baseUrlHint" :error="invalid ? copy.formatError : undefined"
             :disabled="writing || reading" @update:model-value="invalid = false"
-          >
-            <template #icon><PhLink :size="19" /></template>
-          </UiTextField>
+          />
           <div class="webhook-actions">
-            <UiButton
-              v-if="observation.registered" variant="secondary" class="webhook-remove"
-              :disabled="writing || reading" @click="focusConfirmation"
-            >{{ copy.remove }}</UiButton>
+            <UiButton v-if="editing === 'replace'" variant="secondary" :disabled="writing || reading" @click="cancelEdit">{{ copy.cancel }}</UiButton>
             <UiButton type="submit" :busy="writing" :disabled="reading">
               {{ observation.registered ? copy.replace : copy.register }}
             </UiButton>
           </div>
         </form>
-        <section v-if="confirming" class="webhook-confirm motion-enter">
+        <section v-if="editing === 'remove'" class="webhook-confirm motion-enter">
           <p ref="removalNote" tabindex="-1">{{ copy.removalNote }}</p>
           <div class="webhook-actions">
-            <UiButton variant="secondary" @click="cancelRemoval">{{ copy.cancel }}</UiButton>
+            <UiButton variant="secondary" @click="cancelEdit">{{ copy.cancel }}</UiButton>
             <UiButton variant="secondary" class="webhook-remove" @click="finishRemoval">{{ copy.confirmRemoval }}</UiButton>
           </div>
         </section>
