@@ -20,8 +20,6 @@ const en = {
   unavailable: 'Could not connect to the backend. Try again in a moment.',
   expired: 'Your session expired. Sign in again to continue.',
   logoutUnconfirmed: 'You signed out on this device. The server session could not be closed.',
-  heroTitle: 'Every download. One place.',
-  heroDescription: 'A control panel for your sources, download queues, and Telegram delivery.',
 }
 
 export const authCopy = {
@@ -46,8 +44,6 @@ export const authCopy = {
     unavailable: 'ارتباط با بک‌اند برقرار نشد. کمی بعد دوباره تلاش کنید.',
     expired: 'نشست شما منقضی شده. برای ادامه دوباره وارد شوید.',
     logoutUnconfirmed: 'از این دستگاه خارج شدید، اما بستن نشست روی سرور تأیید نشد.',
-    heroTitle: 'همهٔ دانلودها، یک‌جا.',
-    heroDescription: 'منابع دانلود، صف پردازش و تحویل تلگرام را از یک پنل مدیریت کنید.',
   },
 } satisfies Record<Locale, typeof en>
 

@@ -153,6 +153,7 @@ test('checks an accepted registration again without another submission', async (
 })
 
 test('uses server pagination and nullable status without treating missing permission as an empty list', async ({ page }) => {
+  let connected: boolean | null = null
   await page.route('**/api/admin/telegram/bots?*', async (route) => {
     const params = new URL(route.request().url()).searchParams
     expect(params.get('per_page')).toBe('20')
@@ -161,13 +162,18 @@ test('uses server pagination and nullable status without treating missing permis
     } else {
       await route.fulfill({ json: {
         success: true,
-        data: [{ ...storedBot, connected: null }],
+        data: [{ ...storedBot, connected }],
         meta: { total_items: 21, total_pages: 2, has_prev: false, has_next: true },
       } })
     }
   })
   await signIn(page)
-  await expect(page.getByRole('row', { name: /Papilio Media/ }).getByText('Unknown')).toBeVisible()
+  const row = page.getByRole('row', { name: /Papilio Media/ })
+  await expect(row.getByText('Unknown')).toBeVisible()
+  connected = true
+  await page.getByRole('button', { name: 'Refresh list' }).click()
+  await expect(row.getByText('Connected')).toBeVisible()
+  await expect(page.getByText('Page 1 of 2')).toBeVisible()
   await page.getByRole('button', { name: 'Next page' }).click()
   await expect(page.getByRole('alert')).toHaveText('This account does not have access to Telegram bots.')
   await expect(page.getByRole('button', { name: 'Register first bot' })).toHaveCount(0)

@@ -87,8 +87,14 @@ async function reconcile() {
 
     <section class="bot-card motion-enter" aria-labelledby="inventory-title" :aria-busy="loading">
       <header class="bot-card-header">
-        <h2 id="inventory-title">{{ copy.inventory }}</h2>
-        <span v-if="inventory && !listIssue" class="bot-count">{{ digits.format(inventory.total) }}</span>
+        <div class="bot-card-title">
+          <h2 id="inventory-title">{{ copy.inventory }}</h2>
+          <span v-if="inventory && !listIssue" class="bot-count">{{ digits.format(inventory.total) }}</span>
+        </div>
+        <UiButton v-if="inventory && !listIssue && !requiresRefresh" variant="secondary" :busy="loading" @click="load()">
+          <template #icon><PhArrowsClockwise :size="15" aria-hidden="true" /></template>
+          {{ copy.refresh }}
+        </UiButton>
       </header>
 
       <div v-if="loading" class="bot-placeholder motion-enter">

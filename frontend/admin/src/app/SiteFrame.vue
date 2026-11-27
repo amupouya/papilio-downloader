@@ -28,11 +28,11 @@ const copy = computed(() => shellCopy[locale.value])
   <ConfigProvider :dir="direction">
     <div class="site">
       <header class="site-header motion-enter">
-        <div class="site-brand">
+        <div class="site-brand" lang="en" dir="ltr">
           <BrandMark class="site-logo" />
-          <div lang="en" dir="ltr">
+          <div class="site-wordmark">
             <strong>Papilio</strong>
-            <span>DOWNLOADER</span>
+            <span>Downloader</span>
           </div>
         </div>
         <div class="site-controls">
@@ -49,31 +49,33 @@ const copy = computed(() => shellCopy[locale.value])
 </template>
 
 <style scoped>
-.site { padding: 1.75rem clamp(1rem, 5vw, 5rem) 1rem; }
+.site { min-block-size: 100dvh; padding: 0 clamp(.85rem, 4vw, 3.5rem) 1rem; }
 .site-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   max-inline-size: 76rem;
   margin-inline: auto;
-  gap: 1rem;
+  gap: .55rem;
+  min-block-size: 4rem;
+  border-block-end: 1px solid var(--line);
 }
-.site-header { margin-block-end: clamp(1.45rem, 4.1vh, 3.25rem); }
-.site-brand, .site-controls { display: flex; align-items: center; gap: .65rem; }
-.site-logo { inline-size: 2.75rem; block-size: 2.75rem; }
-.site-brand strong, .site-brand span { display: block; font-family: var(--font-latin); }
-.site-brand strong { font-size: 1.2rem; line-height: 1.2; font-weight: 760; letter-spacing: -.035em; }
-.site-brand span { color: var(--muted); font-size: .58rem; line-height: 1.25; font-weight: 730; letter-spacing: .15em; }
+.site-brand, .site-controls { display: flex; align-items: center; gap: .5rem; }
+.site-brand { font-family: var(--font-latin); white-space: nowrap; }
+.site-logo { inline-size: 2.25rem; block-size: 2.25rem; }
+.site-wordmark { display: flex; align-items: baseline; gap: inherit; }
+.site-brand strong { font-size: 1.08rem; font-weight: 750; letter-spacing: -.03em; }
+.site-brand span { color: var(--muted); font-size: .76rem; font-weight: 550; }
 .theme-toggle {
   color: var(--muted);
   background: var(--surface);
 }
 .theme-toggle:hover { color: var(--accent); }
 @media (max-width: 460px) {
-  .site { padding: .95rem .75rem; }
-  .site-controls { gap: .4rem; }
-  .site-brand { gap: .4rem; }
-  .site-logo { inline-size: 2.4rem; block-size: 2.4rem; }
-  .site-brand strong { font-size: 1.1rem; }
+  .site { padding-inline: .75rem; }
+  .site-controls, .site-brand { gap: .35rem; }
+  .site-brand strong { font-size: 1rem; }
+  .site-brand span { font-size: .72rem; }
+  .site-logo { inline-size: 1.9rem; block-size: 1.9rem; }
 }
 </style>
