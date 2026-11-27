@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 120" role="img"><title>Deliver the file</title>
+<style>
+  .rail { fill: none; stroke: #c0d0e1; stroke-width: 2; }
+  .card { fill: #fff; stroke: #c7d7e8; stroke-width: 1.5; }
+  .key { fill: none; stroke: #2459a6; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .flow { fill: none; stroke: #3879d2; stroke-width: 2; stroke-linecap: round; }
+  .pip { fill: #3879d2; }
+  .paused * { animation-play-state: paused !important; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+
+  .plane { animation: send 2.7s ease-in-out infinite; }
+  .receipt { animation: receive 2.7s ease-in-out infinite; }
+  @keyframes send { 0%,9% { transform: translate(0,0); opacity: 1; } 62%,85% { transform: translate(66px,-6px); opacity: .68; } 96%,100% { transform: translate(66px,-6px); opacity: 0; } }
+  @keyframes receive { 0%,49%,100% { opacity: .46; } 65%,88% { opacity: 1; } }
+</style>
+  <rect width="192" height="120" fill="#f1f6fc"/>
+  <path class="rail" d="M40 75h82" stroke-dasharray="3 4"/>
+  <rect class="card" x="121" y="36" width="40" height="41" rx="8"/>
+  <path class="key receipt" d="m134.5 56 4.05 4.1 8-8.4"/>
+  <g class="plane"><path d="m34 57 28-12-7 25-8.4-7-4.4 4 .35-7.4L34 57Z" fill="#e0edff" stroke="#2459a6" stroke-width="1.8" stroke-linejoin="round"/>
+  <path class="key" d="m42.55 59.6 12.8-8.35-8.75 11.75"/></g>
+</svg>

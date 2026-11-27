@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 120" role="img"><title>Stream a download</title>
+<style>
+  .rail { fill: none; stroke: #c0d0e1; stroke-width: 2; }
+  .card { fill: #fff; stroke: #c7d7e8; stroke-width: 1.5; }
+  .key { fill: none; stroke: #2459a6; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .flow { fill: none; stroke: #3879d2; stroke-width: 2; stroke-linecap: round; }
+  .pip { fill: #3879d2; }
+  .paused * { animation-play-state: paused !important; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+
+  .fillbar { transform-origin: 57px 75px; animation: progress 2.7s cubic-bezier(.32,.68,.28,1) infinite; }
+  .arrow { animation: fall 2.7s ease-in-out infinite; }
+  @keyframes progress { 0% { transform: scaleX(.05); } 78%,100% { transform: scaleX(1); } }
+  @keyframes fall { 0%,100% { transform: translateY(-3px); } 42%,72% { transform: translateY(4px); } }
+</style>
+  <rect width="192" height="120" fill="#f1f6fc"/>
+  <rect class="card" x="41" y="24" width="110" height="73" rx="10"/>
+  <rect x="57" y="75" width="78" height="5" rx="2.5" fill="#dce8f6"/>
+  <rect class="pip fillbar" x="57" y="75" width="78" height="5" rx="2.5"/>
+  <path class="rail" d="M82 63h28"/>
+  <path class="key arrow" d="M96 36v18m-6-6 6 6 6-6"/>
+</svg>

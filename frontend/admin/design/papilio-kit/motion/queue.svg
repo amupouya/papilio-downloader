@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 120" role="img"><title>Move through the queue</title>
+<style>
+  .rail { fill: none; stroke: #c0d0e1; stroke-width: 2; }
+  .card { fill: #fff; stroke: #c7d7e8; stroke-width: 1.5; }
+  .key { fill: none; stroke: #2459a6; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .flow { fill: none; stroke: #3879d2; stroke-width: 2; stroke-linecap: round; }
+  .pip { fill: #3879d2; }
+  .paused * { animation-play-state: paused !important; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+
+  .job { animation: step 2.8s cubic-bezier(.28,.65,.24,1) infinite; }
+  .done { animation: indicator 2.8s ease-in-out infinite; }
+  @keyframes step { 0%,10% { transform: translateX(0); } 30%,45% { transform: translateX(42px); } 66%,84% { transform: translateX(84px); opacity: 1; } 94%,100% { transform: translateX(84px); opacity: 0; } }
+  @keyframes indicator { 0%,55%,100% { opacity: .4; } 65%,87% { opacity: 1; } }
+</style>
+  <rect width="192" height="120" fill="#f1f6fc"/>
+  <path class="rail" d="M34 60h126" stroke-dasharray="3 4"/>
+  <rect class="card" x="35" y="45" width="32" height="30" rx="6"/>
+  <rect class="card" x="77" y="45" width="32" height="30" rx="6"/>
+  <rect class="card" x="119" y="45" width="32" height="30" rx="6"/>
+  <path class="rail" d="M44 83h14m28 0h14m28 0h14"/>
+  <rect class="job" x="40" y="50" width="22" height="20" rx="4" fill="#dceaff" stroke="#3879d2" stroke-width="1.5"/>
+  <path class="key done" d="m130 60 3.4 3.4 6.3-6.3"/>
+</svg>

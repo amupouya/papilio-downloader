@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 120" role="img"><title>Inspect or convert media</title>
+<style>
+  .rail { fill: none; stroke: #c0d0e1; stroke-width: 2; }
+  .card { fill: #fff; stroke: #c7d7e8; stroke-width: 1.5; }
+  .key { fill: none; stroke: #2459a6; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .flow { fill: none; stroke: #3879d2; stroke-width: 2; stroke-linecap: round; }
+  .pip { fill: #3879d2; }
+  .paused * { animation-play-state: paused !important; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+
+  .scan { animation: scan 2.8s ease-in-out infinite; }
+  .checked { animation: check 2.8s ease-in-out infinite; }
+  @keyframes scan { 0%,10% { transform: translateY(0); opacity: .4; } 20% { opacity: 1; } 55%,70% { transform: translateY(26px); opacity: 1; } 84%,100% { transform: translateY(26px); opacity: .25; } }
+  @keyframes check { 0%,50%,100% { opacity: .52; } 65%,86% { opacity: 1; } }
+</style>
+  <rect width="192" height="120" fill="#f1f6fc"/>
+  <rect class="card" x="42" y="31" width="62" height="58" rx="8"/>
+  <path class="rail" d="m49 73 13-11 8 6 12-13 15 14"/>
+  <circle cx="66" cy="48" r="3.5" fill="#b4cbe5"/>
+  <path class="flow scan" d="M50 46h46"/>
+  <path class="rail" d="M104 60h14"/>
+  <circle class="card" cx="134" cy="60" r="16"/>
+  <path class="key checked" d="m127 60 4.5 4.5 9.5-9.5"/>
+</svg>

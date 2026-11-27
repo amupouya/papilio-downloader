@@ -1,0 +1,5 @@
+# Media still life
+
+Generated with the built-in image tool and exported as an 840 × 1050 WebP.
+
+Use case: photorealistic-natural. Asset: image on the sign-in screen of a professional media-downloader admin panel. Produce a portrait 4:5 editorial still-life photograph. A compact midnight-blue portable SSD with a single subtle status LED and a precisely attached black woven USB-C cable lies on blue-grey matte cardstock, near exactly two small physical photographic contact sheets showing muted blue coastal landscapes. Cool daylight from upper left, real paper grain and soft falloff, restrained tones, excellent studio art direction, natural shadows, overhead camera with slight perspective, sharp detail on cable and SSD. One balanced composition centered for flexible cropping, medium-dark blue slate background, no elements clipped at center. Understated industrial design magazine feel, not an advertisement. No text, lettering, logos, fake screen, gradients, glow effects, floating icons, decoration or watermark.

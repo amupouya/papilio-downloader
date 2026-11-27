@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 120" role="img"><title>Resolve a link</title>
+<style>
+  .rail { fill: none; stroke: #c0d0e1; stroke-width: 2; }
+  .card { fill: #fff; stroke: #c7d7e8; stroke-width: 1.5; }
+  .key { fill: none; stroke: #2459a6; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .flow { fill: none; stroke: #3879d2; stroke-width: 2; stroke-linecap: round; }
+  .pip { fill: #3879d2; }
+  .paused * { animation-play-state: paused !important; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+
+  .chosen { stroke-dasharray: 43 130; animation: route 2.7s linear infinite; }
+  .target { animation: target 2.7s ease-in-out infinite; }
+  @keyframes route { from { stroke-dashoffset: 44; } to { stroke-dashoffset: -75; } }
+  @keyframes target { 0%, 48%, 100% { opacity: .55; } 59%, 78% { opacity: 1; } }
+</style>
+  <rect width="192" height="120" fill="#f1f6fc"/>
+  <path class="rail" d="M65 60h31q12 0 12-12v-4q0-9 9-9h20m-41 25q12 0 12 12v4q0 9 9 9h20"/>
+  <path class="flow chosen" d="M65 60h31q12 0 12-12v-4q0-9 9-9h20"/>
+  <rect class="card" x="25" y="41" width="40" height="38" rx="9"/>
+  <path class="key" d="m40 64 11-9m-13 4-2 2a3.6 3.6 0 0 0 5.1 5.1l3.5-3.5m5-7.3 2-2a3.6 3.6 0 0 0-5.1-5.1L43 51.7" transform="translate(1 2)"/>
+  <circle class="card" cx="150" cy="85" r="13"/>
+  <g class="target"><circle cx="150" cy="35" r="13" fill="#e7f1ff" stroke="#5590df" stroke-width="1.5"/>
+  <path class="key" d="m145.5 35 3.2 3.2 5.8-6"/></g>
+</svg>
