@@ -14,7 +14,10 @@ parser.renderer.rules.link_open = (tokens, index, options, _env, renderer) => {
   return renderer.renderToken(tokens, index, options)
 }
 
-const props = defineProps<{ botName: string; draft: MessageDraft; imageUrl?: string; fallback: string; copy: AppearanceCopy }>()
+const props = defineProps<{
+  botName: string; draft: MessageDraft; imageUrl?: string; imageUnavailable?: boolean;
+  fallback: string; copy: AppearanceCopy
+}>()
 const imageError = ref(false)
 watch(() => props.imageUrl, () => { imageError.value = false })
 const markup = computed(() => props.draft.format === 'markdown' ? parser.render(props.draft.source) : '')
@@ -32,7 +35,7 @@ const markup = computed(() => props.draft.format === 'markdown' ? parser.render(
         <img v-if="imageUrl && !imageError" :key="imageUrl" class="appearance-image" :src="imageUrl"
           alt="" loading="lazy" referrerpolicy="no-referrer" @error="imageError = true"
         >
-        <p v-else-if="imageError" class="appearance-muted">{{ copy.imageUnavailable }}</p>
+        <p v-else-if="imageError || imageUnavailable" class="appearance-muted">{{ copy.imageUnavailable }}</p>
         <p v-if="!draft.source" class="appearance-muted">{{ fallback }}</p>
         <div v-else-if="draft.format === 'markdown'" class="message-prose" dir="auto" v-html="markup"></div>
         <p v-else class="message-prose message-plain" dir="auto">{{ draft.source }}</p>

@@ -392,3 +392,50 @@ test('keeps an unsaved draft when dismissing appearance by mistake', async ({ pa
   await expect(editor).toHaveText('Published')
   expect(writes).toBe(0)
 })
+
+test('previews a selected file, uploads it on save and sends the returned private path', async ({ page }) => {
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aSMQAAAAASUVORK5CYII=', 'base64')
+  const path = `/admin/telegram/bots/${bot.id}/content/images/1234`
+  let uploads = 0
+  let saves = 0
+  let previews = 0
+  let stored = { texts: { welcome: 'Welcome' }, images: {} }
+  await page.route(`**${base}/content/images?*`, route => {
+    uploads++
+    expect(route.request().method()).toBe('POST')
+    expect(route.request().headers().authorization).toBe('Bearer test-access')
+    expect(route.request().postDataBuffer()).toEqual(png)
+    const query = new URL(route.request().url()).searchParams
+    expect(query.get('original_name')).toBe('welcome.png')
+    expect(query.get('mime_type')).toBe('image/png')
+    return route.fulfill({ status: 201, json: { success: true, data: { path } } })
+  })
+  await page.route(`**/api${path}`, route => {
+    previews++
+    expect(route.request().headers().authorization).toBe('Bearer test-access')
+    return route.fulfill({ body: png, contentType: 'image/png' })
+  })
+  await page.route(`**${base}/content`, route => {
+    if (route.request().method() === 'PUT') {
+      saves++
+      expect(uploads).toBe(1)
+      stored = route.request().postDataJSON()
+      expect(stored).toEqual({ texts: { welcome: 'Welcome' }, images: { welcome: path } })
+    }
+    return route.fulfill({ json: { success: true, data: stored } })
+  })
+  const { dialog, trigger } = await openAppearance(page)
+  await dialog.getByLabel('Welcome image file').setInputFiles({ name: 'welcome.png', mimeType: 'image/png', buffer: png })
+  const image = dialog.getByRole('region', { name: 'Message preview' }).locator('img')
+  await expect(image).toHaveAttribute('src', /^blob:/)
+  await expect(image).not.toHaveJSProperty('naturalWidth', 0)
+  expect(uploads).toBe(0)
+  await dialog.getByRole('button', { name: 'Save messages' }).click()
+  await expect(dialog.getByRole('status')).toContainText('Messages saved')
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await trigger.click()
+  await expect(image).toHaveAttribute('src', /^blob:/)
+  expect(saves).toBe(1)
+  expect(uploads).toBe(1)
+  expect(previews).toBeGreaterThan(0)
+})

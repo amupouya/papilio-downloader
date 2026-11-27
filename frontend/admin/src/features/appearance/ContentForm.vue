@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, reactive, ref, watch } from 'vue'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
-import { PhImage, PhFloppyDisk } from '@phosphor-icons/vue'
+import { PhFloppyDisk } from '@phosphor-icons/vue'
 import type { Locale } from '../../shared/preferences'
 import UiButton from '../../shared/ui/UiButton.vue'
-import UiTextField from '../../shared/ui/UiTextField.vue'
+import WelcomeImageField from './WelcomeImageField.vue'
+import { useWelcomeImage } from './image-draft'
 import type { AppearanceGateway } from './contracts'
 import type { AppearanceCopy } from './locales'
 import { messageKeys, messageLimits, readMessage, sourceLength, writeMessage } from './message-draft'
@@ -23,35 +24,29 @@ const active = ref<MessageKey>('welcome')
 const drafts = reactive<Record<MessageKey, MessageDraft>>({
   welcome: readMessage({}, 'welcome'), help: readMessage({}, 'help'),
 })
-const image = ref('')
 const submitted = ref(false)
-const imageURL = computed(() => {
-  try {
-    const address = new URL(image.value.trim())
-    if (address.protocol === 'https:' && !address.username && !address.password) return address.href
-  } catch {
-    return undefined
-  }
-  return undefined
-})
-const invalidImage = computed(() => Boolean(image.value.trim() && !imageURL.value))
+const {
+  value: image, reference, external, stored, file, preview, previewFailed, issue: uploadIssue,
+  invalid: invalidImage, uploading, reset: resetImage, choose: chooseImage, upload,
+} = useWelcomeImage(props.botId, props.gateway)
+const working = computed(() => uploading.value || saving.value)
 const tooLong = (key: MessageKey) => sourceLength(drafts[key].source) > messageLimits[key]
 const dirty = computed(() => {
   if (!ready.value) return false
   const texts = record.value?.texts ?? {}
-  return image.value.trim() !== (record.value?.images.welcome ?? '') || messageKeys.some(key => {
+  return Boolean(file.value) || image.value.trim() !== (record.value?.images.welcome ?? '') || messageKeys.some(key => {
     const previous = readMessage(texts, key)
     const next = drafts[key]
     return next.source !== previous.source || Boolean(next.source && next.format !== previous.format)
   })
 })
-watch(saving, value => emit('busy', value))
+watch(working, value => emit('busy', value))
 watch(dirty, value => emit('dirty', value))
 
 function syncDraft() {
   const stored = record.value
   for (const key of messageKeys) drafts[key] = readMessage(stored?.texts ?? {}, key)
-  image.value = stored?.images.welcome ?? ''
+  resetImage(stored?.images.welcome)
   submitted.value = false
 }
 
@@ -61,14 +56,15 @@ async function refresh() {
 }
 
 async function submit() {
+  if (working.value || loading.value || needsRead.value) return
   submitted.value = true
   const invalidMessage = messageKeys.find(tooLong)
   if (invalidMessage || invalidImage.value) active.value = invalidMessage ?? 'welcome'
-  else {
+  else if (await upload()) {
     const texts = { ...record.value?.texts }
     const images = { ...record.value?.images }
     for (const key of messageKeys) writeMessage(texts, key, drafts[key])
-    if (imageURL.value) images.welcome = imageURL.value
+    if (reference.value) images.welcome = reference.value
     else delete images.welcome
     if (await save({ texts, images })) syncDraft()
   }
@@ -90,35 +86,34 @@ onMounted(refresh)
       class="message-document" @update:model-value="key => { if (key === 'welcome' || key === 'help') active = key }"
     >
       <TabsList class="message-topics" :aria-label="copy.messages">
-        <TabsTrigger v-for="key in messageKeys" :key="key" :value="key" class="message-topic" :disabled="saving">
+        <TabsTrigger v-for="key in messageKeys" :key="key" :value="key" class="message-topic" :disabled="working">
           {{ copy[key] }}
         </TabsTrigger>
       </TabsList>
       <TabsContent v-for="key in messageKeys" :key="key" :value="key" class="message-topic-panel">
         <MarkdownEditor
           :id="'appearance-' + key" v-model="drafts[key].source" v-model:format="drafts[key].format"
-          :label="copy[key]" :locale="locale" :copy="copy" :limit="messageLimits[key]" :disabled="saving || loading"
+          :label="copy[key]" :locale="locale" :copy="copy" :limit="messageLimits[key]" :disabled="working || loading"
           :error="submitted && tooLong(key) ? copy.textTooLong : undefined"
         />
-        <UiTextField
-          v-if="key === 'welcome'" id="appearance-image" v-model="image" type="url" autocomplete="off"
-          direction="ltr" :required="false" class="message-image-field"
-          :label="copy.image" :hint="copy.imageHint" :disabled="saving || loading"
-          :error="submitted && invalidImage ? copy.imageInvalid : undefined"
-        >
-          <template #icon><PhImage :size="16" /></template>
-        </UiTextField>
+        <WelcomeImageField
+          v-if="key === 'welcome'" :copy="copy" :external="external" :name="file?.name" :stored="stored"
+          :disabled="working || loading" :invalid-url="submitted && invalidImage ? copy.imageInvalid : undefined"
+          :upload-error="uploadIssue ? copy[uploadIssue] : undefined"
+          @choose="chooseImage" @clear="resetImage()" @external="resetImage"
+        />
       </TabsContent>
     </TabsRoot>
 
     <MessagePreview
-      :draft="drafts[active]" :bot-name="botName" :copy="copy" :image-url="active === 'welcome' ? imageURL : undefined"
+      :draft="drafts[active]" :bot-name="botName" :copy="copy" :image-url="active === 'welcome' ? preview : undefined"
+      :image-unavailable="active === 'welcome' && previewFailed"
       :fallback="active === 'welcome' ? copy.defaultWelcome : copy.defaultHelp"
     />
     <footer class="message-actions">
       <p class="appearance-muted" aria-live="polite">{{ dirty ? copy.unsaved : copy.defaults }}</p>
-      <UiButton type="submit" :busy="saving" :disabled="loading || needsRead || !dirty">
-        <template #icon><PhFloppyDisk :size="16" aria-hidden="true" /></template>{{ copy.saveMessages }}
+      <UiButton type="submit" :busy="working" :disabled="loading || needsRead || !dirty">
+        <template #icon><PhFloppyDisk :size="16" aria-hidden="true" /></template>{{ uploading ? copy.uploadingImage : copy.saveMessages }}
       </UiButton>
     </footer>
   </form>

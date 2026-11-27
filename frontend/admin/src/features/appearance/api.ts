@@ -3,6 +3,7 @@ import type { AdminRequest, AdminTransport } from '../../shared/http/admin'
 import type { AppearanceContent, AppearanceGateway, ButtonCapability, ButtonSettings, EmojiChoice, EmojiPack } from './contracts'
 
 const botPath = (id: number) => `/telegram/bots/${id}` as const
+const imagesPath = (id: number) => `${botPath(id)}/content/images` as const
 const buttonPath = (id: number) => `${botPath(id)}/buttons/search` as const
 const packPath = (id: number, name: string) => `${botPath(id)}/emoji/sets/${encodeURIComponent(name)}` as const
 
@@ -70,11 +71,30 @@ function replace(body: unknown): RequestInit {
   return { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
 }
 
+function imagePath(id: number, path: unknown): `/admin/${string}` {
+  const prefix = `/admin${imagesPath(id)}/` as const
+  if (typeof path !== 'string' || !path.startsWith(prefix) || !/^[1-9]\d{0,18}$/.test(path.slice(prefix.length))) {
+    throw new AdminHttpError(502)
+  }
+  return path as `/admin/${string}`
+}
+
 export function createAppearanceGateway(request: AdminRequest, preview: AdminTransport<Blob>): AppearanceGateway {
   return {
     content: id => optional(async () => readContent((await request(`${botPath(id)}/content`)).data)),
     async saveContent(id, input) {
       return readContent((await request(`${botPath(id)}/content`, replace(input))).data)
+    },
+    async uploadImage(id, file) {
+      const query = new URLSearchParams({ original_name: file.name, mime_type: file.type })
+      const { data } = await request(`${imagesPath(id)}?${query}`, {
+        method: 'POST', headers: { 'Content-Type': file.type }, body: file,
+      })
+      return imagePath(id, isRecord(data) ? data.path : undefined)
+    },
+    async imagePreview(id, path, signal) {
+      const file = imagePath(id, path)
+      return preview(`/${file.slice('/admin/'.length)}`, { signal })
     },
     button: id => optional(async () => readSavedButton((await request(buttonPath(id))).data, id)),
     async saveButton(id, input) {
