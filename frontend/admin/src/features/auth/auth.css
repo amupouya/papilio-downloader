@@ -34,7 +34,7 @@
 .auth-heading h1:focus { outline: 0; }
 .auth-heading p { margin-block-start: .65rem; color: var(--muted); font-size: 1rem; line-height: 1.65; }
 .sign-in-form { display: grid; gap: 1.05rem; }
-.sign-in-form .primary { margin-block-start: .35rem; }
+.sign-in-form .primary { justify-self: end; margin-block-start: .15rem; }
 .auth-notice {
   display: flex;
   align-items: flex-start;

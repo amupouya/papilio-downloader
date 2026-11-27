@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
 
+const persianFlag = /\/ir-lion-and-sun(?:-[\w-]+)?\.svg$/
+
 test('changes language with the keyboard and keeps a narrow layout readable', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
@@ -7,13 +9,13 @@ test('changes language with the keyboard and keeps a narrow layout readable', as
   await page.getByLabel('شماره موبایل').fill('٠٩١٢ 123 ۴۵۶۷')
   await expect(page.getByLabel('شماره موبایل')).toHaveValue('۰۹۱۲ ۱۲۳ ۴۵۶۷')
   const language = page.getByRole('combobox', { name: 'زبان پنل' })
-  await expect(language.locator('img')).toHaveAttribute('src', /ir-lion-and-sun\.svg/)
+  await expect(language.locator('img')).toHaveAttribute('src', persianFlag)
   await expect(language.locator('img')).not.toHaveJSProperty('naturalWidth', 0)
   await language.focus()
   await language.press('Enter')
   const english = page.getByRole('option', { name: 'English' })
   const persian = page.getByRole('option', { name: 'فارسی' })
-  await expect(persian.locator('img')).toHaveAttribute('src', /ir-lion-and-sun\.svg/)
+  await expect(persian.locator('img')).toHaveAttribute('src', persianFlag)
   await expect(english.locator('img')).not.toHaveJSProperty('naturalWidth', 0)
   const englishFlag = await english.locator('img').getAttribute('src') ?? ''
   expect(englishFlag).not.toEqual(await persian.locator('img').getAttribute('src'))
@@ -37,7 +39,11 @@ test('validates fields, preserves password visibility controls and normalizes Pe
   await page.goto('/')
   const mobile = page.getByLabel('شماره موبایل')
   const password = page.getByLabel('رمز عبور', { exact: true })
-  await page.getByRole('button', { name: 'ورود به پنل' }).click()
+  const submit = page.getByRole('button', { name: 'ورود به پنل' })
+  expect((await submit.boundingBox())?.height).toBeLessThanOrEqual(36)
+  const fieldWidth = await mobile.evaluate(element => element.closest('.field')?.clientWidth ?? 0)
+  expect((await submit.boundingBox())?.width).toBeLessThan(fieldWidth / 2)
+  await submit.click()
   await expect(mobile).toBeFocused()
   await expect(mobile).toHaveAttribute('aria-invalid', 'true')
   await mobile.fill('0912 123 4567')

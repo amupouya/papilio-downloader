@@ -20,9 +20,9 @@
   display: grid;
   place-items: center;
   flex: none;
-  inline-size: 2.75rem;
-  block-size: 2.75rem;
-  min-block-size: 2.75rem;
+  inline-size: 2.125rem;
+  block-size: 2.125rem;
+  min-block-size: 2.125rem;
   padding: 0;
   transition: background var(--motion-fast), border-color var(--motion-fast), color var(--motion-fast), scale var(--motion-fast) var(--ease-out);
 }
@@ -77,7 +77,7 @@
 }
 .reveal-button:hover { color: var(--accent); background: var(--accent-soft); }
 .select-trigger {
-  min-block-size: 2.75rem;
+  min-block-size: 2.125rem;
   padding-inline: .85rem;
   background: var(--surface);
   font-size: .84rem;
@@ -120,14 +120,18 @@
   outline: 1px solid var(--line);
 }
 .ui-button {
-  display: flex;
+  display: inline-flex;
   justify-content: center;
   align-items: center;
-  gap: .65rem;
-  inline-size: 100%;
-  min-block-size: var(--control-size);
-  border-radius: var(--control-radius);
-  font-weight: 680;
+  gap: .4rem;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  min-block-size: 2.125rem;
+  padding: .25rem .65rem;
+  border-radius: 8px;
+  font-size: .82rem;
+  font-weight: 650;
+  line-height: 1.4;
   transition: background var(--motion-fast), border-color var(--motion-fast), color var(--motion-fast), scale var(--motion-fast) var(--ease-out);
 }
 .ui-button.primary {
@@ -139,6 +143,11 @@
 .ui-button.secondary:hover:not(:disabled) { background: var(--hover); }
 .ui-button:active:not(:disabled) { scale: .985; }
 .ui-button:disabled { opacity: .72; }
+.ui-button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (pointer: coarse) {
+  .ui-button, .control.icon-control, .select-trigger { min-block-size: 2.375rem; }
+  .control.icon-control { inline-size: 2.375rem; block-size: 2.375rem; }
+}
 .button-spinner {
   inline-size: 1.1rem;
   block-size: 1.1rem;
