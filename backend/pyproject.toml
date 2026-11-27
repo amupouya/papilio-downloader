@@ -23,6 +23,7 @@ dependencies = [
     "faststream[nats]==0.7.9",
     "gallery-dl==1.32.21",
     "m3u8==6.0.0",
+    "markdown-it-py==4.3.0",
     "papilio[auth,crypto,files,http,passwords,postgresql,redis,server] @ https://codeload.github.com/amupouya/papilio/tar.gz/984bc18d789fdae37e35cd015a54d38175155c62",
     "papilio-tasks[events-nats,outbox-postgres,scheduler] @ https://codeload.github.com/amupouya/papilio-tasks/tar.gz/5b3861bc1b2b6794c1030534c9d7eb92572225d5",
     "rich==14.3.4",

@@ -4,6 +4,9 @@ import pytest
 from fastapi import FastAPI
 from httpx import AsyncClient
 
+from src.apps.telegram_ui.interaction.app.interfaces.views import ITelegramHome
+from src.apps.telegram_ui.interaction.tg.presentation import Menu
+
 from ..conftest import complete_registration
 
 pytestmark = pytest.mark.integration
@@ -60,12 +63,17 @@ async def test_admin_replaces_saved_bot_appearance(
     assert updated["description"] is None
 
     content = {
-        "texts": {"welcome": "سلام"},
+        "texts": {"welcome": "**سلام**", "help_markdown": "**راهنما**"},
         "images": {"welcome": "https://assets.example.test/welcome.png"},
     }
     saved = await client.put(content_path, json=content, headers=headers)
     assert saved.status_code == 200
     assert saved.json()["data"] == content
+    async with app.state.dishka_container() as scope:
+        home = await scope.get(ITelegramHome)
+        view = await home.read(bot_id)
+    assert "**سلام**" in Menu.text(view)
+    assert "<b>راهنما</b>" in Menu.help(view)
     assert (await client.get(path, headers=headers)).json()["data"] == updated
     other = await client.post(
         "/admin/telegram/bots",

@@ -32,12 +32,17 @@ class TelegramHome:
         settings = await self.settings.find_current(bot_id)
         content = await self.content.find_current(bot_id)
         button = await self.buttons.find_appearance(bot_id, "search")
+        texts = content.texts if content else {}
+        welcome = texts.get("welcome_markdown")
+        help_text = texts.get("help_markdown")
         return Home(
             settings.name if settings else "Papilio Downloader",
             settings.description if settings else None,
-            content.texts.get("welcome") if content else None,
-            content.texts.get("help") if content else None,
+            welcome if welcome is not None else texts.get("welcome"),
+            help_text if help_text is not None else texts.get("help"),
             content.images.get("welcome") if content else None,
             settings.mini_app_url if settings else None,
             button or TelegramButtonAppearance(),
+            welcome_markdown=welcome is not None,
+            help_markdown=help_text is not None,
         )

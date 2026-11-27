@@ -25,16 +25,22 @@ from src.apps.telegram_ui.interaction.tg.bindings import (
     ProviderPick,
     ResultPick,
 )
+from src.apps.telegram_ui.interaction.tg.markdown import TelegramMarkdown
 
 
 class Menu:
     @staticmethod
     def text(home: Home) -> str:
         welcome = home.welcome or "لینک را همین‌جا بفرست یا از جست‌وجو شروع کن."
+        body = (
+            TelegramMarkdown.render(welcome, 3400)
+            if home.welcome_markdown
+            else escape(welcome[:3400])
+        )
         return (
             f"🦋 <b>{escape(home.title)}</b>\n"
             f"{escape(home.description or 'دانلود و جست‌وجوی رسانه')}\n\n"
-            f"{escape(welcome[:1700])}"
+            f"{body}"
         )
 
     @staticmethod
@@ -75,7 +81,12 @@ class Menu:
     @staticmethod
     def help(home: Home) -> str:
         help_text = home.help_text or Menu.default_help
-        return f"📘 <b>راهنما</b>\n\n{escape(help_text[:1800])}"
+        body = (
+            TelegramMarkdown.render(help_text, 4000)
+            if home.help_markdown
+            else escape(help_text[:4000])
+        )
+        return f"📘 <b>راهنما</b>\n\n{body}"
 
     default_help = (
         "۱٫ لینک رسانه را بفرست. می‌توانی چند لینک را در یک پیام بفرستی.\n"

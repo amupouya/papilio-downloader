@@ -14,3 +14,5 @@ class Home:
     cover: str | None
     mini_app_url: str | None
     search_button: TelegramButtonAppearance
+    welcome_markdown: bool = False
+    help_markdown: bool = False
