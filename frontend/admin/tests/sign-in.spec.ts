@@ -100,10 +100,12 @@ test('keeps the selected theme and honors reduced motion', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'حالت تیره' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  const duration = await page.locator('.orbit-tile').evaluate((element) =>
-    Number.parseFloat(getComputedStyle(element).animationDuration),
-  )
-  expect(duration).toBeLessThan(0.01)
+  const motion = await page.locator('.site-header').evaluate((element) => {
+    const style = getComputedStyle(element)
+    return { name: style.animationName, duration: Number.parseFloat(style.animationDuration) }
+  })
+  expect(motion.name).toBe('surface-in')
+  expect(motion.duration).toBeLessThan(0.01)
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await expect(page.getByRole('button', { name: 'حالت روشن' })).toBeVisible()

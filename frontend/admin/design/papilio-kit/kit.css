@@ -45,24 +45,21 @@ main > section { padding-block: 1.55rem 1.85rem; border-block-end: 1px solid var
   font-size: .73rem;
 }
 .mark-grid, .icon-grid, .motion-grid { display: grid; gap: .55rem; }
-.mark-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mark-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
 .sample, .icon-tile {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--surface);
   overflow: hidden;
 }
-.mark-study { min-inline-size: 0; }
-.study-head { display: flex; align-items: center; gap: .45rem; padding: .4rem .55rem; }
-.study-head h3 { font-size: .9rem; }
-.study-letter { font: .73rem/1.2 system-ui, sans-serif; color: var(--blue); }
 .mark-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.mark-stage { display: grid; place-items: center; min-height: 6rem; padding: .35rem; background: var(--field); }
-.mark-stage img { inline-size: min(3.6rem, 100%); height: auto; aspect-ratio: 1; }
-.study-detail { display: grid; gap: .4rem; padding: .45rem .55rem; font-size: .73rem; color: var(--muted); }
-.study-favicon { display: flex; justify-content: center; gap: .85rem; padding-block: .25rem; }
+.mark-stage { display: grid; place-items: center; min-height: 9rem; padding: .65rem; background: var(--field); }
+.mark-stage img { inline-size: min(6.8rem, 100%); height: auto; aspect-ratio: 1; }
+.browser-sample { display: grid; min-height: 9rem; background: #f4f7fd; }
+.browser-strip { align-self: start; padding: .4rem .5rem 0; border-bottom: 1px solid var(--line); background: #e8eef9; }
+.browser-tab { display: flex; align-items: center; gap: .36rem; width: fit-content; padding: .28rem .62rem; border-radius: 6px 6px 0 0; background: #fff; font: .68rem/1.35 system-ui, sans-serif; }
+.study-favicon { display: flex; justify-content: center; gap: .9rem; padding: .45rem .52rem .6rem; }
 .study-favicon > div { display: grid; justify-items: center; align-content: end; gap: .15rem; font: .68rem/1.45 system-ui, sans-serif; }
-.study-exports { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem; border-block-start: 1px solid var(--line); padding-block-start: .35rem; color: var(--blue); }
 .mark-stage.inverse { background: var(--ink); }
 figcaption {
   display: flex;
