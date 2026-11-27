@@ -1,0 +1,34 @@
+import { AdminHttpError, isRecord } from '../../shared/http/admin'
+import type { AdminRequest } from '../../shared/http/admin'
+import type { PromotionChannel, PromotionGateway } from './contracts'
+
+const path = (botId: number) => `/telegram/bots/${botId}/promotions` as const
+
+function readChannel(data: unknown): PromotionChannel {
+  if (!isRecord(data)
+    || typeof data.id !== 'number' || !Number.isSafeInteger(data.id) || data.id < 1
+    || typeof data.username !== 'string' || !/^[a-z][a-z0-9_]{0,31}$/i.test(data.username)
+    || typeof data.title !== 'string' || typeof data.active !== 'boolean') throw new AdminHttpError(502)
+  return { id: data.id, username: data.username, title: data.title, active: data.active }
+}
+
+export function createPromotionGateway(request: AdminRequest): PromotionGateway {
+  return {
+    async list(botId, page) {
+      const query = new URLSearchParams({ page: String(page), per_page: '20' })
+      const { data, meta } = await request(`${path(botId)}?${query}`)
+      if (!Array.isArray(data) || !isRecord(meta) || typeof meta.total_pages !== 'number'
+        || !Number.isSafeInteger(meta.total_pages) || meta.total_pages < 0
+        || typeof meta.has_prev !== 'boolean' || typeof meta.has_next !== 'boolean') throw new AdminHttpError(502)
+      return { channels: data.map(readChannel), pages: meta.total_pages, hasPrevious: meta.has_prev, hasNext: meta.has_next }
+    },
+    async setActive(botId, id, active) {
+      const { data } = await request(`${path(botId)}/${id}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ active }),
+      })
+      const channel = readChannel(data)
+      if (channel.id !== id || channel.active !== active) throw new AdminHttpError(502)
+      return channel
+    },
+  }
+}

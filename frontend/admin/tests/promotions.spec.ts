@@ -1,0 +1,106 @@
+import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
+
+const bot = {
+  id: 9023146011, telegram_id: 123456701, name: 'Papilio Media',
+  username: 'papilio_media_bot', connected: true, checked_at: '2026-11-26T09:14:00+00:00',
+}
+const feature = '/api/admin/telegram/bots/' + bot.id + '/promotions'
+const channel = { id: 1764102910, chat_id: -1001240000123, username: 'papilio_news', title: 'Papilio News', active: true, banner_url: null }
+
+async function openChannels(page: Page, locale: 'en' | 'fa' = 'en') {
+  await page.addInitScript(language => localStorage.setItem('papilio-downloader.admin.locale', language), locale)
+  await page.route('**/api/admin/auth/tokens', route => route.fulfill({
+    json: { success: true, data: { access_token: 'test-access', refresh_token: 'test-refresh' } },
+  }))
+  await page.route('**/api/admin/account/me', route => route.fulfill({
+    json: { success: true, data: { first_name: 'Test', last_name: 'Operator', mobile: '09121234567' } },
+  }))
+  await page.route('**/api/admin/telegram/bots?*', route => route.fulfill({
+    json: { success: true, data: [bot], meta: { total_items: 1, total_pages: 1, has_prev: false, has_next: false } },
+  }))
+  await page.goto('/')
+  await page.locator('input[type=tel]').fill('09121234567')
+  await page.locator('input[type=password]').fill('sample-password')
+  await page.locator('form button[type=submit]').click()
+  const trigger = page.getByRole('button', { name: locale === 'en' ? 'Promotions for Papilio Media' : 'تبلیغات بات Papilio Media' })
+  await trigger.click()
+  return { dialog: page.getByRole('dialog', { name: locale === 'en' ? 'Promotion channels' : 'کانال‌های تبلیغاتی' }), trigger }
+}
+
+test('pauses and activates a channel without deleting it or changing the banner', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 810 })
+  let active = true
+  const writes: boolean[] = []
+  await page.route('**' + feature + '?*', route => route.fulfill({
+    json: { success: true, data: [{ ...channel, active }], meta: { total_items: 1, total_pages: 1, has_prev: false, has_next: false } },
+  }))
+  await page.route('**' + feature + '/' + channel.id, route => {
+    expect(route.request().method()).toBe('PATCH')
+    expect(route.request().headers().authorization).toBe('Bearer test-access')
+    active = !active
+    expect(route.request().postDataJSON()).toEqual({ active })
+    writes.push(active)
+    return route.fulfill({ json: { success: true, data: { ...channel, active } } })
+  })
+  const { dialog, trigger } = await openChannels(page)
+  const row = dialog.getByRole('listitem').filter({ hasText: 'Papilio News' })
+  await expect(row.getByText('Required', { exact: true })).toBeVisible()
+  expect(await dialog.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
+  await row.getByRole('button', { name: 'Pause membership' }).click()
+  await expect(row.getByText('Paused', { exact: true })).toBeVisible()
+  await row.getByRole('button', { name: 'Require membership' }).click()
+  await expect(row.getByText('Required', { exact: true })).toBeVisible()
+  expect(writes).toEqual([false, true])
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(trigger).toBeFocused()
+})
+
+test('shows a permission failure without pretending the list is empty', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 760 })
+  await page.route('**' + feature + '?*', route => route.fulfill({ status: 403, json: { success: false } }))
+  const { dialog } = await openChannels(page, 'fa')
+  await expect(dialog.getByRole('alert')).toContainText('دسترسی مدیریت')
+  await expect(dialog.getByText('کانالی ثبت نشده.')).toHaveCount(0)
+  expect(await dialog.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
+})
+
+test('uses server pages and requires a refresh after an unconfirmed update', async ({ page }) => {
+  let active = false
+  let requiredPermission = true
+  const requestedPages: string[] = []
+  const item = { ...channel, id: 1764102911, username: 'papilio_media', title: 'Papilio Media Channel' }
+  await page.route('**' + feature + '?*', route => {
+    const params = new URL(route.request().url()).searchParams
+    const number = params.get('page')!
+    requestedPages.push(number)
+    expect(params.get('per_page')).toBe('20')
+    return route.fulfill({ json: {
+      success: true,
+      data: number === '2' ? [{ ...item, active }] : [channel],
+      meta: { total_items: 21, total_pages: 2, has_prev: number === '2', has_next: number === '1' },
+    } })
+  })
+  await page.route('**' + feature + '/' + item.id, async route => {
+    if (requiredPermission) {
+      await route.fulfill({ status: 409, json: { error: { message_code: 'promotion_bot_admin_required' } } })
+    } else {
+      active = true
+      await route.abort('failed')
+    }
+  })
+
+  const { dialog } = await openChannels(page)
+  await dialog.getByRole('button', { name: 'Next page' }).click()
+  await expect(dialog.getByText('Page 2 of 2')).toBeVisible()
+  const row = dialog.getByRole('listitem').filter({ hasText: item.title })
+  await row.getByRole('button', { name: 'Require membership' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('Make this bot an administrator')
+  requiredPermission = false
+  await row.getByRole('button', { name: 'Require membership' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('Check the list before trying again')
+  await expect(row.getByRole('button', { name: 'Require membership' })).toBeDisabled()
+  await dialog.getByRole('button', { name: 'Refresh channels' }).click()
+  await expect(row.getByText('Required', { exact: true })).toBeVisible()
+  expect(requestedPages).toEqual(['1', '2', '2'])
+})

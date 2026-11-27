@@ -4,6 +4,7 @@ import { PhSignOut, PhUserCircle } from '@phosphor-icons/vue'
 import type { AppearanceGateway } from '../features/appearance/contracts'
 import BotsView from '../features/bots/BotsView.vue'
 import type { Bot, BotGateway } from '../features/bots/contracts'
+import type { PromotionGateway } from '../features/promotions/contracts'
 import WebhookDialog from '../features/webhooks/WebhookDialog.vue'
 import { createWebhookTracking } from '../features/webhooks/tracking'
 import type { WebhookGateway } from '../features/webhooks/contracts'
@@ -11,12 +12,15 @@ import type { Locale } from '../shared/preferences'
 import UiButton from '../shared/ui/UiButton.vue'
 
 const AppearanceDialog = defineAsyncComponent(() => import('../features/appearance/AppearanceDialog.vue'))
+const PromotionsDialog = defineAsyncComponent(() => import('../features/promotions/PromotionsDialog.vue'))
+type BotDialog = 'webhook' | 'appearance' | 'promotions'
 
 const props = defineProps<{
   locale: Locale
   gateway: BotGateway
   webhookGateway: WebhookGateway
   appearanceGateway: AppearanceGateway
+  promotionGateway: PromotionGateway
   operatorName: string
   loggingOut?: boolean
 }>()
@@ -25,11 +29,11 @@ const copy = computed(() => props.locale === 'fa'
   ? { workspace: 'محیط مدیریت', operator: 'مدیر', logout: 'خروج از حساب', loggingOut: 'در حال خروج…' }
   : { workspace: 'Workspace', operator: 'Administrator', logout: 'Sign out', loggingOut: 'Signing out…' })
 
-const activeDialog = shallowRef<{ kind: 'webhook' | 'appearance'; bot: Bot; trigger: HTMLElement }>()
+const activeDialog = shallowRef<{ kind: BotDialog; bot: Bot; trigger: HTMLElement }>()
 const dialogOpen = ref(false)
 const webhookTracking = createWebhookTracking()
 
-function showDialog(kind: 'webhook' | 'appearance', bot: Bot, trigger: HTMLElement) {
+function showDialog(kind: BotDialog, bot: Bot, trigger: HTMLElement) {
   activeDialog.value = { kind, bot, trigger }
   dialogOpen.value = true
 }
@@ -62,6 +66,7 @@ function restoreDialogFocus() {
       :locale="locale" :gateway="gateway"
       @manage-webhook="(bot, trigger) => showDialog('webhook', bot, trigger)"
       @manage-appearance="(bot, trigger) => showDialog('appearance', bot, trigger)"
+      @manage-promotions="(bot, trigger) => showDialog('promotions', bot, trigger)"
     />
     <WebhookDialog
       v-if="activeDialog?.kind === 'webhook'" :key="activeDialog.bot.id"
@@ -72,6 +77,11 @@ function restoreDialogFocus() {
       v-if="activeDialog?.kind === 'appearance'" :key="activeDialog.bot.id"
       :bot-id="activeDialog.bot.id" :bot-name="activeDialog.bot.name" :open="dialogOpen"
       :locale="locale" :gateway="appearanceGateway" @close="dialogOpen = false" @restore-focus="restoreDialogFocus"
+    />
+    <PromotionsDialog
+      v-if="activeDialog?.kind === 'promotions'" :key="activeDialog.bot.id"
+      :bot-id="activeDialog.bot.id" :bot-name="activeDialog.bot.name" :open="dialogOpen"
+      :locale="locale" :gateway="promotionGateway" @close="dialogOpen = false" @restore-focus="restoreDialogFocus"
     />
   </div>
 </template>

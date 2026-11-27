@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { PhLink, PhPaintBrush, PhPaperPlaneTilt } from '@phosphor-icons/vue'
+import { PhBroadcast, PhLink, PhPaintBrush, PhPaperPlaneTilt } from '@phosphor-icons/vue'
 import type { Locale } from '../../shared/preferences'
 import UiButton from '../../shared/ui/UiButton.vue'
 import type { Bot } from './contracts'
 import type { BotCopy } from './locales'
 
 const props = defineProps<{ bots: readonly Bot[]; copy: BotCopy; locale: Locale }>()
-const emit = defineEmits<{ manageWebhook: [bot: Bot, trigger: HTMLElement]; manageAppearance: [bot: Bot, trigger: HTMLElement] }>()
+const emit = defineEmits<{
+  manageWebhook: [bot: Bot, trigger: HTMLElement]
+  manageAppearance: [bot: Bot, trigger: HTMLElement]
+  managePromotions: [bot: Bot, trigger: HTMLElement]
+}>()
 const dates = computed(() => new Intl.DateTimeFormat(props.locale, { dateStyle: 'medium', timeStyle: 'short' }))
 
 function status(bot: Bot) {
@@ -16,11 +20,12 @@ function status(bot: Bot) {
   return 'unknown'
 }
 
-function manage(action: 'manageWebhook' | 'manageAppearance', bot: Bot, event: MouseEvent) {
+function manage(action: 'manageWebhook' | 'manageAppearance' | 'managePromotions', bot: Bot, event: MouseEvent) {
   const trigger = event.currentTarget
   if (trigger instanceof HTMLElement) {
     if (action === 'manageWebhook') emit('manageWebhook', bot, trigger)
-    else emit('manageAppearance', bot, trigger)
+    else if (action === 'manageAppearance') emit('manageAppearance', bot, trigger)
+    else emit('managePromotions', bot, trigger)
   }
 }
 </script>
@@ -71,6 +76,12 @@ function manage(action: 'manageWebhook' | 'manageAppearance', bot: Bot, event: M
               >
                 <template #icon><PhLink :size="16" aria-hidden="true" /></template>
                 {{ copy.webhook }}
+              </UiButton>
+              <UiButton variant="secondary" class="bot-row-button" :aria-label="copy.promotionsFor(bot.name)" aria-haspopup="dialog"
+                @click="manage('managePromotions', bot, $event)"
+              >
+                <template #icon><PhBroadcast :size="16" aria-hidden="true" /></template>
+                {{ copy.promotions }}
               </UiButton>
             </div>
           </td>

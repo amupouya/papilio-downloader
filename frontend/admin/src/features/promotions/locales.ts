@@ -1,0 +1,48 @@
+import type { Locale } from '../../shared/preferences'
+
+const en = {
+  title: 'Promotion channels',
+  description: 'Required channels must be joined before downloading. Pausing a channel keeps its settings and membership history.',
+  close: 'Close',
+  refresh: 'Refresh channels',
+  loading: 'Loading channels…',
+  empty: 'No channels registered.',
+  required: 'Required',
+  paused: 'Paused',
+  pause: 'Pause membership',
+  activate: 'Require membership',
+  previous: 'Previous page',
+  next: 'Next page',
+  page: (current: string, total: string) => `Page ${current} of ${total}`,
+  forbidden: 'This account does not have access to manage promotion channels.',
+  loadFailed: 'Could not load the channels.',
+  adminRequired: 'Make this bot an administrator of the channel, then try again.',
+  channelUnreadable: 'This bot cannot read the channel in Telegram.',
+  telegramUnavailable: 'Telegram could not verify the channel. Try again later.',
+  unconfirmed: 'The change could not be confirmed. Check the list before trying again.',
+}
+
+export const promotionCopy = {
+  en,
+  fa: {
+    title: 'کانال‌های تبلیغاتی',
+    description: 'کاربر برای دانلود باید عضو کانال‌های الزامی باشه. غیرفعال‌کردن کانال تنظیمات و سابقهٔ عضویت رو پاک نمی‌کنه.',
+    close: 'بستن',
+    refresh: 'بازخوانی کانال‌ها',
+    loading: 'در حال دریافت کانال‌ها…',
+    empty: 'کانالی ثبت نشده.',
+    required: 'عضویت الزامی',
+    paused: 'غیرفعال',
+    pause: 'غیرفعال‌کردن عضویت',
+    activate: 'الزام عضویت',
+    previous: 'صفحهٔ قبل',
+    next: 'صفحهٔ بعد',
+    page: (current: string, total: string) => `صفحهٔ ${current} از ${total}`,
+    forbidden: 'این حساب دسترسی مدیریت کانال‌های تبلیغاتی رو نداره.',
+    loadFailed: 'دریافت فهرست کانال‌ها ممکن نشد.',
+    adminRequired: 'این بات رو مدیر کانال کن و دوباره تلاش کن.',
+    channelUnreadable: 'این بات نمی‌تونه کانال رو در تلگرام بخونه.',
+    telegramUnavailable: 'تلگرام نتونست کانال رو تأیید کنه. کمی بعد دوباره تلاش کن.',
+    unconfirmed: 'نتیجهٔ تغییر تأیید نشد. قبل از تلاش دوباره فهرست رو بازخوانی کن.',
+  },
+} satisfies Record<Locale, typeof en>
