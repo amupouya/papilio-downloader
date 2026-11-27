@@ -5,6 +5,7 @@ import type { AppearanceGateway } from '../features/appearance/contracts'
 import BotsView from '../features/bots/BotsView.vue'
 import type { Bot, BotGateway } from '../features/bots/contracts'
 import WebhookDialog from '../features/webhooks/WebhookDialog.vue'
+import { createWebhookTracking } from '../features/webhooks/tracking'
 import type { WebhookGateway } from '../features/webhooks/contracts'
 import type { Locale } from '../shared/preferences'
 import UiButton from '../shared/ui/UiButton.vue'
@@ -26,6 +27,7 @@ const copy = computed(() => props.locale === 'fa'
 
 const activeDialog = shallowRef<{ kind: 'webhook' | 'appearance'; bot: Bot; trigger: HTMLElement }>()
 const dialogOpen = ref(false)
+const webhookTracking = createWebhookTracking()
 
 function showDialog(kind: 'webhook' | 'appearance', bot: Bot, trigger: HTMLElement) {
   activeDialog.value = { kind, bot, trigger }
@@ -71,7 +73,7 @@ function restoreDialogFocus() {
     <WebhookDialog
       v-if="activeDialog?.kind === 'webhook'" :key="activeDialog.bot.id"
       :bot-id="activeDialog.bot.id" :bot-name="activeDialog.bot.name" :open="dialogOpen"
-      :locale="locale" :gateway="webhookGateway" @close="dialogOpen = false" @restore-focus="restoreDialogFocus"
+      :locale="locale" :gateway="webhookGateway" :tracking="webhookTracking" @close="dialogOpen = false" @restore-focus="restoreDialogFocus"
     />
     <AppearanceDialog
       v-if="activeDialog?.kind === 'appearance'" :key="activeDialog.bot.id"

@@ -7,6 +7,7 @@ import UiButton from '../../shared/ui/UiButton.vue'
 import UiTextField from '../../shared/ui/UiTextField.vue'
 import type { WebhookGateway } from './contracts'
 import { webhookCopy } from './locales'
+import type { WebhookTracking } from './tracking'
 import { useWebhookManagement } from './management'
 import WebhookStatus from './WebhookStatus.vue'
 import './webhooks.css'
@@ -15,13 +16,14 @@ const props = defineProps<{
   botId: number
   botName: string
   gateway: WebhookGateway
+  tracking: WebhookTracking
   locale: Locale
   open: boolean
 }>()
 const emit = defineEmits<{ close: []; restoreFocus: [] }>()
 const copy = computed(() => webhookCopy[props.locale])
 const { observation, issue, notice, pending, reading, writing, refresh, save, remove } =
-  useWebhookManagement(props.botId, props.gateway)
+  useWebhookManagement(props.botId, props.gateway, props.tracking)
 const baseUrl = ref('')
 const invalid = ref(false)
 const confirming = ref(false)

@@ -1,10 +1,9 @@
-import { onScopeDispose, ref, shallowRef } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef } from 'vue'
 import { AdminHttpError } from '../../shared/http/admin'
 import type { WebhookChange, WebhookGateway, WebhookObservation } from './contracts'
+import type { PendingWebhook, WebhookNotice, WebhookTracking } from './tracking'
 
 type Issue = 'loadFailed' | 'forbidden' | 'missingBot' | 'rejected' | 'invalid' | 'unconfirmed' | 'changeUnavailable' | 'changePending'
-type Notice = 'saved' | 'removed'
-type PendingChange = { id: number; notice: Notice }
 
 function statusIssue(error: unknown): Issue {
   if (error instanceof AdminHttpError) {
@@ -17,27 +16,27 @@ function statusIssue(error: unknown): Issue {
   return 'loadFailed'
 }
 
-export function useWebhookManagement(botId: number, gateway: WebhookGateway) {
+export function useWebhookManagement(botId: number, gateway: WebhookGateway, tracking: WebhookTracking) {
   const observation = shallowRef<WebhookObservation>()
   const issue = ref<Issue>()
-  const notice = ref<Notice>()
-  const pending = shallowRef<PendingChange>()
+  const notice = ref<WebhookNotice>()
+  const pending = computed(() => tracking.get(botId))
   const reading = ref(false)
   const writing = ref(false)
   let disposed = false
   onScopeDispose(() => { disposed = true })
 
-  async function observeChange(change: PendingChange) {
+  async function observeChange(change: PendingWebhook) {
     for (let attempt = 0; attempt < 8 && !disposed; attempt++) {
       const result = await gateway.change(botId, change.id)
       if (disposed) break
       if (result.status === 'applied') {
-        pending.value = undefined
+        tracking.delete(botId)
         notice.value = change.notice
         break
       }
       if (result.status === 'unconfirmed' || result.status === 'rejected') {
-        pending.value = undefined
+        tracking.delete(botId)
         issue.value = result.status
         if (result.status === 'unconfirmed') observation.value = undefined
         break
@@ -63,14 +62,14 @@ export function useWebhookManagement(botId: number, gateway: WebhookGateway) {
     }
   }
 
-  async function change(apply: () => Promise<WebhookChange>, done: Notice) {
+  async function change(apply: () => Promise<WebhookChange>, done: WebhookNotice) {
     if (disposed || reading.value || writing.value || pending.value || !observation.value) return false
     writing.value = true
     notice.value = undefined
     issue.value = undefined
     try {
       const accepted = await apply()
-      pending.value = { id: accepted.id, notice: done }
+      tracking.set(botId, { id: accepted.id, notice: done })
     } catch (error) {
       const result = statusIssue(error)
       issue.value = result === 'loadFailed' ? 'unconfirmed' : result

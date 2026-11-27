@@ -368,3 +368,31 @@ test('keeps an accepted change separate from a failed status refresh', async ({ 
   await dialog.getByRole('button', { name: 'Refresh status' }).click()
   await expect(dialog.getByText('Registered', { exact: true })).toBeVisible()
 })
+
+test('resumes an accepted webhook change after closing and reopening its dialog', async ({ page }) => {
+  let submissions = 0
+  let applied = false
+  const base = `/api/admin/telegram/bots/${storedBot.id}/webhook`
+  await page.route(url => url.pathname.startsWith(base), async route => {
+    const path = new URL(route.request().url()).pathname
+    if (route.request().method() === 'PUT') {
+      submissions++
+      await route.fulfill({ status: 202, json: { success: true, data: { id: 88, status: 'queued' } } })
+    } else if (path.endsWith('/changes/88')) {
+      await route.fulfill({ json: { success: true, data: { id: 88, status: applied ? 'applied' : 'running' } } })
+    } else {
+      await route.fulfill({ json: { success: true, data: applied ? registeredWebhook : noWebhook } })
+    }
+  })
+  const { dialog, trigger } = await showWebhook(page)
+  await dialog.getByLabel('HTTPS base URL', { exact: true }).fill('https://edge.example.test')
+  await dialog.getByRole('button', { name: 'Register webhook', exact: true }).click()
+  await expect(dialog.getByText('Waiting for Telegram to apply the change…')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await expect(dialog).toBeHidden()
+  await trigger.click()
+  await expect(dialog.getByText('Waiting for Telegram to apply the change…')).toBeVisible()
+  expect(submissions).toBe(1)
+  applied = true
+  await expect(dialog.getByText('Telegram accepted the webhook registration.')).toBeVisible()
+})
