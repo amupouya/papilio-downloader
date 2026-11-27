@@ -2,9 +2,15 @@
 .promotion-heading:focus { outline: 0; }
 .promotion-bot { margin-block-start: .25rem; font-size: .85rem; font-weight: 650; }
 .promotion-tools { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin-block: .65rem; }
-.promotion-tools .ui-button { margin-inline-start: auto; }
+.promotion-tools > .ui-button:last-child { margin-inline-start: auto; }
 .promotion-muted { color: var(--muted); font-size: .79rem; }
 .promotion-alert { padding: .6rem .72rem; border-radius: 8px; background: var(--danger-soft); color: var(--danger); font-size: .85rem; }
+.promotion-notice { padding: .6rem .72rem; border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-size: .85rem; }
+.promotion-editor { display: grid; gap: .65rem; padding: .8rem; margin-block-end: .7rem; border: 1px solid var(--line); border-radius: 10px; }
+.promotion-editor h3 { font-size: .9rem; }
+.promotion-editor .bot-image-field { margin: 0; }
+.promotion-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .35rem; }
+.promotion-banner { max-inline-size: 100%; max-block-size: 10rem; border-radius: 7px; object-fit: contain; }
 .promotion-list { margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 10px; list-style: none; }
 .promotion-row {
   display: grid;
@@ -23,5 +29,5 @@
 .promotion-pagination > div { display: flex; flex-wrap: wrap; gap: .35rem; }
 @media (max-width: 500px) {
   .promotion-row { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .promotion-toggle { grid-column: 2 / -1; justify-self: end; }
+  .promotion-row-actions { grid-column: 2 / -1; }
 }

@@ -1,4 +1,6 @@
-export type PromotionChannel = { id: number; username: string; title: string; active: boolean }
+export type PromotionChannel = { id: number; username: string; title: string; active: boolean; banner: string | null }
+
+export type PromotionChange = { active: boolean } | { banner_url: string | null }
 
 export type PromotionPage = {
   channels: readonly PromotionChannel[]
@@ -9,5 +11,6 @@ export type PromotionPage = {
 
 export type PromotionGateway = {
   list: (botId: number, page: number) => Promise<PromotionPage>
-  setActive: (botId: number, id: number, active: boolean) => Promise<PromotionChannel>
+  register: (botId: number, username: string) => Promise<PromotionChannel>
+  change: (botId: number, id: number, input: PromotionChange) => Promise<PromotionChannel>
 }

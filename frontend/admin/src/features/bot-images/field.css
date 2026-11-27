@@ -1,0 +1,19 @@
+.bot-image-field {
+  display: grid;
+  gap: .45rem;
+  min-inline-size: 0;
+  margin: .7rem 0 0;
+  padding: .35rem 0 0;
+  border: 0;
+}
+.bot-image-field legend { padding: 0; font-size: .84rem; font-weight: 670; }
+.bot-image-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
+.bot-image-name { min-inline-size: 0; overflow-wrap: anywhere; color: var(--muted); font-size: .8rem; }
+.bot-image-clear { color: var(--muted); }
+.bot-image-error {
+  padding: .55rem .7rem;
+  border-radius: 8px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: .84rem;
+}

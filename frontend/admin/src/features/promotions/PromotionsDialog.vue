@@ -1,24 +1,89 @@
 <script setup lang="ts">
-import { computed, onMounted, useTemplateRef } from 'vue'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
-import { PhArrowsClockwise, PhBroadcast, PhPause, PhPlay, PhX } from '@phosphor-icons/vue'
+import { PhArrowsClockwise, PhBroadcast, PhImage, PhPause, PhPlay, PhPlus, PhX } from '@phosphor-icons/vue'
 import type { Locale } from '../../shared/preferences'
 import UiButton from '../../shared/ui/UiButton.vue'
+import UiTextField from '../../shared/ui/UiTextField.vue'
+import BotImageField from '../bot-images/BotImageField.vue'
+import type { BotImageGateway } from '../bot-images/api'
+import { useBotImage } from '../bot-images/draft'
+import { botImageCopy } from '../bot-images/locales'
 import { usePromotionChannels } from './channels'
-import type { PromotionGateway } from './contracts'
+import type { PromotionChannel, PromotionGateway } from './contracts'
 import { promotionCopy } from './locales'
 import './promotions.css'
 
-const props = defineProps<{ botId: number; botName: string; gateway: PromotionGateway; locale: Locale; open: boolean }>()
+const props = defineProps<{
+  botId: number; botName: string; gateway: PromotionGateway; imageGateway: BotImageGateway; locale: Locale; open: boolean
+}>()
 const emit = defineEmits<{ close: []; restoreFocus: [] }>()
 const copy = computed(() => promotionCopy[props.locale])
+const imageCopy = computed(() => botImageCopy[props.locale])
 const digits = computed(() => new Intl.NumberFormat(props.locale))
 const heading = useTemplateRef('heading')
-const { inventory, page, reading, changing, busy, issue, needsRefresh, load, toggle } = usePromotionChannels(props.botId, props.gateway)
+const usernameInput = useTemplateRef('usernameInput')
+const bannerHeading = useTemplateRef('bannerHeading')
+const { inventory, page, reading, changing, busy: channelBusy, issue, needsRefresh, load, register, change } =
+  usePromotionChannels(props.botId, props.gateway)
+const { reference, file, preview, previewFailed, issue: uploadIssue, uploading, reset, choose, upload } =
+  useBotImage(props.botId, props.imageGateway)
+const registering = ref(false)
+const username = ref('')
+const invalidUsername = ref(false)
+const bannerFor = ref<PromotionChannel>()
+const brokenImage = ref(false)
+const notice = ref<'registered' | 'bannerSaved'>()
+const busy = computed(() => channelBusy.value || uploading.value)
+const editing = computed(() => registering.value || bannerFor.value !== undefined)
+const bannerDirty = computed(() => {
+  const channel = bannerFor.value
+  const saved = inventory.value?.channels.find(item => item.id === channel?.id) ?? channel
+  return !!file.value || (reference.value || null) !== saved?.banner
+})
+watch(preview, () => { brokenImage.value = false })
 onMounted(() => { void load() })
 
 function requestClose(open: boolean) {
-  if (!open && changing.value === undefined) emit('close')
+  if (!open && changing.value === undefined && !uploading.value) emit('close')
+}
+
+async function openRegistration() {
+  username.value = ''
+  invalidUsername.value = false
+  notice.value = undefined
+  registering.value = true
+  await nextTick()
+  usernameInput.value?.focus()
+}
+
+async function submitRegistration() {
+  const value = username.value.trim()
+  invalidUsername.value = !/^@?[a-z][a-z0-9_]{0,31}$/i.test(value)
+  if (invalidUsername.value) usernameInput.value?.focus()
+  else if (await register(value)) {
+    notice.value = 'registered'
+    registering.value = false
+  }
+}
+
+async function editBanner(channel: PromotionChannel) {
+  notice.value = undefined
+  bannerFor.value = channel
+  reset(channel.banner ?? '')
+  await nextTick()
+  bannerHeading.value?.focus()
+}
+
+async function submitBanner() {
+  const channel = bannerFor.value
+  if (channel && bannerDirty.value && !busy.value && !needsRefresh.value && await upload()) {
+    if (await change(channel.id, { banner_url: reference.value || null })) {
+      notice.value = 'bannerSaved'
+      bannerFor.value = undefined
+      reset()
+    }
+  }
 }
 </script>
 
@@ -36,17 +101,51 @@ function requestClose(open: boolean) {
             <DialogDescription class="dialog-description">{{ copy.description }}</DialogDescription>
           </div>
           <button type="button" class="control icon-control dialog-close" :aria-label="copy.close"
-            :disabled="changing !== undefined" @click="requestClose(false)"
+            :disabled="changing !== undefined || uploading" @click="requestClose(false)"
           ><PhX :size="18" aria-hidden="true" /></button>
         </header>
 
         <p v-if="issue" class="promotion-alert" role="alert">{{ copy[issue] }}</p>
+        <p v-if="notice" class="promotion-notice" role="status">{{ copy[notice] }}</p>
         <div v-if="issue !== 'forbidden'" class="promotion-tools">
           <p v-if="reading" class="promotion-muted" role="status">{{ copy.loading }}</p>
+          <UiButton v-if="inventory" :disabled="busy || editing || needsRefresh" @click="openRegistration">
+            <template #icon><PhPlus :size="15" aria-hidden="true" /></template>{{ copy.add }}
+          </UiButton>
           <UiButton variant="secondary" :disabled="busy" @click="load()">
             <template #icon><PhArrowsClockwise :size="15" aria-hidden="true" /></template>{{ copy.refresh }}
           </UiButton>
         </div>
+
+        <form v-if="registering && inventory" class="promotion-editor motion-enter" novalidate @submit.prevent="submitRegistration">
+          <UiTextField
+            id="promotion-username" ref="usernameInput" v-model="username" type="text" autocomplete="off" direction="ltr"
+            :label="copy.username" :hint="copy.usernameHint" :disabled="busy"
+            :error="invalidUsername ? copy.usernameError : undefined" @update:model-value="invalidUsername = false"
+          />
+          <div class="promotion-actions">
+            <UiButton variant="secondary" :disabled="busy" @click="registering = false">{{ copy.cancel }}</UiButton>
+            <UiButton type="submit" :busy="changing === 'register'" :disabled="busy || needsRefresh">{{ copy.register }}</UiButton>
+          </div>
+        </form>
+        <form v-if="bannerFor && inventory" class="promotion-editor motion-enter" @submit.prevent="submitBanner">
+          <h3 ref="bannerHeading" class="promotion-heading" tabindex="-1"><bdi>{{ bannerFor.title }}</bdi></h3>
+          <BotImageField
+            :locale="locale" :title="copy.banner" :input-label="copy.bannerFile" :name="file?.name"
+            :has-image="Boolean(reference)" :disabled="busy" :upload-error="uploadIssue && imageCopy[uploadIssue]"
+            @choose="choose" @clear="reset()"
+          />
+          <p v-if="previewFailed || brokenImage" class="promotion-muted">{{ imageCopy.imageUnavailable }}</p>
+          <img v-else-if="preview" :key="preview" class="promotion-banner" :src="preview"
+            :alt="copy.bannerPreview" referrerpolicy="no-referrer" @error="brokenImage = true"
+          >
+          <div class="promotion-actions">
+            <UiButton variant="secondary" :disabled="busy" @click="bannerFor = undefined; reset()">{{ copy.cancel }}</UiButton>
+            <UiButton type="submit" :busy="uploading || changing === bannerFor.id" :disabled="busy || needsRefresh || !bannerDirty">
+              {{ uploading ? imageCopy.uploadingImage : copy.saveBanner }}
+            </UiButton>
+          </div>
+        </form>
 
         <div v-if="inventory" :aria-busy="busy">
           <ul v-if="inventory.channels.length" class="promotion-list motion-enter" role="list">
@@ -59,20 +158,25 @@ function requestClose(open: boolean) {
               <span class="promotion-status" :data-active="channel.active" aria-live="polite">
                 {{ channel.active ? copy.required : copy.paused }}
               </span>
-              <UiButton variant="secondary" class="promotion-toggle" :busy="changing === channel.id"
-                :disabled="busy || needsRefresh" @click="toggle(channel)"
-              >
-                <template #icon><component :is="channel.active ? PhPause : PhPlay" :size="15" aria-hidden="true" /></template>
-                {{ channel.active ? copy.pause : copy.activate }}
-              </UiButton>
+              <div class="promotion-actions promotion-row-actions">
+                <UiButton variant="secondary" :disabled="busy || editing || needsRefresh" @click="editBanner(channel)">
+                  <template #icon><PhImage :size="15" aria-hidden="true" /></template>{{ copy.editBanner }}
+                </UiButton>
+                <UiButton variant="secondary" :busy="!bannerFor && changing === channel.id"
+                  :disabled="busy || editing || needsRefresh" @click="change(channel.id, { active: !channel.active })"
+                >
+                  <template #icon><component :is="channel.active ? PhPause : PhPlay" :size="15" aria-hidden="true" /></template>
+                  {{ channel.active ? copy.pause : copy.activate }}
+                </UiButton>
+              </div>
             </li>
           </ul>
           <p v-else-if="!reading && !issue" class="promotion-empty">{{ copy.empty }}</p>
           <footer v-if="inventory.pages > 1" class="promotion-pagination">
             <span class="promotion-muted">{{ copy.page(digits.format(page), digits.format(inventory.pages)) }}</span>
             <div>
-              <UiButton variant="secondary" :disabled="busy || needsRefresh || !inventory.hasPrevious" @click="load(page - 1)">{{ copy.previous }}</UiButton>
-              <UiButton variant="secondary" :disabled="busy || needsRefresh || !inventory.hasNext" @click="load(page + 1)">{{ copy.next }}</UiButton>
+              <UiButton variant="secondary" :disabled="busy || editing || needsRefresh || !inventory.hasPrevious" @click="load(page - 1)">{{ copy.previous }}</UiButton>
+              <UiButton variant="secondary" :disabled="busy || editing || needsRefresh || !inventory.hasNext" @click="load(page + 1)">{{ copy.next }}</UiButton>
             </div>
           </footer>
         </div>

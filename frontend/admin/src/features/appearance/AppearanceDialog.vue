@@ -7,13 +7,16 @@ import {
 import { PhSlidersHorizontal, PhTextAa, PhX } from '@phosphor-icons/vue'
 import type { Locale } from '../../shared/preferences'
 import UiButton from '../../shared/ui/UiButton.vue'
+import type { BotImageGateway } from '../bot-images/api'
 import ButtonForm from './ButtonForm.vue'
 import ContentForm from './ContentForm.vue'
 import type { AppearanceGateway } from './contracts'
 import { appearanceCopy } from './locales'
 import './appearance.css'
 
-const props = defineProps<{ open: boolean; botId: number; botName: string; locale: Locale; gateway: AppearanceGateway }>()
+const props = defineProps<{
+  open: boolean; botId: number; botName: string; locale: Locale; gateway: AppearanceGateway; imageGateway: BotImageGateway
+}>()
 const emit = defineEmits<{ close: []; restoreFocus: [] }>()
 const copy = computed(() => appearanceCopy[props.locale])
 const heading = useTemplateRef('heading')
@@ -92,7 +95,7 @@ function restoreFocus(event: Event) {
             </TabsTrigger>
           </TabsList>
           <TabsContent value="messages" class="appearance-panel">
-            <ContentForm :bot-id="botId" :bot-name="botName" :gateway="gateway" :copy="copy" :locale="locale"
+            <ContentForm :bot-id="botId" :bot-name="botName" :gateway="gateway" :image-gateway="imageGateway" :copy="copy" :locale="locale"
               @busy="busy = $event" @dirty="messagesDirty = $event"
             />
           </TabsContent>

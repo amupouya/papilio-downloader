@@ -1,11 +1,11 @@
 import { ref, shallowRef, watch } from 'vue'
 import { AdminHttpError } from '../../shared/http/admin'
-import type { AppearanceGateway } from './contracts'
+import type { BotImageGateway } from './api'
 
 type UploadIssue = 'imageType' | 'imageSize' | 'imageRejected' | 'imageUploadFailed'
 const acceptedTypes = ['image/jpeg', 'image/png', 'image/webp']
 
-export function useWelcomeImage(botId: number, gateway: AppearanceGateway) {
+export function useBotImage(botId: number, gateway: BotImageGateway) {
   const reference = ref('')
   const file = shallowRef<File>()
   const preview = ref<string>()

@@ -4,8 +4,10 @@ import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
 import { PhFloppyDisk } from '@phosphor-icons/vue'
 import type { Locale } from '../../shared/preferences'
 import UiButton from '../../shared/ui/UiButton.vue'
-import WelcomeImageField from './WelcomeImageField.vue'
-import { useWelcomeImage } from './image-draft'
+import BotImageField from '../bot-images/BotImageField.vue'
+import type { BotImageGateway } from '../bot-images/api'
+import { useBotImage } from '../bot-images/draft'
+import { botImageCopy } from '../bot-images/locales'
 import type { AppearanceGateway } from './contracts'
 import type { AppearanceCopy } from './locales'
 import { messageKeys, messageLimits, readMessage, sourceLength, writeMessage } from './message-draft'
@@ -13,7 +15,10 @@ import type { MessageDraft, MessageKey } from './message-draft'
 import { useAppearanceResource } from './resource'
 import './message-editor.css'
 
-const props = defineProps<{ botId: number; botName: string; gateway: AppearanceGateway; copy: AppearanceCopy; locale: Locale }>()
+const props = defineProps<{
+  botId: number; botName: string; gateway: AppearanceGateway; imageGateway: BotImageGateway
+  copy: AppearanceCopy; locale: Locale
+}>()
 const emit = defineEmits<{ busy: [value: boolean]; dirty: [value: boolean] }>()
 const MarkdownEditor = defineAsyncComponent(() => import('./MarkdownEditor.vue'))
 const MessagePreview = defineAsyncComponent(() => import('./MessagePreview.vue'))
@@ -28,7 +33,8 @@ const submitted = ref(false)
 const {
   reference, file, preview, previewFailed, issue: uploadIssue,
   uploading, reset: resetImage, choose: chooseImage, upload,
-} = useWelcomeImage(props.botId, props.gateway)
+} = useBotImage(props.botId, props.imageGateway)
+const imageCopy = computed(() => botImageCopy[props.locale])
 const working = computed(() => uploading.value || saving.value)
 const tooLong = (key: MessageKey) => sourceLength(drafts[key].source) > messageLimits[key]
 const dirty = computed(() => {
@@ -96,10 +102,11 @@ onMounted(refresh)
           :label="copy[key]" :locale="locale" :copy="copy" :limit="messageLimits[key]" :disabled="working || loading"
           :error="submitted && tooLong(key) ? copy.textTooLong : undefined"
         />
-        <WelcomeImageField
-          v-if="key === 'welcome'" :copy="copy" :name="file?.name" :has-image="Boolean(reference)"
+        <BotImageField
+          v-if="key === 'welcome'" :locale="locale" :title="copy.welcomeImage" :input-label="copy.imageFile"
+          :name="file?.name" :has-image="Boolean(reference)"
           :disabled="working || loading"
-          :upload-error="uploadIssue ? copy[uploadIssue] : undefined"
+          :upload-error="uploadIssue ? imageCopy[uploadIssue] : undefined"
           @choose="chooseImage" @clear="resetImage()"
         />
       </TabsContent>
@@ -113,7 +120,7 @@ onMounted(refresh)
     <footer class="message-actions">
       <p class="appearance-muted" aria-live="polite">{{ dirty ? copy.unsaved : copy.defaults }}</p>
       <UiButton type="submit" :busy="working" :disabled="loading || needsRead || !dirty">
-        <template #icon><PhFloppyDisk :size="16" aria-hidden="true" /></template>{{ uploading ? copy.uploadingImage : copy.saveMessages }}
+        <template #icon><PhFloppyDisk :size="16" aria-hidden="true" /></template>{{ uploading ? imageCopy.uploadingImage : copy.saveMessages }}
       </UiButton>
     </footer>
   </form>

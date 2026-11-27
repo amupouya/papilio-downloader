@@ -1,14 +1,15 @@
 import { computed, ref, shallowRef } from 'vue'
 import { AdminHttpError } from '../../shared/http/admin'
-import type { PromotionChannel, PromotionGateway, PromotionPage } from './contracts'
+import type { PromotionChannel, PromotionChange, PromotionGateway, PromotionPage } from './contracts'
 
-type Issue = 'forbidden' | 'loadFailed' | 'adminRequired' | 'channelUnreadable' | 'telegramUnavailable' | 'unconfirmed'
+type Issue = 'forbidden' | 'loadFailed' | 'adminRequired' | 'channelUnreadable' | 'telegramUnavailable' | 'invalid' | 'unconfirmed'
+type WriteTarget = number | 'register'
 
 export function usePromotionChannels(botId: number, gateway: PromotionGateway) {
   const inventory = shallowRef<PromotionPage>()
   const page = ref(1)
   const reading = ref(false)
-  const changing = ref<number>()
+  const changing = ref<WriteTarget>()
   const issue = ref<Issue>()
   const needsRefresh = ref(false)
   const busy = computed(() => reading.value || changing.value !== undefined)
@@ -34,14 +35,15 @@ export function usePromotionChannels(botId: number, gateway: PromotionGateway) {
     }
   }
 
-  async function toggle(channel: PromotionChannel) {
+  async function write(target: WriteTarget, request: () => Promise<PromotionChannel>) {
     const current = inventory.value
     if (!current || busy.value || needsRefresh.value) return
-    changing.value = channel.id
+    changing.value = target
     issue.value = undefined
     try {
-      const updated = await gateway.setActive(botId, channel.id, !channel.active)
+      const updated = await request()
       inventory.value = { ...current, channels: current.channels.map(item => item.id === updated.id ? updated : item) }
+      return updated
     } catch (error) {
       const response = error instanceof AdminHttpError ? error : undefined
       if (response?.status === 403) {
@@ -53,6 +55,8 @@ export function usePromotionChannels(botId: number, gateway: PromotionGateway) {
         issue.value = 'channelUnreadable'
       } else if (response?.code === 'promotion_channel_unavailable') {
         issue.value = 'telegramUnavailable'
+      } else if (response?.status === 400 || response?.status === 422) {
+        issue.value = 'invalid'
       } else {
         issue.value = 'unconfirmed'
         needsRefresh.value = true
@@ -62,5 +66,15 @@ export function usePromotionChannels(botId: number, gateway: PromotionGateway) {
     }
   }
 
-  return { inventory, page, reading, changing, busy, issue, needsRefresh, load, toggle }
+  async function register(username: string) {
+    const channel = await write('register', () => gateway.register(botId, username))
+    if (channel) await load(1)
+    return channel
+  }
+
+  function change(id: number, input: PromotionChange) {
+    return write(id, () => gateway.change(botId, id, input))
+  }
+
+  return { inventory, page, reading, changing, busy, issue, needsRefresh, load, register, change }
 }

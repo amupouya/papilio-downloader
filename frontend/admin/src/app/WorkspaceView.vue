@@ -2,6 +2,7 @@
 import { computed, defineAsyncComponent, ref, shallowRef } from 'vue'
 import { PhSignOut, PhUserCircle } from '@phosphor-icons/vue'
 import type { AppearanceGateway } from '../features/appearance/contracts'
+import type { BotImageGateway } from '../features/bot-images/api'
 import BotsView from '../features/bots/BotsView.vue'
 import type { Bot, BotGateway } from '../features/bots/contracts'
 import type { PromotionGateway } from '../features/promotions/contracts'
@@ -21,6 +22,7 @@ const props = defineProps<{
   webhookGateway: WebhookGateway
   appearanceGateway: AppearanceGateway
   promotionGateway: PromotionGateway
+  imageGateway: BotImageGateway
   operatorName: string
   loggingOut?: boolean
 }>()
@@ -76,12 +78,14 @@ function restoreDialogFocus() {
     <AppearanceDialog
       v-if="activeDialog?.kind === 'appearance'" :key="activeDialog.bot.id"
       :bot-id="activeDialog.bot.id" :bot-name="activeDialog.bot.name" :open="dialogOpen"
-      :locale="locale" :gateway="appearanceGateway" @close="dialogOpen = false" @restore-focus="restoreDialogFocus"
+      :locale="locale" :gateway="appearanceGateway" :image-gateway="imageGateway"
+      @close="dialogOpen = false" @restore-focus="restoreDialogFocus"
     />
     <PromotionsDialog
       v-if="activeDialog?.kind === 'promotions'" :key="activeDialog.bot.id"
       :bot-id="activeDialog.bot.id" :bot-name="activeDialog.bot.name" :open="dialogOpen"
-      :locale="locale" :gateway="promotionGateway" @close="dialogOpen = false" @restore-focus="restoreDialogFocus"
+      :locale="locale" :gateway="promotionGateway" :image-gateway="imageGateway"
+      @close="dialogOpen = false" @restore-focus="restoreDialogFocus"
     />
   </div>
 </template>

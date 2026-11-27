@@ -104,3 +104,57 @@ test('uses server pages and requires a refresh after an unconfirmed update', asy
   await expect(row.getByText('Required', { exact: true })).toBeVisible()
   expect(requestedPages).toEqual(['1', '2', '2'])
 })
+
+test('registers by username and saves an uploaded banner without a URL field', async ({ page }) => {
+  let saved: typeof channel | undefined
+  const path = `/admin/telegram/bots/${bot.id}/content/images/3210`
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aSMQAAAAASUVORK5CYII=', 'base64')
+  let uploads = 0
+  await page.route('**' + feature + '?*', route => route.fulfill({
+    json: { success: true, data: saved ? [saved] : [],
+      meta: { total_items: Number(!!saved), total_pages: Number(!!saved), has_prev: false, has_next: false } },
+  }))
+  await page.route('**' + feature, route => {
+    expect(route.request().method()).toBe('PUT')
+    expect(route.request().postDataJSON()).toEqual({ username: '@papilio_news' })
+    saved = { ...channel }
+    return route.fulfill({ json: { success: true, data: saved } })
+  })
+  await page.route(`**/api/admin/telegram/bots/${bot.id}/content/images?*`, route => {
+    uploads++
+    expect(route.request().postDataBuffer()).toEqual(png)
+    return route.fulfill({ status: 201, json: { success: true, data: { path } } })
+  })
+  await page.route('**/api' + path, route => route.fulfill({ contentType: 'image/png', body: png }))
+  await page.route('**' + feature + '/' + channel.id, route => {
+    expect(route.request().method()).toBe('PATCH')
+    const data = route.request().postDataJSON()
+    expect(data).toEqual({ banner_url: uploads === 1 && !saved?.banner_url ? path : null })
+    saved = { ...channel, banner_url: data.banner_url }
+    return route.fulfill({ json: { success: true, data: saved } })
+  })
+
+  const { dialog, trigger } = await openChannels(page)
+  await dialog.getByRole('button', { name: 'Add channel' }).click()
+  await dialog.getByLabel('Channel username').fill('@papilio_news')
+  await dialog.getByRole('button', { name: 'Register channel' }).click()
+  const row = dialog.getByRole('listitem').filter({ hasText: channel.title })
+  await expect(row.getByText('Required', { exact: true })).toBeVisible()
+  await row.getByRole('button', { name: 'Edit banner' }).click()
+  await expect(dialog.locator('input[type=url]')).toHaveCount(0)
+  await dialog.getByLabel('Banner image file').setInputFiles({ name: 'banner.png', mimeType: 'image/png', buffer: png })
+  await expect(dialog.getByRole('img', { name: 'Banner preview' })).toHaveAttribute('src', /^blob:/)
+  expect(uploads).toBe(0)
+  await dialog.getByRole('button', { name: 'Save banner' }).click()
+  await expect(dialog.getByText('Banner saved.')).toBeVisible()
+  expect(uploads).toBe(1)
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+  await trigger.click()
+  await row.getByRole('button', { name: 'Edit banner' }).click()
+  await expect(dialog.getByRole('img', { name: 'Banner preview' })).toHaveAttribute('src', /^blob:/)
+  await dialog.getByRole('button', { name: 'Remove image' }).click()
+  await dialog.getByRole('button', { name: 'Save banner' }).click()
+  await expect(dialog.getByText('Banner saved.')).toBeVisible()
+  expect(saved?.banner_url).toBeNull()
+  expect(uploads).toBe(1)
+})

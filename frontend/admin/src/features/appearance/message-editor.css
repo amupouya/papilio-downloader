@@ -74,18 +74,6 @@
 }
 .editor-footer bdi { flex: none; font-variant-numeric: tabular-nums; }
 .editor-footer [role='alert'] { color: var(--danger); }
-.welcome-image-field {
-  display: grid;
-  gap: .45rem;
-  min-inline-size: 0;
-  margin: .7rem 0 0;
-  padding: .35rem 0 0;
-  border: 0;
-}
-.welcome-image-field legend { padding: 0; font-size: .84rem; font-weight: 670; }
-.welcome-image-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
-.welcome-image-name { min-inline-size: 0; overflow-wrap: anywhere; color: var(--muted); font-size: .8rem; }
-.welcome-image-clear { color: var(--muted); }
 .message-preview { align-self: start; margin-block-start: 2.8rem; }
 .message-preview-header { min-block-size: 2.9rem; }
 .message-preview-header small { color: var(--muted); font-size: .7rem; }

@@ -8,8 +8,9 @@ function readChannel(data: unknown): PromotionChannel {
   if (!isRecord(data)
     || typeof data.id !== 'number' || !Number.isSafeInteger(data.id) || data.id < 1
     || typeof data.username !== 'string' || !/^[a-z][a-z0-9_]{0,31}$/i.test(data.username)
-    || typeof data.title !== 'string' || typeof data.active !== 'boolean') throw new AdminHttpError(502)
-  return { id: data.id, username: data.username, title: data.title, active: data.active }
+    || typeof data.title !== 'string' || typeof data.active !== 'boolean'
+    || (data.banner_url !== null && typeof data.banner_url !== 'string')) throw new AdminHttpError(502)
+  return { id: data.id, username: data.username, title: data.title, active: data.active, banner: data.banner_url }
 }
 
 export function createPromotionGateway(request: AdminRequest): PromotionGateway {
@@ -22,12 +23,20 @@ export function createPromotionGateway(request: AdminRequest): PromotionGateway 
         || typeof meta.has_prev !== 'boolean' || typeof meta.has_next !== 'boolean') throw new AdminHttpError(502)
       return { channels: data.map(readChannel), pages: meta.total_pages, hasPrevious: meta.has_prev, hasNext: meta.has_next }
     },
-    async setActive(botId, id, active) {
+    async register(botId, username) {
+      const { data } = await request(path(botId), {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username }),
+      })
+      return readChannel(data)
+    },
+    async change(botId, id, input) {
       const { data } = await request(`${path(botId)}/${id}`, {
-        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ active }),
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
       })
       const channel = readChannel(data)
-      if (channel.id !== id || channel.active !== active) throw new AdminHttpError(502)
+      if (channel.id !== id || ('active' in input ? channel.active !== input.active : channel.banner !== input.banner_url)) {
+        throw new AdminHttpError(502)
+      }
       return channel
     },
   }
