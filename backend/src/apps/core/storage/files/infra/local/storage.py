@@ -72,18 +72,23 @@ class LocalFileStorage:
             raise OSError(
                 "Prepared file size changed during local publication"
             )
+        published = destination
         try:
             await AsyncPath(destination).hardlink_to(data.path)
         except FileExistsError:
-            return None
+            published = None
         except OSError as error:
             if error.errno != errno.EXDEV:
                 raise
-        else:
-            return destination
+            published = await self._copy_and_publish(data, destination)
+        return published
 
+    async def _copy_and_publish(
+        self, data: StagedFile, destination: Path
+    ) -> Path | None:
+        published = destination
         async with TemporaryDirectory(
-            prefix=".upload-", dir=str(directory)
+            prefix=".upload-", dir=str(destination.parent)
         ) as temp:
             temporary = Path(temp) / "content"
             async with self.reader.open_bytes(data.path) as source:
@@ -97,8 +102,8 @@ class LocalFileStorage:
             try:
                 await AsyncPath(destination).hardlink_to(temporary)
             except FileExistsError:
-                destination = None
-        return destination
+                published = None
+        return published
 
     @asynccontextmanager
     async def open(

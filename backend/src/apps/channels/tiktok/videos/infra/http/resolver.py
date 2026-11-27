@@ -28,10 +28,25 @@ class TikTokResolver:
     async def read(
         self, url: str, *, hosts: tuple[str, ...]
     ) -> MediaCollection | None:
-        """Resolve only a public TikTok URL, without caller credentials."""
+        """Resolve a public TikTok URL through the configured provider.
+
+        Args:
+            url: Public TikTok video or share URL.
+            hosts: Additional allowed media hosts for this channel.
+        Returns:
+            The resolved media, or None if this resolver is disabled.
+        Raises:
+            MediaSourceError: The target, provider reply or media is invalid.
+        """
+        result = None
         endpoint = self.endpoint
-        if endpoint is None:
-            return None
+        if endpoint is not None:
+            result = await self._resolve(endpoint, url, hosts)
+        return result
+
+    async def _resolve(
+        self, endpoint: URL, url: str, hosts: tuple[str, ...]
+    ) -> MediaCollection:
         if (
             endpoint.scheme != "https"
             or not endpoint.host

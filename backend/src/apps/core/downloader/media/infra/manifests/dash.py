@@ -84,21 +84,41 @@ class DASHManifestReader:
         representation: Element,
         duration: str | None,
     ) -> tuple[Segment, ...]:
-        segment_list = representation.find("{*}SegmentList")
-        if segment_list is None:
-            segment_list = group.find("{*}SegmentList")
+        segment_list = self._inherited(representation, group, "SegmentList")
         if segment_list is not None:
-            return self._list(base, segment_list)
-        template = representation.find("{*}SegmentTemplate")
-        if template is None:
-            template = group.find("{*}SegmentTemplate")
-        if template is None:
-            segment_base = representation.find("{*}SegmentBase")
-            if segment_base is None:
-                segment_base = group.find("{*}SegmentBase")
-            if segment_base is not None:
-                return self._indexed_file(base, representation, segment_base)
-        if template is None or not (media := template.get("media")):
+            result = self._list(base, segment_list)
+        elif (
+            template := self._inherited(
+                representation, group, "SegmentTemplate"
+            )
+        ) is not None:
+            result = self._template(base, template, representation, duration)
+        elif (
+            index := self._inherited(representation, group, "SegmentBase")
+        ) is not None:
+            result = self._indexed_file(base, representation, index)
+        else:
+            raise ManifestError("unsupported_dash_segments")
+        return result
+
+    @staticmethod
+    def _inherited(
+        representation: Element, group: Element, tag: str
+    ) -> Element | None:
+        path = "{*}" + tag
+        node = representation.find(path)
+        if node is None:
+            node = group.find(path)
+        return node
+
+    def _template(
+        self,
+        base: URL,
+        template: Element,
+        representation: Element,
+        duration: str | None,
+    ) -> tuple[Segment, ...]:
+        if not (media := template.get("media")):
             raise ManifestError("unsupported_dash_segments")
         parser = DASHTemplate(template, representation)
         points = parser.points(duration)

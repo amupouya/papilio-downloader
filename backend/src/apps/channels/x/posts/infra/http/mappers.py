@@ -14,17 +14,30 @@ class XEmbedMapper:
     def collection(
         cls, data: dict[str, object], post_id: str
     ) -> MediaCollection | None:
-        """Map the matching public post's media in display order."""
-        if not data:
-            return None
-        try:
-            post = EmbeddedPost.model_validate(data)
-        except ValueError:
-            raise MediaSourceError("invalid_x_public_post") from None
-        if post.id_str != post_id:
-            raise MediaSourceError("x_post_identity_mismatch")
-        if not post.media:
-            return None
+        """Map the matching public post's media in display order.
+
+        Args:
+            data: Unvalidated response from the public embed endpoint.
+            post_id: Requested X post ID.
+        Returns:
+            Ordered media when present, or None for an empty post.
+        Raises:
+            MediaSourceError: The embed is invalid or identifies another post.
+        """
+        result = None
+        if data:
+            try:
+                post = EmbeddedPost.model_validate(data)
+            except ValueError:
+                raise MediaSourceError("invalid_x_public_post") from None
+            if post.id_str != post_id:
+                raise MediaSourceError("x_post_identity_mismatch")
+            if post.media:
+                result = cls._collection(post)
+        return result
+
+    @classmethod
+    def _collection(cls, post: EmbeddedPost) -> MediaCollection:
         facts = {
             "description": post.text,
             "upload_date": post.created_at,
@@ -36,7 +49,7 @@ class XEmbedMapper:
             "language": post.lang,
         }
         items = [
-            {**facts, **cls._media(item), "id": f"{post_id}-{index}"}
+            {**facts, **cls._media(item), "id": f"{post.id_str}-{index}"}
             for index, item in enumerate(post.media, 1)
         ]
         return MediaSourceMapper.collection(

@@ -35,19 +35,47 @@ class SpotifyGateway:
         token: SecretStr | None,
         next_url: str | None,
     ) -> SpotifyPage:
+        """Read one public or authenticated Spotify catalogue page.
+
+        Args:
+            kind: Album or playlist resource.
+            media_id: Exact Spotify catalogue ID.
+            token: Optional Spotify API credential.
+            next_url: Spotify API cursor, if reading a later page.
+        Returns:
+            Catalogue page with its source order and pagination metadata.
+        Raises:
+            MediaSourceError: Invalid credential, cursor or provider data.
+        """
         if token is None:
             if next_url is not None:
                 raise MediaSourceError("unsafe_spotify_cursor")
-            body = await self.http.read(
-                f"https://open.spotify.com/{kind}/{media_id}"
+            result = await self._public_page(kind, media_id)
+        else:
+            result = await self._api_page(kind, media_id, token, next_url)
+        return result
+
+    async def _public_page(
+        self, kind: CollectionKind, media_id: str
+    ) -> SpotifyPage:
+        body = await self.http.read(
+            f"https://open.spotify.com/{kind}/{media_id}"
+        )
+        page = SpotifyWeb.page(body, kind, media_id)
+        if kind == "playlist" and len(page.items) < page.total:
+            embed = await self.http.read(
+                f"https://open.spotify.com/embed/playlist/{media_id}"
             )
-            page = SpotifyWeb.page(body, kind, media_id)
-            if kind == "playlist" and len(page.items) < page.total:
-                embed = await self.http.read(
-                    f"https://open.spotify.com/embed/playlist/{media_id}"
-                )
-                return SpotifyWeb.complete_playlist(embed, media_id, page)
-            return page
+            page = SpotifyWeb.complete_playlist(embed, media_id, page)
+        return page
+
+    async def _api_page(
+        self,
+        kind: CollectionKind,
+        media_id: str,
+        token: SecretStr,
+        next_url: str | None,
+    ) -> SpotifyPage:
         credential = token.get_secret_value()
         if not credential or any(
             not 33 <= ord(char) <= 126 for char in credential
@@ -55,35 +83,39 @@ class SpotifyGateway:
             raise MediaSourceError("spotify_access_token_required")
         headers = {"Authorization": "Bearer " + credential}
         if kind == "album" and next_url is None:
-            album = await self._album(media_id, headers)
-            return album
-        endpoint = _API / (
-            f"albums/{media_id}/tracks"
-            if kind == "album"
-            else f"playlists/{media_id}/items"
-        )
-        try:
-            url = (
-                URL(next_url)
-                if next_url is not None
-                else endpoint.with_query(limit=50)
+            result = await self._album(media_id, headers)
+        else:
+            endpoint = _API / (
+                f"albums/{media_id}/tracks"
+                if kind == "album"
+                else f"playlists/{media_id}/items"
             )
-            if (
-                url.origin() != endpoint.origin()
-                or url.path != endpoint.path
-                or url.raw_user is not None
-                or url.raw_password is not None
-            ):
-                raise ValueError
-        except ValueError:
-            raise MediaSourceError("unsafe_spotify_cursor") from None
-        data = await self.http.object(str(url), headers=headers)
-        try:
-            return SpotifyMapper.page(
-                PageEnvelope.model_validate(data), playlist=kind == "playlist"
-            )
-        except ValueError:
-            raise MediaSourceError("incomplete_spotify_collection") from None
+            try:
+                url = (
+                    URL(next_url)
+                    if next_url is not None
+                    else endpoint.with_query(limit=50)
+                )
+                if (
+                    url.origin() != endpoint.origin()
+                    or url.path != endpoint.path
+                    or url.raw_user is not None
+                    or url.raw_password is not None
+                ):
+                    raise ValueError
+            except ValueError:
+                raise MediaSourceError("unsafe_spotify_cursor") from None
+            data = await self.http.object(str(url), headers=headers)
+            try:
+                result = SpotifyMapper.page(
+                    PageEnvelope.model_validate(data),
+                    playlist=kind == "playlist",
+                )
+            except ValueError:
+                raise MediaSourceError(
+                    "incomplete_spotify_collection"
+                ) from None
+        return result
 
     async def _album(
         self, media_id: str, headers: dict[str, str]

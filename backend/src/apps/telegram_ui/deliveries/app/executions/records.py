@@ -59,46 +59,49 @@ class TelegramDeliveryExecution:
         bots: ITelegramBots = Inject(),
     ) -> ReadyDelivery | None:
         """Claim a terminal Core outcome before attempting Bot API delivery."""
+        ready = None
         row = await records.take(id)
-        if row is None:
-            return None
-        outcomes = await jobs.find_owned_batch(
-            row.profile_id, DownloadJobBatch(ids=row.job_ids)
-        )
-        if any(
-            job.status in (DownloadStatus.READY, DownloadStatus.RUNNING)
-            for job in outcomes
-        ):
-            await records.postpone(id, utc_now() + self.recheck)
-            return None
-        files = tuple(
-            DeliveryFile(
-                job.id,
-                item["file_id"],
-                DownloadChannel(item.get("channel", DownloadChannel.PH)),
+        if row is not None:
+            outcomes = await jobs.find_owned_batch(
+                row.profile_id, DownloadJobBatch(ids=row.job_ids)
             )
-            for job in outcomes
-            for item in job.items
-            if "file_id" in item
-        )
-        owner = await profiles.get_by_id(row.profile_id)
-        access = await bots.access(row.bot_id)
-        await records.finish(id, DeliveryStatus.SENDING)
-        incomplete = len(outcomes) != len(row.job_ids) or any(
-            job.status is not DownloadStatus.STORED for job in outcomes
-        )
-        unconfirmed = len(outcomes) != len(row.job_ids) or any(
-            job.status is DownloadStatus.UNKNOWN for job in outcomes
-        )
-        return ReadyDelivery(
-            id,
-            row.profile_id,
-            owner.telegram_user_id,
-            access,
-            files,
-            incomplete,
-            unconfirmed,
-        )
+            if any(
+                job.status in (DownloadStatus.READY, DownloadStatus.RUNNING)
+                for job in outcomes
+            ):
+                await records.postpone(id, utc_now() + self.recheck)
+            else:
+                files = tuple(
+                    DeliveryFile(
+                        job.id,
+                        item["file_id"],
+                        DownloadChannel(
+                            item.get("channel", DownloadChannel.PH)
+                        ),
+                    )
+                    for job in outcomes
+                    for item in job.items
+                    if "file_id" in item
+                )
+                owner = await profiles.get_by_id(row.profile_id)
+                access = await bots.access(row.bot_id)
+                await records.finish(id, DeliveryStatus.SENDING)
+                incomplete = len(outcomes) != len(row.job_ids) or any(
+                    job.status is not DownloadStatus.STORED for job in outcomes
+                )
+                unconfirmed = len(outcomes) != len(row.job_ids) or any(
+                    job.status is DownloadStatus.UNKNOWN for job in outcomes
+                )
+                ready = ReadyDelivery(
+                    id,
+                    row.profile_id,
+                    owner.telegram_user_id,
+                    access,
+                    files,
+                    incomplete,
+                    unconfirmed,
+                )
+        return ready
 
     @request_scoped
     async def finish(
