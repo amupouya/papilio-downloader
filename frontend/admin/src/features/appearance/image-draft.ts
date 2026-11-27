@@ -1,4 +1,4 @@
-import { computed, ref, shallowRef, watch } from 'vue'
+import { ref, shallowRef, watch } from 'vue'
 import { AdminHttpError } from '../../shared/http/admin'
 import type { AppearanceGateway } from './contracts'
 
@@ -6,33 +6,19 @@ type UploadIssue = 'imageType' | 'imageSize' | 'imageRejected' | 'imageUploadFai
 const acceptedTypes = ['image/jpeg', 'image/png', 'image/webp']
 
 export function useWelcomeImage(botId: number, gateway: AppearanceGateway) {
-  const value = ref('')
+  const reference = ref('')
   const file = shallowRef<File>()
   const preview = ref<string>()
   const previewFailed = ref(false)
   const issue = ref<UploadIssue>()
   const uploading = ref(false)
-  const stored = computed(() => value.value.startsWith('/'))
-  const external = computed(() => stored.value ? '' : value.value)
-  const reference = computed(() => {
-    if (stored.value) return value.value
-    try {
-      const url = new URL(value.value.trim())
-      if (url.protocol === 'https:' && !url.username && !url.password) return url.href
-    } catch {
-      return undefined
-    }
-    return undefined
-  })
-  const invalid = computed(() => !file.value && !!value.value.trim() && !reference.value)
-
   watch([file, reference], ([draft, path], _, cleanup) => {
     previewFailed.value = false
     if (draft) {
       const url = URL.createObjectURL(draft)
       preview.value = url
       cleanup(() => URL.revokeObjectURL(url))
-    } else if (path?.startsWith('/')) {
+    } else if (path.startsWith('/')) {
       preview.value = undefined
       const controller = new AbortController()
       let url: string | undefined
@@ -49,13 +35,13 @@ export function useWelcomeImage(botId: number, gateway: AppearanceGateway) {
         if (!controller.signal.aborted) previewFailed.value = true
       })
     } else {
-      preview.value = path
+      preview.value = path.startsWith('https://') ? path : undefined
     }
   })
 
   function reset(next = '') {
     file.value = undefined
-    value.value = next
+    reference.value = next
     issue.value = undefined
   }
 
@@ -87,5 +73,5 @@ export function useWelcomeImage(botId: number, gateway: AppearanceGateway) {
     }
   }
 
-  return { value, reference, external, stored, file, preview, previewFailed, issue, invalid, uploading, reset, choose, upload }
+  return { reference, file, preview, previewFailed, issue, uploading, reset, choose, upload }
 }

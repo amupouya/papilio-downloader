@@ -26,15 +26,15 @@ const drafts = reactive<Record<MessageKey, MessageDraft>>({
 })
 const submitted = ref(false)
 const {
-  value: image, reference, external, stored, file, preview, previewFailed, issue: uploadIssue,
-  invalid: invalidImage, uploading, reset: resetImage, choose: chooseImage, upload,
+  reference, file, preview, previewFailed, issue: uploadIssue,
+  uploading, reset: resetImage, choose: chooseImage, upload,
 } = useWelcomeImage(props.botId, props.gateway)
 const working = computed(() => uploading.value || saving.value)
 const tooLong = (key: MessageKey) => sourceLength(drafts[key].source) > messageLimits[key]
 const dirty = computed(() => {
   if (!ready.value) return false
   const texts = record.value?.texts ?? {}
-  return Boolean(file.value) || image.value.trim() !== (record.value?.images.welcome ?? '') || messageKeys.some(key => {
+  return Boolean(file.value) || reference.value !== (record.value?.images.welcome ?? '') || messageKeys.some(key => {
     const previous = readMessage(texts, key)
     const next = drafts[key]
     return next.source !== previous.source || Boolean(next.source && next.format !== previous.format)
@@ -59,7 +59,7 @@ async function submit() {
   if (working.value || loading.value || needsRead.value) return
   submitted.value = true
   const invalidMessage = messageKeys.find(tooLong)
-  if (invalidMessage || invalidImage.value) active.value = invalidMessage ?? 'welcome'
+  if (invalidMessage) active.value = invalidMessage
   else if (await upload()) {
     const texts = { ...record.value?.texts }
     const images = { ...record.value?.images }
@@ -97,10 +97,10 @@ onMounted(refresh)
           :error="submitted && tooLong(key) ? copy.textTooLong : undefined"
         />
         <WelcomeImageField
-          v-if="key === 'welcome'" :copy="copy" :external="external" :name="file?.name" :stored="stored"
-          :disabled="working || loading" :invalid-url="submitted && invalidImage ? copy.imageInvalid : undefined"
+          v-if="key === 'welcome'" :copy="copy" :name="file?.name" :has-image="Boolean(reference)"
+          :disabled="working || loading"
           :upload-error="uploadIssue ? copy[uploadIssue] : undefined"
-          @choose="chooseImage" @clear="resetImage()" @external="resetImage"
+          @choose="chooseImage" @clear="resetImage()"
         />
       </TabsContent>
     </TabsRoot>

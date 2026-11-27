@@ -32,7 +32,7 @@ async function openAppearance(page: Page, locale = 'en') {
   return { dialog, trigger }
 }
 
-test('edits the active bot’s messages and image without losing other stored keys', async ({ page }) => {
+test('keeps an existing welcome image until it is explicitly removed', async ({ page }) => {
   let changes = 0
   let stored = { texts: { welcome: 'Welcome back', help: 'Send a link', legacy: 'Keep this' },
     images: { welcome: 'https://assets.example.test/welcome.png', legacy: 'https://assets.example.test/old.png' } }
@@ -44,7 +44,9 @@ test('edits the active bot’s messages and image without losing other stored ke
       const input = route.request().postDataJSON()
       expect(input).toEqual({
         texts: { welcome: 'سلام به همه', legacy: 'Keep this' },
-        images: { welcome: 'https://assets.example.test/new.png', legacy: 'https://assets.example.test/old.png' },
+        images: changes === 1 ? {
+          welcome: 'https://assets.example.test/welcome.png', legacy: 'https://assets.example.test/old.png',
+        } : { legacy: 'https://assets.example.test/old.png' },
       })
       stored = input
     }
@@ -54,15 +56,11 @@ test('edits the active bot’s messages and image without losing other stored ke
   const welcome = dialog.getByRole('textbox', { name: 'Welcome message', exact: true })
   const help = dialog.getByRole('textbox', { name: 'Help message', exact: true })
   await expect(welcome).toHaveText('Welcome back')
+  await expect(dialog.getByRole('button', { name: 'Replace image' })).toBeVisible()
   await welcome.fill('سلام به همه')
   await dialog.getByRole('tab', { name: 'Help message', exact: true }).click()
   await help.fill('')
   await dialog.getByRole('tab', { name: 'Welcome message', exact: true }).click()
-  await dialog.getByLabel('Welcome image URL').fill('http://assets.example.test/new.png')
-  await dialog.getByRole('button', { name: 'Save messages' }).click()
-  await expect(dialog.getByLabel('Welcome image URL')).toHaveAttribute('aria-invalid', 'true')
-  expect(changes).toBe(0)
-  await dialog.getByLabel('Welcome image URL').fill('https://assets.example.test/new.png')
   await expect(dialog.getByRole('region', { name: 'Message preview' }).getByText('سلام به همه', { exact: true })).toBeVisible()
   await dialog.getByRole('button', { name: 'Save messages' }).click()
   await expect(dialog.getByRole('status')).toContainText('Messages saved')
@@ -73,6 +71,12 @@ test('edits the active bot’s messages and image without losing other stored ke
   await dialog.getByRole('tab', { name: 'Help message', exact: true }).click()
   await expect(help).toHaveText('')
   expect(changes).toBe(1)
+  await dialog.getByRole('tab', { name: 'Welcome message', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Remove image' }).click()
+  await expect(dialog.getByRole('button', { name: 'Choose image' })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Save messages' }).click()
+  await expect(dialog.getByRole('status')).toContainText('Messages saved')
+  expect(changes).toBe(2)
 })
 
 test('previews an authenticated custom emoji and preserves the chosen normal fallback', async ({ page }) => {
@@ -425,6 +429,8 @@ test('previews a selected file, uploads it on save and sends the returned privat
     return route.fulfill({ json: { success: true, data: stored } })
   })
   const { dialog, trigger } = await openAppearance(page)
+  await expect(dialog.getByRole('button', { name: 'Choose image' })).toBeVisible()
+  await expect(dialog.locator('input[type=url]')).toHaveCount(0)
   await dialog.getByLabel('Welcome image file').setInputFiles({ name: 'welcome.png', mimeType: 'image/png', buffer: png })
   const image = dialog.getByRole('region', { name: 'Message preview' }).locator('img')
   await expect(image).toHaveAttribute('src', /^blob:/)
@@ -438,4 +444,16 @@ test('previews a selected file, uploads it on save and sends the returned privat
   expect(saves).toBe(1)
   expect(uploads).toBe(1)
   expect(previews).toBeGreaterThan(0)
+})
+
+test('shows a file picker without an HTTPS field in Persian', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 760 })
+  await page.route(`**${base}/content`, route => route.fulfill({ status: 404 }))
+  const { dialog } = await openAppearance(page, 'fa')
+  const picker = dialog.getByRole('button', { name: 'انتخاب تصویر', exact: true })
+  await expect(picker).toBeVisible()
+  await expect(dialog.locator('input[type=url]')).toHaveCount(0)
+  await expect(dialog.getByText(/لینک HTTPS/)).toHaveCount(0)
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), picker.click()])
+  expect(chooser.isMultiple()).toBe(false)
 })

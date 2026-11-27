@@ -86,7 +86,6 @@
 .welcome-image-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
 .welcome-image-name { min-inline-size: 0; overflow-wrap: anywhere; color: var(--muted); font-size: .8rem; }
 .welcome-image-clear { color: var(--muted); }
-.message-image-field .field-control { --control-size: 2.5rem; }
 .message-preview { align-self: start; margin-block-start: 2.8rem; }
 .message-preview-header { min-block-size: 2.9rem; }
 .message-preview-header small { color: var(--muted); font-size: .7rem; }
