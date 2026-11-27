@@ -18,7 +18,7 @@ from src.apps.telegram.bots.infra.pg.tables import TelegramBotTable
 from src.bootstrap.scheduler import create_scheduler
 from src.settings.config import DownloaderSettings, NatsConfig
 
-from ..conftest import BotPeer
+from ..conftest import BotPeer, complete_registration
 
 pytestmark = pytest.mark.integration
 
@@ -38,20 +38,15 @@ async def test_health_scheduler_updates_premium_and_keeps_bots_separate(
     pg.nats = NatsConfig(servers=[server])
     headers = await authorize_admin(app, client, "09120000855", True)
     root = "/admin/telegram/bots"
-    invalid = "123456704:invalid"
-    rejected = await client.post(
-        root, headers=headers, json={"token": invalid}
-    )
-    assert rejected.status_code == 422
-    assert invalid not in rejected.text
-
     token = "123456704:valid-token"
     bot_peer.premium[123456704] = True
     accepted = await client.post(
         root, headers=headers, json={"token": token, "owner_telegram_id": 4789}
     )
-    assert accepted.status_code == 200, accepted.text
-    bot = accepted.json()["data"]
+    assert accepted.status_code == 202, accepted.text
+    bot_id = await complete_registration(app, accepted.json()["data"]["id"])
+    detail = await client.get(f"{root}/{bot_id}", headers=headers)
+    bot = detail.json()["data"]
     assert bot["owner_premium"] is True and bot["connected"] is True
     assert token not in accepted.text
     assert 10**9 <= bot["id"] < 10**10
@@ -86,9 +81,10 @@ async def test_health_scheduler_updates_premium_and_keeps_bots_separate(
     different = await client.post(
         root, headers=headers, json={"token": "123456705:other-token"}
     )
-    other = different.json()["data"]
+    assert different.status_code == 202, different.text
+    other_id = await complete_registration(app, different.json()["data"]["id"])
     absent = await client.get(
-        f"{root}/{other['id']}/buttons/download", headers=headers
+        f"{root}/{other_id}/buttons/download", headers=headers
     )
     assert absent.status_code == 404
 

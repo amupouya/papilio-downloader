@@ -7,10 +7,13 @@ from aiogram.exceptions import (
 )
 from aiogram.methods import GetChatMember, GetMe
 
-from src.apps.telegram.bots.domain.errors import TelegramAccountError
+from src.apps.telegram.bots.domain.enums.registration import (
+    BotRegistrationError,
+)
 from src.apps.telegram.bots.domain.results.accounts import (
     TelegramBotAccess,
     TelegramBotIdentity,
+    TelegramBotIdentityCheck,
 )
 
 
@@ -18,34 +21,37 @@ class TelegramAccountGateway:
     def __init__(self, session: BaseSession) -> None:
         self.session = session
 
-    async def identify(self, access: TelegramBotAccess) -> TelegramBotIdentity:
+    async def identify(
+        self, access: TelegramBotAccess
+    ) -> TelegramBotIdentityCheck:
         """Confirm the bot identity for an approved candidate token.
 
         Args:
             access: Credential and optional owner selected by an operator.
         Returns:
-            The native Telegram identity.
-        Raises:
-            TelegramAccountError: The token was rejected or not confirmed.
+            The verified identity or a safe explanation of the failed check.
         """
         bot = Bot(access.token.get_secret_value(), session=self.session)
         try:
             result = await bot(GetMe())
         except TelegramUnauthorizedError:
-            raise TelegramAccountError(
-                message="Telegram rejected the bot token",
-                message_code="telegram_bot_rejected",
-                status_code=422,
-            ) from None
+            check = TelegramBotIdentityCheck(
+                None, BotRegistrationError.REJECTED
+            )
         except (TelegramAPIError, ClientDecodeError):
-            raise TelegramAccountError(
-                message="Telegram bot identity could not be confirmed",
-                message_code="telegram_bot_unconfirmed",
-                status_code=502,
-            ) from None
-        return TelegramBotIdentity(
-            result.id, result.first_name, result.username
-        )
+            check = TelegramBotIdentityCheck(
+                None, BotRegistrationError.UNCONFIRMED
+            )
+        else:
+            check = TelegramBotIdentityCheck(
+                None, BotRegistrationError.UNCONFIRMED
+            )
+            if result.is_bot:
+                identity = TelegramBotIdentity(
+                    result.id, result.first_name, result.username
+                )
+                check = TelegramBotIdentityCheck(identity, None)
+        return check
 
     async def owner_premium(self, access: TelegramBotAccess) -> bool | None:
         """Observe the selected owner from their existing private bot chat.

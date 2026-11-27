@@ -2,6 +2,13 @@ from papilio.infra.db.table import BaseTable
 from sqlalchemy import Index
 
 from src.apps.telegram.bots.domain.models.records import TelegramBotModel
+from src.apps.telegram.bots.domain.models.registration import (
+    BotRegistrationModel,
+)
+
+
+class BotRegistrationTable(BotRegistrationModel, BaseTable, table=True):
+    pass
 
 
 class TelegramBotTable(TelegramBotModel, BaseTable, table=True):

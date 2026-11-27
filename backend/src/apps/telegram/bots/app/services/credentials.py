@@ -1,6 +1,6 @@
 from papilio.core.config import Settings
 from papilio.security.crypto import decrypt, encrypt
-from pydantic import SecretStr
+from pydantic import Secret, SecretStr
 
 from src.apps.telegram.bots.domain.errors import TelegramAccountError
 
@@ -9,11 +9,11 @@ class TelegramCredentials:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
 
-    def seal(self, token: SecretStr) -> str:
-        """Encrypt the confirmed token using the configured credential key.
+    def seal(self, token: Secret[str]) -> str:
+        """Encrypt the bot token using the configured credential key.
 
         Args:
-            token: Confirmed bot credential.
+            token: Bot credential.
         Returns:
             Ciphertext suitable for storage.
         Raises:

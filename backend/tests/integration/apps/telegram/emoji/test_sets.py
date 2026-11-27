@@ -4,7 +4,7 @@ import pytest
 from fastapi import FastAPI
 from httpx import AsyncClient
 
-from ..conftest import BotPeer
+from ..conftest import BotPeer, complete_registration
 
 pytestmark = pytest.mark.integration
 
@@ -27,8 +27,9 @@ async def test_operator_can_browse_preview_and_create_emoji_sets(
         headers=headers,
         json={"token": "123456706:pack-test-token", "owner_telegram_id": 4789},
     )
-    assert registered.status_code == 200, registered.text
-    root = f"/admin/telegram/bots/{registered.json()['data']['id']}/emoji/sets"
+    assert registered.status_code == 202, registered.text
+    bot_id = await complete_registration(app, registered.json()["data"]["id"])
+    root = f"/admin/telegram/bots/{bot_id}/emoji/sets"
     for kind in ("regular", "custom_emoji"):
         name = f"{kind}_by_bot_123456706"
         created = await client.post(

@@ -36,8 +36,6 @@ from src.apps.core.storage.configs.domain.dtos.storage import (
 from src.apps.core.storage.configs.domain.enums.backends import StorageBackend
 from src.apps.core.storage.files.app.interfaces.uploads import IFileUpload
 from src.apps.core.storage.files.domain.dtos.uploads import FileUpload
-from src.apps.telegram.bots.app.interfaces.accounts import ITelegramBots
-from src.apps.telegram.bots.domain.dtos.records import TelegramBotWrite
 from src.apps.telegram.content.app.interfaces.records import ITelegramContent
 from src.apps.telegram.content.domain.dtos.records import TelegramContentWrite
 from src.apps.telegram_ui.deliveries.infra.broker.tasks import deliver_files
@@ -56,6 +54,8 @@ from src.bootstrap.relay import create_relay_app
 from src.bootstrap.scheduler import create_scheduler
 from src.settings.config import DownloaderSettings, NatsConfig
 from src.shared.enums.channels import DownloadChannel
+
+from ..telegram.conftest import prepare_bot
 
 pytestmark = pytest.mark.integration
 
@@ -233,6 +233,7 @@ async def test_webhook_search_and_links_deliver_originals_once(
                 transport=ASGITransport(app=app), base_url="http://test"
             )
         )
+        bot_id = await prepare_bot(app, token)
         async with app.state.dishka_container() as scope:
             roles = await scope.get(IRoleService)
             role = await roles.create(
@@ -249,13 +250,9 @@ async def test_webhook_search_and_links_deliver_originals_once(
                 ),
                 super_admin=True,
             )
-            bots = await scope.get(ITelegramBots)
-            bot = await bots.register(
-                TelegramBotWrite.model_validate({"token": token})
-            )
             content = await scope.get(ITelegramContent)
             await content.save(
-                bot.id,
+                bot_id,
                 TelegramContentWrite.model_validate(
                     {
                         "texts": {"welcome": "سلام از تست"},
@@ -270,7 +267,7 @@ async def test_webhook_search_and_links_deliver_originals_once(
                 StorageConfigWrite(backend=StorageBackend.LOCAL)
             )
 
-        path = f"/telegram/bots/{bot.id}/updates"
+        path = f"/telegram/bots/{bot_id}/updates"
         headers = {
             "X-Telegram-Bot-Api-Secret-Token": WebhookSecret.derive(token)
         }
@@ -289,7 +286,7 @@ async def test_webhook_search_and_links_deliver_originals_once(
             result = await client.post(path, headers=headers, json=update)
             assert result.status_code == 204, result.text
 
-        managed_path = f"/admin/telegram/bots/{bot.id}/webhook/inbox"
+        managed_path = f"/admin/telegram/bots/{bot_id}/webhook/inbox"
         inbox = {"base_url": "https://bot.example.test"}
         assert (await client.put(managed_path, json=inbox)).status_code == 401
         auth = await client.post(

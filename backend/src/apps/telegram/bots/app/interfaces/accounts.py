@@ -6,12 +6,11 @@ from papilio.schemas.results import PagedType
 
 from src.apps.telegram.bots.domain.dtos.records import (
     TelegramBotPage,
-    TelegramBotWrite,
 )
 from src.apps.telegram.bots.domain.models.records import TelegramBotModel
 from src.apps.telegram.bots.domain.results.accounts import (
     TelegramBotAccess,
-    TelegramBotIdentity,
+    TelegramBotIdentityCheck,
     TelegramBotObservation,
 )
 
@@ -19,7 +18,7 @@ from src.apps.telegram.bots.domain.results.accounts import (
 class ITelegramAccountGateway(Protocol):
     async def identify(
         self, access: TelegramBotAccess
-    ) -> TelegramBotIdentity: ...
+    ) -> TelegramBotIdentityCheck: ...
 
     async def owner_premium(
         self, access: TelegramBotAccess
@@ -32,8 +31,6 @@ class ITelegramBots(Protocol):
     async def list(
         self, query: TelegramBotPage
     ) -> PagedType[TelegramBotModel]: ...
-
-    async def register(self, data: TelegramBotWrite) -> TelegramBotModel: ...
 
     async def access(self, id: int) -> TelegramBotAccess: ...
 

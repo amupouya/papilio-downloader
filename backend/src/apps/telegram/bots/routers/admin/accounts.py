@@ -10,12 +10,19 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
 from src.apps.telegram.bots.app.interfaces.accounts import ITelegramBots
+from src.apps.telegram.bots.app.interfaces.registration import (
+    IBotRegistrationCommand,
+)
+from src.apps.telegram.bots.app.services.registrations import BotRegistrations
 from src.apps.telegram.bots.domain.dtos.records import (
     TelegramBotPage,
     TelegramBotWrite,
 )
 from src.apps.telegram.bots.routers.schemas.accounts import (
     TelegramBotAccountOutput,
+)
+from src.apps.telegram.bots.routers.schemas.registration import (
+    BotRegistrationOutput,
 )
 
 router = APIRouter(
@@ -55,12 +62,30 @@ async def get_bot(
     )
 
 
-@router.post("", response_model=APIResponse[TelegramBotAccountOutput, None])
+@router.post(
+    "",
+    status_code=202,
+    response_model=APIResponse[BotRegistrationOutput, None],
+)
 async def post_bot(
-    data: TelegramBotWrite, bots: FromDishka[ITelegramBots]
-) -> APIResponse[TelegramBotAccountOutput, None]:
-    """Verify and save a Telegram bot or replace its credential."""
-    result = await bots.register(data)
-    return APIResponse[TelegramBotAccountOutput, None].from_data(
-        TelegramBotAccountOutput.from_obj(result)
+    data: TelegramBotWrite, command: FromDishka[IBotRegistrationCommand]
+) -> APIResponse[BotRegistrationOutput, None]:
+    """Accept a Telegram bot registration for background verification."""
+    result = await command.register(data)
+    return APIResponse[BotRegistrationOutput, None].from_data(
+        BotRegistrationOutput.from_obj(result)
+    )
+
+
+@router.get(
+    "/registrations/{id:int}",
+    response_model=APIResponse[BotRegistrationOutput, None],
+)
+async def get_registration(
+    id: IdType, registrations: FromDishka[BotRegistrations]
+) -> APIResponse[BotRegistrationOutput, None]:
+    """Read the observed status of a submitted registration."""
+    result = await registrations.get(id)
+    return APIResponse[BotRegistrationOutput, None].from_data(
+        BotRegistrationOutput.from_obj(result)
     )

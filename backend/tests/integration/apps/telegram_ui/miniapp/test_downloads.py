@@ -20,12 +20,11 @@ from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.apps.telegram.bots.app.interfaces.accounts import (
     ITelegramAccountGateway,
-    ITelegramBots,
 )
-from src.apps.telegram.bots.domain.dtos.records import TelegramBotWrite
 from src.apps.telegram.bots.domain.results.accounts import (
     TelegramBotAccess,
     TelegramBotIdentity,
+    TelegramBotIdentityCheck,
 )
 from src.apps.telegram.memberships.app.interfaces.records import (
     ITelegramMemberships,
@@ -48,6 +47,8 @@ from src.apps.telegram_ui.interaction.domain.search import (
 )
 from src.bootstrap.api import create_api_app
 from src.settings.config import DownloaderSettings
+
+from ...telegram.conftest import prepare_bot
 
 pytestmark = pytest.mark.integration
 
@@ -81,9 +82,11 @@ async def test_mini_app_uses_bot_bound_identity_and_shared_admission(
     class Accounts:
         async def identify(
             self, access: TelegramBotAccess
-        ) -> TelegramBotIdentity:
+        ) -> TelegramBotIdentityCheck:
             telegram_id = int(access.token.get_secret_value().split(":")[0])
-            return TelegramBotIdentity(telegram_id, "Test bot", None)
+            return TelegramBotIdentityCheck(
+                TelegramBotIdentity(telegram_id, "Test bot", None), None
+            )
 
         async def owner_premium(
             self, access: TelegramBotAccess
@@ -144,14 +147,9 @@ async def test_mini_app_uses_bot_bound_identity_and_shared_admission(
             transport=ASGITransport(app=app), base_url="http://test"
         ) as client,
     ):
+        bot_id = await prepare_bot(app, token)
+        other_bot_id = await prepare_bot(app, other_token)
         async with app.state.dishka_container() as scope:
-            bots = await scope.get(ITelegramBots)
-            bot = await bots.register(
-                TelegramBotWrite.model_validate({"token": token})
-            )
-            other_bot = await bots.register(
-                TelegramBotWrite.model_validate({"token": other_token})
-            )
             users = await scope.get(IUserStart)
             owner = await users.register(
                 BotUserStart(telegram_user_id=user_id, first_name="Reader")
@@ -162,8 +160,8 @@ async def test_mini_app_uses_bot_bound_identity_and_shared_admission(
                 )
             )
 
-        base = f"/telegram/bots/{bot.id}/mini-app"
-        other_base = f"/telegram/bots/{other_bot.id}/mini-app"
+        base = f"/telegram/bots/{bot_id}/mini-app"
+        other_base = f"/telegram/bots/{other_bot_id}/mini-app"
         signed = launch(token, user_id)
         for invalid in (
             signed.replace("Reader", "Different"),

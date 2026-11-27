@@ -5,7 +5,7 @@ import pytest
 from fastapi import FastAPI
 from httpx import AsyncClient
 
-from ..conftest import BotPeer
+from ..conftest import BotPeer, complete_registration
 
 pytestmark = pytest.mark.integration
 
@@ -29,8 +29,9 @@ async def test_register_observe_and_remove_through_aiogram(
     registered = await client.post(
         "/admin/telegram/bots", headers=headers, json={"token": token}
     )
-    assert registered.status_code == 200, registered.text
-    path = f"/admin/telegram/bots/{registered.json()['data']['id']}/webhook"
+    assert registered.status_code == 202, registered.text
+    bot_id = await complete_registration(app, registered.json()["data"]["id"])
+    path = f"/admin/telegram/bots/{bot_id}/webhook"
     initial = await client.get(path, headers=headers)
     assert initial.json()["data"]["registered"] is False
     assert token not in initial.text

@@ -4,6 +4,8 @@ import pytest
 from fastapi import FastAPI
 from httpx import AsyncClient
 
+from ..conftest import complete_registration
+
 pytestmark = pytest.mark.integration
 
 
@@ -24,10 +26,10 @@ async def test_admin_replaces_saved_bot_appearance(
         headers=headers,
         json={"token": "123456701:test-token"},
     )
-    assert registered.status_code == 200, registered.text
-    bot = registered.json()["data"]
-    path = f"/admin/telegram/bots/{bot['id']}/settings"
-    content_path = f"/admin/telegram/bots/{bot['id']}/content"
+    assert registered.status_code == 202, registered.text
+    bot_id = await complete_registration(app, registered.json()["data"]["id"])
+    path = f"/admin/telegram/bots/{bot_id}/settings"
+    content_path = f"/admin/telegram/bots/{bot_id}/content"
     assert (await client.get(path, headers=headers)).status_code == 404
 
     payload = {
@@ -70,6 +72,7 @@ async def test_admin_replaces_saved_bot_appearance(
         headers=headers,
         json={"token": "123456702:another-token"},
     )
-    assert other.status_code == 200
-    separate = f"/admin/telegram/bots/{other.json()['data']['id']}/content"
+    assert other.status_code == 202
+    other_id = await complete_registration(app, other.json()["data"]["id"])
+    separate = f"/admin/telegram/bots/{other_id}/content"
     assert (await client.get(separate, headers=headers)).status_code == 404

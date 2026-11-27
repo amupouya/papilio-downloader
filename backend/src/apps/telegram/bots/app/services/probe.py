@@ -4,6 +4,9 @@ from src.apps.telegram.bots.app.interfaces.accounts import (
     ITelegramAccountGateway,
 )
 from src.apps.telegram.bots.app.services.credentials import TelegramCredentials
+from src.apps.telegram.bots.domain.enums.registration import (
+    BotRegistrationError,
+)
 from src.apps.telegram.bots.domain.errors import TelegramAccountError
 from src.apps.telegram.bots.domain.models.records import TelegramBotModel
 from src.apps.telegram.bots.domain.results.accounts import (
@@ -33,14 +36,16 @@ class TelegramBotProbe:
                 self.credentials.open(record.ciphertext),
                 record.owner_telegram_id,
             )
-            verified = await self.gateway.identify(access)
-        except TelegramAccountError as error:
-            if error.message_code == "telegram_bot_rejected":
-                connected = False
+        except TelegramAccountError:
+            pass
         else:
-            if verified.id == record.telegram_id:
+            check = await self.gateway.identify(access)
+            identity = check.identity
+            if check.error_code is BotRegistrationError.REJECTED:
+                connected = False
+            elif identity is not None and identity.id == record.telegram_id:
                 connected = True
-                name, username = verified.name, verified.username
+                name, username = identity.name, identity.username
                 premium = await self.gateway.owner_premium(access)
         return TelegramBotObservation(
             record.id,

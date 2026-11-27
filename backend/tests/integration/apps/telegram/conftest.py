@@ -17,6 +17,12 @@ from src.apps.core.access.users.app.interfaces.commands import (
     IUserCreateCommand,
 )
 from src.apps.core.access.users.domain.dtos.records import UserCreate
+from src.apps.telegram.bots.app.interfaces.registration import (
+    IBotRegistrationCommand,
+    IBotRegistrationPipeline,
+)
+from src.apps.telegram.bots.app.services.registrations import BotRegistrations
+from src.apps.telegram.bots.domain.dtos.records import TelegramBotWrite
 from src.bootstrap.api import create_api_app
 from src.settings.config import DownloaderSettings
 
@@ -54,6 +60,25 @@ def authorize_admin() -> Callable[
         }
 
     return authorize
+
+
+async def complete_registration(app: FastAPI, id: int) -> int:
+    pipeline = await app.state.dishka_container.get(IBotRegistrationPipeline)
+    await pipeline.verify(id)
+    async with app.state.dishka_container() as scope:
+        registrations = await scope.get(BotRegistrations)
+        attempt = await registrations.get(id)
+    assert attempt.bot_id is not None, attempt.error_code
+    return attempt.bot_id
+
+
+async def prepare_bot(app: FastAPI, token: str) -> int:
+    async with app.state.dishka_container() as scope:
+        command = await scope.get(IBotRegistrationCommand)
+        attempt = await command.register(
+            TelegramBotWrite.model_validate({"token": token})
+        )
+    return await complete_registration(app, attempt.id)
 
 
 @dataclass

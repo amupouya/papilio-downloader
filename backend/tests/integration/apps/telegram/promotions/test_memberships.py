@@ -8,7 +8,7 @@ from httpx import AsyncClient
 
 from src.apps.telegram_ui.updates.domain.secret import WebhookSecret
 
-from ..conftest import BotPeer
+from ..conftest import BotPeer, complete_registration
 
 pytestmark = pytest.mark.integration
 
@@ -34,8 +34,9 @@ async def test_promotions_use_durable_memberships_and_retain_transitions(
         reply = await client.post(
             "/admin/telegram/bots", headers=admin, json={"token": credential}
         )
-        assert reply.status_code == 200, reply.text
-        return reply.json()["data"]["id"]
+        assert reply.status_code == 202, reply.text
+        bot_id = await complete_registration(app, reply.json()["data"]["id"])
+        return bot_id
 
     bot_id = await register(token)
     another_bot = await register("123456792:test-promotion-other")
