@@ -1,4 +1,4 @@
-.appearance-dialog { --dialog-width: 44rem; }
+.appearance-dialog { --dialog-width: 56rem; }
 .appearance-dialog .dialog-description { margin-block: .18rem .65rem; }
 .appearance-heading { min-inline-size: 0; outline: none; }
 .appearance-bot { margin-block-start: .2rem; font-size: .84rem; font-weight: 660; overflow-wrap: anywhere; }
@@ -32,6 +32,20 @@
 .appearance-tab[disabled] { opacity: .68; }
 .appearance-panel { display: grid; gap: .6rem; padding-block-start: .82rem; }
 .appearance-panel[hidden] { display: none; }
+.appearance-discard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-block-end: .7rem;
+  padding: .6rem .7rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+  font-size: .84rem;
+}
+.discard-button { color: var(--danger); }
 .appearance-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.15rem; align-items: start; }
 .appearance-fields { display: grid; min-inline-size: 0; gap: .8rem; align-items: start; }
 .appearance-label { font-weight: 580; font-size: .94rem; }
@@ -58,26 +72,7 @@
   background: var(--surface);
 }
 .appearance-button-layout .appearance-message { padding: 0; border: 0; background: transparent; }
-.appearance-peer { display: flex; align-items: center; gap: .5rem; font-size: .87rem; overflow-wrap: anywhere; }
-.appearance-avatar {
-  display: grid;
-  flex: none;
-  place-items: center;
-  inline-size: 1.8rem;
-  block-size: 1.8rem;
-  border-radius: 8px;
-  background: var(--accent-soft);
-  color: var(--accent);
-}
 .appearance-image { inline-size: 100%; max-block-size: 12rem; object-fit: contain; border-radius: 7px; }
-.appearance-message-text {
-  max-block-size: 10rem;
-  overflow: auto;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font-size: .86rem;
-  line-height: 1.6;
-}
 .appearance-muted, .appearance-error, .appearance-success { font-size: .84rem; line-height: 1.55; }
 .appearance-muted { color: var(--muted); }
 .appearance-error, .appearance-success { padding: .55rem .7rem; border-radius: 8px; }

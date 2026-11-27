@@ -10,7 +10,18 @@ const proxy = {
 
 export default defineConfig({
   plugins: [vue()],
-  optimizeDeps: { include: ['lottie-web/build/player/lottie_light.min.js'] },
+  optimizeDeps: {
+    // Discover lazy editor dependencies before sign-in so Vite never reloads the authenticated screen.
+    include: [
+      '@codemirror/commands',
+      '@codemirror/lang-markdown',
+      '@codemirror/language',
+      '@codemirror/state',
+      '@codemirror/view',
+      'lottie-web/build/player/lottie_light.min.js',
+      'markdown-it',
+    ],
+  },
   server: { proxy },
   preview: { proxy },
 })

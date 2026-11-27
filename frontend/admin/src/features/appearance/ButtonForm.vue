@@ -11,7 +11,7 @@ import type { AppearanceCopy } from './locales'
 import { useAppearanceResource } from './resource'
 
 const props = defineProps<{ botId: number; gateway: AppearanceGateway; copy: AppearanceCopy; locale: Locale }>()
-const emit = defineEmits<{ busy: [value: boolean] }>()
+const emit = defineEmits<{ busy: [value: boolean]; dirty: [value: boolean] }>()
 const { record, ready, loading, saving, saved, needsRead, issue, load, save } = useAppearanceResource(
   () => props.gateway.button(props.botId), input => props.gateway.saveButton(props.botId, input),
 )
@@ -25,6 +25,11 @@ const readingPreview = ref(false)
 const picker = ref(false)
 const customMedia = shallowRef<{ id: string; image: Blob }>()
 const customImage = computed(() => customMedia.value?.id === customEmoji.value ? customMedia.value?.image : undefined)
+const dirty = computed(() => ready.value && (
+  style.value !== (record.value?.style ?? 'default')
+  || emoji.value !== (record.value?.emoji ?? null)
+  || customEmoji.value !== (record.value?.customEmojiId ?? null)
+))
 const hasPremium = computed(() => capability.value?.connected === true && capability.value.premium === true)
 const premiumCopy = computed(() => hasPremium.value ? props.copy.premiumReady
   : capability.value?.connected === false || capability.value?.premium === false
@@ -36,6 +41,7 @@ const colors = computed(() => [
   { value: 'danger', label: props.copy.danger },
 ])
 watch(saving, value => emit('busy', value))
+watch(dirty, value => emit('dirty', value))
 watch([customEmoji, hasPremium], ([id, premium], _, cleanup) => {
   if (!id || !premium || customMedia.value?.id === id) return
   const request = new AbortController()
@@ -113,7 +119,7 @@ onMounted(refresh)
 
 <template>
   <p v-if="loading" class="appearance-muted" role="status">{{ copy.loading }}</p>
-  <p v-if="saved" class="appearance-success" role="status">{{ copy.buttonSaved }}</p>
+  <p v-if="saved && !dirty" class="appearance-success" role="status">{{ copy.buttonSaved }}</p>
   <p v-if="issue" class="appearance-error" role="alert">{{ copy[issue] }}</p>
   <UiButton v-if="needsRead || (!ready && issue)" variant="secondary" :busy="loading" @click="refresh">
     {{ copy.refresh }}
@@ -133,7 +139,7 @@ onMounted(refresh)
             {{ copy.chooseEmoji }}
           </UiButton>
           <UiButton v-if="customEmoji" variant="secondary" :disabled="saving || loading" @click="clearCustom">{{ copy.removeCustom }}</UiButton>
-          <UiButton type="submit" class="appearance-save" :busy="saving" :disabled="loading || needsRead || readingPreview">{{ copy.saveButton }}</UiButton>
+          <UiButton type="submit" class="appearance-save" :busy="saving" :disabled="loading || needsRead || readingPreview || !dirty">{{ copy.saveButton }}</UiButton>
         </div>
       </form>
 
