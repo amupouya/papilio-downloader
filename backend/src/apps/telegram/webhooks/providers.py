@@ -1,21 +1,52 @@
 from dishka import Provider, Scope, provide
 
+from src.apps.telegram.webhooks.app.commands.changes import (
+    WebhookChangeCommand,
+)
+from src.apps.telegram.webhooks.app.executions.changes import (
+    WebhookChangeExecution,
+)
+from src.apps.telegram.webhooks.app.interfaces.changes import (
+    IWebhookChangeCommand,
+    IWebhookChangeExecution,
+    IWebhookChangePipeline,
+    IWebhookChangeRepository,
+)
 from src.apps.telegram.webhooks.app.interfaces.registration import (
     ITelegramWebhookGateway,
     ITelegramWebhooks,
 )
+from src.apps.telegram.webhooks.app.pipelines.changes import (
+    WebhookChangePipeline,
+)
+from src.apps.telegram.webhooks.app.services.changes import WebhookChanges
 from src.apps.telegram.webhooks.app.services.registration import (
     TelegramWebhooks,
 )
 from src.apps.telegram.webhooks.infra.aiogram.registration import (
     TelegramWebhookGateway,
 )
+from src.apps.telegram.webhooks.infra.pg.repositories.changes import (
+    WebhookChangeRepository,
+)
 
 
-class TelegramWebhooksProvider(Provider):
+class TelegramWebhookAppProvider(Provider):
     scope = Scope.APP
 
     gateway = provide(TelegramWebhookGateway, provides=ITelegramWebhookGateway)
-    webhooks = provide(
-        TelegramWebhooks, provides=ITelegramWebhooks, scope=Scope.REQUEST
+    execution = provide(
+        WebhookChangeExecution, provides=IWebhookChangeExecution
     )
+    pipeline = provide(WebhookChangePipeline, provides=IWebhookChangePipeline)
+
+
+class TelegramWebhookRequestProvider(Provider):
+    scope = Scope.REQUEST
+
+    observation = provide(TelegramWebhooks, provides=ITelegramWebhooks)
+    repository = provide(
+        WebhookChangeRepository, provides=IWebhookChangeRepository
+    )
+    changes = provide(WebhookChanges)
+    command = provide(WebhookChangeCommand, provides=IWebhookChangeCommand)

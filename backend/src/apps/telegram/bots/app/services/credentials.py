@@ -9,7 +9,7 @@ class TelegramCredentials:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
 
-    def seal(self, token: Secret[str]) -> str:
+    def seal(self, token: Secret[str] | SecretStr) -> str:
         """Encrypt the bot token using the configured credential key.
 
         Args:

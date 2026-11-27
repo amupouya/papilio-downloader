@@ -3,6 +3,7 @@ from datetime import datetime
 from typing import Protocol
 
 from papilio.schemas.results import PagedType
+from pydantic import Secret, SecretStr
 
 from src.apps.telegram.bots.domain.dtos.records import (
     TelegramBotPage,
@@ -34,6 +35,8 @@ class ITelegramBots(Protocol):
 
     async def access(self, id: int) -> TelegramBotAccess: ...
 
+    async def find_access(self, id: int) -> TelegramBotAccess | None: ...
+
 
 class ITelegramBotHealth(Protocol):
     async def refresh(self, limit: int) -> int: ...
@@ -55,3 +58,9 @@ class ITelegramBotRecords(Protocol):
     async def record_observations(
         self, results: Sequence[TelegramBotObservation]
     ) -> int: ...
+
+
+class ITelegramCredentials(Protocol):
+    def seal(self, token: Secret[str] | SecretStr) -> str: ...
+
+    def open(self, ciphertext: str) -> SecretStr: ...

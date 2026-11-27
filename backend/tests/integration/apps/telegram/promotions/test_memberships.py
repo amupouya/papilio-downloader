@@ -6,7 +6,10 @@ import pytest
 from fastapi import FastAPI
 from httpx import AsyncClient
 
-from src.apps.telegram_ui.updates.domain.secret import WebhookSecret
+from src.apps.telegram.webhooks.app.interfaces.changes import (
+    IWebhookChangePipeline,
+)
+from src.shared.messenger.webhooks import WebhookSecret
 
 from ..conftest import BotPeer, complete_registration
 
@@ -68,7 +71,14 @@ async def test_promotions_use_durable_memberships_and_retain_transitions(
         headers=admin,
         json={"base_url": "https://example.test"},
     )
-    assert subscribed.status_code == 204, subscribed.text
+    assert subscribed.status_code == 202, subscribed.text
+    change_id = subscribed.json()["data"]["id"]
+    pipeline = await app.state.dishka_container.get(IWebhookChangePipeline)
+    assert not await pipeline.apply(change_id)
+    change_state = await client.get(
+        f"{base}/webhook/changes/{change_id}", headers=admin
+    )
+    assert change_state.json()["data"]["status"] == "applied"
     assert "chat_member" in loads(
         bot_peer.hooks[bot_number]["allowed_updates"]
     )

@@ -38,6 +38,9 @@ from src.apps.core.storage.files.app.interfaces.uploads import IFileUpload
 from src.apps.core.storage.files.domain.dtos.uploads import FileUpload
 from src.apps.telegram.content.app.interfaces.records import ITelegramContent
 from src.apps.telegram.content.domain.dtos.records import TelegramContentWrite
+from src.apps.telegram.webhooks.app.interfaces.changes import (
+    IWebhookChangePipeline,
+)
 from src.apps.telegram_ui.deliveries.infra.broker.tasks import deliver_files
 from src.apps.telegram_ui.interaction.app.interfaces.views import (
     ITelegramSearch,
@@ -47,13 +50,13 @@ from src.apps.telegram_ui.interaction.domain.search import (
     SearchSource,
 )
 from src.apps.telegram_ui.interaction.tg.presentation import SearchCard
-from src.apps.telegram_ui.updates.domain.secret import WebhookSecret
 from src.bootstrap.api import create_api_app
 from src.bootstrap.events import create_events_app
 from src.bootstrap.relay import create_relay_app
 from src.bootstrap.scheduler import create_scheduler
 from src.settings.config import DownloaderSettings, NatsConfig
 from src.shared.enums.channels import DownloadChannel
+from src.shared.messenger.webhooks import WebhookSecret
 
 from ..telegram.conftest import prepare_bot
 
@@ -302,7 +305,16 @@ async def test_webhook_search_and_links_deliver_originals_once(
         registered = await client.put(
             managed_path, headers=admin_headers, json=inbox
         )
-        assert registered.status_code == 204, registered.text
+        assert registered.status_code == 202, registered.text
+        assert not any(item[0] == "setWebhook" for item in sent)
+        change_id = registered.json()["data"]["id"]
+        pipeline = await app.state.dishka_container.get(IWebhookChangePipeline)
+        assert not await pipeline.apply(change_id)
+        finished = await client.get(
+            f"/admin/telegram/bots/{bot_id}/webhook/changes/{change_id}",
+            headers=admin_headers,
+        )
+        assert finished.json()["data"]["status"] == "applied"
         assert sent[-1] == ("setWebhook", f"https://bot.example.test{path}")
 
         assert (

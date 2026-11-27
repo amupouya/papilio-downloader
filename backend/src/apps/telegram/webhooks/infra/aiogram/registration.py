@@ -10,14 +10,15 @@ from aiogram.methods import DeleteWebhook, GetWebhookInfo, SetWebhook
 from aiogram.methods.base import TelegramMethod
 
 from src.apps.telegram.bots.domain.results.accounts import TelegramBotAccess
-from src.apps.telegram.webhooks.domain.dtos.registration import (
-    TelegramWebhookRegistration,
-)
 from src.apps.telegram.webhooks.domain.errors import TelegramWebhookError
+from src.apps.telegram.webhooks.domain.results.changes import WebhookTarget
 from src.apps.telegram.webhooks.domain.results.observations import (
     TelegramWebhookObservation,
 )
 from src.apps.telegram.webhooks.infra.aiogram.mappers import WebhookMapper
+from src.shared.messenger.changes import TelegramChangeStatus
+from src.shared.messenger.mutations import TelegramMutation
+from src.shared.messenger.webhooks import WebhookSecret
 
 
 class TelegramWebhookGateway:
@@ -32,26 +33,43 @@ class TelegramWebhookGateway:
         return WebhookMapper.observation(info)
 
     async def register(
-        self, access: TelegramBotAccess, data: TelegramWebhookRegistration
-    ) -> bool:
-        """Send native SetWebhook for the selected bot."""
-        result = await self._request(
-            access,
+        self, access: TelegramBotAccess, target: WebhookTarget
+    ) -> TelegramChangeStatus:
+        """Set the desired callback while preserving pending Telegram updates.
+
+        Args:
+            access: Confirmed bot credential.
+            target: Callback, update types and optional operator secret.
+        Returns:
+            The response classification for this operation.
+        """
+        secret = (
+            WebhookSecret.derive(access.token.get_secret_value())
+            if target.secret is None
+            else target.secret.get_secret_value()
+        )
+        result = await TelegramMutation.apply(
+            Bot(access.token.get_secret_value(), session=self.session),
             SetWebhook(
-                url=str(data.url),
-                allowed_updates=sorted(
-                    update.value for update in data.allowed_updates
-                ),
-                secret_token=data.secret_token.get_secret_value(),
+                url=target.url,
+                allowed_updates=list(target.allowed_updates),
+                secret_token=secret,
                 drop_pending_updates=False,
             ),
         )
         return result
 
-    async def remove(self, access: TelegramBotAccess) -> bool:
-        """Send native DeleteWebhook for the selected bot."""
-        result = await self._request(
-            access, DeleteWebhook(drop_pending_updates=False)
+    async def remove(self, access: TelegramBotAccess) -> TelegramChangeStatus:
+        """Remove the callback while preserving pending Telegram updates.
+
+        Args:
+            access: Confirmed bot credential.
+        Returns:
+            The response classification for this operation.
+        """
+        result = await TelegramMutation.apply(
+            Bot(access.token.get_secret_value(), session=self.session),
+            DeleteWebhook(drop_pending_updates=False),
         )
         return result
 
@@ -60,7 +78,7 @@ class TelegramWebhookGateway:
     ) -> T:
         bot = Bot(access.token.get_secret_value(), session=self.session)
         try:
-            result = await bot(operation)
+            result = await bot(operation, request_timeout=10)
         except (ClientDecodeError, TelegramNetworkError, TelegramServerError):
             raise TelegramWebhookError(
                 message="Telegram webhook outcome is unconfirmed",

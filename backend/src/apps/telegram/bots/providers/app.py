@@ -1,10 +1,11 @@
-from dishka import Provider, Scope, provide
+from dishka import Provider, Scope, alias, provide
 
 from src.apps.telegram.bots.app.executions.registration import (
     BotRegistrationExecution,
 )
 from src.apps.telegram.bots.app.interfaces.accounts import (
     ITelegramAccountGateway,
+    ITelegramCredentials,
 )
 from src.apps.telegram.bots.app.interfaces.registration import (
     IBotRegistrationExecution,
@@ -25,6 +26,9 @@ class TelegramBotAppProvider(Provider):
 
     gateway = provide(TelegramAccountGateway, provides=ITelegramAccountGateway)
     credentials = provide(TelegramCredentials)
+    credential_codec = alias(
+        TelegramCredentials, provides=ITelegramCredentials
+    )
     probe = provide(TelegramBotProbe)
     execution = provide(
         BotRegistrationExecution, provides=IBotRegistrationExecution

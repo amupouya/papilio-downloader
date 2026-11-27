@@ -43,8 +43,36 @@ class TelegramBots(Checks[TelegramBotModel]):
 
     @transactional
     async def access(self, id: int) -> TelegramBotAccess:
-        """Materialize the credential for an authorized operation."""
+        """Materialize a required bot credential.
+
+        Args:
+            id: Local bot ID.
+        Returns:
+            The decrypted bot access for this operation.
+        Raises:
+            NotFoundException: The bot does not exist.
+            TelegramAccountError: The stored credential could not be opened.
+        """
         record = await self.get(id)
+        return self._materialize_access(record)
+
+    @transactional
+    async def find_access(self, id: int) -> TelegramBotAccess | None:
+        """Materialize a bot credential when the local record exists.
+
+        Args:
+            id: Local bot ID.
+        Returns:
+            The decrypted bot access or None when no record matches.
+        Raises:
+            TelegramAccountError: The stored credential could not be opened.
+        """
+        record = await self.records.get_by_id(id)
+        return None if record is None else self._materialize_access(record)
+
+    def _materialize_access(
+        self, record: TelegramBotModel
+    ) -> TelegramBotAccess:
         return TelegramBotAccess(
             self.credentials.open(record.ciphertext), record.owner_telegram_id
         )

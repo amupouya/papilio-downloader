@@ -4,7 +4,7 @@ from aiogram.types import MessageEntity
 
 from src.apps.telegram_ui.interaction.domain.search import SearchResult
 from src.apps.telegram_ui.interaction.tg.presentation import SearchCard
-from src.apps.telegram_ui.updates.domain.secret import WebhookSecret
+from src.shared.messenger.webhooks import WebhookSecret
 
 pytestmark = pytest.mark.unit
 
