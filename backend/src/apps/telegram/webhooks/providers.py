@@ -12,16 +12,22 @@ from src.apps.telegram.webhooks.app.interfaces.changes import (
     IWebhookChangePipeline,
     IWebhookChangeRepository,
 )
+from src.apps.telegram.webhooks.app.interfaces.observations import (
+    ITelegramWebhookReader,
+    IWebhookObservationQuery,
+)
 from src.apps.telegram.webhooks.app.interfaces.registration import (
     ITelegramWebhookGateway,
-    ITelegramWebhooks,
 )
 from src.apps.telegram.webhooks.app.pipelines.changes import (
     WebhookChangePipeline,
 )
+from src.apps.telegram.webhooks.app.queries.observations import (
+    WebhookObservationQuery,
+)
 from src.apps.telegram.webhooks.app.services.changes import WebhookChanges
-from src.apps.telegram.webhooks.app.services.registration import (
-    TelegramWebhooks,
+from src.apps.telegram.webhooks.infra.aiogram.observations import (
+    TelegramWebhookReader,
 )
 from src.apps.telegram.webhooks.infra.aiogram.registration import (
     TelegramWebhookGateway,
@@ -35,6 +41,7 @@ class TelegramWebhookAppProvider(Provider):
     scope = Scope.APP
 
     gateway = provide(TelegramWebhookGateway, provides=ITelegramWebhookGateway)
+    reader = provide(TelegramWebhookReader, provides=ITelegramWebhookReader)
     execution = provide(
         WebhookChangeExecution, provides=IWebhookChangeExecution
     )
@@ -44,7 +51,9 @@ class TelegramWebhookAppProvider(Provider):
 class TelegramWebhookRequestProvider(Provider):
     scope = Scope.REQUEST
 
-    observation = provide(TelegramWebhooks, provides=ITelegramWebhooks)
+    observation = provide(
+        WebhookObservationQuery, provides=IWebhookObservationQuery
+    )
     repository = provide(
         WebhookChangeRepository, provides=IWebhookChangeRepository
     )

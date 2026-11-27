@@ -90,6 +90,7 @@ class BotPeer:
     packs: dict[str, str] = field(default_factory=dict)
     calls: list[tuple[int, str]] = field(default_factory=list)
     unavailable: set[str] = field(default_factory=set)
+    rejected: set[str] = field(default_factory=set)
     channels: dict[str, int] = field(default_factory=dict)
     channel_status: dict[tuple[int, int], str] = field(default_factory=dict)
     membership_reads: list[tuple[int, int]] = field(default_factory=list)
@@ -105,7 +106,7 @@ class BotPeer:
                 {"ok": False, "error_code": 500, "description": token},
                 status=500,
             )
-        if token.endswith("invalid"):
+        if method in self.rejected or token.endswith("invalid"):
             return web.json_response(
                 {"ok": False, "error_code": 401, "description": token},
                 status=401,
