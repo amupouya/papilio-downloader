@@ -6,6 +6,7 @@ from fastapi import (
     Depends,
     Form,
     HTTPException,
+    Path,
     Response,
     UploadFile,
 )
@@ -26,6 +27,7 @@ from src.apps.telegram.emoji.domain.dtos.sets import (
     SetName,
     SetTitle,
 )
+from src.apps.telegram.emoji.domain.results.sets import EmojiPreview
 from src.apps.telegram.emoji.domain.standard import StandardEmoji
 from src.apps.telegram.emoji.routers.schemas.changes import EmojiChangeOutput
 from src.apps.telegram.emoji.routers.schemas.sets import (
@@ -70,13 +72,33 @@ async def get_preview(
     name: SetName,
     item: ValueType,
     emoji: FromDishka[ITelegramEmoji],
+    motion: bool = False,
 ) -> Response:
-    """Serve only the thumbnail belonging to the named set and item."""
-    preview = await emoji.preview(bot_id, name, item)
+    """Serve a thumbnail or animation belonging to the named set and item."""
+    preview = await emoji.preview(bot_id, name, item, motion=motion)
+    return emoji_response(preview)
+
+
+@router.get("/bots/{bot_id:int}/emoji/custom/{emoji_id}/preview")
+async def get_custom_preview(
+    bot_id: IdType,
+    emoji_id: Annotated[str, Path(pattern=r"^[0-9]{1,20}$")],
+    emoji: FromDishka[ITelegramEmoji],
+) -> Response:
+    """Preview an existing custom emoji by its Telegram identity."""
+    preview = await emoji.preview_custom(bot_id, emoji_id)
+    return emoji_response(preview)
+
+
+def emoji_response(preview: EmojiPreview) -> Response:
+    """Serve scoped Telegram media with a verified file signature."""
     return Response(
         preview.data,
         media_type=preview.media_type,
-        headers={"X-Content-Type-Options": "nosniff"},
+        headers={
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "no-store",
+        },
     )
 
 

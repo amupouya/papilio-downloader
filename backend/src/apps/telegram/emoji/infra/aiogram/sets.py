@@ -1,8 +1,17 @@
+from collections.abc import Buffer
+from io import BytesIO
+
 from aiogram import Bot
 from aiogram.client.session.base import BaseSession
 from aiogram.exceptions import ClientDecodeError, TelegramAPIError
-from aiogram.methods import AddStickerToSet, CreateNewStickerSet, GetStickerSet
+from aiogram.methods import (
+    AddStickerToSet,
+    CreateNewStickerSet,
+    GetCustomEmojiStickers,
+    GetStickerSet,
+)
 from aiogram.methods.base import TelegramMethod
+from aiogram.types import Sticker
 from aiohttp import ClientError
 from papilio.errors.exceptions import NotFoundException
 
@@ -30,20 +39,33 @@ class TelegramEmojiGateway:
         return EmojiSetMapper.result(result)
 
     async def preview(
-        self, access: TelegramBotAccess, name: str, item: str
+        self,
+        access: TelegramBotAccess,
+        name: str,
+        item: str,
+        *,
+        motion: bool = False,
     ) -> EmojiPreview:
-        """Download a set member's thumbnail through the shared SDK session."""
+        """Resolve a preview through the bot's authorized sticker set.
+
+        Args:
+            access: Credential for the selected Telegram bot.
+            name: Set short name.
+            item: Stable public ID of one sticker in that set.
+            motion: Prefer original animated or video content.
+        Returns:
+            A preview with a verified file signature.
+        Raises:
+            NotFoundException: The sticker does not belong to this set.
+            TelegramEmojiError: The provider did not supply usable bytes.
+        """
         bot = self._bot(access)
         pack = await self._request(bot, GetStickerSet(name=name))
-        thumbnail = next(
-            (
-                sticker.thumbnail
-                for sticker in pack.stickers
-                if sticker.file_unique_id == item
-            ),
+        sticker = next(
+            (value for value in pack.stickers if value.file_unique_id == item),
             None,
         )
-        if thumbnail is None:
+        if sticker is None:
             raise NotFoundException(
                 message="Telegram emoji preview is unavailable",
                 message_code="telegram_emoji_preview_not_found",
@@ -51,19 +73,83 @@ class TelegramEmojiGateway:
                 identifier="id",
                 identifier_value=item,
             )
+        result = await self._preview_sticker(bot, sticker, motion=motion)
+        if result is None:
+            raise self._provider_error()
+        return result
+
+    async def preview_custom(
+        self, access: TelegramBotAccess, id: str
+    ) -> EmojiPreview:
+        """Resolve one custom emoji directly through the selected bot.
+
+        Args:
+            access: Credential of the bot selected by the administrator.
+            id: Exact configured Telegram custom emoji ID.
+        Returns:
+            Original motion or a usable static preview.
+        Raises:
+            NotFoundException: Telegram did not return the requested emoji.
+            TelegramEmojiError: The returned emoji has no usable media.
+        """
+        bot = self._bot(access)
+        found = await self._request(
+            bot, GetCustomEmojiStickers(custom_emoji_ids=[id])
+        )
+        sticker = next(
+            (item for item in found if item.custom_emoji_id == id), None
+        )
+        if sticker is None:
+            raise NotFoundException(
+                message="Telegram custom emoji is unavailable",
+                message_code="telegram_emoji_preview_not_found",
+                entity="TelegramEmoji",
+                identifier="id",
+                identifier_value=id,
+            )
+        result = await self._preview_sticker(bot, sticker, motion=True)
+        if result is None:
+            raise self._provider_error()
+        return result
+
+    async def _preview_sticker(
+        self, bot: Bot, sticker: Sticker, *, motion: bool
+    ) -> EmojiPreview | None:
+        declared = None
+        if sticker.is_video:
+            declared = "video/webm"
+        elif sticker.is_animated:
+            declared = "application/x-tgsticker"
+        result = None
+        if (motion and declared is not None) or sticker.thumbnail is None:
+            result = await self._download_preview(
+                bot, sticker.file_id, declared
+            )
+        if result is None and sticker.thumbnail is not None:
+            result = await self._download_preview(
+                bot, sticker.thumbnail.file_id, None
+            )
+        return result
+
+    async def _download_preview(
+        self, bot: Bot, file_id: str, motion_type: str | None
+    ) -> EmojiPreview | None:
+        result = None
         try:
-            stream = await bot.download(thumbnail)
+            with PreviewBuffer() as destination:
+                await bot.download(file_id, destination=destination, timeout=8)
+                result = EmojiAssetMapper.preview(
+                    destination.getvalue(), motion_type
+                )
         except (
             TelegramAPIError,
             ClientDecodeError,
             ClientError,
             TimeoutError,
+            ValueError,
         ):
-            raise self._provider_error() from None
-        data = stream.read() if stream is not None else b""
-        result = EmojiAssetMapper.preview(data)
-        if result is None:
-            raise self._provider_error()
+            # The caller may still be able to use the thumbnail.
+            pass
         return result
 
     async def create_set(
@@ -117,3 +203,13 @@ class TelegramEmojiGateway:
         except (TelegramAPIError, ClientDecodeError):
             raise self._provider_error() from None
         return result
+
+
+class PreviewBuffer(BytesIO):
+    limit = 512 * 1024
+
+    def write(self, data: Buffer, /) -> int:
+        """Reject previews larger than the accepted Telegram image size."""
+        if self.tell() + memoryview(data).nbytes > self.limit:
+            raise ValueError("Telegram emoji preview is too large")
+        return super().write(data)

@@ -84,6 +84,7 @@ async def prepare_bot(app: FastAPI, token: str) -> int:
 @dataclass
 class BotPeer:
     origin: str = ""
+    sticker_media: dict[str, tuple[str, bytes]] = field(default_factory=dict)
     premium: dict[int, bool] = field(default_factory=dict)
     hooks: dict[int, dict[str, str]] = field(default_factory=dict)
     packs: dict[str, str] = field(default_factory=dict)
@@ -186,19 +187,22 @@ class BotPeer:
         elif method == "getStickerSet":
             name = str(data["name"])
             kind = self.packs.get(name, "custom_emoji")
+            format, _ = self.sticker_media.get(name, ("static", b""))
             result = {
                 "name": name,
                 "title": "Test pack",
                 "sticker_type": kind,
                 "stickers": [
                     {
-                        "file_id": "private-sticker-file",
+                        "file_id": "private-sticker-" + name
+                        if format != "static"
+                        else "private-sticker-file",
                         "file_unique_id": "visible-item",
                         "type": kind,
                         "width": 100,
                         "height": 100,
-                        "is_animated": False,
-                        "is_video": False,
+                        "is_animated": format == "tgs",
+                        "is_video": format == "webm",
                         "emoji": "✅",
                         "custom_emoji_id": "7788",
                         "thumbnail": {
@@ -210,12 +214,36 @@ class BotPeer:
                     }
                 ],
             }
+        elif method == "getCustomEmojiStickers":
+            (custom_id,) = json.loads(str(data["custom_emoji_ids"]))
+            result = (
+                [
+                    {
+                        "file_id": "private-sticker-preview_tgs",
+                        "file_unique_id": "visible-item",
+                        "type": "custom_emoji",
+                        "width": 100,
+                        "height": 100,
+                        "is_animated": True,
+                        "is_video": False,
+                        "custom_emoji_id": custom_id,
+                    }
+                ]
+                if custom_id == "7788"
+                else []
+            )
         elif method == "getFile":
-            assert data["file_id"] == "thumb-id"
+            file_id = str(data["file_id"])
+            if file_id == "thumb-id":
+                path = "preview.png"
+            else:
+                assert file_id.startswith("private-sticker-")
+                path = file_id.removeprefix("private-sticker-")
+                assert path in self.sticker_media
             result = {
-                "file_id": "thumb-id",
+                "file_id": file_id,
                 "file_unique_id": "thumb-key",
-                "file_path": "preview.png",
+                "file_path": path,
             }
         elif method == "addStickerToSet":
             sticker = json.loads(str(data["sticker"]))
@@ -256,7 +284,11 @@ async def bot_peer() -> AsyncGenerator[BotPeer]:
     telegram.router.add_post("/bot{token}/{method}", peer.request)
 
     async def image(request: web.Request) -> web.Response:
-        assert request.match_info["file"] == "preview.png"
+        path = request.match_info["file"]
+        if path in peer.sticker_media:
+            _, data = peer.sticker_media[path]
+            return web.Response(body=data)
+        assert path == "preview.png"
         if "preview" in peer.unavailable:
             return web.Response(status=502)
         return web.Response(

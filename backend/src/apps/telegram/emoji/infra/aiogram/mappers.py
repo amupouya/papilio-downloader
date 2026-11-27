@@ -19,8 +19,17 @@ class EmojiAssetMapper:
         )
 
     @staticmethod
-    def preview(data: bytes) -> EmojiPreview | None:
-        """Identify the format of Telegram's returned thumbnail."""
+    def preview(
+        data: bytes, motion_type: str | None = None
+    ) -> EmojiPreview | None:
+        """Classify trusted Telegram bytes against the selected media kind.
+
+        Args:
+            data: Bounded bytes from Telegram.
+            motion_type: The original media type declared by the sticker.
+        Returns:
+            A scoped preview, or None if the format could not be recognized.
+        """
         result = None
         if data.startswith(b"\xff\xd8\xff"):
             result = EmojiPreview(data, "image/jpeg")
@@ -28,6 +37,14 @@ class EmojiAssetMapper:
             result = EmojiPreview(data, "image/webp")
         elif data.startswith(b"\x89PNG\r\n\x1a\n"):
             result = EmojiPreview(data, "image/png")
+        elif motion_type == "video/webm" and data.startswith(
+            b"\x1a\x45\xdf\xa3"
+        ):
+            result = EmojiPreview(data, motion_type)
+        elif motion_type == "application/x-tgsticker" and data.startswith(
+            b"\x1f\x8b"
+        ):
+            result = EmojiPreview(data, motion_type)
         return result
 
 
@@ -44,7 +61,7 @@ class EmojiSetMapper:
                     item.file_unique_id,
                     item.emoji,
                     item.custom_emoji_id,
-                    item.thumbnail is not None,
+                    True,
                 )
                 for item in source.stickers
             ),

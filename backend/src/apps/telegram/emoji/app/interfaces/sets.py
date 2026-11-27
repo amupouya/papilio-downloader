@@ -10,8 +10,10 @@ class ITelegramEmoji(Protocol):
     async def get_set(self, bot_id: int, name: str) -> EmojiSet: ...
 
     async def preview(
-        self, bot_id: int, name: str, item: str
+        self, bot_id: int, name: str, item: str, *, motion: bool = False
     ) -> EmojiPreview: ...
+
+    async def preview_custom(self, bot_id: int, id: str) -> EmojiPreview: ...
 
 
 class ITelegramEmojiGateway(Protocol):
@@ -20,7 +22,16 @@ class ITelegramEmojiGateway(Protocol):
     ) -> EmojiSet: ...
 
     async def preview(
-        self, access: TelegramBotAccess, name: str, item: str
+        self,
+        access: TelegramBotAccess,
+        name: str,
+        item: str,
+        *,
+        motion: bool = False,
+    ) -> EmojiPreview: ...
+
+    async def preview_custom(
+        self, access: TelegramBotAccess, id: str
     ) -> EmojiPreview: ...
 
     async def create_set(
