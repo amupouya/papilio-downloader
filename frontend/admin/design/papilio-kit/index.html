@@ -93,10 +93,10 @@
       </div>
     </section>
 
-    <section id="icons" aria-labelledby="icons-title">
+    <section id="icons" class="icon-section" aria-labelledby="icons-title">
       <header class="section-heading">
         <span class="section-no" aria-hidden="true">۰۲</span>
-        <div><h2 id="icons-title">آیکون‌های کاربردی</h2><p>۲۰ آیکون از Lucide برای جریان دانلود، رسانه، وضعیت‌ها و مدیریت پنل.</p></div>
+        <div><h2 id="icons-title">آیکون‌های کاربردی</h2><p>۲۰ طرح دورنگ برای دانلود، رسانه، وضعیت‌ها و مدیریت پنل.</p></div>
       </header>
       <div class="section-tools">
         <fieldset class="scale-control">
@@ -107,9 +107,22 @@
             <label><input type="radio" name="size" value="32"><span>32</span></label>
           </div>
         </fieldset>
+        <fieldset class="scale-control">
+          <legend>زمینه</legend>
+          <div class="scale-options">
+            <label><input type="radio" name="icon-theme" value="light" checked><span>روشن</span></label>
+            <label><input type="radio" name="icon-theme" value="dark"><span>تیره</span></label>
+          </div>
+        </fieldset>
         <a class="small-link" href="./icons/sprite.svg" download>دریافت مجموعهٔ یکپارچهٔ SVG</a>
       </div>
-      <div id="icon-grid" class="icon-grid" aria-label="آیکون‌های پاپیلیو"></div>
+      <div class="icon-surfaces">
+        <div class="icon-demo">
+          <h3>در اندازهٔ واقعی کنترل</h3>
+          <ul id="icon-examples" aria-label="نمونه‌های نمایشی"></ul>
+        </div>
+        <div id="icon-grid" class="icon-grid" aria-label="آیکون‌های پاپیلیو"></div>
+      </div>
     </section>
 
     <section id="motion" aria-labelledby="motion-title">

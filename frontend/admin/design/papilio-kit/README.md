@@ -6,10 +6,14 @@ assets. The kit is self-contained. The admin application does not import it.
 | Folder | Contents |
 | --- | --- |
 | `mark/` | Three Papilio mark studies, each with dark and inverse artwork. |
-| `icons/` | 20 [Lucide SVGs](icons/SOURCES.md) and a `currentColor` symbol sprite. |
+| `icons/` | 20 two-tone SVGs and a themeable 24 × 24 symbol sprite. |
 | `favicon/` | Each study includes SVG, ICO (16, 32, 48 px) and PNG (180, 192, 512 px). |
 | `motion/` | Five lightweight SVG animations with static frames for reduced motion. |
 | `photos/` | An 840 × 1050 editorial photograph, optimized as WebP. |
+
+The icon outlines follow `currentColor`. Theme the secondary fill with
+`--papilio-icon-tone` and `--papilio-icon-tint`. The preview shows the
+same symbols on light and dark surfaces and at 16, 24 and 32 pixels.
 
 The motion studies illustrate stages, not progress data. Each SVG can be
 previewed on its own and needs no fonts, libraries or network requests. The
