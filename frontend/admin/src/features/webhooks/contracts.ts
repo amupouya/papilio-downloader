@@ -7,8 +7,14 @@ export type WebhookObservation = {
   lastErrorAt: string | null
 }
 
+export type WebhookChange = {
+  id: number
+  status: 'queued' | 'running' | 'applied' | 'rejected' | 'unconfirmed'
+}
+
 export type WebhookGateway = {
+  change: (botId: number, id: number) => Promise<WebhookChange>
   observe: (botId: number) => Promise<WebhookObservation>
-  registerInbox: (botId: number, baseUrl: string) => Promise<void>
-  remove: (botId: number) => Promise<void>
+  registerInbox: (botId: number, baseUrl: string) => Promise<WebhookChange>
+  remove: (botId: number) => Promise<WebhookChange>
 }

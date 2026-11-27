@@ -20,7 +20,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ close: []; restoreFocus: [] }>()
 const copy = computed(() => webhookCopy[props.locale])
-const { observation, issue, notice, reading, writing, refresh, save, remove } =
+const { observation, issue, notice, pending, reading, writing, refresh, save, remove } =
   useWebhookManagement(props.botId, props.gateway)
 const baseUrl = ref('')
 const invalid = ref(false)
@@ -97,6 +97,7 @@ async function finishRemoval() {
         </header>
 
         <p v-if="notice" class="webhook-notice" role="status">{{ copy[notice] }}</p>
+        <p v-if="pending" class="webhook-muted" role="status">{{ copy.queuedChange }}</p>
         <p v-if="issue" class="webhook-alert" role="alert">{{ copy[issue] }}</p>
         <div class="webhook-summary">
           <p v-if="reading" class="webhook-muted" role="status">{{ copy.checking }}</p>
@@ -107,7 +108,7 @@ async function finishRemoval() {
           </UiButton>
         </div>
 
-        <form v-if="observation && !confirming" class="webhook-form" novalidate @submit.prevent="submit">
+        <form v-if="observation && !confirming && !pending" class="webhook-form" novalidate @submit.prevent="submit">
           <UiTextField
             id="webhook-base-url" ref="field" v-model="baseUrl" type="url" direction="ltr" autocomplete="off"
             :label="copy.baseUrl" :hint="copy.baseUrlHint" :error="invalid ? copy.formatError : undefined"

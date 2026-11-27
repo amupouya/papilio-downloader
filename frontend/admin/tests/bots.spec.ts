@@ -244,6 +244,7 @@ async function showWebhook(page: Page) {
 
 test('registers the selected bot’s managed webhook and reads back its actual status', async ({ page }) => {
   let registered = false
+  let allowConfirmation = false
   let changes = 0
   const path = `/api/admin/telegram/bots/${storedBot.id}/webhook`
   await page.route(url => url.pathname === path || url.pathname === path + '/inbox', async (route) => {
@@ -253,13 +254,18 @@ test('registers the selected bot’s managed webhook and reads back its actual s
       expect(new URL(request.url()).pathname).toBe(path + '/inbox')
       expect(request.postDataJSON()).toEqual({ base_url: 'https://edge.example.test/bot' })
       changes++
-      registered = true
-      await route.fulfill({ status: 204 })
+      await route.fulfill({ status: 202, json: { success: true, data: { id: 71, status: 'queued' } } })
     } else {
       expect(request.method()).toBe('GET')
       expect(new URL(request.url()).pathname).toBe(path)
       await route.fulfill({ json: { success: true, data: registered ? registeredWebhook : noWebhook } })
     }
+  })
+  await page.route(`**${path}/changes/71`, (route) => {
+    registered = allowConfirmation
+    return route.fulfill({ json: {
+      success: true, data: { id: 71, status: registered ? 'applied' : 'running' },
+    } })
   })
   const { dialog, trigger } = await showWebhook(page)
   await expect(dialog.getByText('Not registered', { exact: true })).toBeVisible()
@@ -271,6 +277,9 @@ test('registers the selected bot’s managed webhook and reads back its actual s
 
   await address.fill('https://edge.example.test/bot')
   await dialog.getByRole('button', { name: 'Register webhook', exact: true }).click()
+  await expect(dialog.getByText('Waiting for Telegram to apply the change…')).toBeVisible()
+  await expect(dialog.getByText('Telegram accepted the webhook registration.')).toHaveCount(0)
+  allowConfirmation = true
   await expect(dialog.getByText('edge.example.test', { exact: true })).toBeVisible()
   await expect(dialog.getByText('Registered', { exact: true })).toBeVisible()
   await expect(dialog.getByText('3', { exact: true })).toBeVisible()
@@ -285,7 +294,7 @@ test('requires confirmation for deletion and displays pending updates without a 
     if (route.request().method() === 'DELETE') {
       expect(route.request().postData()).toBeNull()
       removals++
-      await route.fulfill({ status: 204 })
+      await route.fulfill({ status: 202, json: { success: true, data: { id: 72, status: 'queued' } } })
     } else {
       await route.fulfill({ json: {
         success: true,
@@ -293,6 +302,8 @@ test('requires confirmation for deletion and displays pending updates without a 
       } })
     }
   })
+  await page.route(`**/api/admin/telegram/bots/${storedBot.id}/webhook/changes/72`, (route) =>
+    route.fulfill({ json: { success: true, data: { id: 72, status: 'applied' } } }))
   const { dialog } = await showWebhook(page)
   await dialog.getByRole('button', { name: 'Remove webhook', exact: true }).click()
   expect(removals).toBe(0)
@@ -309,13 +320,13 @@ test('does not repeat an unconfirmed edit and reads status before allowing anoth
   await page.route(url => url.pathname === path || url.pathname === path + '/inbox', async (route) => {
     if (route.request().method() === 'PUT') {
       changes++
-      await route.fulfill({ status: 502, json: {
-        success: false, error: { message_code: 'telegram_webhook_unconfirmed' },
-      } })
+      await route.fulfill({ status: 202, json: { success: true, data: { id: 73, status: 'queued' } } })
     } else {
       await route.fulfill({ json: { success: true, data: changes ? registeredWebhook : noWebhook } })
     }
   })
+  await page.route(`**${path}/changes/73`, (route) =>
+    route.fulfill({ json: { success: true, data: { id: 73, status: 'unconfirmed' } } }))
   const { dialog } = await showWebhook(page)
   await expect(dialog.getByText('Not registered', { exact: true })).toBeVisible()
   await dialog.getByLabel('HTTPS base URL', { exact: true }).fill('https://edge.example.test')
@@ -337,13 +348,15 @@ test('keeps an accepted change separate from a failed status refresh', async ({ 
       expect(changed).toBe(false)
       changed = true
       canRead = false
-      await route.fulfill({ status: 204 })
+      await route.fulfill({ status: 202, json: { success: true, data: { id: 74, status: 'queued' } } })
     } else if (canRead) {
       await route.fulfill({ json: { success: true, data: changed ? registeredWebhook : noWebhook } })
     } else {
       await route.fulfill({ status: 502, json: { success: false } })
     }
   })
+  await page.route(`**${path}/changes/74`, (route) =>
+    route.fulfill({ json: { success: true, data: { id: 74, status: 'applied' } } }))
   const { dialog } = await showWebhook(page)
   await dialog.getByLabel('HTTPS base URL', { exact: true }).fill('https://edge.example.test')
   await dialog.getByRole('button', { name: 'Register webhook', exact: true }).click()

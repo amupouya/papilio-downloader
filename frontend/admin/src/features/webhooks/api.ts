@@ -1,6 +1,6 @@
 import { AdminHttpError, isRecord } from '../../shared/http/admin'
 import type { AdminRequest } from '../../shared/http/admin'
-import type { WebhookGateway, WebhookObservation } from './contracts'
+import type { WebhookChange, WebhookGateway, WebhookObservation } from './contracts'
 
 function path(botId: number): `/telegram/bots/${number}/webhook` {
   return `/telegram/bots/${botId}/webhook`
@@ -32,21 +32,43 @@ function readObservation(data: unknown): WebhookObservation {
   }
 }
 
+function readChange(data: unknown): WebhookChange {
+  if (!isRecord(data) || !isCount(data.id) || data.id === 0) throw new AdminHttpError(502)
+  const { status } = data
+  if (status !== 'queued' && status !== 'running' && status !== 'applied'
+    && status !== 'rejected' && status !== 'unconfirmed') throw new AdminHttpError(502)
+  return { id: data.id, status }
+}
+
+function readAcceptance(data: unknown): WebhookChange {
+  const change = readChange(data)
+  if (change.status !== 'queued') throw new AdminHttpError(502)
+  return change
+}
+
 export function createWebhookGateway(request: AdminRequest): WebhookGateway {
   return {
     async observe(botId) {
       const response = await request(path(botId))
       return readObservation(response.data)
     },
+    async change(botId, id) {
+      const response = await request(`${path(botId)}/changes/${id}`)
+      const change = readChange(response.data)
+      if (change.id !== id) throw new AdminHttpError(502)
+      return change
+    },
     async registerInbox(botId, baseUrl) {
-      await request(`${path(botId)}/inbox`, {
+      const response = await request(`${path(botId)}/inbox`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ base_url: baseUrl }),
       })
+      return readAcceptance(response.data)
     },
     async remove(botId) {
-      await request(path(botId), { method: 'DELETE' })
+      const response = await request(path(botId), { method: 'DELETE' })
+      return readAcceptance(response.data)
     },
   }
 }
