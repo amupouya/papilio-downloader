@@ -115,11 +115,10 @@ class TelegramEmojiGateway:
     async def _preview_sticker(
         self, bot: Bot, sticker: Sticker, *, motion: bool
     ) -> EmojiPreview | None:
-        declared = None
-        if sticker.is_video:
-            declared = "video/webm"
-        elif sticker.is_animated:
-            declared = "application/x-tgsticker"
+        declared = {
+            "webm": "video/webm",
+            "tgs": "application/x-tgsticker",
+        }.get(EmojiAssetMapper.format(sticker))
         result = None
         if (motion and declared is not None) or sticker.thumbnail is None:
             result = await self._download_preview(

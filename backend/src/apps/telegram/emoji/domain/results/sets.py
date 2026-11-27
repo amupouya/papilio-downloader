@@ -1,4 +1,7 @@
 from dataclasses import dataclass
+from typing import Literal
+
+type EmojiMediaFormat = Literal["static", "tgs", "webm"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -7,6 +10,7 @@ class EmojiSetItem:
     emoji: str | None
     custom_emoji_id: str | None
     preview_available: bool
+    format: EmojiMediaFormat
 
 
 @dataclass(frozen=True, slots=True)

@@ -1,5 +1,7 @@
 from papilio.schemas.outputs import BaseOutput
 
+from src.apps.telegram.emoji.domain.results.sets import EmojiMediaFormat
+
 
 class StandardEmojiOutput(BaseOutput):
     choices: tuple[str, ...]
@@ -10,6 +12,7 @@ class EmojiSetItemOutput(BaseOutput):
     emoji: str | None
     custom_emoji_id: str | None
     preview_available: bool
+    format: EmojiMediaFormat
 
 
 class EmojiSetOutput(BaseOutput):

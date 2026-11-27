@@ -1,7 +1,8 @@
-from aiogram.types import BufferedInputFile, InputSticker, StickerSet
+from aiogram.types import BufferedInputFile, InputSticker, Sticker, StickerSet
 
 from src.apps.telegram.emoji.domain.dtos.sets import EmojiAsset
 from src.apps.telegram.emoji.domain.results.sets import (
+    EmojiMediaFormat,
     EmojiPreview,
     EmojiSet,
     EmojiSetItem,
@@ -9,6 +10,16 @@ from src.apps.telegram.emoji.domain.results.sets import (
 
 
 class EmojiAssetMapper:
+    @staticmethod
+    def format(sticker: Sticker) -> EmojiMediaFormat:
+        """Identify the native media format of a Telegram sticker."""
+        result: EmojiMediaFormat = "static"
+        if sticker.is_video:
+            result = "webm"
+        elif sticker.is_animated:
+            result = "tgs"
+        return result
+
     @staticmethod
     def sticker(asset: EmojiAsset) -> InputSticker:
         """Build the SDK's static sticker payload."""
@@ -62,6 +73,7 @@ class EmojiSetMapper:
                     item.emoji,
                     item.custom_emoji_id,
                     True,
+                    EmojiAssetMapper.format(item),
                 )
                 for item in source.stickers
             ),

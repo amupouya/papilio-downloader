@@ -27,6 +27,10 @@ async def test_preview_serves_original_motion_with_scoped_thumbnail_fallback(
     ):
         name = "preview_" + format
         bot_peer.sticker_media[name] = (format, data)
+        pack = await client.get(f"{root}/{name}", headers=headers)
+        assert pack.status_code == 200
+        (item,) = pack.json()["data"]["items"]
+        assert item["format"] == format
         url = f"{root}/{name}/previews/visible-item"
         assert (
             await client.get(url, params={"motion": "true"})
