@@ -1,6 +1,5 @@
 from aiogram import Bot
 from aiogram.enums import MessageEntityType, ParseMode
-from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import CommandObject
 from aiogram.types import (
     CallbackQuery,
@@ -12,6 +11,7 @@ from dishka.integrations.aiogram import FromDishka, inject
 from pydantic import ValidationError
 
 from src.apps.core.downloader.links.domain.errors import LinkError
+from src.apps.core.storage.files.app.interfaces.downloads import IFileDownload
 from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
 from src.apps.core.users.profiles.app.interfaces.queries import IUserProfiles
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
@@ -37,6 +37,7 @@ from src.apps.telegram_ui.interaction.tg.bindings import (
     ProviderPick,
     ResultPick,
 )
+from src.apps.telegram_ui.interaction.tg.cover import send_cover
 from src.apps.telegram_ui.interaction.tg.ownership import private_message
 from src.apps.telegram_ui.interaction.tg.presentation import (
     DeliveryCard,
@@ -46,13 +47,10 @@ from src.apps.telegram_ui.interaction.tg.presentation import (
 from src.apps.telegram_ui.interaction.tg.promotions import PromotionCard
 
 
-async def show_home(message: Message, home: Home) -> None:
-    if home.cover:
-        try:
-            await message.answer_photo(home.cover)
-        except TelegramBadRequest:
-            # A removed remote cover should not hide navigation.
-            pass
+async def show_home(
+    message: Message, home: Home, downloads: IFileDownload
+) -> None:
+    await send_cover(message, home, downloads)
     await message.answer(
         Menu.text(home),
         parse_mode=ParseMode.HTML,
@@ -140,6 +138,7 @@ async def start(
     local_bot_id: int,
     starts: FromDishka[IUserStart],
     home: FromDishka[ITelegramHome],
+    downloads: FromDishka[IFileDownload],
 ) -> None:
     user = message.from_user
     if user is None or user.is_bot or user.id != message.chat.id:
@@ -152,7 +151,7 @@ async def start(
             username=user.username,
         )
     )
-    await show_home(message, await home.read(local_bot_id))
+    await show_home(message, await home.read(local_bot_id), downloads)
 
 
 @inject
@@ -226,6 +225,7 @@ async def menu_action(
     local_bot_id: int,
     home: FromDishka[ITelegramHome],
     memberships: FromDishka[ITelegramMemberships],
+    downloads: FromDishka[IFileDownload],
 ) -> None:
     message = private_message(callback, bot)
     await callback.answer()
@@ -247,7 +247,7 @@ async def menu_action(
     else:
         view = await home.read(local_bot_id)
         if callback_data.action == "home":
-            await show_home(message, view)
+            await show_home(message, view, downloads)
         else:
             await message.answer(
                 Menu.help(view),

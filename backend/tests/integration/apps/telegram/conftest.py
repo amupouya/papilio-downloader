@@ -95,6 +95,7 @@ class BotPeer:
     channel_status: dict[tuple[int, int], str] = field(default_factory=dict)
     membership_reads: list[tuple[int, int]] = field(default_factory=list)
     replies: list[tuple[str, str, str]] = field(default_factory=list)
+    photos: list[bytes] = field(default_factory=list)
 
     async def request(self, request: web.Request) -> web.Response:
         token = request.match_info["token"]
@@ -153,6 +154,11 @@ class BotPeer:
             if status == "creator":
                 result["is_anonymous"] = False
         elif method in ("sendMessage", "sendPhoto"):
+            photo = str(data.get("photo", ""))
+            if photo.startswith("attach://"):
+                part = data[photo.removeprefix("attach://")]
+                assert isinstance(part, web.FileField)
+                self.photos.append(part.file.read())
             self.replies.append(
                 (
                     method,

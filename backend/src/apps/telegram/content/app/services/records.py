@@ -2,6 +2,7 @@ from papilio.infra.db.tools.decorators import transactional
 from papilio.tools.checks import Checks
 
 from src.apps.telegram.bots.app.interfaces.accounts import ITelegramBots
+from src.apps.telegram.content.app.interfaces.images import ITelegramImages
 from src.apps.telegram.content.app.interfaces.records import (
     ITelegramContentRecords,
 )
@@ -15,10 +16,14 @@ class TelegramContent(Checks[TelegramContentModel]):
     entity = "TelegramContent"
 
     def __init__(
-        self, records: ITelegramContentRecords, bots: ITelegramBots
+        self,
+        records: ITelegramContentRecords,
+        bots: ITelegramBots,
+        images: ITelegramImages,
     ) -> None:
         self.records = records
         self.bots = bots
+        self.images = images
 
     async def find_current(self, bot_id: int) -> TelegramContentModel | None:
         """Read optional design settings for the selected bot.
@@ -49,15 +54,17 @@ class TelegramContent(Checks[TelegramContentModel]):
         """Replace bot content independently of profile and button settings.
 
         Args:
-            data: Validated named texts and HTTPS image URLs.
+            data: Validated named texts and HTTPS or bot-owned image paths.
         Returns:
             The committed content record.
         """
         await self.bots.get(bot_id)
+        images = {key: str(url) for key, url in data.images.items()}
+        await self.images.check_paths(bot_id, list(images.values()))
         record = TelegramContentModel(
             bot_id=bot_id,
             texts=data.texts,
-            images={key: str(url) for key, url in data.images.items()},
+            images=images,
         )
         saved = await self.records.save(record)
         return saved

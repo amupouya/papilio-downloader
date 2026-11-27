@@ -1,5 +1,3 @@
-from collections.abc import AsyncGenerator
-
 from aiogram import Bot
 from aiogram.client.session.base import BaseSession
 from aiogram.exceptions import (
@@ -9,8 +7,6 @@ from aiogram.exceptions import (
     TelegramForbiddenError,
     TelegramRetryAfter,
 )
-from aiogram.types import InputFile
-from anyio.abc import ByteReceiveStream
 from papilio.errors.exceptions import NotFoundException
 
 from src.apps.core.storage.files.app.interfaces.downloads import IFileDownload
@@ -20,17 +16,7 @@ from src.apps.telegram_ui.deliveries.domain.results.records import (
     ReadyDelivery,
 )
 from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
-
-
-class TelegramFileInput(InputFile):
-    def __init__(self, filename: str, source: ByteReceiveStream) -> None:
-        super().__init__(filename=filename)
-        self.source = source
-
-    async def read(self, bot: Bot) -> AsyncGenerator[bytes]:
-        """Feed bounded plaintext chunks to aiogram without buffering files."""
-        async for chunk in self.source:
-            yield chunk
+from src.shared.messenger.input_files import TelegramFileInput
 
 
 class TelegramFileDelivery:

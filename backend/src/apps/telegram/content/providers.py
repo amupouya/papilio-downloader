@@ -1,10 +1,23 @@
 from dishka import Provider, Scope, provide
 
+from src.apps.telegram.content.app.commands.uploads import TelegramImageUpload
+from src.apps.telegram.content.app.interfaces.images import (
+    ITelegramImageRecords,
+    ITelegramImages,
+    ITelegramImageValidation,
+)
 from src.apps.telegram.content.app.interfaces.records import (
     ITelegramContent,
     ITelegramContentRecords,
 )
+from src.apps.telegram.content.app.services.images import TelegramImages
 from src.apps.telegram.content.app.services.records import TelegramContent
+from src.apps.telegram.content.infra.images.validation import (
+    TelegramPhotoValidation,
+)
+from src.apps.telegram.content.infra.pg.repositories.images import (
+    TelegramImageRepository,
+)
 from src.apps.telegram.content.infra.pg.repositories.records import (
     TelegramContentRepository,
 )
@@ -17,3 +30,13 @@ class TelegramContentProvider(Provider):
         TelegramContentRepository, provides=ITelegramContentRecords
     )
     content = provide(TelegramContent, provides=ITelegramContent)
+    image_records = provide(
+        TelegramImageRepository, provides=ITelegramImageRecords
+    )
+    images = provide(TelegramImages, provides=ITelegramImages)
+    validation = provide(
+        TelegramPhotoValidation,
+        provides=ITelegramImageValidation,
+        scope=Scope.APP,
+    )
+    upload = provide(TelegramImageUpload)

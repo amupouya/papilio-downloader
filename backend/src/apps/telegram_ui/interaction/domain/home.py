@@ -16,3 +16,4 @@ class Home:
     search_button: TelegramButtonAppearance
     welcome_markdown: bool = False
     help_markdown: bool = False
+    cover_file_id: int | None = None

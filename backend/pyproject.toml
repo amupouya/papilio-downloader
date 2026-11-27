@@ -26,6 +26,7 @@ dependencies = [
     "markdown-it-py==4.3.0",
     "papilio[auth,crypto,files,http,passwords,postgresql,redis,server] @ https://codeload.github.com/amupouya/papilio/tar.gz/984bc18d789fdae37e35cd015a54d38175155c62",
     "papilio-tasks[events-nats,outbox-postgres,scheduler] @ https://codeload.github.com/amupouya/papilio-tasks/tar.gz/5b3861bc1b2b6794c1030534c9d7eb92572225d5",
+    "Pillow==13.0.0",
     "rich==14.3.4",
     "requests==2.34.2",
     "typer==0.20.1",
