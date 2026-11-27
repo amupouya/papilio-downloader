@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef } from 'vue'
+import { computed, defineAsyncComponent, ref, shallowRef } from 'vue'
 import { PhPaperPlaneTilt, PhSignOut, PhUserCircle } from '@phosphor-icons/vue'
+import type { AppearanceGateway } from '../features/appearance/contracts'
 import BotsView from '../features/bots/BotsView.vue'
 import type { Bot, BotGateway } from '../features/bots/contracts'
 import WebhookDialog from '../features/webhooks/WebhookDialog.vue'
@@ -8,10 +9,13 @@ import type { WebhookGateway } from '../features/webhooks/contracts'
 import type { Locale } from '../shared/preferences'
 import UiButton from '../shared/ui/UiButton.vue'
 
+const AppearanceDialog = defineAsyncComponent(() => import('../features/appearance/AppearanceDialog.vue'))
+
 const props = defineProps<{
   locale: Locale
   gateway: BotGateway
   webhookGateway: WebhookGateway
+  appearanceGateway: AppearanceGateway
   operatorName: string
   loggingOut?: boolean
 }>()
@@ -20,20 +24,17 @@ const copy = computed(() => props.locale === 'fa'
   ? { workspace: 'محیط مدیریت', nav: 'بات‌های تلگرام', operator: 'مدیر', logout: 'خروج از حساب', loggingOut: 'در حال خروج…' }
   : { workspace: 'Workspace', nav: 'Telegram bots', operator: 'Administrator', logout: 'Sign out', loggingOut: 'Signing out…' })
 
-const webhookBot = shallowRef<Bot>()
-const webhookOpen = ref(false)
-let webhookTrigger: HTMLElement | undefined
+const activeDialog = shallowRef<{ kind: 'webhook' | 'appearance'; bot: Bot; trigger: HTMLElement }>()
+const dialogOpen = ref(false)
 
-function manageWebhook(bot: Bot, trigger: HTMLElement) {
-  webhookTrigger = trigger
-  webhookBot.value = bot
-  webhookOpen.value = true
+function showDialog(kind: 'webhook' | 'appearance', bot: Bot, trigger: HTMLElement) {
+  activeDialog.value = { kind, bot, trigger }
+  dialogOpen.value = true
 }
 
-function restoreWebhookFocus() {
-  webhookBot.value = undefined
-  webhookTrigger?.focus()
-  webhookTrigger = undefined
+function restoreDialogFocus() {
+  activeDialog.value?.trigger.focus()
+  activeDialog.value = undefined
 }
 </script>
 
@@ -62,11 +63,20 @@ function restoreWebhookFocus() {
         </UiButton>
       </div>
     </aside>
-    <BotsView :locale="locale" :gateway="gateway" @manage-webhook="manageWebhook" />
+    <BotsView
+      :locale="locale" :gateway="gateway"
+      @manage-webhook="(bot, trigger) => showDialog('webhook', bot, trigger)"
+      @manage-appearance="(bot, trigger) => showDialog('appearance', bot, trigger)"
+    />
     <WebhookDialog
-      v-if="webhookBot" :key="webhookBot.id" :bot-id="webhookBot.id" :bot-name="webhookBot.name"
-      :open="webhookOpen" :locale="locale" :gateway="webhookGateway"
-      @close="webhookOpen = false" @restore-focus="restoreWebhookFocus"
+      v-if="activeDialog?.kind === 'webhook'" :key="activeDialog.bot.id"
+      :bot-id="activeDialog.bot.id" :bot-name="activeDialog.bot.name" :open="dialogOpen"
+      :locale="locale" :gateway="webhookGateway" @close="dialogOpen = false" @restore-focus="restoreDialogFocus"
+    />
+    <AppearanceDialog
+      v-if="activeDialog?.kind === 'appearance'" :key="activeDialog.bot.id"
+      :bot-id="activeDialog.bot.id" :bot-name="activeDialog.bot.name" :open="dialogOpen"
+      :locale="locale" :gateway="appearanceGateway" @close="dialogOpen = false" @restore-focus="restoreDialogFocus"
     />
   </div>
 </template>

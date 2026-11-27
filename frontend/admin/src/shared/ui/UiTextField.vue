@@ -14,6 +14,7 @@ const props = defineProps<{
   disabled?: boolean
   direction?: 'ltr' | 'rtl' | 'auto'
   digitLocale?: Locale
+  required?: boolean
 }>()
 const value = defineModel<string>({ required: true })
 const input = useTemplateRef<HTMLInputElement>('input')
@@ -60,7 +61,7 @@ defineExpose({ focus: () => input.value?.focus() })
         :disabled="disabled"
         :aria-invalid="!!error"
         :aria-describedby="describedBy"
-        required
+        :required="required ?? true"
       >
       <slot name="trailing" />
     </div>

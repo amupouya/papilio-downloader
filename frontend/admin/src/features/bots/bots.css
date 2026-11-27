@@ -61,7 +61,8 @@
 .bot-table tbody tr { transition: background var(--motion-fast); }
 .bot-table tbody tr:hover { background: var(--field); }
 .bot-table tbody tr:last-child td { border-block-end: 0; }
-.ui-button.bot-webhook-button { inline-size: auto; min-block-size: 2.5rem; padding-inline: .65rem; font-size: .8rem; white-space: nowrap; }
+.ui-button.bot-row-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.bot-row-button { inline-size: auto; min-block-size: 2.5rem; padding-inline: .65rem; font-size: .8rem; white-space: nowrap; }
 .bot-table time, .bot-id { color: var(--muted); white-space: nowrap; }
 .bot-mobile-label { display: none; }
 .bot-identity { display: flex; align-items: center; gap: .65rem; min-inline-size: 9rem; }

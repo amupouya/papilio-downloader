@@ -1,0 +1,196 @@
+import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
+
+const bot = {
+  id: 9023146011, telegram_id: 123456701, name: 'Papilio Media', username: 'papilio_media_bot',
+  connected: true, checked_at: '2026-11-26T09:14:00+00:00',
+}
+const base = `/api/admin/telegram/bots/${bot.id}`
+
+async function openAppearance(page: Page, locale = 'en') {
+  await page.addInitScript(language => localStorage.setItem('papilio-downloader.admin.locale', language), locale)
+  await page.route('**/api/admin/auth/tokens', route => route.fulfill({
+    json: { success: true, data: { access_token: 'test-access', refresh_token: 'test-refresh' } },
+  }))
+  await page.route('**/api/admin/account/me', route => route.fulfill({
+    json: { success: true, data: { first_name: 'Test', last_name: 'Operator', mobile: '09121234567' } },
+  }))
+  await page.route('**/api/admin/telegram/bots?*', route => route.fulfill({
+    json: { success: true, data: [bot],
+      meta: { total_items: 1, total_pages: 1, has_prev: false, has_next: false } },
+  }))
+  await page.goto('/')
+  await page.locator('input[type=tel]').fill('09121234567')
+  await page.locator('input[type=password]').fill('sample-password')
+  await page.locator('form button[type=submit]').click()
+  const trigger = page.getByRole('button', { name: locale === 'fa' ? /ظاهر.*Papilio Media/ : /Appearance for Papilio Media/ })
+  await trigger.click()
+  const dialog = page.getByRole('dialog', { name: locale === 'fa' ? 'ظاهر بات' : 'Bot appearance' })
+  await expect(dialog).toBeVisible()
+  return { dialog, trigger }
+}
+
+test('edits the active bot’s messages and image without losing other stored keys', async ({ page }) => {
+  let changes = 0
+  let stored = { texts: { welcome: 'Welcome back', help: 'Send a link', legacy: 'Keep this' },
+    images: { welcome: 'https://assets.example.test/welcome.png', legacy: 'https://assets.example.test/old.png' } }
+  await page.route('https://assets.example.test/**', route => route.fulfill({ status: 404 }))
+  await page.route(`**${base}/content`, async route => {
+    expect(route.request().headers().authorization).toBe('Bearer test-access')
+    if (route.request().method() === 'PUT') {
+      changes++
+      const input = route.request().postDataJSON()
+      expect(input).toEqual({
+        texts: { welcome: 'سلام به همه', legacy: 'Keep this' },
+        images: { welcome: 'https://assets.example.test/new.png', legacy: 'https://assets.example.test/old.png' },
+      })
+      stored = input
+    }
+    await route.fulfill({ json: { success: true, data: stored } })
+  })
+  const { dialog, trigger } = await openAppearance(page)
+  await expect(dialog.getByLabel('Welcome message', { exact: true })).toHaveValue('Welcome back')
+  await dialog.getByLabel('Welcome message', { exact: true }).fill('سلام به همه')
+  await dialog.getByLabel('Help message', { exact: true }).fill('')
+  await dialog.getByLabel('Welcome image URL').fill('http://assets.example.test/new.png')
+  await dialog.getByRole('button', { name: 'Save messages' }).click()
+  await expect(dialog.getByLabel('Welcome image URL')).toHaveAttribute('aria-invalid', 'true')
+  expect(changes).toBe(0)
+  await dialog.getByLabel('Welcome image URL').fill('https://assets.example.test/new.png')
+  await expect(dialog.getByText('سلام به همه', { exact: true })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Save messages' }).click()
+  await expect(dialog.getByRole('status')).toContainText('Messages saved')
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await expect(trigger).toBeFocused()
+  await trigger.click()
+  await expect(dialog.getByLabel('Welcome message', { exact: true })).toHaveValue('سلام به همه')
+  await expect(dialog.getByLabel('Help message', { exact: true })).toHaveValue('')
+  expect(changes).toBe(1)
+})
+
+test('previews an authenticated custom emoji and preserves the chosen normal fallback', async ({ page }) => {
+  let saved = false
+  let previews = 0
+  const id = '5898765432101234567'
+  const prefs = { key: 'search', bot_id: bot.id, style: 'success', emoji: '✅', custom_emoji_id: id }
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aSM0AAAAASUVORK5CYII=', 'base64')
+  await page.route(`**${base}/content`, route => route.fulfill({ status: 404 }))
+  await page.route(`**${base}`, route => route.fulfill({ json: { success: true, data: { ...bot, owner_premium: true } } }))
+  await page.route(`**${base}/buttons/search`, async route => {
+    if (route.request().method() === 'GET') {
+      await route.fulfill({ status: 404 })
+    } else {
+      expect(route.request().postDataJSON()).toEqual({ style: 'success', emoji: '✅', custom_emoji_id: id })
+      saved = true
+      await route.fulfill({ json: { success: true, data: prefs } })
+    }
+  })
+  await page.route(`**${base}/buttons/search/appearance`, route => {
+    expect(saved).toBe(true)
+    return route.fulfill({ json: { success: true, data: { style: 'success', emoji: null, icon_custom_emoji_id: id } } })
+  })
+  await page.route('**/api/admin/telegram/emoji/standard', route =>
+    route.fulfill({ json: { success: true, data: { choices: ['✅', '✨'] } } }))
+  await page.route(`**${base}/emoji/sets/sky_pack`, route => route.fulfill({ json: {
+    success: true, data: {
+      name: 'sky_pack', title: 'Sky Pack', kind: 'custom_emoji',
+      items: [{ id: 'cloud-thumb', emoji: '☁️', custom_emoji_id: id, preview_available: true }],
+    },
+  } }))
+  await page.route(`**${base}/emoji/sets/sky_pack/previews/cloud-thumb`, route => {
+    previews++
+    expect(route.request().headers().authorization).toBe('Bearer test-access')
+    return route.fulfill({ body: png, contentType: 'image/png' })
+  })
+
+  const { dialog } = await openAppearance(page)
+  await expect(dialog.getByLabel('Welcome message', { exact: true })).toHaveValue('')
+  await dialog.getByRole('tab', { name: 'Search button' }).click()
+  await expect(dialog.getByText('Custom emoji available')).toBeVisible()
+  const color = dialog.getByRole('combobox', { name: 'Button color' })
+  await color.click()
+  const green = page.getByRole('option', { name: 'Green' })
+  await expect(green).toBeVisible()
+  await green.click()
+  await expect(color).toHaveText('Green')
+  await dialog.getByRole('button', { name: 'Choose emoji' }).click()
+  await dialog.getByRole('button', { name: '✅' }).click()
+  await dialog.getByRole('button', { name: 'Custom emoji', exact: true }).click()
+  await dialog.getByLabel('Custom emoji set name').fill('https://t.me/addemoji/sky_pack')
+  await dialog.getByRole('button', { name: 'Open set' }).click()
+  await dialog.getByRole('button', { name: 'Preview ☁️ (1)' }).click()
+  const thumbnail = dialog.getByRole('img', { name: 'Preview' })
+  await expect(thumbnail).toHaveAttribute('src', /^blob:/)
+  await expect.poll(() => thumbnail.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+  expect(previews).toBe(1)
+  await dialog.getByRole('button', { name: 'Use this emoji' }).click()
+  await expect(dialog.getByText(`Custom emoji ${id}`)).toBeVisible()
+  expect(saved).toBe(false)
+  await dialog.getByRole('button', { name: 'Save button' }).click()
+  await expect(dialog.getByRole('status')).toContainText('Button saved')
+  await expect(dialog.getByText('Saved appearance')).toBeVisible()
+})
+
+test('keeps the Persian dialog usable on mobile and shows the actual fallback for a non-Premium account', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 760 })
+  await page.route(`**${base}/content`, route => route.fulfill({ status: 403 }))
+  await page.route(`**${base}`, route => route.fulfill({ json: { success: true, data: { ...bot, owner_premium: false } } }))
+  await page.route(`**${base}/buttons/search`, route => route.fulfill({ json: {
+    success: true, data: { key: 'search', bot_id: bot.id, style: 'primary', emoji: '✅', custom_emoji_id: '7890' },
+  } }))
+  await page.route(`**${base}/buttons/search/appearance`, route =>
+    route.fulfill({ json: { success: true, data: { style: 'primary', emoji: '✅', icon_custom_emoji_id: null } } }))
+  await page.route('**/api/admin/telegram/emoji/standard', route =>
+    route.fulfill({ json: { success: true, data: { choices: ['✅', '✨'] } } }))
+  const { dialog } = await openAppearance(page, 'fa')
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+  await expect(dialog.getByRole('alert')).toContainText('دسترسی مدیریت')
+  await expect(dialog.getByRole('button', { name: 'ذخیرهٔ پیام‌ها' })).toHaveCount(0)
+  const current = dialog.getByRole('tab', { name: 'پیام‌ها' })
+  await current.focus()
+  await current.press('ArrowLeft')
+  await expect(dialog.getByRole('tab', { name: 'دکمهٔ جست‌وجو' })).toHaveAttribute('aria-selected', 'true')
+  await expect(dialog.getByText('این بات فعلاً از ایموجی عادی استفاده می‌کنه.')).toBeVisible()
+  const saved = dialog.getByText('ظاهر ذخیره‌شده')
+  await expect(saved).toBeVisible()
+  await expect(saved.locator('..')).toContainText('✅')
+  await dialog.getByRole('button', { name: 'انتخاب ایموجی' }).click()
+  await expect(dialog.getByRole('button', { name: '✨' })).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'ایموجی سفارشی', exact: true })).toHaveCount(0)
+  expect(await dialog.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
+})
+
+test('requires a fresh read before retry and keeps the edit and newly added server content', async ({ page }) => {
+  let changes = 0
+  let stored: { texts: Record<string, string>; images: Record<string, string> } = { texts: { welcome: 'Original' }, images: {} }
+  await page.route(`**${base}/content`, async route => {
+    if (route.request().method() === 'PUT') {
+      changes++
+      stored = route.request().postDataJSON()
+      if (changes === 1) {
+        stored = { ...stored, texts: { ...stored.texts, legacy: 'Added on the server' } }
+        await route.abort()
+        return
+      }
+      expect(route.request().postDataJSON()).toEqual({
+        texts: { welcome: 'Edited again', legacy: 'Added on the server' }, images: {},
+      })
+    }
+    await route.fulfill({ json: { success: true, data: stored } })
+  })
+  const { dialog } = await openAppearance(page)
+  const welcome = dialog.getByLabel('Welcome message', { exact: true })
+  const save = dialog.getByRole('button', { name: 'Save messages' })
+  await welcome.fill('Edited')
+  await save.click()
+  await expect(dialog.getByRole('alert')).toContainText('Saving could not be confirmed')
+  await expect(save).toBeDisabled()
+  await welcome.fill('Edited again')
+  await dialog.getByRole('button', { name: 'Refresh settings' }).click()
+  await expect(save).toBeEnabled()
+  await expect(welcome).toHaveValue('Edited again')
+  expect(changes).toBe(1)
+  await save.click()
+  await expect(dialog.getByRole('status')).toContainText('Messages saved')
+  expect(changes).toBe(2)
+})

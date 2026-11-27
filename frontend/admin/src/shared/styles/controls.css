@@ -43,6 +43,20 @@
   font-size: 1rem;
   line-height: 1.5;
 }
+.textarea-control { align-items: stretch; }
+.textarea-control textarea {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 5rem;
+  padding-block: .65rem;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.6;
+  resize: vertical;
+}
 .field-control input[dir='ltr'] { text-align: left; }
 .field-control input[data-digit-locale='fa'] { text-align: right; }
 .field-control input[data-digit-locale] { font-variant-numeric: tabular-nums; }
@@ -72,7 +86,7 @@
 .select-caret { color: var(--muted); transition: rotate var(--motion) var(--ease-out); }
 .select-trigger[data-state='open'] .select-caret { rotate: 180deg; }
 .select-popup {
-  z-index: 3;
+  z-index: 7;
   min-inline-size: max(9rem, var(--reka-select-trigger-width));
   padding: .3rem;
   border: 1px solid var(--line);

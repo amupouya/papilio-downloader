@@ -8,6 +8,8 @@ import { PhCaretDown, PhCheck } from '@phosphor-icons/vue'
 
 const props = defineProps<{
   label: string
+  disabled?: boolean
+  dir?: 'ltr' | 'rtl'
   options: readonly { value: string; label: string; lang?: string; image?: string }[]
 }>()
 const selected = defineModel<string>({ required: true })
@@ -15,7 +17,7 @@ const current = computed(() => props.options.find(option => option.value === sel
 </script>
 
 <template>
-  <SelectRoot v-model="selected">
+  <SelectRoot v-model="selected" :disabled="disabled" :dir="dir">
     <SelectTrigger :aria-label="label" class="control select-trigger">
       <img v-if="current?.image" class="select-thumbnail" :src="current.image" width="22" height="14" alt="" />
       <SelectValue />

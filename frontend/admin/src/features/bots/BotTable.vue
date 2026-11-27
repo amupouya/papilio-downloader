@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { PhLink, PhPaperPlaneTilt } from '@phosphor-icons/vue'
+import { PhLink, PhPaintBrush, PhPaperPlaneTilt } from '@phosphor-icons/vue'
 import type { Locale } from '../../shared/preferences'
 import UiButton from '../../shared/ui/UiButton.vue'
 import type { Bot } from './contracts'
 import type { BotCopy } from './locales'
 
 const props = defineProps<{ bots: readonly Bot[]; copy: BotCopy; locale: Locale }>()
-const emit = defineEmits<{ manageWebhook: [bot: Bot, trigger: HTMLElement] }>()
+const emit = defineEmits<{ manageWebhook: [bot: Bot, trigger: HTMLElement]; manageAppearance: [bot: Bot, trigger: HTMLElement] }>()
 const dates = computed(() => new Intl.DateTimeFormat(props.locale, { dateStyle: 'medium', timeStyle: 'short' }))
 
 function status(bot: Bot) {
@@ -16,8 +16,12 @@ function status(bot: Bot) {
   return 'unknown'
 }
 
-function manageWebhook(bot: Bot, event: MouseEvent) {
-  if (event.currentTarget instanceof HTMLElement) emit('manageWebhook', bot, event.currentTarget)
+function manage(action: 'manageWebhook' | 'manageAppearance', bot: Bot, event: MouseEvent) {
+  const trigger = event.currentTarget
+  if (trigger instanceof HTMLElement) {
+    if (action === 'manageWebhook') emit('manageWebhook', bot, trigger)
+    else emit('manageAppearance', bot, trigger)
+  }
 }
 </script>
 
@@ -55,12 +59,20 @@ function manageWebhook(bot: Bot, event: MouseEvent) {
             <time :datetime="bot.checkedAt">{{ dates.format(new Date(bot.checkedAt)) }}</time>
           </td>
           <td class="bot-cell-actions" role="cell">
-            <UiButton variant="secondary" class="bot-webhook-button" :aria-label="copy.webhookFor(bot.name)" aria-haspopup="dialog"
-              @click="manageWebhook(bot, $event)"
-            >
-              <template #icon><PhLink :size="16" aria-hidden="true" /></template>
-              {{ copy.webhook }}
-            </UiButton>
+            <div class="bot-row-actions">
+              <UiButton variant="secondary" class="bot-row-button" :aria-label="copy.appearanceFor(bot.name)" aria-haspopup="dialog"
+                @click="manage('manageAppearance', bot, $event)"
+              >
+                <template #icon><PhPaintBrush :size="16" aria-hidden="true" /></template>
+                {{ copy.appearance }}
+              </UiButton>
+              <UiButton variant="secondary" class="bot-row-button" :aria-label="copy.webhookFor(bot.name)" aria-haspopup="dialog"
+                @click="manage('manageWebhook', bot, $event)"
+              >
+                <template #icon><PhLink :size="16" aria-hidden="true" /></template>
+                {{ copy.webhook }}
+              </UiButton>
+            </div>
           </td>
         </tr>
       </tbody>

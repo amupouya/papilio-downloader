@@ -12,7 +12,7 @@ import { botCopy } from './locales'
 import './bots.css'
 
 const props = defineProps<{ locale: Locale; gateway: BotGateway }>()
-const emit = defineEmits<{ manageWebhook: [bot: Bot, trigger: HTMLElement] }>()
+const emit = defineEmits<{ manageWebhook: [bot: Bot, trigger: HTMLElement]; manageAppearance: [bot: Bot, trigger: HTMLElement] }>()
 const copy = computed(() => botCopy[props.locale])
 const digits = computed(() => new Intl.NumberFormat(props.locale))
 const { inventory, listIssue, page, loading, load } = useBotInventory(props.gateway)
@@ -103,6 +103,7 @@ async function reconcile() {
       <template v-else-if="inventory?.total">
         <BotTable :bots="inventory.bots" :copy="copy" :locale="locale"
           @manage-webhook="(bot, trigger) => emit('manageWebhook', bot, trigger)"
+          @manage-appearance="(bot, trigger) => emit('manageAppearance', bot, trigger)"
         />
         <footer v-if="inventory.pages > 1" class="bot-pagination">
           <span>{{ copy.pageLabel(digits.format(page), digits.format(inventory.pages)) }}</span>
