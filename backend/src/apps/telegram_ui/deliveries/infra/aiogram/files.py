@@ -10,6 +10,7 @@ from aiogram.exceptions import (
 from papilio.errors.exceptions import NotFoundException
 
 from src.apps.core.storage.files.app.interfaces.downloads import IFileDownload
+from src.apps.telegram.content.app.interfaces.photos import ITelegramPhoto
 from src.apps.telegram_ui.deliveries.domain.results.records import (
     ConfirmedFile,
     DeliveryOutcome,
@@ -23,9 +24,15 @@ class TelegramFileDelivery:
     max_file_bytes = 50 * 1024 * 1024
     request_timeout = 90
 
-    def __init__(self, downloads: IFileDownload, session: BaseSession) -> None:
+    def __init__(
+        self,
+        downloads: IFileDownload,
+        session: BaseSession,
+        photos: ITelegramPhoto,
+    ) -> None:
         self.downloads = downloads
         self.session = session
+        self.photos = photos
 
     async def send(self, delivery: ReadyDelivery) -> DeliveryOutcome:
         """Send originals in order and preserve uncertain outcomes."""
@@ -63,24 +70,33 @@ class TelegramFileDelivery:
                 break
 
         sent = len(confirmed)
+        notice = None
         if uncertain or (not sent and delivery.unconfirmed):
             status = DeliveryStatus.UNKNOWN
         elif sent and sent == len(delivery.files) and not delivery.incomplete:
             status = DeliveryStatus.SENT
-        else:
-            text = (
-                f"📦 {sent} فایل ارسال شد. دریافت بعضی فایل‌ها کامل نشد."
-                if sent
-                else (
-                    "فایلی برای ارسال آماده نبود. "
-                    "از «وضعیت درخواست» نتیجه را ببین."
+            notice = delivery.notices.complete
+            cover = delivery.notices.cover
+            if delivery.bot_id is not None and cover:
+                await self.photos.send(
+                    delivery.bot_id,
+                    cover,
+                    lambda photo: bot.send_photo(
+                        delivery.chat_id, photo, request_timeout=5
+                    ),
                 )
+        else:
+            notice = (
+                delivery.notices.partial if sent else delivery.notices.failed
             )
+            status = DeliveryStatus.PARTIAL if sent else DeliveryStatus.FAILED
+        if notice:
             try:
                 await bot.send_message(
-                    delivery.chat_id, text, request_timeout=10
+                    delivery.chat_id,
+                    notice.replace("{count}", str(sent))[:4096],
+                    request_timeout=10,
                 )
             except (TelegramAPIError, ClientDecodeError):
                 pass
-            status = DeliveryStatus.PARTIAL if sent else DeliveryStatus.FAILED
         return DeliveryOutcome(status, tuple(confirmed))

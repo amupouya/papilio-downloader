@@ -15,11 +15,15 @@ from src.apps.core.downloader.handler.domain.dtos.requests import (
 from src.apps.core.downloader.handler.domain.status import DownloadStatus
 from src.apps.core.users.profiles.app.interfaces.queries import IUserProfiles
 from src.apps.telegram.bots.app.interfaces.accounts import ITelegramBots
+from src.apps.telegram.content.app.interfaces.records import ITelegramContent
 from src.apps.telegram_ui.deliveries.app.commands.completion import (
     TelegramDeliveryCompletion,
 )
 from src.apps.telegram_ui.deliveries.app.interfaces.records import (
     ITelegramDeliveryRecords,
+)
+from src.apps.telegram_ui.deliveries.domain.results.notices import (
+    DeliveryNotices,
 )
 from src.apps.telegram_ui.deliveries.domain.results.records import (
     DeliveryFile,
@@ -57,6 +61,7 @@ class TelegramDeliveryExecution:
         jobs: IDownloadJobStatus = Inject(),
         profiles: IUserProfiles = Inject(),
         bots: ITelegramBots = Inject(),
+        content: ITelegramContent = Inject(),
     ) -> ReadyDelivery | None:
         """Claim a terminal Core outcome before attempting Bot API delivery."""
         ready = None
@@ -92,6 +97,14 @@ class TelegramDeliveryExecution:
                 unconfirmed = len(outcomes) != len(row.job_ids) or any(
                     job.status is DownloadStatus.UNKNOWN for job in outcomes
                 )
+                presentation = await content.find_current(row.bot_id)
+                notices = (
+                    DeliveryNotices.from_content(
+                        presentation.texts, presentation.images
+                    )
+                    if presentation is not None
+                    else DeliveryNotices()
+                )
                 ready = ReadyDelivery(
                     id,
                     row.profile_id,
@@ -100,6 +113,8 @@ class TelegramDeliveryExecution:
                     files,
                     incomplete,
                     unconfirmed,
+                    notices=notices,
+                    bot_id=row.bot_id,
                 )
         return ready
 

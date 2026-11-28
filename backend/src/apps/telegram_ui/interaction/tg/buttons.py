@@ -4,15 +4,13 @@ from src.apps.telegram.buttons.domain.enums.keys import (
     ButtonCatalog,
     ButtonKey,
 )
-from src.apps.telegram.buttons.domain.results.appearance import (
-    ButtonAppearances,
-)
+from src.apps.telegram_ui.interaction.domain.appearance import BotAppearance
 
 
 class ButtonRenderer:
     @staticmethod
     def inline(
-        appearances: ButtonAppearances,
+        appearance: BotAppearance,
         key: ButtonKey,
         label: str,
         *,
@@ -22,11 +20,23 @@ class ButtonRenderer:
     ) -> InlineKeyboardButton:
         """Render a saved appearance without changing the action."""
         default = ButtonCatalog.by_key[key]
-        saved = appearances.get(key)
+        saved = appearance.buttons.get(key)
         style = saved.style if saved is not None else default.default_style
         icon = saved.icon_custom_emoji_id if saved is not None else None
         emoji = saved.emoji if saved is not None else None
-        text = label if icon else f"{emoji or default.default_emoji} {label}"
+        caption = appearance.label(key, label)
+        if key is ButtonKey.SEARCH_PICK and caption != label:
+            caption = (
+                caption.replace("{number}", label)
+                if "{number}" in caption
+                else f"{caption} {label}"
+            )
+        caption = caption[:96]
+        text = (
+            caption
+            if icon
+            else (f"{emoji or default.default_emoji} {caption}")
+        )
         return InlineKeyboardButton(
             text=text,
             callback_data=callback_data,

@@ -1,13 +1,12 @@
 from aiogram.types import InlineKeyboardMarkup, Message
 
-from src.apps.core.storage.files.app.interfaces.downloads import IFileDownload
 from src.apps.telegram.buttons.domain.enums.keys import ButtonKey
-from src.apps.telegram.buttons.domain.results.appearance import (
-    ButtonAppearances,
-)
+from src.apps.telegram.content.app.interfaces.photos import ITelegramPhoto
 from src.apps.telegram.memberships.domain.results.access import (
     PromotionMembership,
 )
+from src.apps.telegram_ui.interaction.domain.appearance import BotAppearance
+from src.apps.telegram_ui.interaction.domain.copy import CopyKey
 from src.apps.telegram_ui.interaction.tg.bindings import MenuAction
 from src.apps.telegram_ui.interaction.tg.buttons import ButtonRenderer
 from src.apps.telegram_ui.interaction.tg.photos import send_bot_photo
@@ -19,17 +18,19 @@ class PromotionCard:
         message: Message,
         bot_id: int,
         result: PromotionMembership,
-        downloads: IFileDownload,
-        appearances: ButtonAppearances,
+        photos: ITelegramPhoto,
+        appearances: BotAppearance,
     ) -> None:
         """Show missing channels, their banners and a recheck action."""
+        if cover := appearances.images.get("membership"):
+            await send_bot_photo(message, bot_id, cover, photos)
         for channel in result.missing:
             if channel.banner_url:
                 await send_bot_photo(
                     message,
                     bot_id,
                     channel.banner_url,
-                    downloads,
+                    photos,
                     caption=channel.title,
                     timeout=3,
                 )
@@ -56,17 +57,13 @@ class PromotionCard:
             ]
         )
         lines = (
-            [
-                "📣 برای دانلود، عضو کانال‌های زیر شو "
-                "و عضویتت را دوباره بررسی کن."
-            ]
+            ["📣 " + appearances.text(CopyKey.MEMBERSHIP_REQUIRED)[:1800]]
             if result.missing
             else []
         )
         if result.unavailable:
             lines.append(
-                "فعلاً نتوانستم عضویت را از تلگرام تأیید کنم. "
-                "کمی بعد دوباره امتحان کن."
+                appearances.text(CopyKey.MEMBERSHIP_UNAVAILABLE)[:1800]
             )
         await message.answer(
             "\n\n".join(lines),

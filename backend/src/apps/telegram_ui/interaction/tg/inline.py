@@ -13,8 +13,10 @@ from dishka.integrations.aiogram import FromDishka, inject
 from pydantic import ValidationError
 
 from src.apps.telegram_ui.interaction.app.interfaces.views import (
+    ITelegramHome,
     ITelegramSearch,
 )
+from src.apps.telegram_ui.interaction.domain.copy import CopyKey
 from src.apps.telegram_ui.interaction.domain.search import (
     SearchFailure,
     SearchSource,
@@ -23,7 +25,10 @@ from src.apps.telegram_ui.interaction.domain.search import (
 
 @inject
 async def inline_search(
-    query: InlineQuery, search: FromDishka[ITelegramSearch]
+    query: InlineQuery,
+    local_bot_id: int,
+    search: FromDishka[ITelegramSearch],
+    home: FromDishka[ITelegramHome],
 ) -> None:
     """Share original media links from inline search on bots that enable it."""
     text = query.query.strip()
@@ -37,6 +42,8 @@ async def inline_search(
             source, text = selected, remainder.strip()
     results: list[InlineQueryResultUnion] = []
     if text:
+        appearance = await home.appearance(local_bot_id)
+        link_title = escape(appearance.text(CopyKey.INLINE_LINK)[:160])
         try:
             hits = await search.find(source, text)
         except ValidationError:
@@ -55,7 +62,7 @@ async def inline_search(
                     input_message_content=InputTextMessageContent(
                         message_text=(
                             f"<b>{escape(title)}</b>\n"
-                            f'<a href="{url}">لینک رسانه</a>'
+                            f'<a href="{url}">{link_title}</a>'
                         ),
                         parse_mode=ParseMode.HTML,
                         link_preview_options=LinkPreviewOptions(

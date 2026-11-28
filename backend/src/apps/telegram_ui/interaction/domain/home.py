@@ -1,8 +1,6 @@
 from dataclasses import dataclass, field
 
-from src.apps.telegram.buttons.domain.results.appearance import (
-    ButtonAppearances,
-)
+from .appearance import BotAppearance
 
 
 @dataclass(frozen=True, slots=True)
@@ -13,6 +11,6 @@ class Home:
     help_text: str | None
     cover: str | None
     mini_app_url: str | None
-    buttons: ButtonAppearances = field(default_factory=dict)
+    appearance: BotAppearance = field(default_factory=BotAppearance)
     welcome_markdown: bool = False
     help_markdown: bool = False

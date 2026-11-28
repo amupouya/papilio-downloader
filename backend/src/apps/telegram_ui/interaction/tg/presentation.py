@@ -12,14 +12,13 @@ from src.apps.telegram.buttons.domain.enums.keys import (
     ButtonCatalog,
     ButtonKey,
 )
-from src.apps.telegram.buttons.domain.results.appearance import (
-    ButtonAppearances,
-)
 from src.apps.telegram_ui.deliveries.domain.results.records import (
     DeliveryAccepted,
     DeliveryCheck,
 )
 from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
+from src.apps.telegram_ui.interaction.domain.appearance import BotAppearance
+from src.apps.telegram_ui.interaction.domain.copy import CopyKey
 from src.apps.telegram_ui.interaction.domain.home import Home
 from src.apps.telegram_ui.interaction.domain.search import (
     SearchResult,
@@ -55,7 +54,7 @@ class Menu:
         rows = [
             [
                 ButtonRenderer.inline(
-                    home.buttons,
+                    home.appearance,
                     ButtonKey.SEARCH,
                     "جست‌وجو",
                     callback_data=MenuAction(action="search").pack(),
@@ -66,7 +65,7 @@ class Menu:
             rows.append(
                 [
                     ButtonRenderer.inline(
-                        home.buttons,
+                        home.appearance,
                         ButtonKey.MINI_APP,
                         "مینی‌اپ",
                         web_app=WebAppInfo(url=home.mini_app_url),
@@ -76,7 +75,7 @@ class Menu:
         rows.append(
             [
                 ButtonRenderer.inline(
-                    home.buttons,
+                    home.appearance,
                     ButtonKey.HELP,
                     "راهنما",
                     callback_data=MenuAction(action="help").pack(),
@@ -93,7 +92,8 @@ class Menu:
             if home.help_markdown
             else escape(help_text[:4000])
         )
-        return f"📘 <b>راهنما</b>\n\n{body}"
+        title = escape(home.appearance.text(CopyKey.HELP_HEADING)[:80])
+        return f"📘 <b>{title}</b>\n\n{body}"
 
     default_help = (
         "۱٫ لینک رسانه را بفرست. می‌توانی چند لینک را در یک پیام بفرستی.\n"
@@ -102,7 +102,7 @@ class Menu:
     )
 
     @staticmethod
-    def back(buttons: ButtonAppearances) -> InlineKeyboardMarkup:
+    def back(buttons: BotAppearance) -> InlineKeyboardMarkup:
         return InlineKeyboardMarkup(
             inline_keyboard=[
                 [
@@ -130,7 +130,7 @@ class SearchCard:
     }
 
     @classmethod
-    def pick(cls, buttons: ButtonAppearances) -> InlineKeyboardMarkup:
+    def pick(cls, buttons: BotAppearance) -> InlineKeyboardMarkup:
         rows = [
             [
                 ButtonRenderer.inline(
@@ -147,23 +147,39 @@ class SearchCard:
         )
 
     @classmethod
-    def prompt(cls, source: SearchSource) -> str:
+    def prompt(
+        cls, source: SearchSource, appearance: BotAppearance | None = None
+    ) -> str:
         emoji = ButtonCatalog.by_key[cls.keys[source]].default_emoji
+        copy = appearance or BotAppearance()
         return (
             f"🔎 {emoji} {cls.labels[source]}\n"
-            "عبارت جست‌وجو را در پاسخ به همین پیام بفرست."
+            + copy.text(CopyKey.SEARCH_PROMPT)[:3700]
         )
 
     @classmethod
     def source_from_prompt(cls, text: str) -> SearchSource | None:
         return next(
-            (source for source in cls.labels if text == cls.prompt(source)),
+            (
+                source
+                for source in cls.labels
+                if text.partition("\n")[0]
+                == cls.prompt(source).partition("\n")[0]
+            ),
             None,
         )
 
     @staticmethod
-    def text(source: str, hits: tuple[SearchResult, ...]) -> str:
-        lines = [f"🔎 <b>نتایج {escape(source)}</b>", ""]
+    def text(
+        source: str,
+        hits: tuple[SearchResult, ...],
+        appearance: BotAppearance | None = None,
+    ) -> str:
+        copy = appearance or BotAppearance()
+        heading = copy.text(
+            CopyKey.SEARCH_RESULTS, variables={"source": source}
+        )
+        lines = [f"🔎 <b>{escape(heading[:160])}</b>", ""]
         for index, hit in enumerate(hits, 1):
             title = escape(hit.title[:125])
             href = escape(hit.url, quote=True)
@@ -177,9 +193,7 @@ class SearchCard:
         return "\n".join(lines).rstrip()
 
     @staticmethod
-    def actions(
-        count: int, buttons: ButtonAppearances
-    ) -> InlineKeyboardMarkup:
+    def actions(count: int, buttons: BotAppearance) -> InlineKeyboardMarkup:
         picks = [
             ButtonRenderer.inline(
                 buttons,
@@ -214,37 +228,43 @@ class SearchCard:
 
 class DeliveryCard:
     labels = {
-        DeliveryStatus.WAITING: "در صف یا در حال آماده‌سازی",
-        DeliveryStatus.SENDING: "در حال ارسال به چت",
-        DeliveryStatus.SENT: "ارسال شد",
-        DeliveryStatus.PARTIAL: "بخشی از فایل‌ها ارسال شدند",
-        DeliveryStatus.EMPTY: "درخواست قابل دانلودی ثبت نشد",
-        DeliveryStatus.FAILED: "فایلی ارسال نشد",
-        DeliveryStatus.UNKNOWN: "نتیجهٔ ارسال هنوز قطعی نیست",
+        DeliveryStatus.WAITING: CopyKey.STATUS_WAITING,
+        DeliveryStatus.SENDING: CopyKey.STATUS_SENDING,
+        DeliveryStatus.SENT: CopyKey.STATUS_SENT,
+        DeliveryStatus.PARTIAL: CopyKey.STATUS_PARTIAL,
+        DeliveryStatus.EMPTY: CopyKey.STATUS_EMPTY,
+        DeliveryStatus.FAILED: CopyKey.STATUS_FAILED,
+        DeliveryStatus.UNKNOWN: CopyKey.STATUS_UNKNOWN,
     }
 
     @staticmethod
-    def accepted(result: DeliveryAccepted) -> str:
+    def accepted(result: DeliveryAccepted, appearance: BotAppearance) -> str:
         if not result.accepted:
-            outcome = (
-                "لینک قابل دانلودی پیدا نشد. "
-                "یک لینک رسانه بفرست یا «جست‌وجو» را انتخاب کن."
-            )
+            outcome = escape(appearance.text(CopyKey.REQUEST_EMPTY)[:3600])
         else:
-            extra = (
-                f"\n{result.rejected} لینک قابل دریافت نبود."
+            first = appearance.text(
+                CopyKey.REQUEST_ACCEPTED,
+                variables={"count": str(result.accepted)},
+            )
+            skipped = (
+                appearance.text(
+                    CopyKey.REQUEST_SKIPPED,
+                    variables={"count": str(result.rejected)},
+                )
                 if result.rejected
                 else ""
             )
+            title = escape(appearance.text(CopyKey.REQUEST_HEADING)[:140])
+            tracking = escape(appearance.text(CopyKey.TRACKING)[:140])
             outcome = (
-                f"📥 <b>درخواست ثبت شد</b>\n\n"
-                f"{result.accepted} لینک در صف آماده‌سازی است.{extra}\n"
-                f"کد پیگیری <code>{result.id}</code>"
+                f"📥 <b>{title}</b>\n\n"
+                f"{escape(first[:1900])}\n{escape(skipped[:900])}\n"
+                f"{tracking} <code>{result.id}</code>"
             )
         return outcome
 
     @staticmethod
-    def key(id: int, buttons: ButtonAppearances) -> InlineKeyboardMarkup:
+    def key(id: int, buttons: BotAppearance) -> InlineKeyboardMarkup:
         return InlineKeyboardMarkup(
             inline_keyboard=[
                 [
@@ -259,8 +279,10 @@ class DeliveryCard:
         )
 
     @classmethod
-    def status(cls, check: DeliveryCheck) -> str:
-        return (
-            f"{cls.labels[check.status]} · "
-            f"{check.ready} از {check.total} لینک آماده"
+    def status(cls, check: DeliveryCheck, appearance: BotAppearance) -> str:
+        progress = appearance.text(
+            CopyKey.STATUS_PROGRESS,
+            variables={"ready": str(check.ready), "total": str(check.total)},
         )
+        label = appearance.text(cls.labels[check.status])
+        return f"{label} · {progress}"[:200]

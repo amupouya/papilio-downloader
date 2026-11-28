@@ -1,9 +1,12 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 
 from src.apps.telegram.bots.domain.results.accounts import TelegramBotAccess
 from src.apps.telegram.memberships.domain.results.access import (
     PromotionMembership,
+)
+from src.apps.telegram_ui.deliveries.domain.results.notices import (
+    DeliveryNotices,
 )
 from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
 from src.shared.enums.channels import DownloadChannel
@@ -46,6 +49,8 @@ class ReadyDelivery:
     files: tuple[DeliveryFile, ...]
     incomplete: bool
     unconfirmed: bool = False
+    notices: DeliveryNotices = field(default_factory=DeliveryNotices)
+    bot_id: int | None = None
 
 
 @dataclass(frozen=True, slots=True)

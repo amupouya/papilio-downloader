@@ -1,5 +1,6 @@
 from typing import Protocol
 
+from src.apps.telegram_ui.interaction.domain.appearance import BotAppearance
 from src.apps.telegram_ui.interaction.domain.home import Home
 from src.apps.telegram_ui.interaction.domain.search import (
     SearchFailure,
@@ -10,6 +11,8 @@ from src.apps.telegram_ui.interaction.domain.search import (
 
 class ITelegramHome(Protocol):
     async def read(self, bot_id: int) -> Home: ...
+
+    async def appearance(self, bot_id: int) -> BotAppearance: ...
 
 
 class ITelegramSearch(Protocol):

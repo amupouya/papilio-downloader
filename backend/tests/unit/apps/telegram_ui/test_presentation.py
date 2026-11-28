@@ -5,8 +5,12 @@ from aiogram.types import MessageEntity
 from src.apps.telegram.buttons.domain.results.appearance import (
     TelegramButtonAppearance,
 )
+from src.apps.telegram_ui.interaction.domain.appearance import BotAppearance
 from src.apps.telegram_ui.interaction.domain.home import Home
-from src.apps.telegram_ui.interaction.domain.search import SearchResult
+from src.apps.telegram_ui.interaction.domain.search import (
+    SearchResult,
+    SearchSource,
+)
 from src.apps.telegram_ui.interaction.tg.presentation import Menu, SearchCard
 from src.shared.messenger.webhooks import WebhookSecret
 
@@ -77,15 +81,17 @@ def test_existing_plain_text_remains_literal() -> None:
 
 def test_provider_buttons_keep_routing_and_independent_appearance() -> None:
     keyboard = SearchCard.pick(
-        {
-            "search_youtube": TelegramButtonAppearance(
-                style=ButtonStyle.DANGER, emoji="🎞"
-            ),
-            "search_soundcloud": TelegramButtonAppearance(
-                style=ButtonStyle.SUCCESS, icon_custom_emoji_id="247"
-            ),
-            "back": TelegramButtonAppearance(emoji="↩"),
-        }
+        BotAppearance(
+            buttons={
+                "search_youtube": TelegramButtonAppearance(
+                    style=ButtonStyle.DANGER, emoji="🎞"
+                ),
+                "search_soundcloud": TelegramButtonAppearance(
+                    style=ButtonStyle.SUCCESS, icon_custom_emoji_id="247"
+                ),
+                "back": TelegramButtonAppearance(emoji="↩"),
+            }
+        )
     ).inline_keyboard
     youtube, soundcloud, pinterest, back = (row[0] for row in keyboard)
     assert (youtube.callback_data, youtube.text, youtube.style) == (
@@ -100,3 +106,26 @@ def test_provider_buttons_keep_routing_and_independent_appearance() -> None:
     ) == ("padp:soundcloud", "SoundCloud", "247")
     assert pinterest.callback_data == "padp:pinterest"
     assert back.text.startswith("↩ ")
+
+
+def test_named_copy_applies_without_breaking_provider_reply_routing() -> None:
+    appearance = BotAppearance(
+        texts={
+            "button_search_youtube": "Video search",
+            "button_search_pick": "Take {number}",
+            "search_prompt": "Enter another phrase",
+            "search_results": "Match <{source}>",
+        }
+    )
+    youtube = SearchCard.pick(appearance).inline_keyboard[0][0]
+    assert youtube.text == "▶ Video search"
+    assert youtube.callback_data == "padp:youtube"
+    assert SearchCard.actions(2, appearance).inline_keyboard[0][1].text == (
+        "⬇ Take 2"
+    )
+    prompt = SearchCard.prompt(SearchSource.SOUNDCLOUD, appearance)
+    assert prompt.endswith("Enter another phrase")
+    assert SearchCard.source_from_prompt(prompt) is SearchSource.SOUNDCLOUD
+    assert "Match &lt;SoundCloud&gt;" in SearchCard.text(
+        "SoundCloud", (), appearance
+    )

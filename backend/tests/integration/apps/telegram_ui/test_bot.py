@@ -85,6 +85,7 @@ async def test_webhook_search_and_links_deliver_originals_once(
     chat = {"id": actor["id"], "type": "private"}
     sent: list[tuple[str, str]] = []
     uploads: list[bytes] = []
+    photos: list[str] = []
     downloaded: list[str] = []
     refused: list[bytes] = []
     unavailable = False
@@ -192,6 +193,7 @@ async def test_webhook_search_and_links_deliver_originals_once(
         else:
             assert action == "sendPhoto"
             assert form["photo"] == "https://image.example.test/cover.jpg"
+            photos.append(str(form["photo"]))
             response["photo"] = [
                 {
                     "file_id": "cover",
@@ -258,9 +260,16 @@ async def test_webhook_search_and_links_deliver_originals_once(
                 bot_id,
                 TelegramContentWrite.model_validate(
                     {
-                        "texts": {"welcome": "سلام از تست"},
+                        "texts": {
+                            "welcome": "سلام از تست",
+                            "button_search_pinterest": "پین‌ها",
+                            "search_menu": "منبع رسانه را انتخاب کن.",
+                            "transfer_complete": "{count} فایل دریافت شد.",
+                        },
                         "images": {
-                            "welcome": "https://image.example.test/cover.jpg"
+                            "welcome": "https://image.example.test/cover.jpg",
+                            "search": "https://image.example.test/cover.jpg",
+                            "complete": "https://image.example.test/cover.jpg",
                         },
                     }
                 ),
@@ -351,6 +360,8 @@ async def test_webhook_search_and_links_deliver_originals_once(
             loads(sent[-1][1])["inline_keyboard"][0][0]["style"] == "primary"
         )
         await post({"update_id": 110, "message": message("/search")})
+        assert "منبع رسانه را انتخاب کن." in sent[-1][0]
+        assert len(photos) == 2
         keyboard = loads(sent[-1][1])["inline_keyboard"]
         assert [row[0]["style"] for row in keyboard[:3]] == [
             "danger",
@@ -360,7 +371,7 @@ async def test_webhook_search_and_links_deliver_originals_once(
         assert [row[0]["text"] for row in keyboard[:3]] == [
             "🎞 YouTube",
             "🎵 SoundCloud",
-            "📌 Pinterest",
+            "📌 پین‌ها",
         ]
         assert all("icon_custom_emoji_id" not in row[0] for row in keyboard)
 
@@ -482,6 +493,8 @@ async def test_webhook_search_and_links_deliver_originals_once(
                 if stats.json().get("data") == expected:
                     break
                 await sleep(0.1)
+        assert [text for text, _ in sent].count("1 فایل دریافت شد.") == 2
+        assert len(photos) == 4
         await post(
             {
                 "update_id": 14,

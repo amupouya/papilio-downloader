@@ -6,12 +6,14 @@ from src.apps.telegram.content.app.interfaces.images import (
     ITelegramImages,
     ITelegramImageValidation,
 )
+from src.apps.telegram.content.app.interfaces.photos import ITelegramPhoto
 from src.apps.telegram.content.app.interfaces.records import (
     ITelegramContent,
     ITelegramContentRecords,
 )
 from src.apps.telegram.content.app.services.images import TelegramImages
 from src.apps.telegram.content.app.services.records import TelegramContent
+from src.apps.telegram.content.infra.aiogram.photos import BotPhoto
 from src.apps.telegram.content.infra.images.validation import (
     TelegramPhotoValidation,
 )
@@ -39,4 +41,5 @@ class TelegramContentProvider(Provider):
         provides=ITelegramImageValidation,
         scope=Scope.APP,
     )
+    photo = provide(BotPhoto, provides=ITelegramPhoto, scope=Scope.APP)
     upload = provide(TelegramImageUpload)
