@@ -6,6 +6,8 @@ from aiohttp import ClientSession, web
 from aiohttp.test_utils import TestServer
 from dishka import Provider, Scope, provide
 
+from src.apps.core.media.conversion.infra.ffmpeg.mux import MP4TrackMuxer
+from src.apps.core.media.inspection.domain.files import MediaDescriptors
 from src.apps.core.media.streams.app.interfaces.downloads import (
     IMediaStreams,
 )
@@ -212,3 +214,46 @@ async def test_dash_selects_a_representation_without_dropping_audio(
                     b"".join([part async for part in body.chunks]) == b"high"
                 )
             assert requested == ["dash.mpd", "high"]
+
+
+async def test_dash_audio_only_uses_original_audio_container(
+    settings: DownloaderSettings,
+) -> None:
+    async def respond(request: web.Request) -> web.Response:
+        if request.path == "/dash.mpd":
+            return web.Response(
+                text=(
+                    '<MPD><Period><AdaptationSet mimeType="audio/webm">'
+                    '<Representation id="opus"><SegmentList>'
+                    '<SegmentURL media="opus" />'
+                    "</SegmentList></Representation>"
+                    '</AdaptationSet><AdaptationSet mimeType="audio/mp4">'
+                    '<Representation id="aac"><SegmentList>'
+                    '<SegmentURL media="aac" /></SegmentList></Representation>'
+                    "</AdaptationSet></Period></MPD>"
+                )
+            )
+        return web.Response(body=request.path.encode())
+
+    app = web.Application()
+    app.router.add_get("/{name}", respond)
+    async with TestServer(app) as server, ClientSession() as session:
+        url = server.make_url("/dash.mpd").with_host("localhost")
+        assert url.port is not None
+        http = PublicHTTPClient(session, PublicURL(frozenset({url.port})))
+        media = MediaStreams(
+            MediaTransfer(http, settings.storage),
+            ManifestTransfer(http),
+            settings.storage,
+            MP4TrackMuxer(),
+        )
+        asset = MediaAsset(
+            str(url), MediaKind.VIDEO, "mp4", manifest=ManifestFormat.DASH
+        )
+        async with media.open(asset) as body:
+            assert b"".join([chunk async for chunk in body.chunks]) == b"/aac"
+            description = MediaDescriptors.describe(
+                asset, media_type=body.media_type
+            )
+            assert description.name == "audio.m4a"
+            assert description.mime_type == "audio/mp4"

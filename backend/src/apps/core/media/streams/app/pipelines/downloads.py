@@ -96,7 +96,10 @@ class MediaStreams:
                     user_agent=asset.user_agent,
                 ) as chunks:
                     yield MediaBody(
-                        None, chunks, track.resolution or resolution
+                        None,
+                        chunks,
+                        track.resolution or resolution,
+                        track.media_type,
                     )
         except ManifestError as error:
             raise MediaSourceError(str(error)) from None

@@ -37,3 +37,4 @@ class MediaBody:
     size_bytes: int | None
     chunks: AsyncIterator[bytes] = field(repr=False)
     resolution: int | None = None
+    media_type: str | None = None

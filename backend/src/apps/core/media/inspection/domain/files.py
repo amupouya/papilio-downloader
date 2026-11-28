@@ -28,18 +28,26 @@ class MediaDescriptors:
     }
 
     @classmethod
-    def describe(cls, asset: MediaAsset) -> MediaFile:
+    def describe(
+        cls, asset: MediaAsset, *, media_type: str | None = None
+    ) -> MediaFile:
         """Map provider metadata to a safe logical file name and MIME type."""
         title = cls._unsafe.sub(" ", asset.title or "").strip(" .")[:192]
         extension = asset.extension.lower()
-        name = title or asset.kind.value
+        kind = asset.kind
+        if asset.manifest and kind is MediaKind.VIDEO:
+            if media_type == "audio/mp4":
+                kind, extension = MediaKind.AUDIO, "m4a"
+            elif media_type == "audio/webm":
+                kind, extension = MediaKind.AUDIO, "webm"
+        name = title or kind.value
         if cls._extension.fullmatch(extension):
             suffix = "." + extension
             if not name.lower().endswith(suffix):
                 name += suffix
         mime, _ = guess_file_type(name)
-        mime = cls._mime.get((asset.kind, extension), mime)
-        if mime is None or not mime.startswith(cls._prefix[asset.kind]):
+        mime = cls._mime.get((kind, extension), mime)
+        if mime is None or not mime.startswith(cls._prefix[kind]):
             mime = "application/octet-stream"
         width, height = asset.metadata.width, asset.metadata.height
         resolution = min(width, height) if width and height else None

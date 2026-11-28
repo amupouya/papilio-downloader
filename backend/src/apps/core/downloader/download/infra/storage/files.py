@@ -56,7 +56,9 @@ class DownloadFileStorage:
             MediaSourceError: The original file is empty or incomplete.
             Exception: Native storage staging, publication or SQL failed.
         """
-        description = MediaDescriptors.describe(asset)
+        description = MediaDescriptors.describe(
+            asset, media_type=body.media_type
+        )
         data = FileUpload(
             original_name=description.name, mime_type=description.mime_type
         )

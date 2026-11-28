@@ -53,9 +53,28 @@ class MediaSelection:
             tracks = tuple(
                 track for track in tracks if track.media_type == "audio/mp4"
             )
-        return cls.select_complete_track(
-            tracks, asset.kind, max_height=max_height
-        )
+            kind = MediaKind.AUDIO
+        elif (
+            asset.manifest is ManifestFormat.DASH
+            and asset.kind is MediaKind.VIDEO
+            and tracks
+            and all(
+                track.media_type in {"audio/mp4", "audio/webm"}
+                for track in tracks
+            )
+        ):
+            mime = (
+                "audio/mp4"
+                if any(track.media_type == "audio/mp4" for track in tracks)
+                else "audio/webm"
+            )
+            tracks = tuple(
+                track for track in tracks if track.media_type == mime
+            )
+            kind = MediaKind.AUDIO
+        else:
+            kind = asset.kind
+        return cls.select_complete_track(tracks, kind, max_height=max_height)
 
     @staticmethod
     def select_hls_variant(
