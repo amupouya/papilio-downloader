@@ -16,6 +16,7 @@ class ButtonKey(StrEnum):
     SEARCH_PICK = "search_pick"
     SEARCH_AGAIN = "search_again"
     DOWNLOAD_STATUS = "download_status"
+    FILE_SAVED = "file_saved"
     PROMOTION_JOIN = "promotion_join"
     MEMBERSHIP_RECHECK = "membership_recheck"
 
@@ -43,6 +44,7 @@ class ButtonCatalog:
         ButtonSpec(ButtonKey.SEARCH_PICK, "search", "⬇"),
         ButtonSpec(ButtonKey.SEARCH_AGAIN, "search", "🔎"),
         ButtonSpec(ButtonKey.DOWNLOAD_STATUS, "downloads", "◉"),
+        ButtonSpec(ButtonKey.FILE_SAVED, "downloads", "✓"),
         ButtonSpec(ButtonKey.PROMOTION_JOIN, "membership", "↗"),
         ButtonSpec(ButtonKey.MEMBERSHIP_RECHECK, "membership", "✓"),
     )

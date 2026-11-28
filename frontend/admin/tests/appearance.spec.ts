@@ -467,12 +467,12 @@ test('shows a file picker without an HTTPS field in Persian', async ({ page }) =
 })
 
 test('updates the mini app settings and tracks an emoji pack without claiming immediate Telegram success', async ({ page }) => {
-  let config = { name: 'Papilio Media', description: null, mini_app_url: null }
+  let config = { name: 'Papilio Media', description: null, mini_app_url: null, delete_after_save: false }
   await page.route(`**${base}/content`, route => route.fulfill({ json: { success: true, data: { texts: {}, images: {} } } }))
   await page.route(`**${base}/settings`, route => {
     if (route.request().method() === 'PUT') {
       config = route.request().postDataJSON()
-      expect(config).toEqual({ name: 'Papilio Media', description: null, mini_app_url: 'https://mini.example.test/' })
+      expect(config).toEqual({ name: 'Papilio Media', description: null, mini_app_url: 'https://mini.example.test/', delete_after_save: true })
     }
     return route.fulfill({ json: { success: true, data: config } })
   })
@@ -489,6 +489,7 @@ test('updates the mini app settings and tracks an emoji pack without claiming im
   const { dialog } = await openAppearance(page)
   await dialog.getByRole('tab', { name: 'Profile and mini app' }).click()
   await dialog.getByLabel('Mini app HTTPS URL').fill('https://mini.example.test/')
+  await dialog.getByRole('checkbox', { name: 'Delete file messages after the recipient confirms saving' }).check()
   await dialog.getByRole('button', { name: 'Save settings' }).click()
   await expect(dialog.getByText('Settings saved.', { exact: true })).toBeVisible()
   await dialog.getByRole('tab', { name: 'Emoji packs' }).click()

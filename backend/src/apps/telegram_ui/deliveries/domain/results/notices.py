@@ -1,6 +1,16 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from src.apps.telegram.buttons.domain.results.appearance import (
+    TelegramButtonAppearance,
+)
+
+
+@dataclass(frozen=True, slots=True)
+class SavedFileAction:
+    label: str
+    appearance: TelegramButtonAppearance
+
 
 @dataclass(frozen=True, slots=True)
 class DeliveryNotices:

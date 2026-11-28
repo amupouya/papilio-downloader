@@ -86,8 +86,9 @@ function replace(body: unknown): RequestInit {
 function readSettings(data: unknown) {
   if (!isRecord(data) || typeof data.name !== 'string'
     || (data.description !== null && typeof data.description !== 'string')
-    || (data.mini_app_url !== null && typeof data.mini_app_url !== 'string')) throw new AdminHttpError(502)
-  return { name: data.name, description: data.description, mini_app_url: data.mini_app_url }
+    || (data.mini_app_url !== null && typeof data.mini_app_url !== 'string')
+    || (data.delete_after_save !== undefined && typeof data.delete_after_save !== 'boolean')) throw new AdminHttpError(502)
+  return { name: data.name, description: data.description, mini_app_url: data.mini_app_url, delete_after_save: data.delete_after_save ?? false }
 }
 
 function readPackChange(data: unknown): EmojiPackChange {

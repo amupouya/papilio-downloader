@@ -11,6 +11,7 @@ const names: Record<string, readonly [string, string]> = {
   search_pick: ['Download a result', 'دانلود نتیجه'],
   search_again: ['New search', 'جست‌وجوی تازه'],
   download_status: ['Download status', 'وضعیت درخواست'],
+  file_saved: ['File saved', 'ذخیره کردم'],
   promotion_join: ['Join channel', 'عضویت در چنل'],
   membership_recheck: ['Recheck membership', 'بررسی دوبارهٔ عضویت'],
 }

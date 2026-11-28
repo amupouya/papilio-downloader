@@ -10,10 +10,12 @@ const props = defineProps<{ botId: number; botName: string; locale: Locale; gate
 const emit = defineEmits<{ busy: [active: boolean]; dirty: [active: boolean] }>()
 const copy = computed(() => props.locale === 'fa' ? {
   name: 'نام نمایشی', description: 'توضیحات', mini: 'نشانی HTTPS مینی‌اپ', save: 'ذخیرهٔ تنظیمات',
+  deleteAfterSave: 'حذف پیام فایل بعد از تأیید ذخیره',
   loading: 'در حال دریافت…', invalid: 'نام را بررسی کن و برای مینی‌اپ نشانی HTTPS وارد کن.',
   unavailable: 'تنظیمات تأیید نشد. بازخوانی کن.', forbidden: 'دسترسی تنظیمات بات را نداری.', saved: 'تنظیمات ذخیره شد.',
 } : {
   name: 'Display name', description: 'Description', mini: 'Mini app HTTPS URL', save: 'Save settings',
+  deleteAfterSave: 'Delete file messages after the recipient confirms saving',
   loading: 'Loading…', invalid: 'Check the display name and use an HTTPS URL for the mini app.',
   unavailable: 'Settings could not be confirmed. Reload and check them.', forbidden: 'You do not have access to bot settings.', saved: 'Settings saved.',
 })
@@ -21,11 +23,20 @@ const saved = shallowRef<BotSettings>()
 const name = ref('')
 const description = ref('')
 const url = ref('')
+const deleteAfterSave = ref(false)
 const issue = ref<'forbidden' | 'invalid' | 'unavailable'>()
 const busy = ref(false)
 const confirmed = ref(false)
-const draft = computed(() => ({ name: name.value.trim(), description: description.value.trim() || null, mini_app_url: url.value.trim() || null }))
-const dirty = computed(() => !!saved.value && (draft.value.name !== saved.value.name || draft.value.description !== saved.value.description || draft.value.mini_app_url !== saved.value.mini_app_url))
+const draft = computed<BotSettings>(() => ({
+  name: name.value.trim(), description: description.value.trim() || null,
+  mini_app_url: url.value.trim() || null, delete_after_save: deleteAfterSave.value,
+}))
+const dirty = computed(() => {
+  const current = saved.value
+  const next = draft.value
+  return !!current && (next.name !== current.name || next.description !== current.description
+    || next.mini_app_url !== current.mini_app_url || next.delete_after_save !== current.delete_after_save)
+})
 watch(dirty, value => emit('dirty', value))
 watch(busy, value => emit('busy', value))
 function apply(record: BotSettings) {
@@ -33,6 +44,7 @@ function apply(record: BotSettings) {
   name.value = record.name
   description.value = record.description ?? ''
   url.value = record.mini_app_url ?? ''
+  deleteAfterSave.value = record.delete_after_save
 }
 function handle(error: unknown) {
   const status = error instanceof AdminHttpError ? error.status : undefined
@@ -40,7 +52,9 @@ function handle(error: unknown) {
 }
 async function load() {
   busy.value = true
-  try { apply(await props.gateway.settings(props.botId) ?? { name: props.botName, description: null, mini_app_url: null }) }
+  try { apply(await props.gateway.settings(props.botId) ?? {
+    name: props.botName, description: null, mini_app_url: null, delete_after_save: false,
+  }) }
   catch (error) { handle(error) }
   finally { busy.value = false }
 }
@@ -66,6 +80,10 @@ onMounted(load)
       <UiTextField id="bot-display-name" v-model="name" :label="copy.name" type="text" autocomplete="off" :disabled="busy" />
       <UiTextField id="bot-description" v-model="description" :label="copy.description" type="text" autocomplete="off" :disabled="busy" :required="false" />
       <UiTextField id="bot-mini-app-url" v-model="url" :label="copy.mini" type="url" autocomplete="off" direction="ltr" :disabled="busy" :required="false" />
+      <label class="delete-after-save">
+        <input v-model="deleteAfterSave" type="checkbox" :disabled="busy" />
+        {{ copy.deleteAfterSave }}
+      </label>
       <UiButton type="submit" :busy="busy" :disabled="!dirty">{{ copy.save }}</UiButton>
     </form>
   </div>
@@ -74,5 +92,6 @@ onMounted(load)
 <style scoped>
 .bot-settings-panel, .bot-settings-form { display: grid; gap: .65rem; }
 .bot-settings-panel { padding: .6rem .1rem; }
+.delete-after-save { display: flex; align-items: center; gap: .45rem; font-size: .84rem; }
 .bot-settings-form .ui-button { justify-self: start; }
 </style>

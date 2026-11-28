@@ -2,6 +2,7 @@ from aiogram import F, Router
 from aiogram.enums import ChatType
 from aiogram.filters import Command, CommandStart
 
+from src.apps.telegram_ui.deliveries.infra.aiogram.saved import FileSaved
 from src.apps.telegram_ui.interaction.tg.bindings import (
     DeliveryPick,
     MenuAction,
@@ -19,6 +20,7 @@ from src.apps.telegram_ui.interaction.tg.handlers import (
     start,
 )
 from src.apps.telegram_ui.interaction.tg.inline import inline_search
+from src.apps.telegram_ui.interaction.tg.saved import remove_saved_document
 
 
 class DownloaderRouter(Router):
@@ -34,4 +36,5 @@ class DownloaderRouter(Router):
         self.callback_query.register(provider_pick, ProviderPick.filter())
         self.callback_query.register(result_pick, ResultPick.filter())
         self.callback_query.register(delivery_pick, DeliveryPick.filter())
+        self.callback_query.register(remove_saved_document, FileSaved.filter())
         self.inline_query.register(inline_search)

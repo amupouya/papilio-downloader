@@ -17,6 +17,9 @@ from src.apps.telegram_ui.deliveries.domain.results.records import (
     ReadyDelivery,
 )
 from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
+from src.apps.telegram_ui.deliveries.infra.aiogram.saved import (
+    SavedFileKeyboard,
+)
 from src.shared.messenger.input_files import TelegramFileInput
 
 
@@ -41,6 +44,11 @@ class TelegramFileDelivery:
         )
         confirmed: list[ConfirmedFile] = []
         uncertain = False
+        keyboard = (
+            SavedFileKeyboard.build(delivery.saved_file)
+            if delivery.saved_file
+            else None
+        )
         for item in delivery.files:
             try:
                 async with self.downloads.open(item.file_id) as file:
@@ -52,6 +60,7 @@ class TelegramFileDelivery:
                             file.metadata.original_name, file.source
                         ),
                         request_timeout=self.request_timeout,
+                        reply_markup=keyboard,
                     )
                     confirmed.append(
                         ConfirmedFile(

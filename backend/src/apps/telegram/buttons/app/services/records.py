@@ -96,3 +96,24 @@ class TelegramButtons(Checks[TelegramButtonModel]):
         return TelegramButtonAppearance.for_account(
             record, premium=bot.owner_premium, connected=bot.connected
         )
+
+    @transactional
+    async def find_appearance(
+        self, bot_id: int, key: str
+    ) -> TelegramButtonAppearance | None:
+        """Read the effective preference for one optional bot button.
+
+        Args:
+            bot_id: Registered bot's local identity.
+            key: Stable button key.
+        Returns:
+            Effective appearance, or None when the bot uses defaults.
+        """
+        record = await self.records.find(bot_id, key)
+        result = None
+        if record is not None:
+            bot = await self.account.get(bot_id)
+            result = TelegramButtonAppearance.for_account(
+                record, premium=bot.owner_premium, connected=bot.connected
+            )
+        return result

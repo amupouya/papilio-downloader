@@ -86,6 +86,8 @@ async def test_webhook_search_and_links_deliver_originals_once(
     sent: list[tuple[str, str]] = []
     uploads: list[bytes] = []
     photos: list[str] = []
+    sent_documents: list[dict[str, object]] = []
+    deleted_documents: list[int] = []
     downloaded: list[str] = []
     refused: list[bytes] = []
     unavailable = False
@@ -168,6 +170,9 @@ async def test_webhook_search_and_links_deliver_originals_once(
                 status=500,
             )
         assert int(str(form["chat_id"])) == actor["id"]
+        if action == "deleteMessage":
+            deleted_documents.append(int(str(form["message_id"])))
+            return web.json_response({"ok": True, "result": True})
         if action == "sendDocument":
             attachment = str(form["document"]).removeprefix("attach://")
             document = form[attachment]
@@ -184,10 +189,13 @@ async def test_webhook_search_and_links_deliver_originals_once(
                 )
             assert document.filename == "original.bin"
             uploads.append(document.file.read())
+            response["message_id"] = 500 + len(uploads)
             response["document"] = {
                 "file_id": "confirmed-file",
                 "file_unique_id": "unique",
             }
+            response["reply_markup"] = loads(str(form["reply_markup"]))
+            sent_documents.append(response)
         elif action == "sendMessage":
             sent.append((str(form["text"]), str(form.get("reply_markup", ""))))
         else:
@@ -311,6 +319,12 @@ async def test_webhook_search_and_links_deliver_originals_once(
         admin_headers = {
             "Authorization": f"Bearer {auth.json()['data']['access_token']}"
         }
+        settings = await client.put(
+            f"/admin/telegram/bots/{bot_id}/settings",
+            headers=admin_headers,
+            json={"name": "Test bot", "delete_after_save": True},
+        )
+        assert settings.status_code == 200
         button_root = f"/admin/telegram/bots/{bot_id}/buttons"
         button_list = await client.get(button_root, headers=admin_headers)
         assert button_list.status_code == 200
@@ -495,6 +509,24 @@ async def test_webhook_search_and_links_deliver_originals_once(
                 await sleep(0.1)
         assert [text for text, _ in sent].count("1 فایل دریافت شد.") == 2
         assert len(photos) == 4
+        first_document = sent_documents[0]
+        assert not deleted_documents
+        confirmation = {
+            "id": "saved-document",
+            "chat_instance": "private",
+            "from": actor,
+            "data": "padsaved",
+            "message": first_document,
+        }
+        await post(
+            {
+                "update_id": 120,
+                "callback_query": {**confirmation, "from": {**actor, "id": 5}},
+            }
+        )
+        assert not deleted_documents
+        await post({"update_id": 121, "callback_query": confirmation})
+        assert deleted_documents == [first_document["message_id"]]
         await post(
             {
                 "update_id": 14,

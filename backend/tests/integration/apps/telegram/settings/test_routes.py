@@ -39,6 +39,7 @@ async def test_admin_replaces_saved_bot_appearance(
         "name": "Papilio Downloader",
         "description": "Download public media",
         "mini_app_url": "https://mini.example.test/app",
+        "delete_after_save": True,
     }
     created = await client.put(path, json=payload, headers=headers)
     assert created.status_code == 200, created.text
@@ -61,6 +62,7 @@ async def test_admin_replaces_saved_bot_appearance(
     assert updated["created_at"] == settings["created_at"]
     assert updated["mini_app_url"] is None
     assert updated["description"] is None
+    assert updated["delete_after_save"] is False
 
     content = {
         "texts": {"welcome": "**سلام**", "help_markdown": "**راهنما**"},

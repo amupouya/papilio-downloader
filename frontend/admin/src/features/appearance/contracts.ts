@@ -1,5 +1,5 @@
 export type AppearanceContent = { texts: Record<string, string>; images: Record<string, string> }
-export type BotSettings = { name: string; description: string | null; mini_app_url: string | null }
+export type BotSettings = { name: string; description: string | null; mini_app_url: string | null; delete_after_save: boolean }
 export type ButtonStyle = 'primary' | 'success' | 'danger'
 export type ButtonGroup = 'menu' | 'search' | 'downloads' | 'membership'
 export type ButtonSpec = { key: string; group: ButtonGroup; defaultEmoji: string; defaultStyle: ButtonStyle | null }

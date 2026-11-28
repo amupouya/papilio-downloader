@@ -22,6 +22,10 @@ class ITelegramButtons(Protocol):
         self, bot_id: int, key: str
     ) -> TelegramButtonAppearance: ...
 
+    async def find_appearance(
+        self, bot_id: int, key: str
+    ) -> TelegramButtonAppearance | None: ...
+
 
 class ITelegramButtonRecords(Protocol):
     async def list(self, bot_id: int) -> tuple[TelegramButtonModel, ...]: ...

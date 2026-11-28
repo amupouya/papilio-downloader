@@ -15,7 +15,13 @@ from src.apps.core.downloader.handler.domain.dtos.requests import (
 from src.apps.core.downloader.handler.domain.status import DownloadStatus
 from src.apps.core.users.profiles.app.interfaces.queries import IUserProfiles
 from src.apps.telegram.bots.app.interfaces.accounts import ITelegramBots
+from src.apps.telegram.buttons.app.interfaces.records import ITelegramButtons
+from src.apps.telegram.buttons.domain.enums.keys import ButtonKey
+from src.apps.telegram.buttons.domain.results.appearance import (
+    TelegramButtonAppearance,
+)
 from src.apps.telegram.content.app.interfaces.records import ITelegramContent
+from src.apps.telegram.settings.app.interfaces.records import ITelegramSettings
 from src.apps.telegram_ui.deliveries.app.commands.completion import (
     TelegramDeliveryCompletion,
 )
@@ -24,6 +30,7 @@ from src.apps.telegram_ui.deliveries.app.interfaces.records import (
 )
 from src.apps.telegram_ui.deliveries.domain.results.notices import (
     DeliveryNotices,
+    SavedFileAction,
 )
 from src.apps.telegram_ui.deliveries.domain.results.records import (
     DeliveryFile,
@@ -62,6 +69,8 @@ class TelegramDeliveryExecution:
         profiles: IUserProfiles = Inject(),
         bots: ITelegramBots = Inject(),
         content: ITelegramContent = Inject(),
+        settings: ITelegramSettings = Inject(),
+        buttons: ITelegramButtons = Inject(),
     ) -> ReadyDelivery | None:
         """Claim a terminal Core outcome before attempting Bot API delivery."""
         ready = None
@@ -105,6 +114,21 @@ class TelegramDeliveryExecution:
                     if presentation is not None
                     else DeliveryNotices()
                 )
+                saved_file = None
+                if files:
+                    options = await settings.find_current(row.bot_id)
+                    if options is not None and options.delete_after_save:
+                        texts = presentation.texts if presentation else {}
+                        style = await buttons.find_appearance(
+                            row.bot_id, ButtonKey.FILE_SAVED
+                        )
+                        saved_file = SavedFileAction(
+                            (
+                                texts.get("button_file_saved")
+                                or "ذخیره کردم، حذف پیام"
+                            )[:96],
+                            style or TelegramButtonAppearance(),
+                        )
                 ready = ReadyDelivery(
                     id,
                     row.profile_id,
@@ -115,6 +139,7 @@ class TelegramDeliveryExecution:
                     unconfirmed,
                     notices=notices,
                     bot_id=row.bot_id,
+                    saved_file=saved_file,
                 )
         return ready
 

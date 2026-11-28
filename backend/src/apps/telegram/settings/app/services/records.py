@@ -59,6 +59,7 @@ class TelegramSettings(Checks[TelegramSettingModel]):
             name=data.name,
             description=data.description,
             mini_app_url=str(data.mini_app_url) if data.mini_app_url else None,
+            delete_after_save=data.delete_after_save,
         )
         saved = await self.records.save(record)
         return saved

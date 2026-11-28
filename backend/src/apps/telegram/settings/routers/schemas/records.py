@@ -8,5 +8,6 @@ class TelegramSettingOutput(BaseOutput):
     name: str
     description: str | None
     mini_app_url: str | None
+    delete_after_save: bool
     created_at: datetime
     updated_at: datetime
