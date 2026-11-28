@@ -12,11 +12,14 @@ from src.apps.core.downloader.handler.domain.models.jobs import (
     DownloadJobModel,
 )
 from src.apps.core.downloader.handler.domain.results.jobs import (
+    DownloadJobCompletion,
     DownloadJobSummary,
     DownloadJobView,
-    JobItem,
 )
 from src.apps.core.downloader.handler.domain.status import DownloadStatus
+from src.apps.core.downloader.handler.infra.pg.mappers.items import (
+    DownloadJobItemsMapper,
+)
 from src.apps.core.downloader.handler.infra.pg.tables import DownloadJobTable
 
 
@@ -129,11 +132,19 @@ class DownloadJobRepository(PGPersistenceRepository[DownloadJobModel]):
     async def finish(
         self,
         download_id: int,
-        status: DownloadStatus,
-        items: list[JobItem],
-        failure: str | None,
+        completion: DownloadJobCompletion,
     ) -> datetime | None:
-        """Persist results from the one worker that claimed this job."""
+        """Persist one accepted completion and return the database time.
+
+        Args:
+            download_id: Identity of the claimed job.
+            completion: Terminal state and the observed file outcomes.
+        Returns:
+            The UTC-capable database timestamp, or None for no eligible job.
+        """
+        items = DownloadJobItemsMapper.to_records(
+            completion.items, completion.channel
+        )
         stmt = (
             update(self.table)
             .where(
@@ -143,9 +154,9 @@ class DownloadJobRepository(PGPersistenceRepository[DownloadJobModel]):
                 ),
             )
             .values(
-                status=status,
+                status=completion.status,
                 items=items,
-                failure=failure,
+                failure=completion.failure,
                 updated_at=func.now(),
             )
             .returning(col(self.table.updated_at))

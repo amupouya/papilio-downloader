@@ -1,7 +1,9 @@
 from dataclasses import dataclass, field
 from typing import NotRequired, TypedDict
 
+from src.apps.core.downloader.download.domain.results.files import DownloadItem
 from src.apps.core.downloader.handler.domain.status import DownloadStatus
+from src.shared.enums.channels import DownloadChannel
 
 
 class JobItem(TypedDict):
@@ -9,6 +11,16 @@ class JobItem(TypedDict):
     file_id: NotRequired[int]
     reason: NotRequired[str]
     channel: NotRequired[str]
+
+
+@dataclass(frozen=True, slots=True)
+class DownloadJobCompletion:
+    status: DownloadStatus
+    items: tuple[DownloadItem, ...]
+    channel: DownloadChannel | None
+    failure: str | None
+    stored_files: int
+    stored_bytes: int
 
 
 @dataclass(frozen=True, slots=True)

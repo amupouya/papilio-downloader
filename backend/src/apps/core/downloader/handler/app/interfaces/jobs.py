@@ -16,15 +16,12 @@ from src.apps.core.downloader.handler.domain.models.jobs import (
 )
 from src.apps.core.downloader.handler.domain.results.jobs import (
     ClaimedDownload,
+    DownloadJobCompletion,
     DownloadJobSummary,
     DownloadJobView,
     DownloadSubmission,
-    JobItem,
 )
 from src.apps.core.downloader.handler.domain.status import DownloadStatus
-from src.apps.core.downloader.stats.domain.results.records import (
-    DownloadMeasurements,
-)
 
 
 class IDownloadJobAdmission(Protocol):
@@ -106,9 +103,7 @@ class IDownloadJobRecords(Protocol):
     async def finish(
         self,
         download_id: int,
-        status: DownloadStatus,
-        items: list[JobItem],
-        failure: str | None,
+        completion: DownloadJobCompletion,
     ) -> datetime | None: ...
 
 
@@ -120,11 +115,7 @@ class IDownloadJobExecution(Protocol):
     async def finish(
         self,
         download_id: int,
-        status: DownloadStatus,
-        items: list[JobItem],
-        failure: str | None,
-        *,
-        measurements: DownloadMeasurements,
+        completion: DownloadJobCompletion,
     ) -> None: ...
 
 

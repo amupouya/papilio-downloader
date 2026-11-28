@@ -2,18 +2,15 @@ from src.apps.core.downloader.download.app.interfaces.downloads import (
     IDownload,
 )
 from src.apps.core.downloader.download.domain.errors import DownloadRouteError
-from src.apps.core.downloader.handler.app.helpers.outcomes import (
-    DownloadOutcome,
-)
+from src.apps.core.downloader.download.domain.results.files import DownloadItem
 from src.apps.core.downloader.handler.app.interfaces.jobs import (
     IDownloadJobExecution,
 )
-from src.apps.core.downloader.handler.domain.status import DownloadStatus
+from src.apps.core.downloader.handler.app.policies.completion import (
+    DownloadCompletionPolicy,
+)
 from src.apps.core.downloader.links.app.interfaces.queries import ILinkQueries
 from src.apps.core.downloader.links.domain.errors import LinkError
-from src.apps.core.downloader.stats.domain.results.records import (
-    DownloadMeasurements,
-)
 from src.shared.enums.channels import DownloadChannel
 from src.shared.media.errors import MediaSourceError
 
@@ -43,7 +40,7 @@ class DownloadJobRunner:
         job = await self.jobs.claim(download_id)
         if job is None:
             return
-        outcome = DownloadOutcome()
+        items: list[DownloadItem] = []
         failure = None
         channel: DownloadChannel | None = None
         try:
@@ -52,20 +49,10 @@ class DownloadJobRunner:
             async for item in self.download.store(
                 target, download_id=download_id
             ):
-                outcome.add(item, target.channel)
+                items.append(item)
         except (DownloadRouteError, LinkError, MediaSourceError) as error:
             failure = str(error)
-        status = DownloadStatus.from_outcome(
-            stored=outcome.stored_files,
-            total=len(outcome.items),
-            failure=failure,
+        completion = DownloadCompletionPolicy.complete(
+            tuple(items), channel=channel, failure=failure
         )
-        await self.jobs.finish(
-            download_id,
-            status,
-            outcome.items,
-            failure,
-            measurements=DownloadMeasurements(
-                channel, outcome.stored_files, outcome.stored_bytes
-            ),
-        )
+        await self.jobs.finish(download_id, completion)

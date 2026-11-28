@@ -23,10 +23,12 @@ from src.apps.core.downloader.download.domain.results.files import (
 from src.apps.core.downloader.handler.app.interfaces.jobs import (
     IDownloadJobAdmission,
     IDownloadJobRunner,
+    IDownloadJobStatus,
 )
 from src.apps.core.downloader.handler.domain.dtos.requests import (
     DownloadRequest,
 )
+from src.apps.core.downloader.handler.domain.status import DownloadStatus
 from src.apps.core.downloader.links.app.interfaces.redirects import (
     ILinkRedirect,
 )
@@ -36,6 +38,7 @@ from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.bootstrap.api import create_api_app
 from src.settings.config import DownloaderSettings
+from src.shared.media.errors import MediaSourceError
 
 pytestmark = [pytest.mark.integration, pytest.mark.api]
 PATH = "/admin/downloader/stats/series"
@@ -54,6 +57,8 @@ class Source:
             yield DownloadStored(1, 11, 1024)
             if target.identity == "ffffffffff2":
                 yield DownloadFailed(2, "source_unavailable")
+            if target.identity == "ffffffffff5":
+                raise MediaSourceError("source_interrupted")
 
 
 class ShortLink:
@@ -114,12 +119,22 @@ async def test_records_final_results_once_and_queries_utc_buckets(
                 "https://youtu.be/ffffffffff2",
                 "https://youtu.be/ffffffffff3",
                 "https://bit.ly/test-failed",
+                "https://youtu.be/ffffffffff5",
             )
         ]
     runner = await container.get(IDownloadJobRunner)
     for job in jobs:
         await runner.run(job)
         await runner.run(job)
+    async with container() as scope:
+        statuses = await scope.get(IDownloadJobStatus)
+        interrupted = await statuses.find_owned(user.id, jobs[-1])
+    assert interrupted is not None
+    assert interrupted.status is DownloadStatus.PARTIAL
+    assert interrupted.failure == "source_interrupted"
+    assert interrupted.items == (
+        {"position": 1, "file_id": 11, "channel": "youtube"},
+    )
 
     authentication = await client.post(
         "/admin/auth/tokens",
@@ -145,12 +160,12 @@ async def test_records_final_results_once_and_queries_utc_buckets(
     assert payload["meta"]["bucket"] == "hour"
     assert payload["meta"]["channel"] is None
     assert payload["meta"]["totals"] == {
-        "jobs": 4,
+        "jobs": 5,
         "stored_jobs": 1,
-        "partial_jobs": 1,
+        "partial_jobs": 2,
         "failed_jobs": 2,
-        "stored_files": 2,
-        "stored_bytes": 2048,
+        "stored_files": 3,
+        "stored_bytes": 3072,
     }
     grouped = {row["channel"]: row for row in rows}
     assert set(grouped) == {None, "youtube"}
@@ -166,10 +181,10 @@ async def test_records_final_results_once_and_queries_utc_buckets(
         )
     } == {
         "stored_jobs": 1,
-        "partial_jobs": 1,
+        "partial_jobs": 2,
         "failed_jobs": 1,
-        "stored_files": 2,
-        "stored_bytes": 2048,
+        "stored_files": 3,
+        "stored_bytes": 3072,
     }
     assert grouped[None]["failed_jobs"] == 1
     assert grouped[None]["stored_bytes"] == 0
@@ -180,7 +195,7 @@ async def test_records_final_results_once_and_queries_utc_buckets(
         PATH, headers=headers, params={**params, "channel": "youtube"}
     )
     assert filtered.json()["data"] == [youtube]
-    assert filtered.json()["meta"]["totals"]["jobs"] == 3
+    assert filtered.json()["meta"]["totals"]["jobs"] == 4
     assert filtered.json()["meta"]["channel"] == "youtube"
     empty = await client.get(
         PATH, headers=headers, params={**params, "channel": "instagram"}

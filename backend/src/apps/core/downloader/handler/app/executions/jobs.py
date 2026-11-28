@@ -12,9 +12,8 @@ from src.apps.core.downloader.handler.domain.dtos.requests import (
 )
 from src.apps.core.downloader.handler.domain.results.jobs import (
     ClaimedDownload,
-    JobItem,
+    DownloadJobCompletion,
 )
-from src.apps.core.downloader.handler.domain.status import DownloadStatus
 from src.apps.core.downloader.stats.app.interfaces.records import (
     IDownloadStatsRecorder,
 )
@@ -62,16 +61,31 @@ class DownloadJobExecution:
     async def finish(
         self,
         download_id: int,
-        status: DownloadStatus,
-        items: list[JobItem],
-        failure: str | None,
+        completion: DownloadJobCompletion,
         *,
-        measurements: DownloadMeasurements,
         records: IDownloadJobRecords = Inject(),
         stats: IDownloadStatsRecorder = Inject(),
     ) -> None:
-        """Commit the worker's observed outcome, including late results."""
-        observed_at = await records.finish(download_id, status, items, failure)
+        """Commit the worker's outcome and its statistics together.
+
+        Args:
+            download_id: Identity of the job previously claimed by the worker.
+            completion: Terminal outcome and measurements of committed files.
+            records: Request-owned job repository.
+            stats: Recorder using the same transaction.
+        Returns:
+            None after both writes.
+        Raises:
+            RuntimeError: The job no longer accepts completion.
+        """
+        observed_at = await records.finish(download_id, completion)
         if observed_at is None:
             raise RuntimeError("Download is no longer claimed")
-        await stats.record(download_id, observed_at, status, measurements)
+        measurements = DownloadMeasurements(
+            channel=completion.channel,
+            stored_files=completion.stored_files,
+            stored_bytes=completion.stored_bytes,
+        )
+        await stats.record(
+            download_id, observed_at, completion.status, measurements
+        )

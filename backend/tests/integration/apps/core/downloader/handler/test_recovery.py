@@ -9,6 +9,9 @@ from sqlalchemy import func, insert, select
 from sqlmodel import col
 from taskiq.receiver import Receiver
 
+from src.apps.core.downloader.download.domain.results.files import (
+    DownloadFailed,
+)
 from src.apps.core.downloader.handler.app.interfaces.jobs import (
     IDownloadJobAdmission,
     IDownloadJobExecution,
@@ -17,13 +20,12 @@ from src.apps.core.downloader.handler.app.interfaces.jobs import (
 from src.apps.core.downloader.handler.domain.dtos.requests import (
     DownloadRecovery,
 )
-from src.apps.core.downloader.handler.domain.results.jobs import JobItem
+from src.apps.core.downloader.handler.domain.results.jobs import (
+    DownloadJobCompletion,
+)
 from src.apps.core.downloader.handler.domain.status import DownloadStatus
 from src.apps.core.downloader.handler.infra.broker.tasks import recover_jobs
 from src.apps.core.downloader.handler.infra.pg.tables import DownloadJobTable
-from src.apps.core.downloader.stats.domain.results.records import (
-    DownloadMeasurements,
-)
 from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.bootstrap.outbox import pending
@@ -136,22 +138,23 @@ async def test_scheduler_recovers_interrupted_downloads(
             assert result is not None
             assert result.failure == "download_execution_stale"
 
-        items: list[JobItem] = [
-            {"position": 1, "reason": "source_unavailable"}
-        ]
-        await jobs.finish(
-            older,
-            DownloadStatus.FAILED,
-            items,
-            "provider_failure",
-            measurements=DownloadMeasurements(None, 0, 0),
+        completion = DownloadJobCompletion(
+            status=DownloadStatus.FAILED,
+            items=(DownloadFailed(1, "source_unavailable"),),
+            channel=None,
+            failure="provider_failure",
+            stored_files=0,
+            stored_bytes=0,
         )
+        await jobs.finish(older, completion)
         async with container() as scope:
             status = await scope.get(IDownloadJobStatus)
             result = await status.find_owned(owner.id, older)
             assert result is not None
             assert result.status is DownloadStatus.FAILED
-            assert result.items == tuple(items)
+            assert result.items == (
+                {"position": 1, "reason": "source_unavailable"},
+            )
             assert result.failure == "provider_failure"
         async with database.engine.connect() as connection:
             assert (
