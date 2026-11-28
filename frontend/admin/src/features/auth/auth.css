@@ -7,8 +7,8 @@
 .auth-card {
   display: grid;
   grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
-  inline-size: min(100%, 49rem);
-  min-block-size: 28rem;
+  inline-size: min(100%, 44rem);
+  min-block-size: 24rem;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -23,9 +23,8 @@
 .auth-heading h1 { font-size: 1.7rem; line-height: 1.35; font-weight: 700; letter-spacing: -.025em; }
 :lang(fa) .auth-heading h1 { letter-spacing: normal; }
 .auth-heading p { margin-block-start: .32rem; color: var(--muted); font-size: .88rem; }
-.sign-in-form { display: grid; gap: .9rem; }
+.sign-in-form { display: grid; gap: .7rem; }
 .sign-in-form .primary { justify-self: end; margin-block-start: .15rem; }
-.sign-in-form .field-control { --control-size: 2.72rem; }
 .auth-notice {
   display: flex;
   align-items: flex-start;

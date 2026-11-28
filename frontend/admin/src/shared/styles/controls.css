@@ -2,7 +2,7 @@
   display: flex;
   align-items: center;
   min-block-size: var(--control-size);
-  gap: .75rem;
+  gap: .45rem;
   border: 1px solid var(--line);
   border-radius: var(--control-radius);
   background: var(--field);
@@ -20,16 +20,16 @@
   display: grid;
   place-items: center;
   flex: none;
-  inline-size: 2.125rem;
-  block-size: 2.125rem;
-  min-block-size: 2.125rem;
+  inline-size: var(--button-size);
+  block-size: var(--button-size);
+  min-block-size: var(--button-size);
   padding: 0;
   transition: background var(--motion-fast), border-color var(--motion-fast), color var(--motion-fast), scale var(--motion-fast) var(--ease-out);
 }
 .control.icon-control:active:not(:disabled) { scale: .96; }
-.field { display: grid; gap: .45rem; }
-.field label { font-size: .94rem; font-weight: 580; line-height: 1.5; }
-.field-control { padding-inline: .85rem; }
+.field { display: grid; gap: .27rem; min-inline-size: 0; }
+.field label { font-size: .84rem; font-weight: 610; line-height: 1.45; }
+.field-control { padding-inline: .6rem; }
 .field-icon { color: var(--muted); transition: color var(--motion-fast); }
 .field-control:focus-within .field-icon { color: var(--accent); }
 .field-control input {
@@ -40,7 +40,7 @@
   border: 0;
   outline: 0;
   background: transparent;
-  font-size: 1rem;
+  font-size: .9rem;
   line-height: 1.5;
 }
 .textarea-control { align-items: stretch; }
@@ -60,14 +60,14 @@
 .field-control input[dir='ltr'] { text-align: left; }
 .field-control input[data-digit-locale='fa'] { text-align: right; }
 .field-control input[data-digit-locale] { font-variant-numeric: tabular-nums; }
-.field-hint { color: var(--muted); font-size: .84rem; line-height: 1.65; }
+.field-hint { color: var(--muted); font-size: .76rem; line-height: 1.55; }
 .field-error { color: var(--danger); font-size: .8rem; line-height: 1.5; }
 .reveal-button {
   display: grid;
   place-items: center;
   flex: none;
-  inline-size: 2.1rem;
-  block-size: 2.1rem;
+  inline-size: 1.7rem;
+  block-size: 1.7rem;
   padding: 0;
   border: 0;
   border-radius: 7px;
@@ -77,8 +77,8 @@
 }
 .reveal-button:hover { color: var(--accent); background: var(--accent-soft); }
 .select-trigger {
-  min-block-size: 2.125rem;
-  padding-inline: .85rem;
+  min-block-size: var(--button-size);
+  padding-inline: .58rem;
   background: var(--surface);
   font-size: .84rem;
   font-weight: 620;
@@ -101,7 +101,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  min-block-size: 2.6rem;
+  min-block-size: 2.15rem;
   padding-inline: .65rem;
   border-radius: 9px;
   font-size: .87rem;
@@ -126,9 +126,9 @@
   gap: .4rem;
   inline-size: fit-content;
   max-inline-size: 100%;
-  min-block-size: 2.125rem;
-  padding: .25rem .65rem;
-  border-radius: 8px;
+  min-block-size: var(--button-size);
+  padding: .22rem .57rem;
+  border-radius: var(--control-radius);
   font-size: .82rem;
   font-weight: 650;
   line-height: 1.4;
@@ -145,8 +145,8 @@
 .ui-button:disabled { opacity: .72; }
 .ui-button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (pointer: coarse) {
-  .ui-button, .control.icon-control, .select-trigger { min-block-size: 2.375rem; }
-  .control.icon-control { inline-size: 2.375rem; block-size: 2.375rem; }
+  :root { --control-size: 2.375rem; --button-size: 2.375rem; }
+  .field-control input { font-size: 1rem; }
 }
 .button-spinner {
   inline-size: 1.1rem;

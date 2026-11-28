@@ -38,7 +38,7 @@
 .webhook-details summary { cursor: pointer; }
 .webhook-details summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .webhook-form, .webhook-confirm { display: grid; gap: .6rem; }
-.webhook-form .field-control { --control-size: 2.45rem; }
+.webhook-form .field { inline-size: min(23rem, 100%); }
 .webhook-confirm, .webhook-muted { font-size: .88rem; }
 .webhook-remove.ui-button { color: var(--danger); }
 .webhook-remove.ui-button:hover:not(:disabled) { background: var(--danger-soft); }

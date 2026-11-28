@@ -8,6 +8,7 @@
 .promotion-notice { padding: .6rem .72rem; border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-size: .85rem; }
 .promotion-editor { display: grid; gap: .65rem; padding: .8rem; margin-block-end: .7rem; border: 1px solid var(--line); border-radius: 10px; }
 .promotion-editor h3 { font-size: .9rem; }
+.promotion-editor > .field { inline-size: min(19rem, 100%); }
 .promotion-editor .bot-image-field { margin: 0; }
 .promotion-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .35rem; }
 .promotion-banner { max-inline-size: 100%; max-block-size: 10rem; border-radius: 7px; object-fit: contain; }

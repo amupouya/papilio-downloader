@@ -115,8 +115,7 @@
 .emoji-filters .select-trigger { padding-inline: .6rem; }
 .emoji-picker .field { gap: .22rem; }
 .emoji-picker .field label, .emoji-picker .field-hint { font-size: .78rem; }
-.emoji-picker .field-control { --control-size: 2.25rem; gap: .4rem; padding-inline: .55rem; }
-.emoji-picker .field-control input { font-size: .88rem; }
+.emoji-picker .field-control { gap: .4rem; padding-inline: .55rem; }
 .emoji-open-pack.ui-button { flex: none; min-block-size: 1.65rem; padding: .12rem .42rem; border-radius: 5px; }
 .emoji-pack-title { font-size: .85rem; overflow-wrap: anywhere; }
 .emoji-grid {

@@ -28,8 +28,9 @@
   --primary: #2458ad;
   --primary-hover: #1b488f;
   --shadow: 0 12px 36px #21364812;
-  --control-radius: 8px;
-  --control-size: 3.4rem;
+  --control-radius: 7px;
+  --control-size: 2.125rem;
+  --button-size: 2rem;
   --motion-fast: 140ms;
   --motion: 200ms;
   --motion-enter: 300ms;
