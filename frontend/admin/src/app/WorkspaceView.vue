@@ -1,11 +1,18 @@
 <script setup lang="ts">
 import { defineAsyncComponent, ref, shallowRef } from 'vue'
+import type { AccessGateway } from '../features/access/api'
+import type { AccountGateway } from '../features/account/api'
 import type { AppearanceGateway } from '../features/appearance/contracts'
+import type { AuditGateway } from '../features/audit/api'
+import type { Account } from '../features/auth/api'
 import type { BotImageGateway } from '../features/bot-images/api'
 import BotsView from '../features/bots/BotsView.vue'
 import type { Bot, BotGateway } from '../features/bots/contracts'
 import type { DownloadStatsGateway } from '../features/download-stats/api'
 import type { DownloadsGateway } from '../features/downloads/api'
+import type { LinkToolsGateway } from '../features/link-tools/api'
+import type { CatalogGateway } from '../features/link-tools/search'
+import type { StorageGateway } from '../features/storage/api'
 import type { UsersGateway } from '../features/users/api'
 import type { PromotionGateway } from '../features/promotions/contracts'
 import WebhookDialog from '../features/webhooks/WebhookDialog.vue'
@@ -22,6 +29,11 @@ const OverviewView = defineAsyncComponent(() => import('../features/overview/Ove
 const UsersView = defineAsyncComponent(() => import('../features/users/UsersView.vue'))
 const DownloadsView = defineAsyncComponent(() => import('../features/downloads/DownloadsView.vue'))
 const StatsView = defineAsyncComponent(() => import('../features/download-stats/StatsView.vue'))
+const AuditView = defineAsyncComponent(() => import('../features/audit/AuditView.vue'))
+const StorageView = defineAsyncComponent(() => import('../features/storage/StorageView.vue'))
+const LinkToolsView = defineAsyncComponent(() => import('../features/link-tools/LinkToolsView.vue'))
+const AccountView = defineAsyncComponent(() => import('../features/account/AccountView.vue'))
+const AccessView = defineAsyncComponent(() => import('../features/access/AccessView.vue'))
 type BotDialog = 'webhook' | 'appearance' | 'promotions'
 
 defineProps<{
@@ -34,10 +46,16 @@ defineProps<{
   usersGateway: UsersGateway
   downloadsGateway: DownloadsGateway
   downloadStatsGateway: DownloadStatsGateway
+  auditGateway: AuditGateway
+  storageGateway: StorageGateway
+  linkToolsGateway: LinkToolsGateway
+  catalogGateway: CatalogGateway
+  accountGateway: AccountGateway
+  accessGateway: AccessGateway
   operatorName: string
   loggingOut?: boolean
 }>()
-const emit = defineEmits<{ logout: [] }>()
+const emit = defineEmits<{ logout: []; profile: [account: Account]; sessionRevoked: [] }>()
 const route = useWorkspaceRoute()
 
 const activeDialog = shallowRef<{ kind: BotDialog; bot: Bot; trigger: HTMLElement }>()
@@ -65,6 +83,11 @@ function restoreDialogFocus() {
       <DownloadsView v-else-if="route.section === 'downloads'" :key="route.profileId ?? 'downloads'"
         :locale="locale" :gateway="downloadsGateway" :users="usersGateway" :profile-id="route.profileId" />
       <StatsView v-else-if="route.section === 'stats'" :locale="locale" :gateway="downloadStatsGateway" />
+      <AuditView v-else-if="route.section === 'audit'" :locale="locale" :gateway="auditGateway" />
+      <StorageView v-else-if="route.section === 'storage'" :key="route.fileId ?? 'storage'" :locale="locale" :gateway="storageGateway" :file-id="route.fileId" />
+      <LinkToolsView v-else-if="route.section === 'tools'" :locale="locale" :gateway="linkToolsGateway" :catalog="catalogGateway" />
+      <AccountView v-else-if="route.section === 'account'" :locale="locale" :gateway="accountGateway" @profile="emit('profile', $event)" @revoked="emit('sessionRevoked')" />
+      <AccessView v-else-if="route.section === 'access'" :locale="locale" :gateway="accessGateway" />
       <BotsView v-else :locale="locale" :gateway="gateway"
         @manage-webhook="(bot, trigger) => showDialog('webhook', bot, trigger)"
         @manage-appearance="(bot, trigger) => showDialog('appearance', bot, trigger)"

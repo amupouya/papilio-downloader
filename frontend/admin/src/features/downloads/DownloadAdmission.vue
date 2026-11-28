@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef }
 import { PhDownloadSimple, PhX } from '@phosphor-icons/vue'
 import type { Locale } from '../../shared/preferences'
 import UiButton from '../../shared/ui/UiButton.vue'
+import CopyValue from '../../shared/ui/CopyValue.vue'
 import UiTextField from '../../shared/ui/UiTextField.vue'
 import { admissionCopy } from './admission-copy'
 import type { DownloadSubmission, DownloadsGateway } from './api'
@@ -126,7 +127,7 @@ onBeforeUnmount(() => request.abort())
                   <span class="panel-pill" :data-tone="row.id === null ? 'error' : 'working'">{{ row.id === null ? copy.rejected : copy.accepted }}</span>
                   <small v-if="row.error" class="field-error">{{ reason(row.error) }}</small>
                 </td>
-                <td><bdi>{{ row.id === null ? '—' : numbers.format(row.id) }}</bdi></td>
+                <td><CopyValue v-if="row.id !== null" :value="row.id" :label="locale === 'fa' ? 'کپی شناسهٔ درخواست' : 'Copy job ID'" :locale="locale" /><span v-else>—</span></td>
               </tr>
             </tbody>
           </table>

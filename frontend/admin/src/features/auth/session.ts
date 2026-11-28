@@ -1,7 +1,7 @@
 import { ref, shallowRef } from 'vue'
-import { AdminHttpError, requestAdmin, requestAdminPreview } from '../../shared/http/admin'
+import { AdminHttpError, requestAdmin, requestAdminPreview, requestAdminTransfer } from '../../shared/http/admin'
 import type { AdminTransport } from '../../shared/http/admin'
-import { readAccount, revokeSession, signIn } from './api'
+import { readAccount, revokeSession, rotateSession, signIn } from './api'
 import type { Account, AuthIssue, Session, SignInInput } from './api'
 
 function loginIssue(error: unknown): AuthIssue {
@@ -18,6 +18,7 @@ export function useAdminSession() {
   const logoutUnconfirmed = ref(false)
   const busy = ref(false)
   let session: Session | undefined
+  let rotating: Promise<Session | undefined> | undefined
 
   function clearIssue() {
     issue.value = undefined
@@ -47,14 +48,36 @@ export function useAdminSession() {
     if (busy.value || !session) return
     busy.value = true
     try {
-      await revokeSession(session.refreshToken)
+      if (rotating) await rotating
+      if (session) await revokeSession(session.refreshToken)
     } catch {
       logoutUnconfirmed.value = true
     } finally {
-      session = undefined
-      account.value = undefined
+      clearSession()
       busy.value = false
     }
+  }
+
+  function clearSession() {
+    session = undefined
+    account.value = undefined
+  }
+
+  function recover(active: Session) {
+    if (session !== active || busy.value) return Promise.resolve(session)
+    if (!rotating) {
+      rotating = rotateSession(active.refreshToken).then(next => {
+        if (session === active) session = next
+        return session === next ? next : undefined
+      }).catch(error => {
+        if (session === active) {
+          clearSession()
+          issue.value = 'expired'
+        }
+        throw error
+      }).finally(() => { rotating = undefined })
+    }
+    return rotating
   }
 
   function authorize<T>(transport: AdminTransport<T>): AdminTransport<T> {
@@ -62,15 +85,26 @@ export function useAdminSession() {
       const active = session
       if (!active) throw new AdminHttpError(401)
       const headers = new Headers(init?.headers)
-      headers.set('Authorization', 'Bearer ' + active.accessToken)
+      const send = (credential: Session) => {
+        headers.set('Authorization', 'Bearer ' + credential.accessToken)
+        return transport(path, { ...init, headers })
+      }
 
       try {
-        return await transport(path, { ...init, headers })
+        return await send(active)
       } catch (error) {
-        if (session === active && error instanceof AdminHttpError && error.status === 401) {
-          session = undefined
-          account.value = undefined
-          issue.value = 'expired'
+        if (error instanceof AdminHttpError && error.status === 401 && error.code !== 'invalid_credentials') {
+          if (error.code === 'token_expired') {
+            const next = await recover(active)
+            if (next && next !== active && session === next) {
+              init?.signal?.throwIfAborted()
+              return send(next)
+            }
+          }
+          if (session === active && !busy.value) {
+            clearSession()
+            issue.value = 'expired'
+          }
         }
         throw error
       }
@@ -79,6 +113,7 @@ export function useAdminSession() {
 
   const authorizedRequest = authorize(requestAdmin)
   const authorizedPreview = authorize(requestAdminPreview)
+  const authorizedTransfer = authorize(requestAdminTransfer)
 
-  return { account, authorizedRequest, authorizedPreview, busy, clearIssue, issue, login, logout, logoutUnconfirmed }
+  return { account, authorizedRequest, authorizedPreview, authorizedTransfer, busy, clearIssue, clearSession, issue, login, logout, logoutUnconfirmed }
 }

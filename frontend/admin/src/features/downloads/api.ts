@@ -36,7 +36,7 @@ function readDetails(data: unknown) {
 }
 
 export type JobDetails = ReturnType<typeof readDetails>
-export type JobQuery = { profileId: number; status?: JobStatus }
+export type JobQuery = { profileId: number; status?: JobStatus; ids?: string[] }
 
 export type DownloadSubmission = { offset: number } & (
   { id: number; error: null } | { id: null; error: string }
@@ -57,6 +57,22 @@ export function createDownloadsGateway(request: AdminRequest) {
   const path = '/downloader/jobs'
   return {
     async list(filter: JobQuery, page: number, signal: AbortSignal) {
+      const id = filter.ids?.[0]
+      if (id) {
+        const query = new URLSearchParams({ profile_id: String(filter.profileId) })
+        let rows: ReturnType<typeof readJob>[]
+        if (filter.ids?.length === 1) {
+          try { rows = [readJob((await request(`${path}/${id}?${query}`, { signal })).data)] }
+          catch (error) {
+            if (!(error instanceof AdminHttpError) || error.status !== 404) throw error
+            rows = []
+          }
+        } else {
+          for (const value of filter.ids ?? []) query.append('ids', value)
+          rows = readRows((await request(`${path}/batch?${query}`, { signal })).data, readJob)
+        }
+        return { rows, total: rows.length, pages: 1, previous: false, next: false }
+      }
       const query = pageQuery(page)
       query.set('profile_id', String(filter.profileId))
       if (filter.status) query.set('status', filter.status)
@@ -94,6 +110,15 @@ export function createDownloadsGateway(request: AdminRequest) {
     },
     async cancel(profileId: number, id: number) {
       await request(`${path}/${id}/queue?profile_id=${profileId}`, { method: 'DELETE' })
+    },
+    async forward(profileId: number, id: number, signal: AbortSignal) {
+      const { data } = await request(`${path}/${id}/queue?profile_id=${profileId}`, { method: 'POST', signal })
+      if (!isRecord(data) || data.id !== id) throw new AdminHttpError(502)
+    },
+    async progressAccess(profileId: number, id: number, signal: AbortSignal) {
+      const { data } = await request(`${path}/${id}/process/access?profile_id=${profileId}`, { method: 'POST', signal })
+      if (!isRecord(data) || typeof data.token !== 'string' || !isDate(data.expires_at)) throw new AdminHttpError(502)
+      return { token: data.token, expires: data.expires_at }
     },
   }
 }

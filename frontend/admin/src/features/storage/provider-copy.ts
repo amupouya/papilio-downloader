@@ -1,0 +1,28 @@
+export const providerCopy = {
+  en: {
+    title: 'S3 connections', active: 'Active connection', none: 'No active connection', list: 'Connections',
+    find: 'Search by title', keys: 'Exact keys', ids: 'Connection IDs', search: 'Search', state: 'Status', all: 'All states', enabled: 'Active', disabled: 'Inactive',
+    key: 'Key', name: 'Display name', description: 'Description', copy: 'Copy connection ID',
+    create: 'Add connection', edit: 'Edit', config: 'Connection settings', activate: 'Activate', deactivate: 'Deactivate', delete: 'Delete',
+    confirm: 'Confirm', cancel: 'Cancel', save: 'Save changes', saved: 'Changes saved.', noRows: 'No connections found.',
+    loading: 'Loading…', forbidden: 'You do not have access to these settings.', unavailable: 'Could not load connections.',
+    rejected: 'The operation was rejected. Review the inputs and existing connections.', uncertain: 'The operation could not be confirmed. Refresh before retrying.',
+    bucket: 'Bucket', endpoint: 'Endpoint URL', region: 'Region', style: 'Addressing style', access: 'Access key ID', secret: 'Secret access key', token: 'Session token',
+    safeHint: 'Saving replaces the connection configuration. Re-enter the credentials to replace it.', present: 'Credentials configured', absent: 'Credentials missing',
+    inspect: 'Read configuration status', ready: 'Configured', unconfigured: 'Not configured',
+    removal: 'Remove this connection permanently?', switch: 'Switch the active connection to this one?', stop: 'Deactivate this connection?',
+  },
+  fa: {
+    title: 'اتصال‌های S3', active: 'اتصال فعال', none: 'اتصال فعالی نیست', list: 'اتصال‌ها',
+    find: 'جست‌وجو بر اساس عنوان', keys: 'کلیدهای دقیق', ids: 'شناسه‌های اتصال', search: 'جست‌وجو', state: 'وضعیت', all: 'همهٔ وضعیت‌ها', enabled: 'فعال', disabled: 'غیرفعال',
+    key: 'کلید', name: 'عنوان', description: 'توضیحات', copy: 'کپی شناسهٔ اتصال',
+    create: 'اتصال جدید', edit: 'ویرایش', config: 'تنظیمات اتصال', activate: 'فعال‌کردن', deactivate: 'غیرفعال‌کردن', delete: 'حذف',
+    confirm: 'تأیید', cancel: 'انصراف', save: 'ذخیرهٔ تغییرات', saved: 'تغییرات ذخیره شد.', noRows: 'اتصالی پیدا نشد.',
+    loading: 'در حال دریافت…', forbidden: 'به این تنظیمات دسترسی نداری.', unavailable: 'دریافت اتصال‌ها ممکن نشد.',
+    rejected: 'عملیات پذیرفته نشد. ورودی و اتصال‌های ثبت‌شده را بررسی کن.', uncertain: 'نتیجه تأیید نشد. قبل از تکرار بازخوانی کن.',
+    bucket: 'باکت', endpoint: 'نشانی endpoint', region: 'منطقه', style: 'شیوهٔ آدرس‌دهی', access: 'شناسهٔ کلید دسترسی', secret: 'کلید محرمانه', token: 'توکن نشست',
+    safeHint: 'ذخیره جایگزین تنظیمات فعلی می‌شود. برای جایگزینی، کلیدها را دوباره وارد کن.', present: 'کلیدها ثبت شده‌اند', absent: 'کلیدها ثبت نشده‌اند',
+    inspect: 'خواندن وضعیت تنظیمات', ready: 'تنظیم‌شده', unconfigured: 'تنظیم‌نشده',
+    removal: 'این اتصال برای همیشه حذف شود؟', switch: 'این اتصال جایگزین اتصال فعال شود؟', stop: 'این اتصال غیرفعال شود؟',
+  },
+} as const

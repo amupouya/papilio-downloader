@@ -12,12 +12,12 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-async function sendAdmin(path: `/${string}`, init?: RequestInit): Promise<Response> {
-  const deadline = AbortSignal.timeout(12_000)
+async function sendAdmin(path: `/${string}`, init?: RequestInit, deadline: AbortSignal | null = AbortSignal.timeout(12_000)): Promise<Response> {
+  const signal = deadline && init?.signal ? AbortSignal.any([deadline, init.signal]) : deadline ?? init?.signal
   const response = await fetch('/api/admin' + path, {
     cache: 'no-store',
     ...init,
-    signal: init?.signal ? AbortSignal.any([deadline, init.signal]) : deadline,
+    signal,
   })
   if (!response.ok) {
     const body: unknown = await response.json().catch(() => undefined)
@@ -29,6 +29,8 @@ async function sendAdmin(path: `/${string}`, init?: RequestInit): Promise<Respon
   }
   return response
 }
+
+export const requestAdminTransfer: AdminTransport<Response> = (path, init) => sendAdmin(path, init, null)
 
 export const requestAdmin: AdminRequest = async (path, init) => {
   const response = await sendAdmin(path, init)

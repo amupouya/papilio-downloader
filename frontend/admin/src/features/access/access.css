@@ -1,0 +1,10 @@
+.access-tabs { display: flex; flex-wrap: wrap; gap: .35rem; margin-block-end: .65rem; }
+.access-tabs [aria-pressed='true'] { color: var(--accent); background: var(--accent-soft); }
+.access-form { margin: 0; padding: .65rem .8rem; }
+.access-form > .field { inline-size: min(100%, 13rem); }
+.access-edit, .access-confirm { border-block: 1px solid var(--line); background: var(--field); }
+.access-confirm { align-items: center; background: var(--danger-soft); font-size: .82rem; }
+.access-actions { display: flex; flex-wrap: wrap; gap: .33rem; }
+.access-check { display: inline-flex; align-items: center; gap: .15rem; min-block-size: var(--button-size); font-size: .8rem; }
+.access-check input { accent-color: var(--accent); }
+.access-section + .access-section { margin-block-start: .7rem; }

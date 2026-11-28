@@ -6,8 +6,10 @@ import { readIssue } from '../../shared/http/pages'
 import { formatBytes } from '../../shared/panel/format'
 import type { Locale } from '../../shared/preferences'
 import UiButton from '../../shared/ui/UiButton.vue'
+import CopyValue from '../../shared/ui/CopyValue.vue'
 import type { DownloadsGateway, JobDetails } from './api'
 import type { DownloadCopy } from './locales'
+import JobActions from './JobActions.vue'
 
 const props = defineProps<{ profileId: number; id: number; locale: Locale; copy: DownloadCopy; gateway: DownloadsGateway }>()
 const emit = defineEmits<{ close: []; changed: [] }>()
@@ -94,10 +96,15 @@ onBeforeUnmount(() => controller.abort())
         <ul v-if="job.items.length" class="job-files">
           <li v-for="item in job.items" :key="item.position">
             <span>{{ copy.file }} {{ number.format(item.position + 1) }}</span>
-            <bdi v-if="item.fileId">{{ item.fileId }}</bdi><bdi v-else>{{ item.reason ?? '—' }}</bdi>
+            <div v-if="item.fileId" class="job-actions"><CopyValue :value="item.fileId" :label="copy.copyFile" :locale="locale" />
+              <a class="panel-link" :href="`#/storage/${item.fileId}`">{{ locale === 'fa' ? 'مشاهدهٔ فایل' : 'Open file' }}</a>
+            </div>
+            <bdi v-else>{{ item.reason ?? '—' }}</bdi>
           </li>
         </ul>
         <p v-else class="panel-muted">{{ copy.noFiles }}</p>
+        <JobActions v-if="!issue" :gateway="gateway" :profile-id="profileId" :job-id="id" :ready="job.status === 'ready' && !cancelled"
+          :locale="locale" @forwarded="emit('changed')" />
         <div v-if="job.status === 'ready' && !issue && !cancelled">
           <template v-if="confirm">
             <p class="panel-muted">{{ copy.confirmNote }}</p>

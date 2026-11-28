@@ -1,14 +1,15 @@
 @font-face {
-  font-family: 'Arad';
-  src: url('./fonts/arad-2.5.1.woff2') format('woff2');
+  font-family: 'Estedad';
+  src: url('./fonts/estedad-8.5.woff2') format('woff2');
   font-style: normal;
-  font-weight: 100 1000;
+  font-weight: 100 900;
   font-display: swap;
 }
 
 :root {
-  --font-latin: 'Geist Variable', 'Arad', system-ui, sans-serif;
-  --font-persian: 'Arad', 'Geist Variable', system-ui, sans-serif;
+  --font-latin: 'Geist Variable', 'Estedad', system-ui, sans-serif;
+  --font-persian: 'Estedad', 'Geist Variable', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
   font-family: var(--font-latin);
   line-height: 1.55;
   color-scheme: light;

@@ -113,3 +113,50 @@ test('keeps the selected theme and honors reduced motion', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await expect(page.getByRole('button', { name: 'حالت روشن' })).toBeVisible()
 })
+
+test('rotates once for concurrent expired requests and keeps the new pair in memory', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('papilio-downloader.admin.locale', 'en'))
+  let rotations = 0
+  let oldRequests = 0
+  let profileReads = 0
+  const pager = { total_items: 0, total_pages: 0, has_prev: false, has_next: false }
+  await page.route('**/api/admin/auth/tokens', route => route.fulfill({
+    json: { success: true, data: { access_token: 'first-admin-access', refresh_token: 'first-admin-refresh' } },
+  }))
+  await page.route('**/api/admin/account/me', route => {
+    if (profileReads++ > 0 && route.request().headers().authorization === 'Bearer first-admin-access') {
+      oldRequests++
+      return route.fulfill({ status: 401, json: { success: false, message_code: 'token_expired' } })
+    }
+    return route.fulfill({ json: { success: true, data: { first_name: 'Test', last_name: 'Operator', mobile: '09121234567' } } })
+  })
+  await page.route('**/api/admin/account/me/sessions?*', route => {
+    const bearer = route.request().headers().authorization
+    if (bearer === 'Bearer first-admin-access') {
+      oldRequests++
+      return route.fulfill({ status: 401, json: { success: false, message_code: 'token_expired' } })
+    }
+    expect(bearer).toBe('Bearer second-admin-access')
+    return route.fulfill({ json: { success: true, data: [], meta: pager } })
+  })
+  await page.route('**/api/admin/auth/refresh-tokens', async route => {
+    if (route.request().method() === 'POST') {
+      rotations++
+      await expect.poll(() => oldRequests).toBe(2)
+      expect(route.request().postDataJSON()).toEqual({ refresh_token: 'first-admin-refresh' })
+      return route.fulfill({ json: { success: true, data: { access_token: 'second-admin-access', refresh_token: 'second-admin-refresh' } } })
+    }
+    expect(route.request().postDataJSON()).toEqual({ refresh_token: 'second-admin-refresh' })
+    return route.fulfill({ json: { success: true } })
+  })
+  await page.goto('/#/account')
+  await page.locator('input[type=tel]').fill('09121234567')
+  await page.locator('input[type=password]').fill('sample-password')
+  await page.locator('form button[type=submit]').click()
+  await expect(page.getByText('No active sessions.')).toBeVisible()
+  expect(rotations).toBe(1)
+  expect(oldRequests).toBe(2)
+  expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain('second-admin-')
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+})

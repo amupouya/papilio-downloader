@@ -37,4 +37,4 @@ PAPILIO_LIVE_E2E=1 pnpm test tests/download-admission.live.spec.ts
 
 For a production deployment, serve `dist/` and route `/api/admin/` to the backend's `/admin/` on the same origin.
 
-The app serves [Arad 2.5.1](https://github.com/MohamadDarvishi/Arad/tree/2.5.1) (non-Latin variable edition) and [Geist](https://github.com/vercel/geist-font) locally. Both are licensed under the SIL Open Font License 1.1. Their notices are included in [public/licenses](public/licenses/).
+The app serves [Estedad 8.5](https://github.com/aminabedi68/Estedad/releases/tag/8.5) and [Geist](https://github.com/vercel/geist-font) locally. Both are licensed under the SIL Open Font License 1.1. Their notices are included in [public/licenses](public/licenses/).

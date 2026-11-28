@@ -23,22 +23,31 @@ function readChannelStat(data: unknown) {
 }
 
 export type ChannelStat = ReturnType<typeof readChannelStat>
+export type ProfileQuery = { search: string; ids?: string[] }
 
 export function createUsersGateway(request: AdminRequest) {
+  async function withUsage(profiles: readonly ReturnType<typeof readProfile>[], signal: AbortSignal) {
+    const query = new URLSearchParams(profiles.map(row => ['profile_ids', String(row.id)]))
+    const usage = query.size ? await request(`/bot-users/totals/batch?${query}`, { signal })
+      .then(({ data }) => readRows(data, readUsage)).catch(() => []) : []
+    const totals = new Map(usage.map(total => [total.profileId, total]))
+    return profiles.map(profile => ({ ...profile, usage: totals.get(profile.id) }))
+  }
   return {
     async count(signal: AbortSignal) {
       return readPage(await request(`/bot-users?${pageQuery(1, 1)}`, { signal }), readProfile).total
     },
-    async list(search: string, page: number, signal: AbortSignal) {
+    async list(filter: ProfileQuery, page: number, signal: AbortSignal) {
+      if (filter.ids?.length) {
+        const query = new URLSearchParams(filter.ids.map(id => ['ids', id]))
+        const profiles = readRows((await request(`/bot-users/batch?${query}`, { signal })).data, readProfile)
+        const rows = await withUsage(profiles, signal)
+        return { rows, total: rows.length, pages: 1, previous: false, next: false }
+      }
       const query = pageQuery(page)
-      if (search) query.set('q', search)
+      if (filter.search) query.set('q', filter.search)
       const profiles = readPage(await request(`/bot-users?${query}`, { signal }), readProfile)
-      const ids = new URLSearchParams()
-      for (const user of profiles.rows) ids.append('profile_ids', String(user.id))
-      const usage = ids.size ? await request(`/bot-users/totals/batch?${ids}`, { signal })
-        .then(({ data }) => readRows(data, readUsage)).catch(() => []) : []
-      const totals = new Map(usage.map(total => [total.profileId, total]))
-      return { ...profiles, rows: profiles.rows.map(profile => ({ ...profile, usage: totals.get(profile.id) })) }
+      return { ...profiles, rows: await withUsage(profiles.rows, signal) }
     },
     async profile(id: number, signal: AbortSignal) {
       const result = readProfile((await request(`/bot-users/${id}`, { signal })).data)
@@ -47,6 +56,15 @@ export function createUsersGateway(request: AdminRequest) {
     },
     async stats(signal: AbortSignal) {
       const { data } = await request('/bot-users/stats', { signal })
+      return readRows(data, readChannelStat)
+    },
+    async profileTotals(id: number, signal: AbortSignal) {
+      const total = readUsage((await request(`/bot-users/${id}/totals`, { signal })).data)
+      if (total.profileId !== id) throw new AdminHttpError(502)
+      return total
+    },
+    async profileStats(id: number, signal: AbortSignal) {
+      const { data } = await request(`/bot-users/${id}/stats`, { signal })
       return readRows(data, readChannelStat)
     },
   }

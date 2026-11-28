@@ -24,6 +24,7 @@ async function signIn(page: Page, location = '/', locale = 'en') {
 }
 
 test('shows real overview totals and navigates from user search to owned downloads', async ({ page }) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
   const reads: string[] = []
   await page.route('**/api/admin/bot-users?*', route => {
     const query = new URL(route.request().url()).searchParams
@@ -74,11 +75,16 @@ test('shows real overview totals and navigates from user search to owned downloa
   await search.fill('@ava')
   await page.getByRole('button', { name: 'Search', exact: true }).click()
   await expect(page.getByRole('row', { name: /Ava Azadi/ })).toContainText('1 MiB')
+  await page.getByRole('row', { name: /Ava Azadi/ }).getByRole('button', { name: 'Copy Telegram ID' }).press('Enter')
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('413215621')
+  await expect(page.getByText('Copied', { exact: true })).toBeVisible()
   await expect(page.getByRole('row', { name: /Nima/ })).toHaveCount(0)
   expect(reads).toContain('@ava')
   await page.getByRole('row', { name: /Ava Azadi/ }).getByRole('link', { name: 'Downloads' }).click()
   await expect(page).toHaveURL(/#\/downloads\/851214621$/)
   await expect(page.getByRole('row', { name: /361/ })).toContainText('Running')
+  await page.getByRole('row', { name: /361/ }).getByRole('button', { name: 'Copy job ID' }).click()
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('361')
   await page.getByRole('button', { name: 'Details for job 361' }).click()
   await expect(page.getByText('12 s', { exact: true })).toBeVisible()
   await expect(page.getByText('512 KiB', { exact: true })).toBeVisible()
@@ -248,7 +254,7 @@ test('shows download activity even without Telegram deliveries and keeps identif
   await expect(page.getByRole('region', { name: 'Top sources' })).toContainText('YouTube')
   await page.getByRole('link', { name: 'Users', exact: true }).click()
   const user = page.getByRole('row', { name: /Ava Azadi/ })
-  await expect(user.getByRole('cell', { name: '413215621', exact: true })).toBeVisible()
+  await expect(user.getByRole('cell', { name: /413215621/ }).getByText('413215621', { exact: true })).toBeVisible()
   await expect(user).not.toContainText('413,215,621')
   await page.setViewportSize({ width: 360, height: 800 })
   await expect(user.getByText('413215621', { exact: true }).filter({ visible: true })).toBeVisible()
