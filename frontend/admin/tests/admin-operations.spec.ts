@@ -77,7 +77,9 @@ test('classifies a link without queueing it and follows the selected source curs
     expect(route.request().postDataJSON()).toEqual({ url: 'https://youtu.be/dQw4w9WgXcQ' })
     return route.fulfill({ json: success({ channel: 'youtube', operation: 'youtube.video', identity: 'dQw4w9WgXcQ', owner: null, member_id: null, short_variant: null }) })
   })
-  await page.route('**/api/admin/channels/youtube/search?*', route => route.fulfill({ json: success([{ video_id: 'watchone', title: 'First result' }], { next_cursor: 'source-cursor' }) }))
+  const preview = 'https://i.ytimg.com/vi/watchone/default.jpg'
+  await page.route(preview, route => route.fulfill({ status: 204 }))
+  await page.route('**/api/admin/channels/youtube/search?*', route => route.fulfill({ json: success([{ video_id: 'watchone', title: 'First result', thumbnail_url: preview }], { next_cursor: 'source-cursor' }) }))
   await page.route('**/api/admin/channels/youtube/search/continuation?*', route => {
     expect(new URL(route.request().url()).searchParams.get('cursor')).toBe('source-cursor')
     return route.fulfill({ json: success([{ video_id: 'watchtwo', title: 'Second result' }], { next_cursor: null }) })
@@ -90,6 +92,7 @@ test('classifies a link without queueing it and follows the selected source curs
   await page.getByRole('button', { name: 'Search', exact: true }).click()
   await page.getByRole('button', { name: 'More results' }).click()
   await expect(page.getByText('First result')).toBeVisible()
+  await expect(page.locator('img.catalog-thumbnail')).toHaveAttribute('src', preview)
   await expect(page.getByText('Second result')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
 })

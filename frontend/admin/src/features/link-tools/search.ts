@@ -20,6 +20,7 @@ function readHit(source: SearchSource, data: unknown) {
   return {
     id, title: data.title, artist: typeof data.artist === 'string' ? data.artist : null,
     url: source === 'youtube' ? `https://www.youtube.com/watch?v=${encodeURIComponent(id)}` : secureUrl(data.url),
+    thumbnail: secureUrl(data.thumbnail_url),
   }
 }
 

@@ -67,7 +67,9 @@ onBeforeUnmount(() => controller.abort())
     <p v-else-if="rows && !rows.length" class="panel-message">{{ copy.empty }}</p>
     <ul v-if="rows?.length" class="catalog-results">
       <li v-for="(row, index) in rows" :key="row.id + ':' + index">
-        <ChannelMark :channel="selected" />
+        <img v-if="row.thumbnail" class="catalog-thumbnail" :src="row.thumbnail" alt=""
+          width="42" height="42" loading="lazy" referrerpolicy="no-referrer" />
+        <ChannelMark v-else :channel="selected" />
         <div><strong><bdi>{{ row.title }}</bdi></strong><small v-if="row.artist"><bdi>{{ row.artist }}</bdi></small>
           <CopyValue v-if="row.url" :value="row.url" :label="copy.link" :locale="locale" />
         </div>
@@ -81,6 +83,7 @@ onBeforeUnmount(() => controller.abort())
 <style scoped>
 .catalog-form, .catalog-more { padding: .65rem .8rem; margin: 0; }
 .catalog-mark { --channel-mark-size: 1.3rem; }
+.catalog-thumbnail { object-fit: cover; border-radius: .45rem; background: var(--field); }
 .catalog-results { display: grid; list-style: none; margin: 0; padding: 0 .8rem .4rem; }
 .catalog-results li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: .48rem; padding: .62rem .12rem; border-block-start: 1px solid var(--line); font-size: .84rem; }
 .catalog-results small { display: block; color: var(--muted); }

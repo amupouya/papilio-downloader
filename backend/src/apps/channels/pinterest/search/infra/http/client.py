@@ -47,6 +47,7 @@ class PinterestSearchGateway:
             headers={
                 "Accept": "application/json",
                 "X-Requested-With": "XMLHttpRequest",
+                "X-Pinterest-PWS-Handler": "www/search/[scope].js",
                 "Referer": str(_ORIGIN) + str(source),
             },
         )
