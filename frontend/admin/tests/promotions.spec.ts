@@ -19,7 +19,7 @@ async function openChannels(page: Page, locale: 'en' | 'fa' = 'en') {
   await page.route('**/api/admin/telegram/bots?*', route => route.fulfill({
     json: { success: true, data: [bot], meta: { total_items: 1, total_pages: 1, has_prev: false, has_next: false } },
   }))
-  await page.goto('/')
+  await page.goto('/#/bots')
   await page.locator('input[type=tel]').fill('09121234567')
   await page.locator('input[type=password]').fill('sample-password')
   await page.locator('form button[type=submit]').click()

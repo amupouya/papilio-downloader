@@ -16,7 +16,7 @@ async function signIn(page: Page) {
     route.fulfill({ json: { success: true, data: { access_token: 'test-access', refresh_token: 'test-refresh' } } }))
   await page.route('**/api/admin/account/me', (route) =>
     route.fulfill({ json: { success: true, data: { first_name: 'Test', last_name: 'Operator', mobile: '09121234567' } } }))
-  await page.goto('/')
+  await page.goto('/#/bots')
   await page.getByLabel('Mobile number').fill('09121234567')
   await page.getByLabel('Password', { exact: true }).fill('sample-password')
   await page.getByRole('button', { name: 'Sign in to panel' }).click()

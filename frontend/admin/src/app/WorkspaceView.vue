@@ -1,35 +1,41 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref, shallowRef } from 'vue'
-import { PhSignOut, PhUserCircle } from '@phosphor-icons/vue'
+import { defineAsyncComponent, ref, shallowRef } from 'vue'
 import type { AppearanceGateway } from '../features/appearance/contracts'
 import type { BotImageGateway } from '../features/bot-images/api'
 import BotsView from '../features/bots/BotsView.vue'
 import type { Bot, BotGateway } from '../features/bots/contracts'
+import type { DownloadsGateway } from '../features/downloads/api'
+import type { UsersGateway } from '../features/users/api'
 import type { PromotionGateway } from '../features/promotions/contracts'
 import WebhookDialog from '../features/webhooks/WebhookDialog.vue'
 import { createWebhookTracking } from '../features/webhooks/tracking'
 import type { WebhookGateway } from '../features/webhooks/contracts'
 import type { Locale } from '../shared/preferences'
-import UiButton from '../shared/ui/UiButton.vue'
+import WorkspaceNavigation from './WorkspaceNavigation.vue'
+import { useWorkspaceRoute } from './workspace-route'
+import '../shared/panel/panel.css'
 
 const AppearanceDialog = defineAsyncComponent(() => import('../features/appearance/AppearanceDialog.vue'))
 const PromotionsDialog = defineAsyncComponent(() => import('../features/promotions/PromotionsDialog.vue'))
+const OverviewView = defineAsyncComponent(() => import('../features/overview/OverviewView.vue'))
+const UsersView = defineAsyncComponent(() => import('../features/users/UsersView.vue'))
+const DownloadsView = defineAsyncComponent(() => import('../features/downloads/DownloadsView.vue'))
 type BotDialog = 'webhook' | 'appearance' | 'promotions'
 
-const props = defineProps<{
+defineProps<{
   locale: Locale
   gateway: BotGateway
   webhookGateway: WebhookGateway
   appearanceGateway: AppearanceGateway
   promotionGateway: PromotionGateway
   imageGateway: BotImageGateway
+  usersGateway: UsersGateway
+  downloadsGateway: DownloadsGateway
   operatorName: string
   loggingOut?: boolean
 }>()
 const emit = defineEmits<{ logout: [] }>()
-const copy = computed(() => props.locale === 'fa'
-  ? { workspace: 'محیط مدیریت', operator: 'مدیر', logout: 'خروج از حساب', loggingOut: 'در حال خروج…' }
-  : { workspace: 'Workspace', operator: 'Administrator', logout: 'Sign out', loggingOut: 'Signing out…' })
+const route = useWorkspaceRoute()
 
 const activeDialog = shallowRef<{ kind: BotDialog; bot: Bot; trigger: HTMLElement }>()
 const dialogOpen = ref(false)
@@ -48,28 +54,19 @@ function restoreDialogFocus() {
 
 <template>
   <div class="admin-workspace">
-    <div class="workspace-bar motion-enter">
-      <p class="workspace-label">{{ copy.workspace }}</p>
-      <div class="workspace-operator">
-        <div class="operator-profile">
-          <PhUserCircle :size="19" aria-hidden="true" />
-          <div>
-            <small>{{ copy.operator }}</small>
-            <strong><bdi>{{ operatorName }}</bdi></strong>
-          </div>
-        </div>
-        <UiButton variant="secondary" class="workspace-logout" :busy="loggingOut" @click="emit('logout')">
-          <template #icon><PhSignOut :size="15" class="directional-icon" aria-hidden="true" /></template>
-          {{ loggingOut ? copy.loggingOut : copy.logout }}
-        </UiButton>
-      </div>
+    <WorkspaceNavigation :locale="locale" :section="route.section" :operator-name="operatorName"
+      :logging-out="loggingOut" @logout="emit('logout')" />
+    <div class="workspace-content">
+      <OverviewView v-if="route.section === 'overview'" :locale="locale" :users="usersGateway" />
+      <UsersView v-else-if="route.section === 'users'" :locale="locale" :gateway="usersGateway" />
+      <DownloadsView v-else-if="route.section === 'downloads'" :key="route.profileId ?? 'downloads'"
+        :locale="locale" :gateway="downloadsGateway" :users="usersGateway" :profile-id="route.profileId" />
+      <BotsView v-else :locale="locale" :gateway="gateway"
+        @manage-webhook="(bot, trigger) => showDialog('webhook', bot, trigger)"
+        @manage-appearance="(bot, trigger) => showDialog('appearance', bot, trigger)"
+        @manage-promotions="(bot, trigger) => showDialog('promotions', bot, trigger)"
+      />
     </div>
-    <BotsView
-      :locale="locale" :gateway="gateway"
-      @manage-webhook="(bot, trigger) => showDialog('webhook', bot, trigger)"
-      @manage-appearance="(bot, trigger) => showDialog('appearance', bot, trigger)"
-      @manage-promotions="(bot, trigger) => showDialog('promotions', bot, trigger)"
-    />
     <WebhookDialog
       v-if="activeDialog?.kind === 'webhook'" :key="activeDialog.bot.id"
       :bot-id="activeDialog.bot.id" :bot-name="activeDialog.bot.name" :open="dialogOpen"
@@ -91,25 +88,9 @@ function restoreDialogFocus() {
 </template>
 
 <style scoped>
-.admin-workspace { max-inline-size: 76rem; margin-inline: auto; }
-.workspace-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: .45rem .75rem;
-  padding-block: .65rem;
-  border-block-end: 1px solid var(--line);
-}
-.workspace-label { color: var(--muted); font-size: .8rem; font-weight: 670; }
-.workspace-operator, .operator-profile { display: flex; align-items: center; gap: .45rem; }
-.workspace-operator { flex-wrap: wrap; gap: .6rem; }
-.operator-profile { font-size: .79rem; }
-.operator-profile svg, .operator-profile small { color: var(--muted); }
-.operator-profile strong { display: block; font-weight: 620; overflow-wrap: anywhere; }
-.operator-profile small { display: block; font-size: .68rem; }
-@media (max-width: 420px) {
-  .workspace-bar { align-items: flex-start; }
-  .workspace-operator { gap: .36rem; }
+.admin-workspace { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr); }
+.workspace-content { min-inline-size: 0; inline-size: 100%; max-inline-size: 84rem; margin-inline: auto; padding-inline: clamp(.8rem, 2.7vw, 2rem); }
+@media (max-width: 760px) {
+  .admin-workspace { grid-template-columns: minmax(0, 1fr); }
 }
 </style>

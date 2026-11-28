@@ -1,6 +1,6 @@
 # Papilio Downloader Admin
 
-The admin app provides administrator sign-in and sign-out, Telegram bot registration, and a paged inventory with the latest stored connection status. A bot's webhook panel shows its status from Telegram and can register or remove its managed callback. The bot appearance editor manages welcome and help messages, the welcome image, and the search button's color and emoji. It supports Persian and English layouts and light and dark themes.
+The admin workspace shows confirmed downloads by source, searchable bot users with lifetime usage, and download requests scoped to a selected user. The bot inventory manages registration, webhook status, appearance, and promotion channels. The workspace supports Persian and English layouts and light and dark themes.
 
 ## Development
 

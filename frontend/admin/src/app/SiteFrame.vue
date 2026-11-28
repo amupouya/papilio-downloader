@@ -8,6 +8,7 @@ import { usePreferences } from '../shared/preferences'
 import BrandMark from '../shared/ui/BrandMark.vue'
 import UiSelect from '../shared/ui/UiSelect.vue'
 
+defineProps<{ workspace?: boolean }>()
 const { locale, theme, direction, toggleTheme } = usePreferences()
 const language = computed({
   get: () => locale.value,
@@ -26,7 +27,7 @@ const copy = computed(() => shellCopy[locale.value])
 
 <template>
   <ConfigProvider :dir="direction">
-    <div class="site">
+    <div class="site" :data-workspace="workspace">
       <header class="site-header motion-enter">
         <div class="site-brand" lang="en" dir="ltr">
           <BrandMark class="site-logo" />
@@ -50,6 +51,7 @@ const copy = computed(() => shellCopy[locale.value])
 
 <style scoped>
 .site { min-block-size: 100dvh; padding: 0 clamp(.85rem, 4vw, 3.5rem) 1rem; }
+.site[data-workspace='true'] { padding: 0; }
 .site-header {
   display: flex;
   align-items: center;
@@ -61,6 +63,15 @@ const copy = computed(() => shellCopy[locale.value])
   border-block-end: 1px solid var(--line);
 }
 .site-brand, .site-controls { display: flex; align-items: center; gap: .5rem; }
+.site[data-workspace='true'] .site-header {
+  position: sticky;
+  z-index: 3;
+  inset-block-start: 0;
+  max-inline-size: none;
+  min-block-size: 3.45rem;
+  padding-inline: clamp(.7rem, 2.3vw, 1.65rem);
+  background: var(--surface);
+}
 .site-brand { font-family: var(--font-latin); white-space: nowrap; }
 .site-logo { inline-size: 2.25rem; block-size: 2.25rem; }
 .site-wordmark { display: flex; align-items: baseline; gap: inherit; }

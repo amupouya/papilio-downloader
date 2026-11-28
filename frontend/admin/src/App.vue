@@ -6,7 +6,9 @@ import AuthView from './features/auth/AuthView.vue'
 import { useAdminSession } from './features/auth/session'
 import { createBotImageGateway } from './features/bot-images/api'
 import { createBotGateway } from './features/bots/api'
+import { createDownloadsGateway } from './features/downloads/api'
 import { createPromotionGateway } from './features/promotions/api'
+import { createUsersGateway } from './features/users/api'
 import { createWebhookGateway } from './features/webhooks/api'
 
 const { account, authorizedRequest, authorizedPreview, busy, clearIssue, issue, login, logout, logoutUnconfirmed } = useAdminSession()
@@ -15,14 +17,17 @@ const webhookGateway = createWebhookGateway(authorizedRequest)
 const appearanceGateway = createAppearanceGateway(authorizedRequest, authorizedPreview)
 const imageGateway = createBotImageGateway(authorizedRequest, authorizedPreview)
 const promotionGateway = createPromotionGateway(authorizedRequest)
+const usersGateway = createUsersGateway(authorizedRequest)
+const downloadsGateway = createDownloadsGateway(authorizedRequest)
 </script>
 
 <template>
-  <SiteFrame v-slot="{ locale }">
+  <SiteFrame v-slot="{ locale }" :workspace="Boolean(account)">
     <Transition name="feedback" mode="out-in">
       <WorkspaceView
         v-if="account" :locale="locale" :gateway="botGateway" :webhook-gateway="webhookGateway"
         :appearance-gateway="appearanceGateway" :promotion-gateway="promotionGateway" :image-gateway="imageGateway"
+        :users-gateway="usersGateway" :downloads-gateway="downloadsGateway"
         :operator-name="account.firstName + ' ' + account.lastName"
         :logging-out="busy" @logout="logout"
       />

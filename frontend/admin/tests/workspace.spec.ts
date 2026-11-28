@@ -1,0 +1,131 @@
+import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
+
+const firstUser = {
+  id: 851214621, telegram_user_id: 413215621, first_name: 'Ava', last_name: 'Azadi', username: 'ava',
+  created_at: '2026-11-27T08:00:00Z', last_started_at: '2026-11-27T09:00:00Z',
+}
+const anotherUser = { ...firstUser, id: 851214622, telegram_user_id: 413215622, first_name: 'Nima', username: null }
+const pageMeta = (total: number, pages = 1, hasNext = false) => ({ total_items: total, total_pages: pages, has_prev: false, has_next: hasNext })
+async function signIn(page: Page, location = '/', locale = 'en') {
+  await page.addInitScript(lang => localStorage.setItem('papilio-downloader.admin.locale', lang), locale)
+  await page.route('**/api/admin/auth/tokens', route => route.fulfill({
+    json: { success: true, data: { access_token: 'test-access', refresh_token: 'test-refresh' } },
+  }))
+  await page.route('**/api/admin/account/me', route => route.fulfill({
+    json: { success: true, data: { first_name: 'Test', last_name: 'Operator', mobile: '09121234567' } },
+  }))
+  await page.goto(location)
+  await page.locator('input[type=tel]').fill('09121234567')
+  await page.locator('input[type=password]').fill('sample-password')
+  await page.locator('form button[type=submit]').click()
+}
+
+test('shows real overview totals and navigates from user search to owned downloads', async ({ page }) => {
+  const reads: string[] = []
+  await page.route('**/api/admin/bot-users?*', route => {
+    const query = new URL(route.request().url()).searchParams
+    expect(route.request().headers().authorization).toBe('Bearer test-access')
+    reads.push(query.get('q') ?? '')
+    return route.fulfill({ json: { success: true,
+      data: query.get('q') ? [firstUser] : [firstUser, anotherUser],
+      meta: query.get('q') ? pageMeta(1) : pageMeta(41, 3, true),
+    } })
+  })
+  await page.route('**/api/admin/bot-users/stats', route => route.fulfill({
+    json: { success: true, data: [{ channel: 'youtube', download_count: 8, download_bytes: 1048576 },
+      { channel: 'instagram', download_count: 3, download_bytes: 524288 }] },
+  }))
+  await page.route('**/api/admin/bot-users/totals/batch?*', route => {
+    const query = new URL(route.request().url()).searchParams
+    expect(query.getAll('profile_ids')).toContain(String(firstUser.id))
+    return route.fulfill({ json: { success: true, data: [
+      { profile_id: firstUser.id, download_count: 8, download_bytes: 1048576 },
+    ] } })
+  })
+  await page.route('**/api/admin/bot-users/' + firstUser.id, route => route.fulfill({ json: { success: true, data: firstUser } }))
+  await page.route('**/api/admin/downloader/jobs?*', route => {
+    expect(new URL(route.request().url()).searchParams.get('profile_id')).toBe(String(firstUser.id))
+    return route.fulfill({ json: { success: true, data: [{ id: 361, status: 'running' }], meta: pageMeta(1) } })
+  })
+  await page.route('**/api/admin/downloader/jobs/361/process?*', route => {
+    expect(new URL(route.request().url()).searchParams.get('profile_id')).toBe(String(firstUser.id))
+    return route.fulfill({ json: { success: true, data: {
+      id: 361, status: 'running', items: [], failure: null, complete_in: 12,
+      progress: { position: 0, total_bytes: 1048576, received_bytes: 524288, uploaded_bytes: 262144,
+        download_rate: null, upload_rate: null, observed_at: '2026-11-27T09:00:00Z' },
+    } } })
+  })
+
+  await signIn(page)
+  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible()
+  await expect(page.getByText('41', { exact: true })).toBeVisible()
+  await expect(page.getByText('11', { exact: true })).toBeVisible()
+  await expect(page.getByRole('row', { name: /YouTube/ })).toBeVisible()
+  const navigation = page.getByRole('navigation', { name: 'Admin navigation' })
+  await navigation.getByRole('link', { name: 'Users', exact: true }).click()
+  const search = page.getByLabel('Search users')
+  await search.fill('@ava')
+  await page.getByRole('button', { name: 'Search', exact: true }).click()
+  await expect(page.getByRole('row', { name: /Ava Azadi/ })).toContainText('1 MiB')
+  await expect(page.getByRole('row', { name: /Nima/ })).toHaveCount(0)
+  expect(reads).toContain('@ava')
+  await page.getByRole('row', { name: /Ava Azadi/ }).getByRole('link', { name: 'Downloads' }).click()
+  await expect(page).toHaveURL(/#\/downloads\/851214621$/)
+  await expect(page.getByRole('row', { name: /361/ })).toContainText('Running')
+  await page.getByRole('button', { name: 'Details for job 361' }).click()
+  await expect(page.getByText('12 s', { exact: true })).toBeVisible()
+  await expect(page.getByText('512 KiB', { exact: true })).toBeVisible()
+  await page.goBack()
+  await expect(navigation.getByRole('link', { name: 'Users', exact: true })).toHaveAttribute('aria-current', 'page')
+})
+
+test('keeps Persian workspace navigation and shared inputs compact on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 })
+  await page.route('**/api/admin/bot-users?*', route => route.fulfill({ status: 403, json: { success: false } }))
+  await signIn(page, '/#/users', 'fa')
+  const nav = page.getByRole('navigation', { name: 'منوی مدیریت' })
+  await expect(nav.getByRole('link', { name: 'کاربران' })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('alert')).toContainText('دسترسی')
+  await expect(page.getByText('کاربری پیدا نشد.')).toHaveCount(0)
+  const input = page.getByLabel('جست‌وجوی کاربران')
+  expect((await input.boundingBox())?.height).toBeLessThanOrEqual(36)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+})
+
+test('filters only the selected user’s queue and confirms cancellation before mutation', async ({ page }) => {
+  let state = 'ready'
+  let cancellations = 0
+  let queryStatus: string | null = null
+  await page.route('**/api/admin/bot-users/' + firstUser.id, route => route.fulfill({ json: { success: true, data: firstUser } }))
+  await page.route('**/api/admin/downloader/jobs?*', route => {
+    const query = new URL(route.request().url()).searchParams
+    expect(query.get('profile_id')).toBe(String(firstUser.id))
+    queryStatus = query.get('status')
+    const found = !queryStatus || queryStatus === state
+    return route.fulfill({ json: { success: true, data: found ? [{ id: 361, status: state }] : [], meta: pageMeta(Number(found)) } })
+  })
+  await page.route('**/api/admin/downloader/jobs/361/process?*', route => route.fulfill({
+    json: { success: true, data: { id: 361, status: state, complete_in: null, progress: null, failure: null, items: [] } },
+  }))
+  await page.route('**/api/admin/downloader/jobs/361/queue?*', route => {
+    expect(route.request().method()).toBe('DELETE')
+    expect(new URL(route.request().url()).searchParams.get('profile_id')).toBe(String(firstUser.id))
+    expect(state).toBe('ready')
+    cancellations++
+    state = 'cancelled'
+    return route.fulfill({ status: 204 })
+  })
+  await signIn(page, '/#/downloads/' + firstUser.id)
+  await page.getByRole('combobox', { name: 'Status' }).click()
+  await page.getByRole('option', { name: 'Ready', exact: true }).click()
+  await expect(page.getByRole('row', { name: /361/ })).toContainText('Ready')
+  expect(queryStatus).toBe('ready')
+  await page.getByRole('button', { name: 'Details for job 361' }).click()
+  await page.getByRole('button', { name: 'Cancel before start' }).click()
+  expect(cancellations).toBe(0)
+  await page.getByRole('button', { name: 'Confirm cancellation' }).click()
+  await expect(page.getByText('The queued request was cancelled.')).toBeVisible()
+  await expect(page.getByText('No download requests match.')).toBeVisible()
+  expect(cancellations).toBe(1)
+})

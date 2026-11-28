@@ -87,7 +87,7 @@ test('uses bearer authentication and revokes the session without persisting toke
     expect(route.request().postDataJSON()).toEqual({ refresh_token: 'browser-test-refresh' })
     await route.fulfill({ json: { success: true } })
   })
-  await page.goto('/')
+  await page.goto('/#/bots')
   await page.getByLabel('Mobile number').fill('09121234567')
   await page.getByLabel('Password', { exact: true }).fill('sample-password')
   await page.getByRole('button', { name: 'Sign in to panel' }).click()
