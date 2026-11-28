@@ -20,5 +20,7 @@ async def remove_expired(*, service: FromDishka[ISessionService]) -> int:
     Returns:
         Committed count of expired sessions removed.
     """
-    count = await service.remove_expired()
+    count = await service.remove_expired(
+        limit=BrokerConfig.cleanup_batch_limit
+    )
     return count
