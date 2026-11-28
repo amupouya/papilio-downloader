@@ -129,3 +129,59 @@ test('filters only the selected user’s queue and confirms cancellation before 
   await expect(page.getByText('No download requests match.')).toBeVisible()
   expect(cancellations).toBe(1)
 })
+
+test('loads the download statistics envelope, charts and source filter', async ({ page }) => {
+  let requestedBucket = ''
+  let requestedSource: string | null = null
+  await page.route('**/api/admin/downloader/stats/series?*', route => {
+    const request = route.request()
+    const query = new URL(request.url()).searchParams
+    expect(request.headers().authorization).toBe('Bearer test-access')
+    requestedBucket = query.get('bucket') ?? ''
+    requestedSource = query.get('channel')
+    const step = requestedBucket === 'hour' ? 3_600_000 : 86_400_000
+    const stamp = new Date(Math.floor(Date.parse(query.get('to_at') ?? '') / step) * step).toISOString()
+    const counters = { stored_jobs: 3, partial_jobs: 2, failed_jobs: 1, stored_files: 7, stored_bytes: 6291456 }
+    const empty = requestedSource === 'instagram'
+    return route.fulfill({ json: {
+      success: true,
+      data: empty ? [] : [{ bucket_at: stamp, channel: 'youtube', ...counters }],
+      meta: { bucket: requestedBucket, channel: requestedSource, totals: empty
+        ? { jobs: 0, stored_jobs: 0, partial_jobs: 0, failed_jobs: 0, stored_files: 0, stored_bytes: 0 }
+        : { jobs: 6, ...counters } },
+    } })
+  })
+
+  await signIn(page, '/#/stats')
+  await expect(page.getByRole('navigation').getByRole('link', { name: 'Stats' })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('heading', { name: 'Download statistics' })).toBeVisible()
+  await expect(page.locator('.stats-metrics dd').first()).toHaveText('6')
+  await expect(page.getByRole('figure', { name: 'Results over time' })).toBeVisible()
+  await expect(page.getByRole('figure', { name: 'Volume over time' })).toBeVisible()
+  await expect(page.getByRole('row', { name: /YouTube/ })).toContainText('6 MiB')
+  expect(requestedBucket).toBe('day')
+  await page.getByRole('combobox', { name: 'Time range' }).click()
+  await page.getByRole('option', { name: 'Last 24 hours' }).click()
+  await expect.poll(() => requestedBucket).toBe('hour')
+  await page.getByRole('combobox', { name: 'Source' }).click()
+  await page.getByRole('option', { name: 'Instagram' }).click()
+  await expect(page.getByText('No completed jobs were recorded in this range.')).toBeVisible()
+  expect(requestedSource).toBe('instagram')
+  await expect(page.locator('.stats-metrics dd').first()).toHaveText('0')
+  await expect(page.getByRole('figure')).toHaveCount(0)
+})
+
+test('keeps statistics filters and totals compact in Persian', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 })
+  await page.route('**/api/admin/downloader/stats/series?*', route => route.fulfill({
+    json: { success: true, data: [], meta: { totals: {
+      jobs: 0, stored_jobs: 0, partial_jobs: 0, failed_jobs: 0, stored_files: 0, stored_bytes: 0,
+    } } },
+  }))
+  await signIn(page, '/#/stats', 'fa')
+  await expect(page.getByRole('heading', { name: 'آمار دانلود' })).toBeVisible()
+  await expect(page.getByText('در این بازه نتیجه‌ای برای دانلود ثبت نشده است.')).toBeVisible()
+  const selector = page.getByRole('combobox', { name: 'بازهٔ زمانی' })
+  expect((await selector.boundingBox())?.height).toBeLessThanOrEqual(36)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+})

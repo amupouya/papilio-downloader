@@ -4,6 +4,7 @@ import type { AppearanceGateway } from '../features/appearance/contracts'
 import type { BotImageGateway } from '../features/bot-images/api'
 import BotsView from '../features/bots/BotsView.vue'
 import type { Bot, BotGateway } from '../features/bots/contracts'
+import type { DownloadStatsGateway } from '../features/download-stats/api'
 import type { DownloadsGateway } from '../features/downloads/api'
 import type { UsersGateway } from '../features/users/api'
 import type { PromotionGateway } from '../features/promotions/contracts'
@@ -20,6 +21,7 @@ const PromotionsDialog = defineAsyncComponent(() => import('../features/promotio
 const OverviewView = defineAsyncComponent(() => import('../features/overview/OverviewView.vue'))
 const UsersView = defineAsyncComponent(() => import('../features/users/UsersView.vue'))
 const DownloadsView = defineAsyncComponent(() => import('../features/downloads/DownloadsView.vue'))
+const StatsView = defineAsyncComponent(() => import('../features/download-stats/StatsView.vue'))
 type BotDialog = 'webhook' | 'appearance' | 'promotions'
 
 defineProps<{
@@ -31,6 +33,7 @@ defineProps<{
   imageGateway: BotImageGateway
   usersGateway: UsersGateway
   downloadsGateway: DownloadsGateway
+  downloadStatsGateway: DownloadStatsGateway
   operatorName: string
   loggingOut?: boolean
 }>()
@@ -61,6 +64,7 @@ function restoreDialogFocus() {
       <UsersView v-else-if="route.section === 'users'" :locale="locale" :gateway="usersGateway" />
       <DownloadsView v-else-if="route.section === 'downloads'" :key="route.profileId ?? 'downloads'"
         :locale="locale" :gateway="downloadsGateway" :users="usersGateway" :profile-id="route.profileId" />
+      <StatsView v-else-if="route.section === 'stats'" :locale="locale" :gateway="downloadStatsGateway" />
       <BotsView v-else :locale="locale" :gateway="gateway"
         @manage-webhook="(bot, trigger) => showDialog('webhook', bot, trigger)"
         @manage-appearance="(bot, trigger) => showDialog('appearance', bot, trigger)"

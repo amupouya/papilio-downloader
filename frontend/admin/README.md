@@ -1,6 +1,6 @@
 # Papilio Downloader Admin
 
-The admin workspace shows confirmed downloads by source, searchable bot users with lifetime usage, and download requests scoped to a selected user. The bot inventory manages registration, webhook status, appearance, and promotion channels. The workspace supports Persian and English layouts and light and dark themes.
+The admin workspace shows confirmed downloads by source, searchable bot users with lifetime usage, and download requests scoped to a selected user. The Stats view charts recorded downloader results and stored volume by time and source, separately from confirmed Telegram deliveries. The bot inventory manages registration, webhook status, appearance, and promotion channels. The workspace supports Persian and English layouts and light and dark themes.
 
 ## Development
 

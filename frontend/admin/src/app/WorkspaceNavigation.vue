@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { PhChartBar, PhDownloadSimple, PhPaperPlaneTilt, PhSignOut, PhUserCircle, PhUsers } from '@phosphor-icons/vue'
+import { PhChartBar, PhChartLine, PhDownloadSimple, PhPaperPlaneTilt, PhSignOut, PhUserCircle, PhUsers } from '@phosphor-icons/vue'
 import type { Locale } from '../shared/preferences'
 import UiButton from '../shared/ui/UiButton.vue'
 import type { Section } from './workspace-route'
@@ -8,11 +8,11 @@ import type { Section } from './workspace-route'
 const props = defineProps<{ locale: Locale; section: Section; operatorName: string; loggingOut?: boolean }>()
 const emit = defineEmits<{ logout: [] }>()
 const copy = computed(() => props.locale === 'fa'
-  ? { navigation: 'منوی مدیریت', workspace: 'مدیریت پاپیلیو', overview: 'نمای کلی', users: 'کاربران', downloads: 'دانلودها', bots: 'بات‌ها', operator: 'مدیر', logout: 'خروج از حساب' }
-  : { navigation: 'Admin navigation', workspace: 'Papilio workspace', overview: 'Overview', users: 'Users', downloads: 'Downloads', bots: 'Bots', operator: 'Administrator', logout: 'Sign out' })
+  ? { navigation: 'منوی مدیریت', workspace: 'مدیریت پاپیلیو', overview: 'نمای کلی', users: 'کاربران', downloads: 'دانلودها', stats: 'آمار', bots: 'بات‌ها', operator: 'مدیر', logout: 'خروج از حساب' }
+  : { navigation: 'Admin navigation', workspace: 'Papilio workspace', overview: 'Overview', users: 'Users', downloads: 'Downloads', stats: 'Stats', bots: 'Bots', operator: 'Administrator', logout: 'Sign out' })
 const destinations = [
   { id: 'overview', icon: PhChartBar }, { id: 'users', icon: PhUsers },
-  { id: 'downloads', icon: PhDownloadSimple }, { id: 'bots', icon: PhPaperPlaneTilt },
+  { id: 'downloads', icon: PhDownloadSimple }, { id: 'stats', icon: PhChartLine }, { id: 'bots', icon: PhPaperPlaneTilt },
 ] as const
 </script>
 
@@ -82,8 +82,8 @@ const destinations = [
 @media (max-width: 760px) {
   .workspace-navigation { position: static; min-block-size: 0; gap: .45rem; padding: .46rem .65rem; border-inline-end: 0; border-block-end: 1px solid var(--line); }
   .navigation-label { display: none; }
-  .workspace-links { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .2rem; }
-  .workspace-links a { justify-content: center; gap: .25rem; padding-inline: .15rem; font-size: .74rem; }
+  .workspace-links { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .2rem; }
+  .workspace-links a { justify-content: center; flex-direction: column; gap: .1rem; padding-inline: .15rem; font-size: .74rem; }
   .workspace-links svg { inline-size: 15px; block-size: 15px; }
   .workspace-operator { padding-block-start: .2rem; }
   .operator-profile small { display: none; }

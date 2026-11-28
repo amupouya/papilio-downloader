@@ -1,11 +1,12 @@
 import { onBeforeUnmount, onMounted, shallowRef } from 'vue'
 import { isId } from '../shared/http/pages'
 
-export type Section = 'overview' | 'users' | 'downloads' | 'bots'
+export type Section = 'overview' | 'users' | 'downloads' | 'stats' | 'bots'
 type WorkspaceRoute = { section: Section; profileId?: number }
 
 function readRoute(hash: string): WorkspaceRoute {
   if (hash === '#/users') return { section: 'users' }
+  if (hash === '#/stats') return { section: 'stats' }
   if (hash === '#/bots') return { section: 'bots' }
   if (hash === '#/downloads') return { section: 'downloads' }
   const match = hash.match(/^#\/downloads\/([1-9]\d*)$/)
