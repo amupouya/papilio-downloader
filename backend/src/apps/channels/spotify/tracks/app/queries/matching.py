@@ -57,24 +57,27 @@ class SpotifyMatching:
 
     async def _soundcloud(self, track: SpotifyTrack, query: str) -> MediaAsset:
         page = await self.search.search(MediaSearchRequest(query=query))
-        matches: dict[str, MediaHit] = {}
+        checked: set[str] = set()
         for number in range(3):
             for hit in page.items:
+                if len(checked) == 6:
+                    break
                 if (
-                    same_title(track, hit.title)
-                    and same_artist(track, hit.artist)
-                    and same_duration(track, hit.duration_seconds)
+                    hit.id in checked
+                    or not same_title(track, hit.title)
+                    or not same_artist(track, hit.artist)
+                    or not same_duration(track, hit.duration_seconds)
                 ):
-                    matches[hit.id] = hit
-            if matches or page.next_cursor is None or number == 2:
+                    continue
+                checked.add(hit.id)
+                try:
+                    result = await self._soundcloud_recording(track, hit)
+                    return result
+                except MediaSourceError:
+                    continue
+            if len(checked) == 6 or page.next_cursor is None or number == 2:
                 break
             page = await self.search.next_page(page.next_cursor)
-        for hit in tuple(matches.values())[:6]:
-            try:
-                result = await self._soundcloud_recording(track, hit)
-                return result
-            except MediaSourceError:
-                continue
         raise MediaSourceError("spotify_recording_match_unavailable")
 
     async def _soundcloud_recording(
