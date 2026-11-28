@@ -3,6 +3,7 @@ import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { PhArrowLeft, PhArrowRight, PhArrowsClockwise, PhCheckCircle, PhPaperPlaneTilt, PhPlus, PhWarningCircle } from '@phosphor-icons/vue'
 import type { Locale } from '../../shared/preferences'
 import UiButton from '../../shared/ui/UiButton.vue'
+import BotAPIDialog from './BotAPIDialog.vue'
 import BotTable from './BotTable.vue'
 import RegisterBotDialog from './RegisterBotDialog.vue'
 import type { Bot, BotGateway } from './contracts'
@@ -71,10 +72,13 @@ async function reconcile() {
         <h1 id="bots-title" ref="heading" tabindex="-1">{{ copy.title }}</h1>
         <p>{{ copy.subtitle }}</p>
       </div>
-      <UiButton v-if="inventory?.total && !listIssue && !requiresRefresh" class="bot-action" :disabled="loading" @click="openDialog">
-        <template #icon><PhPlus :size="19" weight="bold" aria-hidden="true" /></template>
-        {{ attemptId === undefined ? copy.register : copy.registrationStatus }}
-      </UiButton>
+      <div class="dialog-actions">
+        <BotAPIDialog :copy="copy" :locale="locale" :gateway="gateway" />
+        <UiButton v-if="inventory?.total && !listIssue && !requiresRefresh" class="bot-action" :disabled="loading" @click="openDialog">
+          <template #icon><PhPlus :size="19" weight="bold" aria-hidden="true" /></template>
+          {{ attemptId === undefined ? copy.register : copy.registrationStatus }}
+        </UiButton>
+      </div>
     </header>
 
     <Transition name="feedback">

@@ -3,6 +3,7 @@ import type { AdminRequest } from '../../shared/http/admin'
 import type { Bot, BotGateway, BotPage, Registration } from './contracts'
 
 const path = '/telegram/bots'
+const botAPIPath = '/telegram/bot-api'
 
 function isCount(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
@@ -58,6 +59,19 @@ function readRegistration(data: unknown): Registration {
 
 export function createBotGateway(request: AdminRequest): BotGateway {
   return {
+    async readBotAPI() {
+      const { data } = await request(botAPIPath)
+      if (isRecord(data) && data.api_id === null) return null
+      return readAPIId(data)
+    },
+    async saveBotAPI(apiId, apiHash) {
+      const { data } = await request(botAPIPath, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ api_id: apiId, api_hash: apiHash }),
+      })
+      return readAPIId(data)
+    },
     async list(page) {
       const query = new URLSearchParams({ page: String(page), per_page: '20' })
       const response = await request(`${path}?${query}`)
@@ -84,4 +98,9 @@ export function createBotGateway(request: AdminRequest): BotGateway {
       return attempt
     },
   }
+}
+
+function readAPIId(data: unknown): number {
+  if (!isRecord(data) || !isCount(data.api_id) || data.api_id === 0) throw new AdminHttpError(502)
+  return data.api_id
 }

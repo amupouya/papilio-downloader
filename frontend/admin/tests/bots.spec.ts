@@ -22,6 +22,37 @@ async function signIn(page: Page) {
   await page.getByRole('button', { name: 'Sign in to panel' }).click()
 }
 
+test('saves the shared Bot API credentials and clears the hash field', async ({ page }) => {
+  let apiId: number | null = null
+  const apiHash = 'a'.repeat(32)
+  await page.route('**/api/admin/telegram/bots?*', (route) =>
+    route.fulfill({ json: {
+      success: true, data: [],
+      meta: { total_items: 0, total_pages: 0, has_prev: false, has_next: false },
+    } }))
+  await page.route('**/api/admin/telegram/bot-api', (route) => {
+    if (route.request().method() === 'PUT') {
+      expect(route.request().postDataJSON()).toEqual({ api_id: 123, api_hash: apiHash })
+      apiId = 123
+    }
+    return route.fulfill({ json: { success: true, data: { api_id: apiId } } })
+  })
+  await signIn(page)
+  const trigger = page.getByRole('button', { name: 'Bot API', exact: true })
+  await trigger.click()
+  const dialog = page.getByRole('dialog', { name: 'Bot API' })
+  await dialog.getByLabel('API ID').fill('123')
+  const hash = dialog.getByLabel('API Hash')
+  await hash.fill(apiHash)
+  await dialog.getByRole('button', { name: 'Save credentials' }).click()
+  await expect(dialog.getByRole('status')).toHaveText('Credentials saved.')
+  await expect(hash).toHaveValue('')
+  await dialog.getByRole('button', { name: 'Close', exact: true }).last().click()
+  await trigger.click()
+  await expect(dialog.getByLabel('API ID')).toHaveValue('123')
+  await expect(hash).toHaveValue('')
+})
+
 test('keeps the close control square and returns focus to the register button', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.route('**/api/admin/telegram/bots?*', (route) =>

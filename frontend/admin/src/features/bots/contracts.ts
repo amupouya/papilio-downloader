@@ -25,4 +25,6 @@ export type BotGateway = {
   get: (id: number) => Promise<Bot>
   register: (token: string, ownerTelegramId?: number) => Promise<Registration>
   registration: (id: number) => Promise<Registration>
+  readBotAPI: () => Promise<number | null>
+  saveBotAPI: (apiId: number, apiHash: string) => Promise<number>
 }
