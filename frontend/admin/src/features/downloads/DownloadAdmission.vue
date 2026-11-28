@@ -3,10 +3,11 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef }
 import { PhDownloadSimple, PhX } from '@phosphor-icons/vue'
 import type { Locale } from '../../shared/preferences'
 import UiButton from '../../shared/ui/UiButton.vue'
+import UiSelect from '../../shared/ui/UiSelect.vue'
 import CopyValue from '../../shared/ui/CopyValue.vue'
 import UiTextField from '../../shared/ui/UiTextField.vue'
 import { admissionCopy } from './admission-copy'
-import type { DownloadSubmission, DownloadsGateway } from './api'
+import { downloadFormats, type DownloadSubmission, type DownloadsGateway } from './api'
 import { admissionIssue, describeSubmissions } from './submission'
 import type { AdmissionIssue } from './submission'
 
@@ -18,6 +19,11 @@ const linkInput = useTemplateRef('linkInput')
 const mode = ref<'link' | 'text'>('link')
 const link = ref('')
 const text = ref('')
+const format = ref('saved')
+const formatOptions = computed(() => [
+  { value: 'saved', label: copy.value.savedFormat },
+  ...downloadFormats.map(value => ({ value, label: formatLabel(value) })),
+])
 const busy = ref(false)
 const issue = ref<AdmissionIssue>()
 const rows = shallowRef<ReturnType<typeof describeSubmissions>>()
@@ -29,6 +35,12 @@ const issueText = computed(() => {
   return copy.value[failure.kind]
 })
 const request = new AbortController()
+
+function formatLabel(value: typeof downloadFormats[number]) {
+  if (value === 'original' || value === 'audio') return copy.value[value]
+  const quality = numbers.value.format(Number(value.slice(1)))
+  return value.startsWith('v') ? copy.value.videoQuality(quality) : copy.value.audioQuality(quality)
+}
 
 function reason(code?: string) {
   const messages = copy.value
@@ -47,9 +59,10 @@ async function submit() {
   clearFeedback()
   busy.value = true
   try {
+    const selected = downloadFormats.find(value => value === format.value)
     const submitted: DownloadSubmission[] = single
-      ? [{ offset: 0, id: await props.gateway.submitLink(props.profileId, input, request.signal), error: null }]
-      : await props.gateway.submitText(props.profileId, input, request.signal)
+      ? [{ offset: 0, id: await props.gateway.submitLink(props.profileId, input, request.signal, selected), error: null }]
+      : await props.gateway.submitText(props.profileId, input, request.signal, selected)
     if (!request.signal.aborted) {
       rows.value = describeSubmissions(input, submitted)
       if (accepted.value) {
@@ -100,6 +113,8 @@ onBeforeUnmount(() => request.abort())
           </div>
           <p id="admission-hint" class="field-hint">{{ copy.hint }}</p>
         </div>
+        <UiSelect v-model="format" :label="copy.format" :options="formatOptions" :disabled="busy"
+          :dir="locale === 'fa' ? 'rtl' : 'ltr'" @update:model-value="clearFeedback" />
         <UiButton type="submit" :busy="busy" :disabled="!(mode === 'link' ? link : text).trim()">
           <template #icon><PhDownloadSimple :size="15" aria-hidden="true" /></template>{{ copy.submit }}
         </UiButton>
@@ -144,9 +159,9 @@ onBeforeUnmount(() => request.abort())
 .admission-mode label { display: flex; align-items: center; gap: .26rem; color: var(--muted); font-size: .78rem; cursor: pointer; }
 .admission-mode label:has(:checked) { color: var(--ink); }
 .admission-mode input { margin: 0; accent-color: var(--accent); }
-.admission-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .52rem; align-items: end; }
+.admission-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .52rem; align-items: end; }
 .admission-controls .textarea-control textarea { min-block-size: 3.8rem; padding-block: .4rem; font-size: .86rem; }
-.admission-controls .field:has(textarea) + .ui-button { align-self: center; }
+.admission-controls:has(textarea) :is(.select-trigger, .ui-button) { align-self: center; }
 .admission .icon-control { color: var(--muted); }
 .admission-feedback { padding: .5rem .8rem; border-block-start: 1px solid var(--line); }
 .admission-feedback h3 { font-size: .83rem; }

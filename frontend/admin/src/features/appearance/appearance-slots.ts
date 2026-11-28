@@ -18,6 +18,9 @@ const textSlots = {
   request_accepted: ['Accepted downloads', 'دانلودهای پذیرفته‌شده'],
   request_skipped: ['Rejected links', 'لینک‌های پذیرفته‌نشده'],
   request_unavailable: ['Request unavailable', 'درخواست ناموجود'],
+  download_format_prompt: ['Download format prompt', 'متن انتخاب فرمت دانلود'],
+  download_default_prompt: ['Default download format prompt', 'متن انتخاب فرمت پیش‌فرض'],
+  download_default_saved: ['Default download format saved', 'تأیید ذخیرهٔ فرمت پیش‌فرض'],
   tracking: ['Tracking label', 'برچسب پیگیری'],
   result_unavailable: ['Result unavailable', 'نتیجهٔ ناموجود'],
   membership_required: ['Membership required', 'لزوم عضویت'],
@@ -57,6 +60,8 @@ const tokens = {
   transfer_partial: ['{count}'],
   transfer_failed: ['{count}'],
   button_search_pick: ['{number}'],
+  button_download_format_video: ['{quality}'],
+  button_download_format_mp3: ['{quality}'],
 } as const
 
 export function textOptions(locale: Locale, buttonKeys: readonly string[]) {

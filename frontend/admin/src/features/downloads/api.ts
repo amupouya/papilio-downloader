@@ -4,6 +4,8 @@ import { isCount, isDate, isId, pageQuery, readPage, readRows } from '../../shar
 
 export const jobStatuses = ['ready', 'running', 'unknown', 'stored', 'partial', 'failed', 'cancelled'] as const
 export type JobStatus = typeof jobStatuses[number]
+export const downloadFormats = ['original', 'audio', 'v360', 'v480', 'v720', 'v1080', 'a128', 'a192', 'a320'] as const
+export type DownloadFormat = typeof downloadFormats[number]
 
 function isJobStatus(value: unknown): value is JobStatus {
   return typeof value === 'string' && jobStatuses.some(status => status === value)
@@ -83,19 +85,19 @@ export function createDownloadsGateway(request: AdminRequest) {
       if (details.id !== id) throw new AdminHttpError(502)
       return details
     },
-    async submitLink(profileId: number, url: string, signal: AbortSignal) {
+    async submitLink(profileId: number, url: string, signal: AbortSignal, outputFormat?: DownloadFormat) {
       const { data } = await request(path, {
         method: 'POST', signal, headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ profile_id: profileId, url }),
+        body: JSON.stringify({ profile_id: profileId, url, output_format: outputFormat }),
       })
       if (!isRecord(data) || !isId(data.id)) throw new AdminHttpError(502)
       return data.id
     },
-    async submitText(profileId: number, text: string, signal: AbortSignal) {
+    async submitText(profileId: number, text: string, signal: AbortSignal, outputFormat?: DownloadFormat) {
       try {
         const { data } = await request(`${path}/text`, {
           method: 'POST', signal, headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ profile_id: profileId, text }),
+          body: JSON.stringify({ profile_id: profileId, text, output_format: outputFormat }),
         })
         const rows = readRows(data, readSubmission)
         if (!rows.some(row => row.id !== null)) throw new AdminHttpError(502)
