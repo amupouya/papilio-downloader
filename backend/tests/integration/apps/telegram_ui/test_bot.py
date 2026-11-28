@@ -27,6 +27,7 @@ from src.apps.core.downloader.download.app.interfaces.downloads import (
 from src.apps.core.downloader.download.domain.results.files import (
     DownloadStored,
 )
+from src.apps.core.downloader.links.domain.results.targets import LinkTarget
 from src.apps.core.storage.configs.app.interfaces.services import (
     IStorageConfigService,
 )
@@ -55,7 +56,6 @@ from src.bootstrap.events import create_events_app
 from src.bootstrap.relay import create_relay_app
 from src.bootstrap.scheduler import create_scheduler
 from src.settings.config import DownloaderSettings, NatsConfig
-from src.shared.enums.channels import DownloadChannel
 from src.shared.messenger.webhooks import WebhookSecret
 
 from ..telegram.conftest import prepare_bot
@@ -94,14 +94,14 @@ async def test_webhook_search_and_links_deliver_originals_once(
 
         async def store(
             self,
-            url: str,
+            target: LinkTarget,
             *,
             download_id: int | None = None,
         ) -> AsyncGenerator[DownloadStored]:
-            downloaded.append(url)
+            downloaded.append(target.url)
             names = (
                 ("original.bin", "refused.bin")
-                if url == partial_url
+                if target.identity == "bcdefghijkl"
                 else ("original.bin",)
             )
             for position, filename in enumerate(names, 1):
@@ -120,7 +120,6 @@ async def test_webhook_search_and_links_deliver_originals_once(
                     position=position,
                     file_id=saved.file.id,
                     size_bytes=len(payload),
-                    channel=DownloadChannel.YOUTUBE,
                 )
 
     class Search:

@@ -1,0 +1,43 @@
+from datetime import timedelta
+
+from papilio.errors.exceptions import ValidationException
+
+from ...domain.dtos.series import DownloadStatsRange
+from ...domain.results.series import DownloadStatsReport, DownloadStatsTotals
+from ...infra.pg.repositories.records import DownloadStatRepository
+
+
+class DownloadStatsQuery:
+    def __init__(self, records: DownloadStatRepository) -> None:
+        self.records = records
+
+    async def series(self, query: DownloadStatsRange) -> DownloadStatsReport:
+        """Read measured terminal outcomes in a half-open time range.
+
+        Args:
+            query: Aware start and end, bucket size, and optional source.
+        Returns:
+            Observed UTC buckets and totals for the same records.
+        Raises:
+            ValidationException: Range is reversed, empty, or too wide.
+        """
+        duration = query.to_at - query.from_at
+        if not timedelta(0) < duration <= query.bucket.range_limit:
+            raise ValidationException(
+                "Choose a positive range within the selected bucket's limit",
+                "download_stats_range_invalid",
+                ["to_at"],
+            )
+        points = await self.records.series(query)
+        stored = sum(point.stored_jobs for point in points)
+        partial = sum(point.partial_jobs for point in points)
+        failed = sum(point.failed_jobs for point in points)
+        totals = DownloadStatsTotals(
+            jobs=stored + partial + failed,
+            stored_jobs=stored,
+            partial_jobs=partial,
+            failed_jobs=failed,
+            stored_files=sum(point.stored_files for point in points),
+            stored_bytes=sum(point.stored_bytes for point in points),
+        )
+        return DownloadStatsReport(points, totals)

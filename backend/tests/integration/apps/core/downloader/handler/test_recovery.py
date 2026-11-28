@@ -21,6 +21,9 @@ from src.apps.core.downloader.handler.domain.results.jobs import JobItem
 from src.apps.core.downloader.handler.domain.status import DownloadStatus
 from src.apps.core.downloader.handler.infra.broker.tasks import recover_jobs
 from src.apps.core.downloader.handler.infra.pg.tables import DownloadJobTable
+from src.apps.core.downloader.stats.domain.results.records import (
+    DownloadMeasurements,
+)
 from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.bootstrap.outbox import pending
@@ -137,7 +140,11 @@ async def test_scheduler_recovers_interrupted_downloads(
             {"position": 1, "reason": "source_unavailable"}
         ]
         await jobs.finish(
-            older, DownloadStatus.FAILED, items, "provider_failure"
+            older,
+            DownloadStatus.FAILED,
+            items,
+            "provider_failure",
+            measurements=DownloadMeasurements(None, 0, 0),
         )
         async with container() as scope:
             status = await scope.get(IDownloadJobStatus)

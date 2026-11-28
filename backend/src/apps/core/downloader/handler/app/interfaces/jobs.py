@@ -1,5 +1,5 @@
 from collections.abc import Sequence
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Protocol
 
 from papilio.schemas.results import PagedType
@@ -22,6 +22,9 @@ from src.apps.core.downloader.handler.domain.results.jobs import (
     JobItem,
 )
 from src.apps.core.downloader.handler.domain.status import DownloadStatus
+from src.apps.core.downloader.stats.domain.results.records import (
+    DownloadMeasurements,
+)
 
 
 class IDownloadJobAdmission(Protocol):
@@ -106,7 +109,7 @@ class IDownloadJobRecords(Protocol):
         status: DownloadStatus,
         items: list[JobItem],
         failure: str | None,
-    ) -> bool: ...
+    ) -> datetime | None: ...
 
 
 class IDownloadJobExecution(Protocol):
@@ -120,6 +123,8 @@ class IDownloadJobExecution(Protocol):
         status: DownloadStatus,
         items: list[JobItem],
         failure: str | None,
+        *,
+        measurements: DownloadMeasurements,
     ) -> None: ...
 
 

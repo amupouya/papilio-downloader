@@ -1,5 +1,5 @@
 from collections.abc import Sequence
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from papilio.infra.db.repositories.backends.postgresql import (
     PGPersistenceRepository,
@@ -132,7 +132,7 @@ class DownloadJobRepository(PGPersistenceRepository[DownloadJobModel]):
         status: DownloadStatus,
         items: list[JobItem],
         failure: str | None,
-    ) -> bool:
+    ) -> datetime | None:
         """Persist results from the one worker that claimed this job."""
         stmt = (
             update(self.table)
@@ -142,11 +142,16 @@ class DownloadJobRepository(PGPersistenceRepository[DownloadJobModel]):
                     (DownloadStatus.RUNNING, DownloadStatus.UNKNOWN)
                 ),
             )
-            .values(status=status, items=items, failure=failure)
-            .returning(col(self.table.id))
+            .values(
+                status=status,
+                items=items,
+                failure=failure,
+                updated_at=func.now(),
+            )
+            .returning(col(self.table.updated_at))
         )
         result = await self.uow.execute(stmt)
-        return result.scalar_one_or_none() is not None
+        return result.scalar_one_or_none()
 
     async def state_owned(
         self, profile_id: int, download_id: int

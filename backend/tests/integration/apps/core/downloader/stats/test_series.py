@@ -1,0 +1,195 @@
+from collections.abc import AsyncGenerator
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from dishka import Provider, Scope, provide
+from fastapi import FastAPI
+from httpx import AsyncClient
+
+from src.apps.core.access.roles.app.interfaces.services import IRoleService
+from src.apps.core.access.roles.domain.dtos.records import RoleCreate
+from src.apps.core.access.users.app.interfaces.commands import (
+    IUserCreateCommand,
+)
+from src.apps.core.access.users.domain.dtos.records import UserCreate
+from src.apps.core.downloader.download.app.interfaces.downloads import (
+    IDownload,
+)
+from src.apps.core.downloader.download.domain.results.files import (
+    DownloadFailed,
+    DownloadItem,
+    DownloadStored,
+)
+from src.apps.core.downloader.handler.app.interfaces.jobs import (
+    IDownloadJobAdmission,
+    IDownloadJobRunner,
+)
+from src.apps.core.downloader.handler.domain.dtos.requests import (
+    DownloadRequest,
+)
+from src.apps.core.downloader.links.app.interfaces.redirects import (
+    ILinkRedirect,
+)
+from src.apps.core.downloader.links.domain.errors import LinkError
+from src.apps.core.downloader.links.domain.results.targets import LinkTarget
+from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
+from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
+from src.bootstrap.api import create_api_app
+from src.settings.config import DownloaderSettings
+
+pytestmark = [pytest.mark.integration, pytest.mark.api]
+PATH = "/admin/downloader/stats/series"
+
+
+class Source:
+    async def store(
+        self,
+        target: LinkTarget,
+        *,
+        download_id: int | None = None,
+    ) -> AsyncGenerator[DownloadItem]:
+        if target.identity == "ffffffffff3":
+            yield DownloadFailed(1, "source_unavailable")
+        else:
+            yield DownloadStored(1, 11, 1024)
+            if target.identity == "ffffffffff2":
+                yield DownloadFailed(2, "source_unavailable")
+
+
+class ShortLink:
+    async def location(self, url: str) -> str:
+        if not url.endswith("/test-success"):
+            raise LinkError("short_link_unavailable")
+        return "https://youtu.be/ffffffffff1"
+
+
+class Fixtures(Provider):
+    redirects = provide(
+        ShortLink, provides=ILinkRedirect, scope=Scope.APP, override=True
+    )
+    download = provide(
+        Source, provides=IDownload, scope=Scope.APP, override=True
+    )
+
+
+@pytest.fixture
+def app(pg: DownloaderSettings) -> FastAPI:
+    return create_api_app(pg, providers=[Fixtures()])
+
+
+async def test_records_final_results_once_and_queries_utc_buckets(
+    app: FastAPI, client: AsyncClient
+) -> None:
+    assert (await client.get(PATH)).status_code == 401
+    container = app.state.dishka_container
+    async with container() as scope:
+        roles = await scope.get(IRoleService)
+        role = await roles.create(
+            RoleCreate(key="stats-admin", title="Statistics")
+        )
+        accounts = await scope.get(IUserCreateCommand)
+        await accounts.create(
+            UserCreate(
+                first_name="Stats",
+                last_name="Operator",
+                role_id=role.id,
+                mobile="09120000941",
+                password="isolated-stats-admin-password",
+            ),
+            super_admin=True,
+        )
+        starts = await scope.get(IUserStart)
+        user = await starts.register(
+            BotUserStart(
+                telegram_user_id=8_000_000_000_431, first_name="Stats"
+            )
+        )
+        admissions = await scope.get(IDownloadJobAdmission)
+        jobs = [
+            await admissions.submit(
+                DownloadRequest(profile_id=user.id, url=url)
+            )
+            for url in (
+                "https://bit.ly/test-success",
+                "https://youtu.be/ffffffffff2",
+                "https://youtu.be/ffffffffff3",
+                "https://bit.ly/test-failed",
+            )
+        ]
+    runner = await container.get(IDownloadJobRunner)
+    for job in jobs:
+        await runner.run(job)
+        await runner.run(job)
+
+    authentication = await client.post(
+        "/admin/auth/tokens",
+        json={
+            "mobile": "09120000941",
+            "password": "isolated-stats-admin-password",
+        },
+    )
+    assert authentication.status_code == 200
+    access_token = authentication.json()["data"]["access_token"]
+    headers = {"Authorization": f"Bearer {access_token}"}
+    now = datetime.now(UTC)
+    start = now.replace(minute=0, second=0, microsecond=0)
+    params = {
+        "from_at": (start - timedelta(hours=1)).isoformat(),
+        "to_at": (start + timedelta(hours=1)).isoformat(),
+        "bucket": "hour",
+    }
+    response = await client.get(PATH, headers=headers, params=params)
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    rows = payload["data"]
+    assert payload["meta"]["bucket"] == "hour"
+    assert payload["meta"]["channel"] is None
+    assert payload["meta"]["totals"] == {
+        "jobs": 4,
+        "stored_jobs": 1,
+        "partial_jobs": 1,
+        "failed_jobs": 2,
+        "stored_files": 2,
+        "stored_bytes": 2048,
+    }
+    grouped = {row["channel"]: row for row in rows}
+    assert set(grouped) == {None, "youtube"}
+    youtube = grouped["youtube"]
+    assert {
+        key: youtube[key]
+        for key in (
+            "stored_jobs",
+            "partial_jobs",
+            "failed_jobs",
+            "stored_files",
+            "stored_bytes",
+        )
+    } == {
+        "stored_jobs": 1,
+        "partial_jobs": 1,
+        "failed_jobs": 1,
+        "stored_files": 2,
+        "stored_bytes": 2048,
+    }
+    assert grouped[None]["failed_jobs"] == 1
+    assert grouped[None]["stored_bytes"] == 0
+    assert all(
+        datetime.fromisoformat(row["bucket_at"]).minute == 0 for row in rows
+    )
+    filtered = await client.get(
+        PATH, headers=headers, params={**params, "channel": "youtube"}
+    )
+    assert filtered.json()["data"] == [youtube]
+    assert filtered.json()["meta"]["totals"]["jobs"] == 3
+    assert filtered.json()["meta"]["channel"] == "youtube"
+    empty = await client.get(
+        PATH, headers=headers, params={**params, "channel": "instagram"}
+    )
+    assert empty.json()["data"] == []
+    assert set(empty.json()["meta"]["totals"].values()) == {0}
+    invalid = await client.get(
+        PATH,
+        headers=headers,
+        params={**params, "to_at": (start + timedelta(days=8)).isoformat()},
+    )
+    assert invalid.status_code == 400

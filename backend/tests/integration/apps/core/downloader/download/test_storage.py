@@ -20,6 +20,7 @@ from src.apps.core.downloader.download.domain.results.selections import (
     SelectedAsset,
     UnavailableAsset,
 )
+from src.apps.core.downloader.links.app.interfaces.queries import ILinkQueries
 from src.apps.core.downloader.links.domain.results.targets import LinkTarget
 from src.apps.core.downloader.media.app.interfaces.downloads import (
     IDownloaderMedia,
@@ -139,7 +140,9 @@ async def test_stores_original_members_in_order_and_leaves_no_partial_file(
         pipeline = await container.get(IDownload)
         stored = await container.get(IFileDownload)
         url = "https://www.instagram.com/p/abc123/"
-        results = [item async for item in pipeline.store(url)]
+        links = await container.get(ILinkQueries)
+        target = await links.resolve_final(url)
+        results = [item async for item in pipeline.store(target)]
         assert [r.position for r in results] == list(range(1, len(assets) + 1))
         expected = [] if borrowed else list(originals)
         if scenario == "unavailable":

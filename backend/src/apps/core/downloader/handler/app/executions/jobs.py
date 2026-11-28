@@ -15,6 +15,12 @@ from src.apps.core.downloader.handler.domain.results.jobs import (
     JobItem,
 )
 from src.apps.core.downloader.handler.domain.status import DownloadStatus
+from src.apps.core.downloader.stats.app.interfaces.records import (
+    IDownloadStatsRecorder,
+)
+from src.apps.core.downloader.stats.domain.results.records import (
+    DownloadMeasurements,
+)
 
 
 class DownloadJobExecution:
@@ -60,8 +66,12 @@ class DownloadJobExecution:
         items: list[JobItem],
         failure: str | None,
         *,
+        measurements: DownloadMeasurements,
         records: IDownloadJobRecords = Inject(),
+        stats: IDownloadStatsRecorder = Inject(),
     ) -> None:
         """Commit the worker's observed outcome, including late results."""
-        if not await records.finish(download_id, status, items, failure):
+        observed_at = await records.finish(download_id, status, items, failure)
+        if observed_at is None:
             raise RuntimeError("Download is no longer claimed")
+        await stats.record(download_id, observed_at, status, measurements)
