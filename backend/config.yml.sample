@@ -50,7 +50,8 @@ storage:
   allowed_extensions: []
 
 # Optional self-hosted Telegram Bot API running in --local mode.
-# Set TELEGRAM_API_ID and TELEGRAM_API_HASH in that service's environment.
+# Save the application credentials in the Telegram bots panel, then run
+# papilio-downloader telegram run-bot-api.
 # For larger files, also raise storage.max_file_size in bytes, for example
 # to 536870912 (512 MiB). Keep the same settings on all backend processes.
 # telegram_api:

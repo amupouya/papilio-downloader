@@ -10,6 +10,7 @@ from rich.theme import Theme
 
 from src.apps.core.access.users.cli.owner import cli as users
 from src.apps.core.downloader.credentials.cli.youtube import cli as credentials
+from src.apps.telegram.bot_api.cli.server import cli as telegram
 from src.bootstrap.providers.infrastructure import infrastructure_providers
 from src.settings.config import DownloaderSettings
 from src.shared.cli import CLI
@@ -22,6 +23,7 @@ app = typer.Typer(
 )
 app.add_typer(users, name="users")
 app.add_typer(credentials, name="credentials")
+app.add_typer(telegram, name="telegram")
 
 
 def load() -> CLI:

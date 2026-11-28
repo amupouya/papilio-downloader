@@ -1,0 +1,9 @@
+from typing import Protocol
+
+
+class IBotAPISettingsCache(Protocol):
+    async def find(self) -> int | None: ...
+
+    async def store(self, api_id: int, ttl: int) -> None: ...
+
+    async def forget(self) -> None: ...

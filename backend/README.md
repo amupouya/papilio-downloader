@@ -35,7 +35,9 @@ taskiq scheduler src.entrypoints.scheduler:beat
 
 Select a storage backend through the [storage admin API](src/apps/core/storage/configs/routers/admin/records.py). Register a bot through the [bot admin API](src/apps/telegram/bots/routers/admin/accounts.py) and point its [managed webhook](src/apps/telegram_ui/updates/routers/inbox.py) at your HTTPS reverse proxy. File delivery through Telegram's public Bot API supports files up to 50 MB.
 
-For larger originals, run the [official Telegram Bot API server](https://github.com/tdlib/telegram-bot-api#usage) with `--local` and supply `TELEGRAM_API_ID` and `TELEGRAM_API_HASH` in that service's environment. Set `telegram_api.local_url` and raise `storage.max_file_size` in the [sample configuration](config.yml.sample). Local mode supports uploads up to 2000 MB and continues to use the registered bot token. Keep the Bot API on a private network. Bot API file paths must be readable at the same absolute paths by the backend for features such as emoji previews.
+For larger originals, install the [official Telegram Bot API server](https://github.com/tdlib/telegram-bot-api#usage) and save the shared application credentials under **Telegram bots → Bot API** in the admin panel. The backend encrypts the hash using `crypto.encryption_key`. Run `papilio-downloader telegram run-bot-api` to launch the server on loopback with the latest saved credentials. Restart that process after rotating the application credentials.
+
+Set `telegram_api.local_url` and raise `storage.max_file_size` in the [sample configuration](config.yml.sample). Local mode supports uploads up to 2000 MB and continues to use the registered bot token. Bot API file paths must be readable at the same absolute paths by the backend for features such as emoji previews.
 
 When moving an existing cloud bot, follow [Telegram's migration procedure](https://github.com/tdlib/telegram-bot-api#moving-a-bot-to-a-local-server) before switching all backend processes to the local endpoint. Set its managed webhook from the local connection.
 
