@@ -49,6 +49,15 @@ storage:
   max_file_size: 52428800
   allowed_extensions: []
 
+# Optional self-hosted Telegram Bot API running in --local mode.
+# Set TELEGRAM_API_ID and TELEGRAM_API_HASH in that service's environment.
+# For larger files, also raise storage.max_file_size in bytes, for example
+# to 536870912 (512 MiB). Keep the same settings on all backend processes.
+# telegram_api:
+#   local_url: http://127.0.0.1:8081
+#   # Seconds allowed for a Telegram upload above the public size limit.
+#   large_upload_timeout: 900
+
 # Optional trusted loopback HTTP proxy for download HTTPS traffic.
 # download_proxy_port: 10808
 # Optional HTTPS resolver for public TikTok links. No cookies are sent.

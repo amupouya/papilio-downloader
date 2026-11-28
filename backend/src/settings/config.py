@@ -7,6 +7,7 @@ from pydantic import (
     Field,
     NonNegativeInt,
     PositiveFloat,
+    PositiveInt,
 )
 
 from src.settings.cli import CLIConfig
@@ -29,6 +30,11 @@ class DownloadRoutingConfig(BaseModel):
     format_inspection_timeout: PositiveFloat = 20.0
 
 
+class TelegramAPIConfig(BaseModel):
+    local_url: AnyHttpUrl | None = None
+    large_upload_timeout: PositiveInt = 900
+
+
 class DownloaderSettings(Settings):
     """Use the native settings with the downloader's application roots."""
 
@@ -48,5 +54,6 @@ class DownloaderSettings(Settings):
     download_routing: DownloadRoutingConfig = Field(
         default_factory=DownloadRoutingConfig
     )
+    telegram_api: TelegramAPIConfig = Field(default_factory=TelegramAPIConfig)
     nats: NatsConfig | None = None
     scheduler: SchedulerConfig = Field(default_factory=SchedulerConfig)

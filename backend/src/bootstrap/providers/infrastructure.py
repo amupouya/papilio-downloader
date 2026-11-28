@@ -168,7 +168,7 @@ def infrastructure_providers(
         PGProvider(settings.db),
         OutboxProvider(),
         PasswordSettingsProvider(),
-        MessengerProvider(),
+        MessengerProvider(settings.telegram_api),
         PublicHTTPProvider(settings.download_proxy_port),
         ExtractionProvider(settings.download_proxy_port),
         TelegramDispatcherProvider(settings.app.modules),

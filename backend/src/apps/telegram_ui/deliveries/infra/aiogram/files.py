@@ -20,11 +20,13 @@ from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
 from src.apps.telegram_ui.deliveries.infra.aiogram.saved import (
     SavedFileKeyboard,
 )
+from src.settings.config import TelegramAPIConfig
 from src.shared.messenger.input_files import TelegramFileInput
 
 
 class TelegramFileDelivery:
-    max_file_bytes = 50 * 1024 * 1024
+    public_max_file_bytes = 50 * 1024 * 1024
+    local_max_file_bytes = 2000 * 1024 * 1024
     request_timeout = 90
 
     def __init__(
@@ -32,10 +34,12 @@ class TelegramFileDelivery:
         downloads: IFileDownload,
         session: BaseSession,
         photos: ITelegramPhoto,
+        config: TelegramAPIConfig,
     ) -> None:
         self.downloads = downloads
         self.session = session
         self.photos = photos
+        self.large_upload_timeout = config.large_upload_timeout
 
     async def send(self, delivery: ReadyDelivery) -> DeliveryOutcome:
         """Send originals in order and preserve uncertain outcomes."""
@@ -44,6 +48,11 @@ class TelegramFileDelivery:
         )
         confirmed: list[ConfirmedFile] = []
         uncertain = False
+        limit = (
+            self.local_max_file_bytes
+            if self.session.api.is_local
+            else self.public_max_file_bytes
+        )
         keyboard = (
             SavedFileKeyboard.build(delivery.saved_file)
             if delivery.saved_file
@@ -52,21 +61,23 @@ class TelegramFileDelivery:
         for item in delivery.files:
             try:
                 async with self.downloads.open(item.file_id) as file:
-                    if file.metadata.size_bytes > self.max_file_bytes:
+                    size = file.metadata.size_bytes
+                    if size > limit:
                         continue
+                    timeout = (
+                        self.large_upload_timeout
+                        if size > self.public_max_file_bytes
+                        else self.request_timeout
+                    )
                     message = await bot.send_document(
                         chat_id=delivery.chat_id,
                         document=TelegramFileInput(
                             file.metadata.original_name, file.source
                         ),
-                        request_timeout=self.request_timeout,
+                        request_timeout=timeout,
                         reply_markup=keyboard,
                     )
-                    confirmed.append(
-                        ConfirmedFile(
-                            item, file.metadata.size_bytes, message.date
-                        )
-                    )
+                    confirmed.append(ConfirmedFile(item, size, message.date))
             except (
                 NotFoundException,
                 TelegramBadRequest,

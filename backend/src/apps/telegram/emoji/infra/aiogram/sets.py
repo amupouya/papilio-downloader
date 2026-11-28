@@ -145,6 +145,7 @@ class TelegramEmojiGateway:
             ClientDecodeError,
             ClientError,
             TimeoutError,
+            OSError,
             ValueError,
         ):
             # The caller may still be able to use the thumbnail.
