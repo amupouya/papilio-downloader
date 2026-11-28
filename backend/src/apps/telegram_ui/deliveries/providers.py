@@ -12,6 +12,9 @@ from src.apps.telegram_ui.deliveries.app.commands.records import (
 from src.apps.telegram_ui.deliveries.app.executions.records import (
     TelegramDeliveryExecution,
 )
+from src.apps.telegram_ui.deliveries.app.interfaces.progress import (
+    ITelegramProgressCards,
+)
 from src.apps.telegram_ui.deliveries.app.interfaces.records import (
     ITelegramDeliveryExecution,
     ITelegramDeliveryRecords,
@@ -24,6 +27,9 @@ from src.apps.telegram_ui.deliveries.app.pipelines.records import (
 )
 from src.apps.telegram_ui.deliveries.infra.aiogram.files import (
     TelegramFileDelivery,
+)
+from src.apps.telegram_ui.deliveries.infra.aiogram.progress import (
+    TelegramProgressCards,
 )
 from src.apps.telegram_ui.deliveries.infra.pg.repositories.records import (
     TelegramDeliveryRepository,
@@ -47,4 +53,5 @@ class TelegramDeliveryProvider(Provider):
         TelegramDeliveryExecution, provides=ITelegramDeliveryExecution
     )
     gateway = provide(TelegramFileDelivery, provides=ITelegramFileDelivery)
+    progress = provide(TelegramProgressCards, provides=ITelegramProgressCards)
     worker = provide(TelegramDeliveryWorker, provides=ITelegramDeliveryWorker)

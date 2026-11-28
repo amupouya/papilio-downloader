@@ -4,6 +4,7 @@ from src.apps.core.downloader.process.app.interfaces.access import (
     IProcessAccess,
 )
 from src.apps.core.downloader.process.app.interfaces.progress import (
+    ILiveProgress,
     IProcessObserver,
     IProcessSamples,
 )
@@ -28,7 +29,7 @@ class DownloadProcessProvider(Provider):
 
     samples = provide(ProcessSamples, provides=IProcessSamples)
     observer = provide(ProcessObserver, provides=IProcessObserver)
-    live = provide(LiveProgress)
+    live = provide(LiveProgress, provides=ILiveProgress)
     access = provide(
         ProcessAccess, provides=IProcessAccess, scope=Scope.REQUEST
     )

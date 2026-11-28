@@ -2,7 +2,9 @@ from src.apps.core.downloader.handler.app.interfaces.jobs import (
     IDownloadJobStatus,
 )
 from src.apps.core.downloader.handler.domain.errors import job_not_found
-from src.apps.core.downloader.process.app.queries.samples import LiveProgress
+from src.apps.core.downloader.process.app.interfaces.progress import (
+    ILiveProgress,
+)
 from src.apps.core.downloader.process.domain.results.views import (
     AdminProcess,
     PublicProcess,
@@ -12,7 +14,7 @@ from src.apps.core.downloader.process.domain.timing import TransferTiming
 
 class ProcessQueries:
     def __init__(
-        self, jobs: IDownloadJobStatus, progress: LiveProgress
+        self, jobs: IDownloadJobStatus, progress: ILiveProgress
     ) -> None:
         self.jobs = jobs
         self.progress = progress

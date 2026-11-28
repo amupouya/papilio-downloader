@@ -30,6 +30,14 @@ class CopyKey(StrEnum):
     MEMBERSHIP_UNAVAILABLE = "membership_unavailable"
     MEMBERSHIP_CONFIRMED = "membership_confirmed"
     STATUS_WAITING = "status_waiting"
+    STATUS_PREPARING = "status_preparing"
+    STATUS_DOWNLOADING = "status_downloading"
+    STATUS_UPLOADING = "status_uploading"
+    STATUS_TRANSFERRED = "status_transferred"
+    STATUS_DOWNLOAD_BYTES = "status_download_bytes"
+    STATUS_UPLOAD_BYTES = "status_upload_bytes"
+    STATUS_ETA = "status_eta"
+    STATUS_SENT_FILES = "status_sent_files"
     STATUS_SENDING = "status_sending"
     STATUS_SENT = "status_sent"
     STATUS_PARTIAL = "status_partial"
@@ -94,7 +102,15 @@ class CopyText:
             "عضویت تأیید شد. لینک را دوباره بفرست "
             "یا نتیجهٔ جست‌وجو را انتخاب کن."
         ),
-        CopyKey.STATUS_WAITING: "در صف یا در حال آماده‌سازی",
+        CopyKey.STATUS_WAITING: "در صف دانلود",
+        CopyKey.STATUS_PREPARING: "در حال آماده‌سازی فایل از منبع",
+        CopyKey.STATUS_DOWNLOADING: "در حال دانلود فایل {position}",
+        CopyKey.STATUS_UPLOADING: "در حال ذخیرهٔ فایل {position}",
+        CopyKey.STATUS_TRANSFERRED: "در حال نهایی‌کردن فایل {position}",
+        CopyKey.STATUS_DOWNLOAD_BYTES: "دریافت از منبع · {size}",
+        CopyKey.STATUS_UPLOAD_BYTES: "انتقال به فضای ذخیره‌سازی · {size}",
+        CopyKey.STATUS_ETA: "زمان تقریبی باقی‌مانده · {seconds} ثانیه",
+        CopyKey.STATUS_SENT_FILES: "{count} فایل به این گفت‌وگو ارسال شد.",
         CopyKey.STATUS_SENDING: "در حال ارسال به چت",
         CopyKey.STATUS_SENT: "ارسال شد",
         CopyKey.STATUS_PARTIAL: "بخشی از فایل‌ها ارسال شدند",

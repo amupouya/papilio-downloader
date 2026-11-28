@@ -1,5 +1,7 @@
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
+from typing import Literal
 
 from src.apps.telegram.bots.domain.results.accounts import TelegramBotAccess
 from src.apps.telegram.memberships.domain.results.access import (
@@ -8,6 +10,9 @@ from src.apps.telegram.memberships.domain.results.access import (
 from src.apps.telegram_ui.deliveries.domain.results.notices import (
     DeliveryNotices,
     SavedFileAction,
+)
+from src.apps.telegram_ui.deliveries.domain.results.progress import (
+    PendingDelivery,
 )
 from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
 from src.shared.enums.channels import DownloadChannel
@@ -53,6 +58,12 @@ class ReadyDelivery:
     notices: DeliveryNotices = field(default_factory=DeliveryNotices)
     bot_id: int | None = None
     saved_file: SavedFileAction | None = None
+    message_id: int | None = None
+    texts: Mapping[str, str] = field(default_factory=dict)
+    kind: Literal["ready"] = "ready"
+
+
+type DeliveryPreparation = PendingDelivery | ReadyDelivery
 
 
 @dataclass(frozen=True, slots=True)

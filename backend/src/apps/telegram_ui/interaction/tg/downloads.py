@@ -1,3 +1,5 @@
+from html import escape
+
 from aiogram.enums import ParseMode
 from aiogram.types import Message
 
@@ -12,6 +14,7 @@ from src.apps.telegram_ui.deliveries.app.interfaces.records import (
     ITelegramRequests,
 )
 from src.apps.telegram_ui.deliveries.domain.requests import DeliveryRequestKey
+from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
 from src.apps.telegram_ui.interaction.app.interfaces.views import ITelegramHome
 from src.apps.telegram_ui.interaction.domain.copy import CopyKey
 from src.apps.telegram_ui.interaction.tg.format_cards import FormatCard
@@ -36,6 +39,7 @@ async def submit(
     *,
     formats: IFormatOptions | None = None,
     output_format: OutputFormat | None = None,
+    replace_prompt: bool = False,
 ) -> None:
     profile = await profiles.find_by_telegram_id(user_id)
     if profile is None:
@@ -70,10 +74,28 @@ async def submit(
                 if result.accepted
                 else SearchCard.pick(buttons)
             )
-            if result.accepted and (cover := buttons.images.get("download")):
-                await send_bot_photo(message, bot_id, cover, photos)
-            await message.answer(
-                DeliveryCard.accepted(result, buttons),
-                parse_mode=ParseMode.HTML,
-                reply_markup=keys,
-            )
+            text = DeliveryCard.accepted(result, buttons)
+            card = message
+            if replace_prompt and result.accepted:
+                await card.edit_text(
+                    text, parse_mode=ParseMode.HTML, reply_markup=keys
+                )
+            else:
+                card = await message.answer(
+                    text, parse_mode=ParseMode.HTML, reply_markup=keys
+                )
+            if result.accepted:
+                status = await requests.remember_message(
+                    bot_id, profile.id, result.id, card.message_id
+                )
+                if status is not None and status not in (
+                    DeliveryStatus.WAITING,
+                    DeliveryStatus.SENDING,
+                ):
+                    terminal_text = buttons.text(DeliveryCard.labels[status])
+                    await card.edit_text(
+                        escape(terminal_text[:180]),
+                        parse_mode=ParseMode.HTML,
+                    )
+                if cover := buttons.images.get("download"):
+                    await send_bot_photo(message, bot_id, cover, photos)

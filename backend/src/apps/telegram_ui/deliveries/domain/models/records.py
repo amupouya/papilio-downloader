@@ -22,6 +22,7 @@ class TelegramDeliveryModel(PersistenceEntity):
     )
     update_id: int | None = BigIntField(default=None, nullable=True)
     mini_app_request_id: int | None = BigIntField(default=None, nullable=True)
+    message_id: int | None = BigIntField(default=None, nullable=True)
     job_ids: list[int] = JSONBField()
     rejected: int = IntField(default=0, server_default="0")
     status: DeliveryStatus = EnumField(DeliveryStatus, length=12)

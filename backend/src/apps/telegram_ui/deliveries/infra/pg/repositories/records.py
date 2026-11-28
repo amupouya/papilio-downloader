@@ -63,6 +63,24 @@ class TelegramDeliveryRepository(
         )
         return result
 
+    async def remember_message(
+        self, bot_id: int, profile_id: int, id: int, message_id: int
+    ) -> DeliveryStatus | None:
+        """Bind one bot-owned card without overwriting an existing binding."""
+        stmt = (
+            update(self.table)
+            .where(
+                col(self.table.id) == id,
+                col(self.table.bot_id) == bot_id,
+                col(self.table.profile_id) == profile_id,
+                col(self.table.message_id).is_(None),
+            )
+            .values(message_id=message_id)
+            .returning(col(self.table.status))
+        )
+        result = await self.uow.execute(stmt)
+        return result.scalar_one_or_none()
+
     async def find_owned(
         self, bot_id: int, profile_id: int, id: int
     ) -> TelegramDeliveryModel | None:

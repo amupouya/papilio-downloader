@@ -11,6 +11,7 @@ from src.apps.telegram_ui.deliveries.domain.requests import DeliveryRequestKey
 from src.apps.telegram_ui.deliveries.domain.results.records import (
     DeliveryCheck,
     DeliveryOutcome,
+    DeliveryPreparation,
     DeliverySubmission,
     ReadyDelivery,
 )
@@ -32,6 +33,10 @@ class ITelegramRequests(Protocol):
         self, bot_id: int, profile_id: int, id: int
     ) -> DeliveryCheck | None: ...
 
+    async def remember_message(
+        self, bot_id: int, profile_id: int, id: int, message_id: int
+    ) -> DeliveryStatus | None: ...
+
     async def owns_job(
         self, bot_id: int, profile_id: int, id: int, job_id: int
     ) -> bool: ...
@@ -43,6 +48,10 @@ class ITelegramDeliveryRecords(Protocol):
     async def attach(
         self, id: int, jobs: list[int], rejected: int
     ) -> None: ...
+
+    async def remember_message(
+        self, bot_id: int, profile_id: int, id: int, message_id: int
+    ) -> DeliveryStatus | None: ...
 
     async def find_by_mini_app_key(
         self, bot_id: int, profile_id: int, request_id: int
@@ -66,11 +75,11 @@ class ITelegramDeliveryRecords(Protocol):
 class ITelegramDeliveryExecution(Protocol):
     async def due(self, limit: int) -> Sequence[int]: ...
 
-    async def prepare(self, id: int) -> ReadyDelivery | None: ...
+    async def prepare(self, id: int) -> DeliveryPreparation | None: ...
 
     async def finish(
         self, delivery: ReadyDelivery, outcome: DeliveryOutcome
-    ) -> None: ...
+    ) -> int | None: ...
 
 
 class ITelegramDeliveryWorker(Protocol):

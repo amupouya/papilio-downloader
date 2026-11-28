@@ -1,6 +1,7 @@
 from datetime import timedelta
 from typing import Protocol
 
+from src.apps.core.downloader.handler.domain.status import DownloadStatus
 from src.apps.core.downloader.process.domain.results.samples import (
     TransferProgress,
 )
@@ -17,6 +18,12 @@ class IProcessSamples(Protocol):
     ) -> None: ...
 
     async def delete(self, download_id: int) -> None: ...
+
+
+class ILiveProgress(Protocol):
+    async def find(
+        self, download_id: int, status: DownloadStatus
+    ) -> TransferProgress | None: ...
 
 
 class IProcessObserver(Protocol):

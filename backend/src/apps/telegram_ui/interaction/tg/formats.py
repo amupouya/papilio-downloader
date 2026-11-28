@@ -72,6 +72,7 @@ async def format_pick(
         photos,
         home,
         output_format=callback_data.output_format,
+        replace_prompt=True,
     )
 
 

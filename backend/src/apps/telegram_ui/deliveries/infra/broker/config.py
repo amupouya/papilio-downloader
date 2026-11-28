@@ -2,7 +2,7 @@ class BrokerConfig:
     delivery_schedule = [
         {
             "schedule_id": "telegram-deliveries",
-            "interval": 6,
+            "interval": 3,
             "kwargs": {"limit": 8},
         },
     ]

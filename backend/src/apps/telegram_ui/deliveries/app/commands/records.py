@@ -23,6 +23,7 @@ from src.apps.telegram_ui.deliveries.domain.results.records import (
     DeliveryCheck,
     DeliverySubmission,
 )
+from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
 
 
 class TelegramRequests:
@@ -83,6 +84,16 @@ class TelegramRequests:
                 len(request.job_ids),
                 tuple(request.job_ids),
             )
+        return result
+
+    @transactional
+    async def remember_message(
+        self, bot_id: int, profile_id: int, id: int, message_id: int
+    ) -> DeliveryStatus | None:
+        """Bind the first tracking card and return the delivery status."""
+        result = await self.records.remember_message(
+            bot_id, profile_id, id, message_id
+        )
         return result
 
     @transactional

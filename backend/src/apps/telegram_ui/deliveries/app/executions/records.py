@@ -32,9 +32,14 @@ from src.apps.telegram_ui.deliveries.domain.results.notices import (
     DeliveryNotices,
     SavedFileAction,
 )
+from src.apps.telegram_ui.deliveries.domain.results.progress import (
+    DeliveryMessage,
+    PendingDelivery,
+)
 from src.apps.telegram_ui.deliveries.domain.results.records import (
     DeliveryFile,
     DeliveryOutcome,
+    DeliveryPreparation,
     ReadyDelivery,
 )
 from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
@@ -42,7 +47,7 @@ from src.shared.enums.channels import DownloadChannel
 
 
 class TelegramDeliveryExecution:
-    recheck = timedelta(seconds=8)
+    recheck = timedelta(seconds=4)
     send_timeout = timedelta(hours=1)
 
     def __init__(self, container: AsyncContainer) -> None:
@@ -71,9 +76,9 @@ class TelegramDeliveryExecution:
         content: ITelegramContent = Inject(),
         settings: ITelegramSettings = Inject(),
         buttons: ITelegramButtons = Inject(),
-    ) -> ReadyDelivery | None:
-        """Claim a terminal Core outcome before attempting Bot API delivery."""
-        ready = None
+    ) -> DeliveryPreparation | None:
+        """Read live work or claim a completed batch in one transaction."""
+        prepared = None
         row = await records.take(id)
         if row is not None:
             outcomes = await jobs.find_owned_batch(
@@ -84,6 +89,32 @@ class TelegramDeliveryExecution:
                 for job in outcomes
             ):
                 await records.postpone(id, utc_now() + self.recheck)
+                if row.message_id is not None:
+                    owner = await profiles.get_by_id(row.profile_id)
+                    access = await bots.access(row.bot_id)
+                    presentation = await content.find_current(row.bot_id)
+                    prepared = PendingDelivery(
+                        DeliveryMessage(
+                            owner.telegram_user_id,
+                            row.message_id,
+                            access,
+                            presentation.texts if presentation else {},
+                        ),
+                        sum(
+                            job.status
+                            in (DownloadStatus.STORED, DownloadStatus.PARTIAL)
+                            for job in outcomes
+                        ),
+                        len(row.job_ids),
+                        next(
+                            (
+                                job.id
+                                for job in outcomes
+                                if job.status is DownloadStatus.RUNNING
+                            ),
+                            None,
+                        ),
+                    )
             else:
                 files = tuple(
                     DeliveryFile(
@@ -129,7 +160,7 @@ class TelegramDeliveryExecution:
                             )[:96],
                             style or TelegramButtonAppearance(),
                         )
-                ready = ReadyDelivery(
+                prepared = ReadyDelivery(
                     id,
                     row.profile_id,
                     owner.telegram_user_id,
@@ -140,16 +171,28 @@ class TelegramDeliveryExecution:
                     notices=notices,
                     bot_id=row.bot_id,
                     saved_file=saved_file,
+                    message_id=row.message_id,
+                    texts=presentation.texts if presentation else {},
                 )
-        return ready
+        return prepared
 
     @request_scoped
+    @transactional
     async def finish(
         self,
         delivery: ReadyDelivery,
         outcome: DeliveryOutcome,
         *,
         completion: TelegramDeliveryCompletion = Inject(),
-    ) -> None:
-        """Record the observed Telegram delivery result."""
+        records: ITelegramDeliveryRecords = Inject(),
+    ) -> int | None:
+        """Commit the result and return the tracking card identity."""
         await completion.commit(delivery, outcome)
+        message_id = delivery.message_id
+        if message_id is None and delivery.bot_id is not None:
+            row = await records.find_owned(
+                delivery.bot_id, delivery.profile_id, delivery.id
+            )
+            if row is not None:
+                message_id = row.message_id
+        return message_id

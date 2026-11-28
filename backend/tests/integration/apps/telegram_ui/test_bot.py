@@ -1,6 +1,7 @@
 from asyncio import Event, create_task, gather, sleep, timeout, wait_for
 from collections.abc import AsyncGenerator
 from contextlib import AsyncExitStack
+from datetime import UTC, datetime
 from json import loads
 from os import environ
 from pathlib import Path
@@ -34,6 +35,12 @@ from src.apps.core.downloader.download.domain.results.selections import (
     SelectedAsset,
 )
 from src.apps.core.downloader.links.domain.results.targets import LinkTarget
+from src.apps.core.downloader.process.app.interfaces.progress import (
+    IProcessSamples,
+)
+from src.apps.core.downloader.process.domain.results.samples import (
+    TransferProgress,
+)
 from src.apps.core.media.formats.domain.options import OutputFormat
 from src.apps.core.storage.configs.app.interfaces.services import (
     IStorageConfigService,
@@ -98,6 +105,7 @@ async def test_webhook_search_and_links_deliver_originals_once(
     bot_user = {"id": 123454321, "is_bot": True, "first_name": "Test bot"}
     chat = {"id": actor["id"], "type": "private"}
     sent: list[tuple[str, str]] = []
+    edits: list[tuple[int, str]] = []
     uploads: list[bytes] = []
     photos: list[str] = []
     sent_documents: list[dict[str, object]] = []
@@ -106,6 +114,8 @@ async def test_webhook_search_and_links_deliver_originals_once(
     selected_formats: list[OutputFormat] = []
     refused: list[bytes] = []
     unavailable = False
+    transfer_permitted = Event()
+    download_complete = False
 
     class Source:
         def __init__(self, files: IFileUpload) -> None:
@@ -120,6 +130,7 @@ async def test_webhook_search_and_links_deliver_originals_once(
         ) -> AsyncGenerator[DownloadStored]:
             downloaded.append(target.url)
             selected_formats.append(output_format)
+            await transfer_permitted.wait()
             names = (
                 ("original.bin", "refused.bin")
                 if target.identity == "bcdefghijkl"
@@ -161,6 +172,26 @@ async def test_webhook_search_and_links_deliver_originals_once(
                     has_audio=True,
                 )
             )
+
+    class Samples:
+        async def find(self, download_id: int) -> TransferProgress:
+            return TransferProgress(
+                1,
+                100_000_000,
+                100_000_000 if download_complete else 42_000_000,
+                14_000_000,
+                14_000_000,
+                7_000_000,
+                datetime.now(UTC),
+            )
+
+        async def save(
+            self, download_id: int, sample: TransferProgress, *, ttl: object
+        ) -> None:
+            pass
+
+        async def delete(self, download_id: int) -> None:
+            pass
 
     class Search:
         async def find(
@@ -234,6 +265,8 @@ async def test_webhook_search_and_links_deliver_originals_once(
             sent_documents.append(response)
         elif action in {"sendMessage", "editMessageText"}:
             sent.append((str(form["text"]), str(form.get("reply_markup", ""))))
+            if action == "editMessageText":
+                edits.append((int(str(form["message_id"])), str(form["text"])))
         else:
             assert action == "sendPhoto"
             assert form["photo"] == "https://image.example.test/cover.jpg"
@@ -270,6 +303,12 @@ async def test_webhook_search_and_links_deliver_originals_once(
             search = provide(
                 Search,
                 provides=ITelegramSearch,
+                scope=Scope.APP,
+                override=True,
+            )
+            samples = provide(
+                Samples,
+                provides=IProcessSamples,
                 scope=Scope.APP,
                 override=True,
             )
@@ -608,6 +647,20 @@ async def test_webhook_search_and_links_deliver_originals_once(
             for it in await schedules.get_schedules()
             if it.task_name == deliver_files.name
         ]
+        async with timeout(15):
+            while not any("در حال دانلود فایل" in text for _, text in edits):
+                await beat.on_ready(schedules, task)
+                await sleep(0.3)
+        assert any(
+            id == 10 and "42٪" in text and "13 ثانیه" in text
+            for id, text in edits
+        )
+        download_complete = True
+        async with timeout(15):
+            while not any("در حال ذخیرهٔ فایل" in text for _, text in edits):
+                await beat.on_ready(schedules, task)
+                await sleep(0.3)
+        transfer_permitted.set()
         async with timeout(20):
             while len(uploads) < 2:
                 await beat.on_ready(schedules, task)
@@ -641,6 +694,14 @@ async def test_webhook_search_and_links_deliver_originals_once(
                     break
                 await sleep(0.1)
         assert [text for text, _ in sent].count("1 فایل دریافت شد.") == 2
+        async with timeout(5):
+            while not any(
+                "1 فایل به این گفت‌وگو ارسال شد" in text for _, text in edits
+            ):
+                await sleep(0.1)
+        assert any(
+            id == 10 and "در حال ارسال به چت" in text for id, text in edits
+        )
         assert len(photos) == 4
         first_document = sent_documents[0]
         assert not deleted_documents
