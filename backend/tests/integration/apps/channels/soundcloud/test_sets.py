@@ -1,10 +1,14 @@
 from collections.abc import Mapping
+from contextlib import aclosing
 
 import pytest
 from yarl import URL
 
 from src.apps.channels.soundcloud.sets.app.queries.members import (
     SoundCloudSets,
+)
+from src.apps.channels.soundcloud.sets.domain.members import (
+    SoundCloudUnavailable,
 )
 from src.apps.channels.soundcloud.sets.infra.http.catalogue import (
     SoundCloudSetCatalogue,
@@ -19,7 +23,7 @@ from src.shared.media.results import MediaAsset, MediaCollection
 pytestmark = pytest.mark.integration
 
 
-@pytest.mark.parametrize("declared", [3, 4])
+@pytest.mark.parametrize("declared", [4, 5])
 async def test_set_checks_count_and_reuses_track_contract_in_order(
     declared: int,
 ) -> None:
@@ -46,7 +50,8 @@ async def test_set_checks_count_and_reuses_track_contract_in_order(
                         "id": 1,
                         "permalink_url": "https://soundcloud.com/artist/first",
                     },
-                    {"id": 2},
+                    {"id": 2, "access": "preview"},
+                    {"id": 3},
                     {
                         "id": 1,
                         "permalink_url": "https://soundcloud.com/artist/first",
@@ -66,7 +71,7 @@ async def test_set_checks_count_and_reuses_track_contract_in_order(
 
         async def from_url(self, url: str) -> MediaCollection:
             opened.append(url)
-            identity = "1" if url.endswith("/first") else "2"
+            identity = "1" if url.endswith("/first") else "3"
             return MediaCollection(
                 (
                     MediaAsset(
@@ -82,14 +87,24 @@ async def test_set_checks_count_and_reuses_track_contract_in_order(
     sets = SoundCloudSets(
         SoundCloudSetCatalogue(http, Identity(http)), Tracks()
     )
-    if declared != 3:
-        with pytest.raises(
-            MediaSourceError, match="incomplete_soundcloud_set"
-        ):
-            await sets.collection("artist", "public")
-        assert not opened
-    else:
-        result = await sets.collection("artist", "public")
-        assert [a.metadata.source_id for a in result.items] == ["1", "2", "1"]
-        assert all(a.metadata.album == "Set title" for a in result.items)
-        assert opened[1] == "https://api-v2.soundcloud.com/tracks/2"
+    async with aclosing(sets.collection("artist", "public")) as items:
+        if declared != 4:
+            with pytest.raises(
+                MediaSourceError, match="incomplete_soundcloud_set"
+            ):
+                await anext(items)
+            assert not opened
+        else:
+            first = await anext(items)
+            assert first.kind is MediaKind.AUDIO
+            assert first.metadata.source_id == "1"
+            assert opened == ["https://soundcloud.com/artist/first"]
+            assert await anext(items) == SoundCloudUnavailable(
+                "soundcloud_track_restricted"
+            )
+            others = [item async for item in items]
+            assert [
+                a.metadata.source_id for a in others if a.kind == "audio"
+            ] == ["3", "1"]
+            assert first.metadata.album == "Set title"
+            assert opened[1] == "https://api-v2.soundcloud.com/tracks/3"

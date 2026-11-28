@@ -1,5 +1,11 @@
+from collections.abc import AsyncGenerator
+from contextlib import aclosing
+
 from src.apps.channels.soundcloud.sets.app.interfaces.queries import (
     ISoundCloudSets,
+)
+from src.apps.channels.soundcloud.sets.domain.members import (
+    SoundCloudRecording,
 )
 from src.apps.channels.soundcloud.shares.app.interfaces.links import (
     ISoundCloudShareLinks,
@@ -11,7 +17,6 @@ from src.apps.channels.soundcloud.shares.domain.targets import (
 from src.apps.channels.soundcloud.tracks.app.interfaces.queries import (
     ISoundCloudTracks,
 )
-from src.shared.media.results import MediaCollection
 
 
 class SoundCloudShares:
@@ -25,12 +30,16 @@ class SoundCloudShares:
         self.tracks = tracks
         self.sets = sets
 
-    async def short_link(self, code: str) -> MediaCollection:
+    async def short_link(
+        self, code: str
+    ) -> AsyncGenerator[SoundCloudRecording]:
         """Resolve a SoundCloud share to its canonical track or set."""
         check_share_code(code)
         target = await self.links.resolve(code)
         if share_target(target) == "set":
-            result = await self.sets.from_url(target)
+            async with aclosing(self.sets.from_url(target)) as items:
+                async for item in items:
+                    yield item
         else:
             result = await self.tracks.from_url(target)
-        return result
+            yield result.items[0]

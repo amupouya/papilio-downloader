@@ -163,10 +163,20 @@ async def test_channel_route_calls_only_the_owning_operation(
     single: bool,
 ) -> None:
     asset = MediaAsset("https://cdn.example/audio.mp3", MediaKind.AUDIO, "mp3")
-    originals = MediaCollection((asset,) if single else (asset, asset))
+    originals = MediaCollection(
+        (asset,) if single or contract is ISoundCloudTracks else (asset, asset)
+    )
     service = Mock(spec=contract)
     request = getattr(service, operation)
-    request.return_value = asset if single else originals
+    stream = contract in (ISoundCloudSets, ISoundCloudShares)
+
+    async def ordered():
+        for item in originals.items:
+            yield item
+
+    request.return_value = (
+        ordered() if stream else asset if single else originals
+    )
 
     fixtures = Provider(scope=Scope.APP)
     fixtures.provide(lambda: service, provides=contract, override=True)
@@ -179,5 +189,8 @@ async def test_channel_route_calls_only_the_owning_operation(
             [item async for item in preparation.prepare(links.resolve(url))]
         )
         assert actual == tuple(SelectedAsset(item) for item in originals.items)
-    request.assert_awaited_once_with(*args, **kwargs)
+    if stream:
+        request.assert_called_once_with(*args, **kwargs)
+    else:
+        request.assert_awaited_once_with(*args, **kwargs)
     assert len(service.mock_calls) == 1

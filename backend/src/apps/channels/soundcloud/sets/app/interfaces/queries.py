@@ -1,9 +1,14 @@
+from collections.abc import AsyncGenerator
 from typing import Protocol
 
-from src.shared.media.results import MediaCollection
+from src.apps.channels.soundcloud.sets.domain.members import (
+    SoundCloudRecording,
+)
 
 
 class ISoundCloudSets(Protocol):
-    async def collection(self, artist: str, slug: str) -> MediaCollection: ...
+    def collection(
+        self, artist: str, slug: str
+    ) -> AsyncGenerator[SoundCloudRecording]: ...
 
-    async def from_url(self, url: str) -> MediaCollection: ...
+    def from_url(self, url: str) -> AsyncGenerator[SoundCloudRecording]: ...

@@ -44,8 +44,6 @@ class SoundCloudSetCatalogue:
             raise MediaSourceError("incomplete_soundcloud_set")
         members = []
         for track in source.tracks:
-            if track.access in {"blocked", "preview"}:
-                raise MediaSourceError("incomplete_soundcloud_set")
             if track.permalink_url:
                 path = self._public_path(
                     track.permalink_url, r"/[^/]+/[^/]+/?"
@@ -53,7 +51,13 @@ class SoundCloudSetCatalogue:
                 address = f"https://soundcloud.com{path}"
             else:
                 address = f"https://api-v2.soundcloud.com/tracks/{track.id}"
-            members.append(SoundCloudMember(str(track.id), address))
+            members.append(
+                SoundCloudMember(
+                    str(track.id),
+                    address,
+                    track.access in {"blocked", "preview"},
+                )
+            )
         return SoundCloudSet(source.title, tuple(members))
 
     @classmethod
