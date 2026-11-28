@@ -5,6 +5,7 @@ const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
 
 export default defineConfig({
   testDir: './tests',
+  testIgnore: process.env.PAPILIO_LIVE_E2E === '1' ? [] : '**/*.live.spec.ts',
   use: {
     baseURL: url,
     launchOptions: executablePath ? { executablePath } : {},

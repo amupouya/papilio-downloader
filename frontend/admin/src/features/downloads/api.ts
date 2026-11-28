@@ -38,6 +38,21 @@ function readDetails(data: unknown) {
 export type JobDetails = ReturnType<typeof readDetails>
 export type JobQuery = { profileId: number; status?: JobStatus }
 
+export type DownloadSubmission = { offset: number } & (
+  { id: number; error: null } | { id: null; error: string }
+)
+
+function readSubmission(data: unknown): DownloadSubmission {
+  if (!isRecord(data) || !isCount(data.offset)) throw new AdminHttpError(502)
+  if (isId(data.download_id) && data.error === null) {
+    return { offset: data.offset, id: data.download_id, error: null }
+  }
+  if (data.download_id === null && typeof data.error === 'string' && data.error) {
+    return { offset: data.offset, id: null, error: data.error }
+  }
+  throw new AdminHttpError(502)
+}
+
 export function createDownloadsGateway(request: AdminRequest) {
   const path = '/downloader/jobs'
   return {
@@ -51,6 +66,31 @@ export function createDownloadsGateway(request: AdminRequest) {
       const details = readDetails((await request(`${path}/${id}/process?profile_id=${profileId}`, { signal })).data)
       if (details.id !== id) throw new AdminHttpError(502)
       return details
+    },
+    async submitLink(profileId: number, url: string, signal: AbortSignal) {
+      const { data } = await request(path, {
+        method: 'POST', signal, headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profile_id: profileId, url }),
+      })
+      if (!isRecord(data) || !isId(data.id)) throw new AdminHttpError(502)
+      return data.id
+    },
+    async submitText(profileId: number, text: string, signal: AbortSignal) {
+      try {
+        const { data } = await request(`${path}/text`, {
+          method: 'POST', signal, headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ profile_id: profileId, text }),
+        })
+        const rows = readRows(data, readSubmission)
+        if (!rows.some(row => row.id !== null)) throw new AdminHttpError(502)
+        return rows
+      } catch (error) {
+        if (!(error instanceof AdminHttpError) || error.status !== 400
+          || error.code !== 'no_accepted_download_links' || !isRecord(error.body)) throw error
+        const rows = readRows(error.body.data, readSubmission)
+        if (rows.some(row => row.id !== null)) throw new AdminHttpError(502)
+        return rows
+      }
     },
     async cancel(profileId: number, id: number) {
       await request(`${path}/${id}/queue?profile_id=${profileId}`, { method: 'DELETE' })

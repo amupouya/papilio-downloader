@@ -1,6 +1,6 @@
 # Papilio Downloader Admin
 
-The admin workspace shows confirmed downloads by source, searchable bot users with lifetime usage, and download requests scoped to a selected user. The Stats view charts recorded downloader results and stored volume by time and source, separately from confirmed Telegram deliveries. The bot inventory manages registration, webhook status, appearance, and promotion channels. The workspace supports Persian and English layouts and light and dark themes.
+The admin workspace shows confirmed downloads by source, searchable bot users with lifetime usage, and the selected user's download requests. Operators can queue a single link or paste text containing multiple links. The Stats view charts recorded downloader results and stored volume by time and source, separately from confirmed Telegram deliveries. The bot inventory manages registration, webhook status, appearance, and promotion channels. The workspace supports Persian and English layouts and light and dark themes.
 
 ## Development
 
@@ -29,6 +29,12 @@ pnpm exec playwright install chromium
 pnpm test
 ```
 
-Browser tests use controlled responses for authentication. For a production deployment, serve `dist/` and route `/api/admin/` to the backend's `/admin/` on the same origin.
+Standard browser tests use controlled responses. To exercise download registration in a real local stack, set `PAPILIO_API_ORIGIN` to an isolated migrated backend, `PAPILIO_PREVIEW_MOBILE` and `PAPILIO_PREVIEW_PASSWORD` to a local administrator, and `PAPILIO_PREVIEW_AVA`, `PAPILIO_PREVIEW_NIMA`, and `PAPILIO_PREVIEW_SARA` to registered test profile IDs. Keep download workers stopped so requests remain in the queue.
+
+```bash
+PAPILIO_LIVE_E2E=1 pnpm test tests/download-admission.live.spec.ts
+```
+
+For a production deployment, serve `dist/` and route `/api/admin/` to the backend's `/admin/` on the same origin.
 
 The app serves [Arad 2.5.1](https://github.com/MohamadDarvishi/Arad/tree/2.5.1) (non-Latin variable edition) and [Geist](https://github.com/vercel/geist-font) locally. Both are licensed under the SIL Open Font License 1.1. Their notices are included in [public/licenses](public/licenses/).

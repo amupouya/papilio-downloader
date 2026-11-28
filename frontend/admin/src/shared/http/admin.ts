@@ -3,7 +3,7 @@ export type AdminTransport<T> = (path: `/${string}`, init?: RequestInit) => Prom
 export type AdminRequest = AdminTransport<AdminResponse>
 
 export class AdminHttpError extends Error {
-  constructor(readonly status: number, readonly code?: string) {
+  constructor(readonly status: number, readonly code?: string, readonly body?: unknown) {
     super('Admin request failed')
   }
 }
@@ -21,9 +21,11 @@ async function sendAdmin(path: `/${string}`, init?: RequestInit): Promise<Respon
   })
   if (!response.ok) {
     const body: unknown = await response.json().catch(() => undefined)
+    const envelope = isRecord(body) && body.success === false ? body : undefined
     const error = isRecord(body) ? body.error : undefined
-    const code = isRecord(error) && typeof error.message_code === 'string' ? error.message_code : undefined
-    throw new AdminHttpError(response.status, code)
+    const code = typeof envelope?.message_code === 'string' ? envelope.message_code
+      : isRecord(error) && typeof error.message_code === 'string' ? error.message_code : undefined
+    throw new AdminHttpError(response.status, code, envelope)
   }
   return response
 }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
-import { PhArrowRight, PhMagnifyingGlass } from '@phosphor-icons/vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { PhArrowRight, PhMagnifyingGlass, PhPlus } from '@phosphor-icons/vue'
 import { AdminHttpError } from '../../shared/http/admin'
 import { isId, readIssue } from '../../shared/http/pages'
 import { asciiDigits } from '../../shared/locale/digits'
@@ -13,6 +13,8 @@ import { usePanelPage } from '../../shared/panel/page-resource'
 import type { UsersGateway } from '../users/api'
 import { jobStatuses } from './api'
 import type { DownloadsGateway } from './api'
+import { admissionCopy } from './admission-copy'
+import DownloadAdmission from './DownloadAdmission.vue'
 import DownloadDetails from './DownloadDetails.vue'
 import { downloadCopy } from './locales'
 
@@ -20,6 +22,8 @@ const props = defineProps<{ locale: Locale; gateway: DownloadsGateway; users: Us
 const copy = computed(() => downloadCopy[props.locale])
 const numbers = computed(() => new Intl.NumberFormat(props.locale, { useGrouping: false }))
 const heading = useTemplateRef('heading')
+const admissionTrigger = useTemplateRef('admissionTrigger')
+const admissionOpen = ref(false)
 const profileInput = ref(props.profileId === undefined ? '' : String(props.profileId))
 const profile = ref<Awaited<ReturnType<UsersGateway['profile']>>>()
 const profileIssue = ref<'missingProfile' | 'forbidden' | 'unavailable'>()
@@ -69,6 +73,17 @@ async function openProfile() {
   }
 }
 
+async function closeAdmission() {
+  admissionOpen.value = false
+  await nextTick()
+  admissionTrigger.value?.focus()
+}
+
+function refreshAfterAdmission() {
+  if (filter.value === 'all') loadJobs()
+  else filter.value = 'all'
+}
+
 function inspect(id: number, event: MouseEvent) {
   detailTrigger = event.currentTarget as HTMLElement
   chosenJob.value = id
@@ -102,13 +117,21 @@ onBeforeUnmount(() => controller.abort())
     <p v-if="profileIssue" class="panel-alert" role="alert">{{ copy[profileIssue] }}</p>
     <p v-else-if="!profile && !validating" class="panel-message">{{ copy.chooseProfile }}</p>
     <template v-if="profile">
+      <DownloadAdmission v-if="admissionOpen" :profile-id="profile.id" :profile-name="profile.name" :locale="locale" :gateway="gateway"
+        @close="closeAdmission" @refresh="refreshAfterAdmission" />
       <DownloadDetails v-if="chosenJob !== undefined" :key="chosenJob" :profile-id="profile.id" :id="chosenJob"
         :locale="locale" :copy="copy" :gateway="gateway" @close="closeDetails" @changed="loadJobs(page)"
       />
       <section class="panel-card" :aria-busy="reading" aria-labelledby="jobs-list-title">
         <header class="panel-card-header">
           <div><h2 id="jobs-list-title">{{ copy.list }}</h2><p class="panel-muted">{{ copy.forProfile }} <bdi>{{ profile.name }}</bdi></p></div>
-          <UiSelect v-model="filter" :label="copy.filter" :options="filters" />
+          <div class="queue-actions">
+            <UiSelect v-model="filter" :label="copy.filter" :options="filters" />
+            <UiButton ref="admissionTrigger" variant="secondary" :aria-expanded="admissionOpen"
+              :aria-controls="admissionOpen ? 'download-admission' : undefined" @click="admissionOpen = true">
+              <template #icon><PhPlus :size="15" aria-hidden="true" /></template>{{ admissionCopy[locale].open }}
+            </UiButton>
+          </div>
         </header>
         <p v-if="reading" class="panel-message" role="status">{{ copy.loading }}</p>
         <div v-else-if="issue" class="panel-message">
@@ -132,3 +155,7 @@ onBeforeUnmount(() => controller.abort())
     </template>
   </main>
 </template>
+
+<style scoped>
+.queue-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+</style>
