@@ -6,6 +6,7 @@ class LinkOperation(StrEnum):
     SHORTS = "shorts"
     SEARCH = "search"
     POST = "post"
+    PHOTO = "photo"
     REEL = "reel"
     STORY = "story"
     HIGHLIGHT = "highlight"

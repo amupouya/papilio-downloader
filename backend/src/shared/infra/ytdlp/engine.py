@@ -19,7 +19,8 @@ class GuardedExtractor(YoutubeDL):
             "quiet": True,
             "noprogress": True,
             "skip_download": True,
-            "noplaylist": request.max_entries == 1,
+            "noplaylist": not request.flat_playlist
+            and request.max_entries == 1,
             "playlistend": request.max_entries + 1,
             "cachedir": False,
             "check_formats": False,
@@ -30,9 +31,13 @@ class GuardedExtractor(YoutubeDL):
             "format_sort": list(request.format_sort),
             "format_sort_force": bool(request.format_sort),
         }
+        if request.flat_playlist:
+            if request.extractor != "YoutubeTab":
+                raise ExtractionError("invalid_extraction_request")
+            options["extract_flat"] = "in_playlist"
         session = request.youtube_session
         if session is not None:
-            if request.extractor != "Youtube":
+            if request.extractor != "Youtube" and not request.flat_playlist:
                 raise ExtractionError("invalid_extraction_request")
             options["cookiefile"] = StringIO(session.get_secret_value())
         # The upstream constructor stub omits several supported options.
@@ -79,15 +84,32 @@ def extract(
                 request.url, download=False, ie_key=request.extractor
             )
         except DownloadError:
+            unavailable = (
+                "youtube_playlist_unavailable"
+                if request.flat_playlist
+                else "no_selected_format"
+            )
             raise ExtractionError(
-                extractor.transport.failure or "no_selected_format"
+                extractor.transport.failure or unavailable
             ) from None
     if not isinstance(result, dict):
         raise ExtractionError("invalid_extraction_reply")
     metadata = dict(result)
     entries = metadata.get("entries")
     outcome: dict[str, object]
-    if entries is None:
+    if request.flat_playlist:
+        if not isinstance(entries, (list, tuple)) or not entries:
+            raise ExtractionError("incomplete_media_collection")
+        outcome = {
+            "has_more": len(entries) > request.max_entries,
+            "items": [
+                {"video_id": entry.get("id"), "url": entry.get("url")}
+                if isinstance(entry, dict)
+                else {"video_id": None}
+                for entry in entries[: request.max_entries]
+            ],
+        }
+    elif entries is None:
         outcome = _project(metadata)
     else:
         if not isinstance(entries, (list, tuple)):

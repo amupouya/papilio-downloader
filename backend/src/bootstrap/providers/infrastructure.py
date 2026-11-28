@@ -46,6 +46,7 @@ from src.settings.config import DownloaderSettings, DownloadRoutingConfig
 from src.shared.http.interfaces.links import IPublicLinkExpander
 from src.shared.infra.extraction.process import ExtractorProcess
 from src.shared.infra.gallerydl.client import GalleryDL
+from src.shared.infra.gallerydl.tiktok import TikTokGallery
 from src.shared.infra.http.catalogues import CatalogueHTTP
 from src.shared.infra.http.links import PublicLinkExpander
 from src.shared.infra.instagram.client import InstagramEmbed
@@ -105,6 +106,7 @@ class ExtractionProvider(Provider):
 
     gallery = provide(GalleryDL)
     gallery_catalogue = provide(GalleryCatalogue)
+    tiktok_gallery = provide(TikTokGallery)
     native_catalogue = provide(NativeCatalogue)
     links = provide(PublicLinkExpander, provides=IPublicLinkExpander)
     catalogue_http = provide(CatalogueHTTP)

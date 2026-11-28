@@ -34,10 +34,17 @@ class TikTokLinkParser:
             case _, ["t", code]:
                 operation, variant = Op.SHORT_LINK, "web"
                 key = LinkIdentity.require(code, r"[A-Za-z0-9_]{1,48}")
-            case _, [owner, "video", code] if owner.startswith("@"):
+            case _, [owner, ("video" | "photo") as kind, code] if (
+                owner.startswith("@")
+            ):
                 user = LinkIdentity.require(owner[1:], r"[A-Za-z0-9_.]{1,40}")
                 operation, key = (
-                    Op.VIDEO,
+                    Op.PHOTO if kind == "photo" else Op.VIDEO,
+                    LinkIdentity.require(code, cls._VIDEO),
+                )
+            case _, ["share", "photo", code]:
+                operation, key = (
+                    Op.PHOTO,
                     LinkIdentity.require(code, cls._VIDEO),
                 )
             case _, (

@@ -54,6 +54,75 @@ def test_radio_short_link_keeps_its_media_path(
 
 
 @pytest.mark.parametrize(
+    ("url", "seed"),
+    [
+        ("https://m.youtube.com/playlist?list=PLExample123&si=tracking", None),
+        ("https://music.youtube.com/playlist?list=OLAK5uy_example", None),
+        (
+            "https://www.youtube-nocookie.com/embed/videoseries?list=PLExample123",
+            None,
+        ),
+        ("https://youtube.com/watch?list=PLExample123", None),
+        ("https://youtu.be/abcdefghijk?list=RDabcdefghijk", "abcdefghijk"),
+        (
+            "https://youtube.com/watch?v=abcdefghijk&list=PLExample123",
+            "abcdefghijk",
+        ),
+    ],
+)
+def test_youtube_playlist_aliases(
+    links: LinkQueries, url: str, seed: str | None
+) -> None:
+    target = links.resolve(url)
+    assert target.channel is Channel.YOUTUBE
+    assert target.operation is Op.PLAYLIST
+    assert target.identity == url.split("list=", 1)[1].split("&", 1)[0]
+    assert target.member_id == seed
+
+
+@pytest.mark.parametrize(
+    ("url", "identity"),
+    [
+        ("https://music.youtube.com/browse/VLPLExample123", "PLExample123"),
+        ("https://music.youtube.com/browse/MPREExample123", "MPREExample123"),
+        (
+            "https://www.youtube.com/attribution_link?u=%2Fwatch%3Flist%3DPLExample123",
+            "PLExample123",
+        ),
+        (
+            "https://www.youtube.com/embed/abcdefghijk?list=PLExample123",
+            "PLExample123",
+        ),
+        (
+            "https://www.youtube.com/shorts/abcdefghijk?list=PLExample123",
+            "PLExample123",
+        ),
+    ],
+)
+def test_youtube_playlist_links_with_alternative_paths(
+    links: LinkQueries, url: str, identity: str
+) -> None:
+    target = links.resolve(url)
+    assert target.operation is Op.PLAYLIST
+    assert target.identity == identity
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://www.tiktok.com/@creator/photo/7684712891978665249",
+        "https://m.tiktok.com/@creator/photo/7684712891978665249?_r=1",
+        "https://www.tiktok.com/share/photo/7684712891978665249",
+    ],
+)
+def test_tiktok_photo_formats(links: LinkQueries, url: str) -> None:
+    target = links.resolve(url)
+    assert target.channel is Channel.TIKTOK
+    assert target.operation is Op.PHOTO
+    assert target.identity == "7684712891978665249"
+
+
+@pytest.mark.parametrize(
     ("url", "channel", "operation", "identity"),
     [
         (
