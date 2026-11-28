@@ -77,9 +77,10 @@ onMounted(() => { heading.value?.focus(); void load('') })
             <tr v-for="user in result.rows" :key="user.id">
               <td>
                 <strong><bdi>{{ user.name }}</bdi></strong>
-                <small>{{ copy.profile }} <bdi>{{ user.id }}</bdi><template v-if="user.username"> · <bdi dir="ltr">@{{ user.username }}</bdi></template></small>
+                <small>{{ copy.profile }} <bdi dir="ltr">{{ user.id }}</bdi><template v-if="user.username"> · <bdi dir="ltr">@{{ user.username }}</bdi></template></small>
+                <small class="user-mobile-telegram">{{ copy.telegramId }} <bdi dir="ltr">{{ user.telegramId }}</bdi></small>
               </td>
-              <td class="panel-wide"><bdi dir="ltr">{{ numbers.format(user.telegramId) }}</bdi></td>
+              <td class="panel-wide"><bdi class="telegram-id" dir="ltr">{{ user.telegramId }}</bdi></td>
               <td>
                 {{ user.usage ? numbers.format(user.usage.count) : copy.unavailableValue }}
                 <small v-if="user.usage" class="user-mobile-volume">{{ formatBytes(user.usage.bytes, locale) }}</small>
@@ -98,8 +99,9 @@ onMounted(() => { heading.value?.focus(); void load('') })
 </template>
 
 <style scoped>
-.panel-table td .user-mobile-volume { display: none; }
+.telegram-id, .user-mobile-telegram bdi { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.panel-table td .user-mobile-volume, .panel-table td .user-mobile-telegram { display: none; }
 @media (max-width: 640px) {
-  .panel-table td .user-mobile-volume { display: block; }
+  .panel-table td .user-mobile-volume, .panel-table td .user-mobile-telegram { display: block; }
 }
 </style>

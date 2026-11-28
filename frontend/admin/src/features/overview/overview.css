@@ -1,0 +1,45 @@
+.overview-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .38rem; }
+.overview-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .55rem; margin-block-end: 1rem; }
+.overview-metric { display: grid; align-content: start; padding: .74rem .82rem; }
+.overview-metric { transition: border-color var(--motion), box-shadow var(--motion), translate var(--motion); }
+.overview-metric:hover { border-color: color-mix(in srgb, var(--accent) 32%, var(--line)); box-shadow: var(--shadow); translate: 0 -2px; }
+.overview-metric > div { display: flex; gap: .42rem; align-items: center; margin-block-end: .46rem; }
+.metric-icon { display: grid; place-items: center; flex: none; inline-size: 1.72rem; block-size: 1.72rem; border-radius: 6px; color: var(--accent); background: var(--accent-soft); }
+.metric-icon[data-tone='neutral'] { color: var(--soft); background: var(--field); }
+.metric-icon[data-tone='green'] { color: var(--trend-stored); background: color-mix(in srgb, var(--trend-stored) 12%, var(--surface)); }
+.metric-icon[data-tone='purple'] { color: light-dark(#6d51ad, #c1a6ff); background: color-mix(in srgb, currentColor 10%, var(--surface)); }
+.overview-metric h2 { font-size: .78rem; color: var(--muted); font-weight: 630; }
+.overview-metric strong { font-size: clamp(1.04rem, 2.15vw, 1.55rem); line-height: 1.4; font-weight: 680; font-variant-numeric: tabular-nums; }
+.overview-metric small { margin-block-start: .18rem; color: var(--muted); font-size: .68rem; }
+.overview-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; margin-block-end: .38rem; }
+.overview-section-head h2 { font-size: .93rem; }
+.overview-panels { display: grid; grid-template-columns: minmax(0, 2.15fr) minmax(12rem, 1fr); gap: .62rem; }
+.source-card h2, .source-name { display: flex; align-items: center; gap: .46rem; }
+.source-ranking { display: grid; gap: .18rem; margin: 0; padding: .49rem; list-style: none; }
+.source-ranking li { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(1.1rem, auto); align-items: center; gap: .56rem; padding: .34rem .36rem; border-radius: 8px; transition: background var(--motion-fast); animation: source-enter 260ms var(--ease-out) backwards; animation-delay: calc(var(--source-index) * 55ms); }
+.source-ranking li:hover { background: var(--field); }
+.source-ranking .channel-mark { transition: scale var(--motion) var(--ease-out); }
+.source-ranking li:hover .channel-mark { scale: 1.09; }
+.source-caption { margin: .12rem .85rem .75rem; color: var(--muted); font-size: .69rem; }
+.source-label { display: flex; align-items: baseline; justify-content: space-between; gap: .38rem; font-size: .78rem; }
+.source-label span { color: var(--muted); font-size: .67rem; }
+.source-ranking strong { font-weight: 670; font-variant-numeric: tabular-nums; }
+.source-track { display: flex; block-size: .29rem; margin-block-start: .29rem; border-radius: 1rem; background: var(--line); overflow: hidden; }
+.source-track span { border-radius: inherit; background: color-mix(in srgb, var(--channel-color, var(--muted)) 70%, var(--surface)); transform-origin: left center; animation: share-in 530ms var(--ease-out) backwards; animation-delay: calc(var(--source-index) * 55ms); }
+.overview:dir(rtl) .source-track span { transform-origin: right center; }
+@keyframes source-enter { from { opacity: 0; translate: 0 5px; } }
+@keyframes share-in { from { scale: 0 1; } }
+.overview-deliveries { margin-block-start: .8rem; }
+.overview-deliveries h2 { display: flex; align-items: center; gap: .38rem; }
+.overview-deliveries h2 svg { color: var(--accent); }
+.delivery-totals { display: flex; flex-wrap: wrap; margin: 0; gap: .35rem .72rem; font-size: .73rem; }
+.delivery-totals div { display: flex; align-items: baseline; gap: .28rem; }
+.delivery-totals dt { color: var(--muted); }
+.delivery-totals dd { margin: 0; font-weight: 650; }
+@media (max-width: 1030px) {
+  .overview-panels { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 740px) {
+  .overview-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .42rem; }
+  .overview-metric { padding: .58rem .66rem; }
+}

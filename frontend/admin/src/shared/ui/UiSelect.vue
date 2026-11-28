@@ -19,6 +19,7 @@ const current = computed(() => props.options.find(option => option.value === sel
 <template>
   <SelectRoot v-model="selected" :disabled="disabled" :dir="dir">
     <SelectTrigger :aria-label="label" class="control select-trigger">
+      <slot v-if="current" name="option-prefix" :value="current.value" />
       <img v-if="current?.image" class="select-thumbnail" :src="current.image" width="22" height="14" alt="" />
       <SelectValue />
       <SelectIcon as-child>
@@ -31,6 +32,7 @@ const current = computed(() => props.options.find(option => option.value === sel
         <SelectViewport>
           <SelectItem v-for="item in options" :key="item.value" :value="item.value" class="select-option">
             <span class="select-option-label">
+              <slot name="option-prefix" :value="item.value" />
               <img v-if="item.image" class="select-thumbnail" :src="item.image" width="22" height="14" alt="" />
               <SelectItemText><span :lang="item.lang">{{ item.label }}</span></SelectItemText>
             </span>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, useId, useTemplateRef, watch } from 'vue'
+import { PhChartLine, PhDatabase } from '@phosphor-icons/vue'
 import { formatBytes } from '../../shared/panel/format'
 import type { Locale } from '../../shared/preferences'
 import { periods } from './api'
@@ -7,49 +8,148 @@ import type { StatsPoint, StatsRange } from './api'
 import { statsCopy } from './locales'
 import { outcomes, timeSlots } from './series'
 
-const props = defineProps<{ locale: Locale; points: readonly StatsPoint[]; range: StatsRange; metric: 'jobs' | 'bytes' }>()
+type TimeSlot = ReturnType<typeof timeSlots>[number]
+const plot = { width: 1000, height: 200, inset: 3 }
+
+const props = defineProps<{ locale: Locale; points: readonly StatsPoint[]; range: StatsRange }>()
 const copy = computed(() => statsCopy[props.locale])
 const slots = computed(() => timeSlots(props.points, props.range))
-const keys = computed(() => props.metric === 'jobs' ? outcomes : ['bytes'] as const)
-const chartId = computed(() => 'download-chart-' + props.metric)
-const max = computed(() => Math.max(1, ...slots.value.map(slot => keys.value.reduce((sum, key) => sum + slot[key], 0))))
+const metric = ref<'jobs' | 'bytes'>('jobs')
+const selected = ref(0)
+const chart = useTemplateRef('chart')
+const titleId = useId()
+const keys = computed(() => metric.value === 'jobs' ? outcomes : ['bytes'] as const)
+const title = computed(() => metric.value === 'jobs' ? copy.value.results : copy.value.volume)
+const current = computed(() => slots.value[selected.value])
+const axis = computed(() => {
+  const peak = Math.max(1, ...slots.value.flatMap(slot => keys.value.map(key => slot[key])))
+  const intervals = Math.min(4, peak)
+  const step = Math.ceil(peak / intervals)
+  return { max: step * intervals, ticks: Array.from({ length: intervals + 1 }, (_, i) => i * step) }
+})
+const lines = computed(() => keys.value.map(key => ({
+  key,
+  points: slots.value.map((slot, index) => `${x(index) * plot.width},${y(slot[key])}`).join(' '),
+})))
+const area = computed(() => {
+  const line = lines.value[0]
+  return line ? `${x(0) * plot.width},${plot.height} ${line.points} ${x(slots.value.length - 1) * plot.width},${plot.height}` : ''
+})
 const numbers = computed(() => new Intl.NumberFormat(props.locale))
-const dates = computed(() => new Intl.DateTimeFormat(props.locale, periods[props.range.period].bucket === 'hour'
-  ? { hour: '2-digit', minute: '2-digit' }
+const hourly = computed(() => periods[props.range.period].bucket === 'hour')
+const tickDate = computed(() => new Intl.DateTimeFormat(props.locale, hourly.value
+  ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
   : { month: 'short', day: 'numeric', timeZone: 'UTC' }))
-const tooltips = computed(() => new Intl.DateTimeFormat(props.locale, periods[props.range.period].bucket === 'hour'
+const fullDate = computed(() => new Intl.DateTimeFormat(props.locale, hourly.value
   ? { dateStyle: 'medium', timeStyle: 'short' }
   : { dateStyle: 'medium', timeZone: 'UTC' }))
+const labelled = computed(() => {
+  const end = slots.value.length - 1
+  return [...new Set([0, Math.floor(end / 2), end])].map(index => slots.value[index]).filter((slot): slot is TimeSlot => slot !== undefined)
+})
+
+watch(slots, values => {
+  const lastObserved = values.filter(slot => slot.observed).at(-1)
+  selected.value = lastObserved ? values.indexOf(lastObserved) : values.length - 1
+}, { immediate: true })
+
+function x(index: number) {
+  return (index + .5) / slots.value.length
+}
+
+function y(value: number) {
+  return plot.height - plot.inset - value / axis.value.max * (plot.height - 2 * plot.inset)
+}
+
+function marker(value: number) {
+  return { '--point-y': (100 * y(value) / plot.height) + '%', '--point-x': (100 * x(selected.value)) + '%' }
+}
+
+function format(value: number) {
+  return metric.value === 'bytes' ? formatBytes(value, props.locale) : numbers.value.format(value)
+}
+
+function describe(slot: TimeSlot) {
+  const values = slot.observed
+    ? keys.value.map(key => copy.value[key] + ' ' + format(slot[key])).join(' · ')
+    : copy.value.noBucket
+  return fullDate.value.format(slot.at) + ' · ' + values
+}
+
+function move(event: KeyboardEvent, index: number) {
+  const last = slots.value.length - 1
+  const next = event.key === 'ArrowLeft' ? index - 1 : event.key === 'ArrowRight' ? index + 1
+    : event.key === 'Home' ? 0 : event.key === 'End' ? last : undefined
+  if (next === undefined) return
+  event.preventDefault()
+  selected.value = Math.max(0, Math.min(last, next))
+  chart.value?.querySelectorAll<HTMLButtonElement>('.trend-bucket')[selected.value]?.focus()
+}
 </script>
 
 <template>
-  <figure class="panel-card download-chart" :aria-labelledby="chartId">
-    <figcaption class="panel-card-header"><h2 :id="chartId">{{ metric === 'jobs' ? copy.results : copy.volume }}</h2></figcaption>
-    <div class="chart-body">
-      <ul class="chart-key" :aria-label="metric === 'jobs' ? copy.results : copy.volume">
-        <li v-for="key in keys" :key="key"><i :class="'is-' + key" aria-hidden="true"></i>{{ copy[key] }}</li>
+  <figure class="panel-card trend" :aria-labelledby="titleId">
+    <figcaption class="trend-header">
+      <h2 :id="titleId"><span class="trend-icon"><PhChartLine :size="17" aria-hidden="true" /></span>{{ title }}</h2>
+      <div class="trend-switch" role="group" :aria-label="copy.metric">
+        <button type="button" :aria-pressed="metric === 'jobs'" @click="metric = 'jobs'">
+          <PhChartLine :size="14" aria-hidden="true" />{{ copy.countMode }}
+        </button>
+        <button type="button" :aria-pressed="metric === 'bytes'" @click="metric = 'bytes'">
+          <PhDatabase :size="14" aria-hidden="true" />{{ copy.volumeMode }}
+        </button>
+      </div>
+    </figcaption>
+
+    <div class="trend-body">
+      <ul class="trend-legend">
+        <li v-for="key in keys" :key="key"><i :data-series="key" aria-hidden="true"></i>{{ copy[key] }}</li>
       </ul>
-      <div class="chart-plot">
-        <span class="axis-max">{{ metric === 'jobs' ? numbers.format(max) : formatBytes(max, locale) }}</span>
-        <div class="chart-bars" aria-hidden="true">
-          <div v-for="slot in slots" :key="slot.at" class="chart-slot"
-            :title="tooltips.format(slot.at) + ' · ' + keys.map(key => copy[key] + ' ' + (key === 'bytes' ? formatBytes(slot.bytes, locale) : numbers.format(slot[key]))).join(' · ')">
-            <span v-for="key in keys" :key="key" :class="'is-' + key" :style="{ blockSize: (100 * slot[key] / max) + '%' }"></span>
+      <div class="trend-grid" dir="ltr">
+        <div class="trend-ticks" aria-hidden="true">
+          <span v-for="tick in axis.ticks" :key="tick" :style="{ top: (100 * y(tick) / plot.height) + '%' }">{{ format(tick) }}</span>
+        </div>
+        <div class="trend-plot">
+          <i v-for="tick in axis.ticks" :key="tick" class="trend-rule" :style="{ top: (100 * y(tick) / plot.height) + '%' }" aria-hidden="true"></i>
+          <svg :key="metric" class="trend-lines" :viewBox="`0 0 ${plot.width} ${plot.height}`" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient :id="`${titleId}-area`" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="currentColor" stop-opacity=".2" />
+                <stop offset="100%" stop-color="currentColor" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            <polygon :points="area" :data-series="keys[0]" :fill="`url(#${titleId}-area)`" />
+            <polyline v-for="line in lines" :key="line.key" :points="line.points" :data-series="line.key" vector-effect="non-scaling-stroke" />
+          </svg>
+          <template v-if="current?.observed">
+            <i v-for="key in keys" :key="key" class="trend-marker" :data-series="key" :style="marker(current[key])" aria-hidden="true"></i>
+          </template>
+          <div ref="chart" class="trend-targets">
+            <button v-for="(slot, index) in slots" :key="slot.at" type="button" class="trend-bucket"
+              :tabindex="selected === index ? 0 : -1" :aria-label="describe(slot)" :aria-pressed="selected === index"
+              @mouseenter="selected = index" @focus="selected = index" @click="selected = index" @keydown="move($event, index)"
+            ></button>
           </div>
         </div>
-        <span class="axis-zero">{{ numbers.format(0) }}</span>
+        <div class="trend-dates" aria-hidden="true">
+          <span v-for="slot in labelled" :key="slot.at">{{ tickDate.format(slot.at) }}</span>
+        </div>
       </div>
-      <div class="chart-dates" aria-hidden="true">
-        <span v-for="slot in [slots[0], slots[Math.floor(slots.length / 2)], slots[slots.length - 1]]" :key="slot?.at">{{ slot ? dates.format(slot.at) : '' }}</span>
+      <div v-if="current" class="trend-selection" role="status" :aria-label="copy.selected">
+        <time :datetime="new Date(current.at).toISOString()">{{ fullDate.format(current.at) }}</time>
+        <p v-if="!current.observed">{{ copy.noBucket }}</p>
+        <dl v-else>
+          <div v-for="key in keys" :key="key"><dt>{{ copy[key] }}</dt><dd>{{ format(current[key]) }}</dd></div>
+        </dl>
       </div>
-      <details class="chart-data">
-        <summary>{{ metric === 'jobs' ? copy.results : copy.volume }}</summary>
+      <details class="trend-data">
+        <summary>{{ copy.dataTable }}</summary>
         <div class="panel-table-scroll">
           <table class="panel-table">
-            <thead><tr><th scope="col">{{ copy.range }}</th><th v-for="key in keys" :key="key" scope="col">{{ copy[key] }}</th></tr></thead>
+            <thead><tr><th scope="col">{{ copy.selected }}</th><th v-for="key in keys" :key="key" scope="col">{{ copy[key] }}</th></tr></thead>
             <tbody><tr v-for="slot in slots" :key="slot.at">
-              <th scope="row">{{ tooltips.format(slot.at) }}</th>
-              <td v-for="key in keys" :key="key">{{ key === 'bytes' ? formatBytes(slot.bytes, locale) : numbers.format(slot[key]) }}</td>
+              <th scope="row">{{ fullDate.format(slot.at) }}</th>
+              <td v-for="key in keys" :key="key">{{ format(slot[key]) }}</td>
             </tr></tbody>
           </table>
         </div>
@@ -58,24 +158,4 @@ const tooltips = computed(() => new Intl.DateTimeFormat(props.locale, periods[pr
   </figure>
 </template>
 
-<style scoped>
-.download-chart { margin: 0; min-inline-size: 0; }
-.chart-body { padding: .72rem .78rem; }
-.chart-key { display: flex; flex-wrap: wrap; gap: .38rem .72rem; margin: 0 0 .66rem; padding: 0; list-style: none; color: var(--muted); font-size: .73rem; }
-.chart-key li { display: flex; align-items: center; gap: .28rem; }
-.chart-key i { block-size: .5rem; inline-size: .5rem; border-radius: 2px; }
-.chart-plot { display: grid; grid-template-columns: 3.7rem minmax(0, 1fr); grid-template-rows: 1fr auto; column-gap: .35rem; }
-.chart-bars { grid-column: 2; grid-row: 1 / 3; display: flex; gap: clamp(1px, .3vw, 4px); block-size: 7rem; border-block: 1px solid var(--line); background: linear-gradient(to bottom, transparent 49%, var(--line) 50%, transparent 51%); }
-.chart-slot { flex: 1; min-inline-size: 0; display: flex; flex-direction: column-reverse; }
-.chart-slot span { display: block; }
-.chart-slot:hover { background-color: var(--hover); }
-.is-stored { background: #30998a; }
-.is-partial { background: #d6a83d; }
-.is-failed { background: #d96367; }
-.is-bytes { background: var(--accent); }
-.axis-max, .axis-zero { grid-column: 1; line-height: 1.15; color: var(--muted); font-size: .68rem; white-space: nowrap; }
-.axis-zero { grid-row: 2; }
-.chart-dates { display: flex; justify-content: space-between; gap: .2rem; margin-block-start: .27rem; margin-inline-start: 4.05rem; color: var(--muted); font-size: .68rem; }
-.chart-data { font-size: .73rem; margin-block-start: .65rem; color: var(--muted); }
-.chart-data summary { cursor: pointer; }
-</style>
+<style scoped src="./trend.css"></style>

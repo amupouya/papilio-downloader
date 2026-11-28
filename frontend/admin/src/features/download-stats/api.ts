@@ -13,7 +13,8 @@ export const periods = {
   '30d': { hours: 720, bucket: 'day' },
 } as const
 export type Period = keyof typeof periods
-export type StatsRange = { from: Date; to: Date; period: Period; channel: string }
+export type SourceRange = { from: Date; to: Date; channel: string }
+export type StatsRange = SourceRange & { period: Period }
 
 export function statsRange(period: Period, channel: string, to = new Date()): StatsRange {
   const { hours } = periods[period]
@@ -32,18 +33,37 @@ function readPoint(data: unknown) {
   return { ...readCounters(data), at: data.bucket_at, channel: data.channel }
 }
 
+function readTotals(data: unknown) {
+  if (!isRecord(data) || !isCount(data.jobs)) throw new AdminHttpError(502)
+  return { ...readCounters(data), jobs: data.jobs }
+}
+
+function readSource(data: unknown) {
+  if (!isRecord(data) || (data.channel !== null && typeof data.channel !== 'string')) throw new AdminHttpError(502)
+  return { channel: data.channel, ...readTotals(data.totals) }
+}
+
 export type StatsPoint = ReturnType<typeof readPoint>
+export type SourceStats = ReturnType<typeof readSource>
+
+function windowQuery(range: SourceRange) {
+  const query = new URLSearchParams({ from_at: range.from.toISOString(), to_at: range.to.toISOString() })
+  if (range.channel !== 'all') query.set('channel', range.channel)
+  return query
+}
 
 export function createDownloadStatsGateway(request: AdminRequest) {
   return {
     async read(range: StatsRange, signal: AbortSignal) {
-      const query = new URLSearchParams({
-        from_at: range.from.toISOString(), to_at: range.to.toISOString(), bucket: periods[range.period].bucket,
-      })
-      if (range.channel !== 'all') query.set('channel', range.channel)
+      const query = windowQuery(range)
+      query.set('bucket', periods[range.period].bucket)
       const { data, meta } = await request(`/downloader/stats/series?${query}`, { signal })
-      if (!isRecord(meta) || !isRecord(meta.totals) || !isCount(meta.totals.jobs)) throw new AdminHttpError(502)
-      return { points: readRows(data, readPoint), totals: { ...readCounters(meta.totals), jobs: meta.totals.jobs } }
+      if (!isRecord(meta)) throw new AdminHttpError(502)
+      return { points: readRows(data, readPoint), totals: readTotals(meta.totals) }
+    },
+    async readSources(range: SourceRange, signal: AbortSignal) {
+      const { data } = await request(`/downloader/stats/sources?${windowQuery(range)}`, { signal })
+      return readRows(data, readSource)
     },
   }
 }

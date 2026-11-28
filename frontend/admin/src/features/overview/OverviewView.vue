@@ -1,86 +1,148 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef } from 'vue'
-import { PhArrowsClockwise, PhDownloadSimple, PhHardDrives, PhUsers } from '@phosphor-icons/vue'
+import { PhArrowRight, PhArrowsClockwise, PhChartBar, PhFiles, PhHardDrives, PhPaperPlaneTilt, PhRanking, PhUsers } from '@phosphor-icons/vue'
+import { readIssue } from '../../shared/http/pages'
+import ChannelMark from '../../shared/panel/ChannelMark.vue'
+import { channelName, formatBytes } from '../../shared/panel/format'
 import type { Locale } from '../../shared/preferences'
 import UiButton from '../../shared/ui/UiButton.vue'
-import { readIssue } from '../../shared/http/pages'
-import { channelName, formatBytes } from '../../shared/panel/format'
+import UiSelect from '../../shared/ui/UiSelect.vue'
+import { periods } from '../download-stats/api'
+import type { DownloadStatsGateway, Period } from '../download-stats/api'
+import { statsCopy } from '../download-stats/locales'
+import { useDownloadStats } from '../download-stats/resource'
+import StatsChart from '../download-stats/StatsChart.vue'
 import type { ChannelStat, UsersGateway } from '../users/api'
+import { overviewCopy } from './locales'
 
-const props = defineProps<{ locale: Locale; users: UsersGateway }>()
-const copy = computed(() => props.locale === 'fa' ? {
-  title: 'نمای کلی', description: 'آمار ثبت‌شدهٔ کاربران و دانلودهای تأییدشده.',
-  users: 'کاربران ثبت‌شده', count: 'دانلودهای تأییدشده', volume: 'حجم دانلودها', channels: 'دانلودها بر اساس منبع',
-  channel: 'منبع', empty: 'هنوز دانلود تأییدشده‌ای ثبت نشده.', refresh: 'بازخوانی', loading: 'در حال دریافت…',
-  forbidden: 'دسترسی نداری', unavailable: 'در دسترس نیست',
-} : {
-  title: 'Overview', description: 'Registered users and confirmed downloads across all sources.',
-  users: 'Registered users', count: 'Confirmed downloads', volume: 'Download volume', channels: 'Downloads by source',
-  channel: 'Source', empty: 'No confirmed downloads yet.', refresh: 'Refresh', loading: 'Loading…',
-  forbidden: 'Access denied', unavailable: 'Unavailable',
-})
+const props = defineProps<{ locale: Locale; users: UsersGateway; downloads: DownloadStatsGateway }>()
+const copy = computed(() => overviewCopy[props.locale])
+const labels = computed(() => statsCopy[props.locale])
 const numbers = computed(() => new Intl.NumberFormat(props.locale))
+const percent = computed(() => new Intl.NumberFormat(props.locale, { style: 'percent' }))
 const heading = useTemplateRef('heading')
-const userCount = ref<number>()
-const stats = shallowRef<ChannelStat[]>()
-const countIssue = ref<'forbidden' | 'unavailable'>()
-const statsIssue = ref<'forbidden' | 'unavailable'>()
-const reading = ref(false)
-const count = computed(() => stats.value?.reduce((sum, source) => sum + source.count, 0))
-const bytes = computed(() => stats.value?.reduce((sum, source) => sum + source.bytes, 0))
-const controller = new AbortController()
+const period = ref<Period>('7d')
+const options = computed(() => (Object.keys(periods) as Period[]).map(value => ({ value, label: labels.value[value] })))
+const { range, stats, loading, issue, sources, sourceLoading, sourceIssue, refresh: refreshDownloads } = useDownloadStats(
+  props.downloads, () => ({ period: period.value, channel: 'all' }),
+)
 
-async function refresh() {
+const userCount = ref<number>()
+const deliveries = shallowRef<ChannelStat[]>()
+const countIssue = ref<ReturnType<typeof readIssue>>()
+const deliveriesIssue = ref<ReturnType<typeof readIssue>>()
+const reading = ref(false)
+const delivered = computed(() => deliveries.value?.reduce((sum, source) => sum + source.count, 0))
+const deliveredBytes = computed(() => deliveries.value?.reduce((sum, source) => sum + source.bytes, 0))
+const controller = new AbortController()
+const rankedSources = computed(() => sources.value?.slice(0, 5) ?? [])
+const allSourceJobs = computed(() => sources.value?.reduce((sum, row) => sum + row.jobs, 0) || 1)
+const metrics = computed(() => [
+  { key: 'users', label: copy.value.users, value: userCount.value, issue: countIssue.value, icon: PhUsers, tone: 'neutral', note: copy.value.allTime },
+  { key: 'jobs', label: labels.value.jobs, value: stats.value?.totals.jobs, issue: issue.value, icon: PhChartBar, tone: 'blue', note: labels.value[period.value] },
+  { key: 'files', label: labels.value.files, value: stats.value?.totals.files, issue: issue.value, icon: PhFiles, tone: 'green', note: labels.value[period.value] },
+  { key: 'bytes', label: labels.value.bytes, value: stats.value?.totals.bytes, issue: issue.value, icon: PhHardDrives, tone: 'purple', note: labels.value[period.value] },
+])
+
+async function refreshUsers() {
+  if (reading.value) return
   reading.value = true
   countIssue.value = undefined
-  statsIssue.value = undefined
-  const [users, channels] = await Promise.allSettled([props.users.count(controller.signal), props.users.stats(controller.signal)])
+  deliveriesIssue.value = undefined
+  const [users, channels] = await Promise.allSettled([
+    props.users.count(controller.signal), props.users.stats(controller.signal),
+  ])
   if (controller.signal.aborted) return
   userCount.value = users.status === 'fulfilled' ? users.value : undefined
   if (users.status === 'rejected') countIssue.value = readIssue(users.reason)
-  stats.value = channels.status === 'fulfilled' ? channels.value.slice().sort((a, b) => b.count - a.count) : undefined
-  if (channels.status === 'rejected') statsIssue.value = readIssue(channels.reason)
+  deliveries.value = channels.status === 'fulfilled' ? channels.value.slice().sort((a, b) => b.count - a.count) : undefined
+  if (channels.status === 'rejected') deliveriesIssue.value = readIssue(channels.reason)
   reading.value = false
 }
 
-onMounted(() => { heading.value?.focus(); void refresh() })
+function refresh() {
+  refreshDownloads()
+  void refreshUsers()
+}
+
+onMounted(() => { heading.value?.focus(); void refreshUsers() })
 onBeforeUnmount(() => controller.abort())
 </script>
 
 <template>
-  <main class="panel-page motion-enter" aria-labelledby="overview-title">
+  <main class="panel-page motion-enter overview" aria-labelledby="overview-title">
     <header class="panel-heading">
       <div><h1 id="overview-title" ref="heading" tabindex="-1">{{ copy.title }}</h1><p>{{ copy.description }}</p></div>
-      <UiButton variant="secondary" :busy="reading" @click="refresh">
-        <template #icon><PhArrowsClockwise :size="15" aria-hidden="true" /></template>{{ copy.refresh }}
-      </UiButton>
+      <div class="overview-controls">
+        <UiSelect v-model="period" :label="labels.range" :options="options" :dir="locale === 'fa' ? 'rtl' : 'ltr'" />
+        <UiButton variant="secondary" :busy="reading || loading" @click="refresh">
+          <template #icon><PhArrowsClockwise :size="15" aria-hidden="true" /></template>{{ copy.refresh }}
+        </UiButton>
+      </div>
     </header>
-    <div class="overview-metrics" :aria-busy="reading">
-      <article class="panel-card overview-metric"><PhUsers :size="18" aria-hidden="true" /><h2>{{ copy.users }}</h2>
-        <strong v-if="userCount !== undefined">{{ numbers.format(userCount) }}</strong>
-        <p v-else class="panel-muted">{{ countIssue ? copy[countIssue] : copy.loading }}</p>
-      </article>
-      <article class="panel-card overview-metric"><PhDownloadSimple :size="18" aria-hidden="true" /><h2>{{ copy.count }}</h2>
-        <strong v-if="count !== undefined">{{ numbers.format(count) }}</strong>
-        <p v-else class="panel-muted">{{ statsIssue ? copy[statsIssue] : copy.loading }}</p>
-      </article>
-      <article class="panel-card overview-metric"><PhHardDrives :size="18" aria-hidden="true" /><h2>{{ copy.volume }}</h2>
-        <strong v-if="bytes !== undefined">{{ formatBytes(bytes, locale) }}</strong>
-        <p v-else class="panel-muted">{{ statsIssue ? copy[statsIssue] : copy.loading }}</p>
+
+    <div class="overview-metrics" :aria-busy="reading || loading">
+      <article v-for="metric in metrics" :key="metric.key" class="panel-card overview-metric" :aria-labelledby="'overview-' + metric.key">
+        <div><span class="metric-icon" :data-tone="metric.tone"><component :is="metric.icon" :size="17" aria-hidden="true" /></span>
+          <h2 :id="'overview-' + metric.key">{{ metric.label }}</h2>
+        </div>
+        <strong v-if="metric.value !== undefined"><bdi>{{ metric.key === 'bytes' ? formatBytes(metric.value, locale) : numbers.format(metric.value) }}</bdi></strong>
+        <p v-else class="panel-muted">{{ metric.issue === 'forbidden' ? copy.forbidden : metric.issue ? copy.unavailable : copy.loading }}</p>
+        <small>{{ metric.note }}</small>
       </article>
     </div>
-    <section class="panel-card" aria-labelledby="source-title">
-      <header class="panel-card-header"><h2 id="source-title">{{ copy.channels }}</h2></header>
-      <p v-if="statsIssue" class="panel-alert" role="alert">{{ copy[statsIssue] }}</p>
-      <p v-else-if="!stats" class="panel-message" role="status">{{ copy.loading }}</p>
-      <p v-else-if="!stats.length" class="panel-message">{{ copy.empty }}</p>
+
+    <section aria-labelledby="overview-activity">
+      <header class="overview-section-head">
+        <h2 id="overview-activity">{{ copy.outcome }}</h2>
+        <a href="#/stats" class="panel-link">{{ copy.openStats }}<PhArrowRight class="directional-icon" :size="14" aria-hidden="true" /></a>
+      </header>
+      <div class="overview-panels">
+        <p v-if="issue" class="panel-card panel-alert" role="alert">{{ labels[issue] }}</p>
+        <p v-else-if="loading" class="panel-card panel-message" role="status">{{ labels.loading }}</p>
+        <p v-else-if="!stats?.points.length" class="panel-card panel-message">{{ labels.empty }}</p>
+        <StatsChart v-else :locale="locale" :points="stats.points" :range="range" />
+        <section class="panel-card source-card" aria-labelledby="overview-top-sources">
+          <header class="panel-card-header"><h2 id="overview-top-sources"><span class="metric-icon" data-tone="purple"><PhRanking :size="17" aria-hidden="true" /></span>{{ copy.top }}</h2></header>
+          <p v-if="sourceIssue" class="panel-alert" role="alert">{{ labels[sourceIssue] }}</p>
+          <p v-else-if="sourceLoading" class="panel-message" role="status">{{ labels.loading }}</p>
+          <p v-else-if="!rankedSources.length" class="panel-message">{{ labels.noSources }}</p>
+          <ol v-else class="source-ranking" aria-describedby="overview-source-share">
+            <li v-for="(source, index) in rankedSources" :key="source.channel ?? ''" class="channel-tone" :data-channel="source.channel" :style="{ '--source-index': index }">
+              <ChannelMark :channel="source.channel" />
+              <div class="source-info">
+                <div class="source-label"><bdi>{{ source.channel ? channelName(source.channel, locale) : copy.unknown }}</bdi>
+                  <span>{{ percent.format(source.jobs / allSourceJobs) }}</span>
+                </div>
+                <div class="source-track" aria-hidden="true">
+                  <span :style="{ inlineSize: (100 * source.jobs / allSourceJobs) + '%' }"></span>
+                </div>
+              </div>
+              <strong>{{ numbers.format(source.jobs) }}</strong>
+            </li>
+          </ol>
+          <p v-if="rankedSources.length" id="overview-source-share" class="source-caption">{{ copy.share }}</p>
+        </section>
+      </div>
+    </section>
+
+    <section class="panel-card overview-deliveries" aria-labelledby="overview-telegram-deliveries">
+      <header class="panel-card-header">
+        <h2 id="overview-telegram-deliveries"><span class="metric-icon"><PhPaperPlaneTilt :size="17" aria-hidden="true" /></span>{{ copy.deliveries }}</h2>
+        <dl v-if="delivered !== undefined && deliveredBytes !== undefined" class="delivery-totals">
+          <div><dt>{{ copy.delivered }}</dt><dd>{{ numbers.format(delivered) }}</dd></div>
+          <div><dt>{{ copy.deliveredBytes }}</dt><dd>{{ formatBytes(deliveredBytes, locale) }}</dd></div>
+        </dl>
+      </header>
+      <p v-if="deliveriesIssue" class="panel-alert" role="alert">{{ copy[deliveriesIssue] }}</p>
+      <p v-else-if="!deliveries" class="panel-message" role="status">{{ copy.loading }}</p>
+      <p v-else-if="!deliveries.length" class="panel-message">{{ copy.empty }}</p>
       <div v-else class="panel-table-scroll">
-        <table class="panel-table overview-table" aria-labelledby="source-title">
-          <thead><tr><th scope="col">{{ copy.channel }}</th><th scope="col">{{ copy.count }}</th><th scope="col">{{ copy.volume }}</th></tr></thead>
-          <tbody><tr v-for="row in stats" :key="row.channel">
-            <td><bdi>{{ channelName(row.channel, locale) }}</bdi></td>
-            <td>{{ numbers.format(row.count) }}<span class="overview-bar" aria-hidden="true" :style="{ width: (count ? 100 * row.count / count : 0) + '%' }"></span></td>
-            <td>{{ formatBytes(row.bytes, locale) }}</td>
+        <table class="panel-table" aria-labelledby="overview-telegram-deliveries">
+          <thead><tr><th scope="col">{{ copy.source }}</th><th scope="col">{{ copy.delivered }}</th><th scope="col">{{ copy.deliveredBytes }}</th></tr></thead>
+          <tbody><tr v-for="row in deliveries" :key="row.channel">
+            <td><span class="source-name"><ChannelMark :channel="row.channel" /><bdi>{{ channelName(row.channel, locale) }}</bdi></span></td>
+            <td>{{ numbers.format(row.count) }}</td><td>{{ formatBytes(row.bytes, locale) }}</td>
           </tr></tbody>
         </table>
       </div>
@@ -88,18 +150,4 @@ onBeforeUnmount(() => controller.abort())
   </main>
 </template>
 
-<style scoped>
-.overview-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; margin-block-end: .85rem; }
-.overview-metric { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .48rem; padding: .8rem; }
-.overview-metric svg { color: var(--accent); }
-.overview-metric h2 { color: var(--muted); font-size: .78rem; font-weight: 630; }
-.overview-metric strong, .overview-metric p { grid-column: 1 / -1; }
-.overview-metric strong { font-size: clamp(1.05rem, 2.35vw, 1.48rem); font-weight: 680; font-variant-numeric: tabular-nums; }
-.overview-table td:nth-child(2) { inline-size: 37%; }
-.overview-bar { display: block; block-size: 3px; border-radius: 5px; margin-block-start: .21rem; background: var(--accent); opacity: .62; }
-@media (max-width: 460px) {
-  .overview-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
-  .overview-metric:last-child { grid-column: 1 / -1; }
-  .overview-metric { padding: .62rem; }
-}
-</style>
+<style scoped src="./overview.css"></style>

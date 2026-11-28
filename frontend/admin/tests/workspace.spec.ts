@@ -6,6 +6,8 @@ const firstUser = {
   created_at: '2026-11-27T08:00:00Z', last_started_at: '2026-11-27T09:00:00Z',
 }
 const anotherUser = { ...firstUser, id: 851214622, telegram_user_id: 413215622, first_name: 'Nima', username: null }
+const noSources = { success: true, data: [] }
+const noActivity = { jobs: 0, stored_jobs: 0, partial_jobs: 0, failed_jobs: 0, stored_files: 0, stored_bytes: 0 }
 const pageMeta = (total: number, pages = 1, hasNext = false) => ({ total_items: total, total_pages: pages, has_prev: false, has_next: hasNext })
 async function signIn(page: Page, location = '/', locale = 'en') {
   await page.addInitScript(lang => localStorage.setItem('papilio-downloader.admin.locale', lang), locale)
@@ -36,6 +38,10 @@ test('shows real overview totals and navigates from user search to owned downloa
     json: { success: true, data: [{ channel: 'youtube', download_count: 8, download_bytes: 1048576 },
       { channel: 'instagram', download_count: 3, download_bytes: 524288 }] },
   }))
+  await page.route('**/api/admin/downloader/stats/series?*', route => route.fulfill({
+    json: { success: true, data: [], meta: { totals: noActivity } },
+  }))
+  await page.route('**/api/admin/downloader/stats/sources?*', route => route.fulfill({ json: noSources }))
   await page.route('**/api/admin/bot-users/totals/batch?*', route => {
     const query = new URL(route.request().url()).searchParams
     expect(query.getAll('profile_ids')).toContain(String(firstUser.id))
@@ -133,6 +139,13 @@ test('filters only the selected user’s queue and confirms cancellation before 
 test('loads the download statistics envelope, charts and source filter', async ({ page }) => {
   let requestedBucket = ''
   let requestedSource: string | null = null
+  const counters = { stored_jobs: 3, partial_jobs: 2, failed_jobs: 1, stored_files: 7, stored_bytes: 6291456 }
+  await page.route('**/api/admin/downloader/stats/sources?*', route => {
+    const query = new URL(route.request().url()).searchParams
+    expect(query.get('bucket')).toBeNull()
+    const data = query.get('channel') === 'instagram' ? [] : [{ channel: 'youtube', totals: { jobs: 6, ...counters } }]
+    return route.fulfill({ json: { success: true, data } })
+  })
   await page.route('**/api/admin/downloader/stats/series?*', route => {
     const request = route.request()
     const query = new URL(request.url()).searchParams
@@ -141,14 +154,13 @@ test('loads the download statistics envelope, charts and source filter', async (
     requestedSource = query.get('channel')
     const step = requestedBucket === 'hour' ? 3_600_000 : 86_400_000
     const stamp = new Date(Math.floor(Date.parse(query.get('to_at') ?? '') / step) * step).toISOString()
-    const counters = { stored_jobs: 3, partial_jobs: 2, failed_jobs: 1, stored_files: 7, stored_bytes: 6291456 }
     const empty = requestedSource === 'instagram'
     return route.fulfill({ json: {
       success: true,
       data: empty ? [] : [{ bucket_at: stamp, channel: 'youtube', ...counters }],
-      meta: { bucket: requestedBucket, channel: requestedSource, totals: empty
-        ? { jobs: 0, stored_jobs: 0, partial_jobs: 0, failed_jobs: 0, stored_files: 0, stored_bytes: 0 }
-        : { jobs: 6, ...counters } },
+      meta: { bucket: requestedBucket, channel: requestedSource,
+        totals: empty ? noActivity : { jobs: 6, ...counters },
+      },
     } })
   })
 
@@ -156,14 +168,29 @@ test('loads the download statistics envelope, charts and source filter', async (
   await expect(page.getByRole('navigation').getByRole('link', { name: 'Stats' })).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('heading', { name: 'Download statistics' })).toBeVisible()
   await expect(page.locator('.stats-metrics dd').first()).toHaveText('6')
-  await expect(page.getByRole('figure', { name: 'Results over time' })).toBeVisible()
-  await expect(page.getByRole('figure', { name: 'Volume over time' })).toBeVisible()
-  await expect(page.getByRole('row', { name: /YouTube/ })).toContainText('6 MiB')
+  const trend = page.getByRole('figure', { name: 'Results over time' })
+  await expect(trend).toBeVisible()
+  await expect(trend.locator('polyline')).toHaveCount(3)
+  await expect(trend.locator('polyline').first()).toHaveAttribute('points', /[0-9],[0-9].* /)
+  const selected = trend.locator('.trend-bucket[tabindex="0"]')
+  await selected.focus()
+  await selected.press('Home')
+  await expect(trend.getByRole('status')).toContainText('No results recorded at this time.')
+  await selected.press('End')
+  await expect(trend.getByRole('status')).toContainText('Stored')
+  await trend.getByRole('button', { name: 'Volume', exact: true }).click()
+  const volume = page.getByRole('figure', { name: 'Volume over time' })
+  await expect(volume.getByRole('status')).toContainText('6 MiB')
+  await expect(volume.locator('polyline')).toHaveCount(1)
+  const youtube = page.getByRole('row', { name: /YouTube/ })
+  await expect(youtube).toContainText('6 MiB')
+  await expect(youtube.locator('[data-channel="youtube"] svg')).toBeVisible()
   expect(requestedBucket).toBe('day')
   await page.getByRole('combobox', { name: 'Time range' }).click()
   await page.getByRole('option', { name: 'Last 24 hours' }).click()
   await expect.poll(() => requestedBucket).toBe('hour')
   await page.getByRole('combobox', { name: 'Source' }).click()
+  await expect(page.getByRole('option', { name: 'Instagram' }).locator('[data-channel="instagram"] svg')).toBeVisible()
   await page.getByRole('option', { name: 'Instagram' }).click()
   await expect(page.getByText('No completed jobs were recorded in this range.')).toBeVisible()
   expect(requestedSource).toBe('instagram')
@@ -174,14 +201,56 @@ test('loads the download statistics envelope, charts and source filter', async (
 test('keeps statistics filters and totals compact in Persian', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 })
   await page.route('**/api/admin/downloader/stats/series?*', route => route.fulfill({
-    json: { success: true, data: [], meta: { totals: {
-      jobs: 0, stored_jobs: 0, partial_jobs: 0, failed_jobs: 0, stored_files: 0, stored_bytes: 0,
-    } } },
+    json: { success: true, data: [], meta: { totals: noActivity } },
   }))
+  await page.route('**/api/admin/downloader/stats/sources?*', route => route.fulfill({ json: noSources }))
   await signIn(page, '/#/stats', 'fa')
   await expect(page.getByRole('heading', { name: 'آمار دانلود' })).toBeVisible()
   await expect(page.getByText('در این بازه نتیجه‌ای برای دانلود ثبت نشده است.')).toBeVisible()
   const selector = page.getByRole('combobox', { name: 'بازهٔ زمانی' })
   expect((await selector.boundingBox())?.height).toBeLessThanOrEqual(36)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+})
+
+test('shows download activity even without Telegram deliveries and keeps identifiers intact', async ({ page }) => {
+  await page.route('**/api/admin/bot-users?*', route => route.fulfill({
+    json: { success: true, data: [firstUser], meta: pageMeta(41, 3, true) },
+  }))
+  await page.route('**/api/admin/bot-users/stats', route => route.fulfill({
+    json: { success: true, data: [] },
+  }))
+  await page.route('**/api/admin/bot-users/totals/batch?*', route => route.fulfill({
+    json: { success: true, data: [{ profile_id: firstUser.id, download_count: 0, download_bytes: 0 }] },
+  }))
+  const counters = { stored_jobs: 3, partial_jobs: 1, failed_jobs: 2, stored_files: 4, stored_bytes: 1048576 }
+  await page.route('**/api/admin/downloader/stats/sources?*', route => route.fulfill({
+    json: { success: true, data: [{ channel: 'youtube', totals: { jobs: 6, ...counters } }] },
+  }))
+  await page.route('**/api/admin/downloader/stats/series?*', route => {
+    const query = new URL(route.request().url()).searchParams
+    if (query.get('bucket') === 'hour') return route.fulfill({ status: 503, json: { success: false } })
+    expect(query.get('bucket')).toBe('day')
+    const stamp = new Date(Math.floor(Date.parse(query.get('to_at') ?? '') / 86_400_000) * 86_400_000).toISOString()
+    return route.fulfill({ json: {
+      success: true, data: [{ bucket_at: stamp, channel: 'youtube', ...counters }],
+      meta: { totals: { jobs: 6, ...counters } },
+    } })
+  })
+
+  await signIn(page)
+  await expect(page.getByRole('figure', { name: 'Results over time' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Top sources' })).toContainText('YouTube')
+  await expect(page.getByRole('region', { name: 'Top sources' }).locator('.channel-mark[data-channel="youtube"] svg')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Telegram deliveries' })).toContainText('No confirmed downloads yet.')
+  await page.getByRole('combobox', { name: 'Time range' }).click()
+  await page.getByRole('option', { name: 'Last 24 hours' }).click()
+  await expect(page.getByRole('alert')).toContainText('Statistics could not be loaded.')
+  await expect(page.getByRole('region', { name: 'Top sources' })).toContainText('YouTube')
+  await page.getByRole('link', { name: 'Users', exact: true }).click()
+  const user = page.getByRole('row', { name: /Ava Azadi/ })
+  await expect(user.getByRole('cell', { name: '413215621', exact: true })).toBeVisible()
+  await expect(user).not.toContainText('413,215,621')
+  await page.setViewportSize({ width: 360, height: 800 })
+  await expect(user.getByText('413215621', { exact: true }).filter({ visible: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
 })

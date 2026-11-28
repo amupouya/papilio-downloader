@@ -60,7 +60,7 @@ function restoreDialogFocus() {
     <WorkspaceNavigation :locale="locale" :section="route.section" :operator-name="operatorName"
       :logging-out="loggingOut" @logout="emit('logout')" />
     <div class="workspace-content">
-      <OverviewView v-if="route.section === 'overview'" :locale="locale" :users="usersGateway" />
+      <OverviewView v-if="route.section === 'overview'" :locale="locale" :users="usersGateway" :downloads="downloadStatsGateway" />
       <UsersView v-else-if="route.section === 'users'" :locale="locale" :gateway="usersGateway" />
       <DownloadsView v-else-if="route.section === 'downloads'" :key="route.profileId ?? 'downloads'"
         :locale="locale" :gateway="downloadsGateway" :users="usersGateway" :profile-id="route.profileId" />

@@ -28,6 +28,9 @@
   --primary: #2458ad;
   --primary-hover: #1b488f;
   --shadow: 0 12px 36px #21364812;
+  --trend-stored: #16836b;
+  --trend-partial: #ad701f;
+  --trend-failed: #bc4a67;
   --control-radius: 7px;
   --control-size: 2.125rem;
   --button-size: 2rem;
@@ -58,6 +61,9 @@
   --primary: #3e6ec2;
   --primary-hover: #315fae;
   --shadow: 0 12px 36px #06102070;
+  --trend-stored: #58bfa3;
+  --trend-partial: #dfad64;
+  --trend-failed: #f0819b;
 }
 
 * { box-sizing: border-box; }
