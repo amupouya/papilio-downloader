@@ -15,7 +15,7 @@ def require_complete_playlist(
 ) -> None:
     if (
         not playlist_id
-        or not 0 < members <= 100
+        or members <= 0
         or next_page is not None
         or any(
             value != members for value in (total, count) if value is not None

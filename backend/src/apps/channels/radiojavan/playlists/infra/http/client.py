@@ -34,8 +34,13 @@ class RadioJavanPlaylistCatalogue:
     ) -> MediaCollection:
         try:
             if api_key is None:
+                operation = (
+                    "video_playlist_with_items"
+                    if kind == "video"
+                    else "mp3_playlist"
+                )
                 body = await self.http.read(
-                    public_catalogue_url(f"{kind}_playlist", identity)
+                    public_catalogue_url(operation, identity)
                 )
                 data = self._public.validate_json(body)
                 if isinstance(data, tuple):
@@ -43,10 +48,13 @@ class RadioJavanPlaylistCatalogue:
                         id=identity, items=data, total=len(data), next=None
                     )
                 else:
+                    if data.id is not None and str(data.id) != identity:
+                        raise MediaSourceError("invalid_radiojavan_playlist")
                     record = RadioPlaylist(
                         id=identity,
                         items=data.items,
                         total=data.total,
+                        count=data.count,
                         next=data.next,
                     )
             else:

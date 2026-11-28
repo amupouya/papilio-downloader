@@ -61,7 +61,10 @@ async def test_playlist_resolves_items_in_order_with_one_provider_call(
     assert calls == ["/api/p/mp3_playlist_with_items"]
 
 
-async def test_public_playlist_preserves_media_order_without_a_key() -> None:
+@pytest.mark.parametrize("members", [2, 133])
+async def test_public_playlist_preserves_media_order_without_a_key(
+    members: int,
+) -> None:
     class PublicCatalogue(CatalogueHTTP):
         async def read(
             self,
@@ -74,12 +77,69 @@ async def test_public_playlist_preserves_media_order_without_a_key() -> None:
                 url == "https://www.radiojavan.com/api2/mp3_playlist?id=sample"
             )
             assert not headers or "x-api-key" not in headers
-            return dumps([_TRACK, {**_TRACK, "song": "Second"}]).encode()
+            return dumps(
+                [
+                    {**_TRACK, "id": index, "song": f"Track {index}"}
+                    for index in range(1, members + 1)
+                ]
+            ).encode()
 
     http = PublicCatalogue.__new__(PublicCatalogue)
     service = RadioJavanPlaylists(RadioJavanPlaylistCatalogue(http))
     result = await service.playlist("sample")
-    assert [asset.title for asset in result.items] == ["First", "Second"]
+    assert [asset.title for asset in result.items] == [
+        f"Track {index}" for index in range(1, members + 1)
+    ]
     assert all(
         a.manifest is None and a.metadata.views == 123 for a in result.items
     )
+
+
+@pytest.mark.parametrize("count", [250, 251])
+async def test_public_video_playlist_reads_the_member_feed(count: int) -> None:
+    class PublicCatalogue(CatalogueHTTP):
+        async def read(
+            self,
+            url: str,
+            *,
+            headers: Mapping[str, str] | None = None,
+            max_bytes: int = 4 * 1024 * 1024,
+        ) -> bytes:
+            assert url == (
+                "https://www.radiojavan.com/api2/"
+                "video_playlist_with_items?id=sample"
+            )
+            assert headers is None
+            return dumps(
+                {
+                    "id": "sample",
+                    "count": count,
+                    "items_count": 250,
+                    "items": [
+                        {
+                            "id": index,
+                            "title": f"Video {index}",
+                            "link": f"https://media.radiojavan.com/{index}.mp4",
+                        }
+                        for index in range(250)
+                        if index
+                    ]
+                    + [
+                        {
+                            "id": 250,
+                            "link": "https://media.radiojavan.com/250.mp4",
+                        }
+                    ],
+                }
+            ).encode()
+
+    http = PublicCatalogue.__new__(PublicCatalogue)
+    service = RadioJavanPlaylists(RadioJavanPlaylistCatalogue(http))
+    if count == 250:
+        result = await service.video_playlist("sample")
+        assert [asset.metadata.source_id for asset in result.items] == [
+            str(index) for index in range(1, 251)
+        ]
+    else:
+        with pytest.raises(MediaSourceError, match="incomplete_radiojavan"):
+            await service.video_playlist("sample")

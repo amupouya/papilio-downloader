@@ -12,10 +12,14 @@ class RadioPlaylist(BaseModel):
 
 
 class PublicPlaylist(BaseModel):
+    id: str | int | None = None
     items: tuple[RadioMedia, ...] = Field(
         validation_alias=AliasChoices("mp3s", "videos", "items")
     )
     total: NonNegativeInt = Field(
-        validation_alias=AliasChoices("total_count", "total", "count")
+        validation_alias=AliasChoices(
+            "total_count", "total", "items_count", "count"
+        )
     )
+    count: NonNegativeInt | None = None
     next: str | None = Field(None, repr=False)
