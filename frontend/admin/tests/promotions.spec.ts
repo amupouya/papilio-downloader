@@ -158,3 +158,31 @@ test('registers by username and saves an uploaded banner without a URL field', a
   expect(saved?.banner_url).toBeNull()
   expect(uploads).toBe(1)
 })
+
+test('loads observed membership history and keeps an unknown status distinct from leaving', async ({ page }) => {
+  const at = '2026-11-27T10:00:00Z'
+  const membership = `**${feature}/${channel.id}/memberships`
+  await page.route(`**${feature}/${channel.id}`, route => route.fulfill({ json: { success: true, data: channel } }))
+  await page.route('**' + feature + '?*', route => route.fulfill({
+    json: { success: true, data: [channel], meta: { total_items: 1, total_pages: 1, has_prev: false, has_next: false } },
+  }))
+  await page.route(membership + '?*', route => {
+    const id = new URL(route.request().url()).searchParams.get('telegram_user_id')
+    const rows = id === '123456702' ? [] : [{ id: 513, update_id: 178, telegram_user_id: 123456701, is_member: false, observed_at: at }]
+    return route.fulfill({ json: { success: true, data: rows, meta: { total_items: rows.length, total_pages: rows.length, has_prev: false, has_next: false } } })
+  })
+  await page.route(membership + '/123456701', route => route.fulfill({
+    json: { success: true, data: { telegram_user_id: 123456701, is_member: false, observed_at: at } },
+  }))
+  await page.route(membership + '/123456702', route => route.fulfill({ status: 404, json: { success: false } }))
+  const { dialog } = await openChannels(page)
+  await dialog.getByRole('button', { name: 'Memberships', exact: true }).click()
+  await expect(dialog.getByRole('button', { name: 'Copy channel chat ID' })).toBeVisible()
+  await dialog.getByLabel('Telegram user ID').fill('123456701')
+  await dialog.getByRole('button', { name: 'Look up' }).click()
+  await expect(dialog.getByText(/Latest observed status.*Not a member/)).toBeVisible()
+  await dialog.getByLabel('Telegram user ID').fill('123456702')
+  await dialog.getByRole('button', { name: 'Look up' }).click()
+  await expect(dialog.getByText('No status has been recorded for this user.')).toBeVisible()
+  await expect(dialog.getByText('No membership changes recorded.')).toBeVisible()
+})

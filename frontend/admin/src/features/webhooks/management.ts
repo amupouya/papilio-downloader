@@ -1,6 +1,6 @@
 import { computed, onScopeDispose, ref, shallowRef } from 'vue'
 import { AdminHttpError } from '../../shared/http/admin'
-import type { WebhookChange, WebhookGateway, WebhookObservation } from './contracts'
+import type { ExternalWebhook, WebhookChange, WebhookGateway, WebhookObservation } from './contracts'
 import type { PendingWebhook, WebhookNotice, WebhookTracking } from './tracking'
 
 type Issue = 'loadFailed' | 'forbidden' | 'missingBot' | 'rejected' | 'invalid' | 'unconfirmed' | 'changeUnavailable' | 'changePending'
@@ -84,6 +84,7 @@ export function useWebhookManagement(botId: number, gateway: WebhookGateway, tra
   return {
     observation, issue, notice, pending, reading, writing, refresh,
     save: (baseUrl: string) => change(() => gateway.registerInbox(botId, baseUrl), 'saved'),
+    saveExternal: (input: ExternalWebhook) => change(() => gateway.registerExternal(botId, input), 'saved'),
     remove: () => change(() => gateway.remove(botId), 'removed'),
   }
 }

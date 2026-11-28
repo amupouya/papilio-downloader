@@ -1,5 +1,6 @@
 import { AdminHttpError, isRecord } from '../../shared/http/admin'
 import type { AdminRequest } from '../../shared/http/admin'
+import { isCount, isDate, isId, pageQuery, readPage } from '../../shared/http/pages'
 import type { PromotionChannel, PromotionGateway } from './contracts'
 
 const path = (botId: number) => `/telegram/bots/${botId}/promotions` as const
@@ -10,11 +11,28 @@ function readChannel(data: unknown): PromotionChannel {
     || typeof data.username !== 'string' || !/^[a-z][a-z0-9_]{0,31}$/i.test(data.username)
     || typeof data.title !== 'string' || typeof data.active !== 'boolean'
     || (data.banner_url !== null && typeof data.banner_url !== 'string')) throw new AdminHttpError(502)
-  return { id: data.id, username: data.username, title: data.title, active: data.active, banner: data.banner_url }
+  const chatId = typeof data.chat_id === 'number' && Number.isSafeInteger(data.chat_id) ? data.chat_id : null
+  return { id: data.id, username: data.username, title: data.title, active: data.active, banner: data.banner_url, chatId }
+}
+
+function readMembership(data: unknown) {
+  if (!isRecord(data) || !isId(data.telegram_user_id) || !isDate(data.observed_at) || typeof data.is_member !== 'boolean') throw new AdminHttpError(502)
+  return { userId: data.telegram_user_id, member: data.is_member, at: data.observed_at }
+}
+
+function readEvent(data: unknown) {
+  if (!isRecord(data) || !isId(data.id) || !isCount(data.update_id)) throw new AdminHttpError(502)
+  return { ...readMembership(data), id: data.id, updateId: data.update_id }
 }
 
 export function createPromotionGateway(request: AdminRequest): PromotionGateway {
   return {
+    async get(botId, id, signal) {
+      const { data } = await request(`${path(botId)}/${id}`, { signal })
+      const channel = readChannel(data)
+      if (channel.id !== id) throw new AdminHttpError(502)
+      return channel
+    },
     async list(botId, page) {
       const query = new URLSearchParams({ page: String(page), per_page: '20' })
       const { data, meta } = await request(`${path(botId)}?${query}`)
@@ -38,6 +56,15 @@ export function createPromotionGateway(request: AdminRequest): PromotionGateway 
         throw new AdminHttpError(502)
       }
       return channel
+    },
+    async memberships(botId, id, userId, page, signal) {
+      const query = pageQuery(page)
+      if (userId) query.set('telegram_user_id', userId)
+      return readPage(await request(`${path(botId)}/${id}/memberships?${query}`, { signal }), readEvent)
+    },
+    async membership(botId, id, userId, signal) {
+      const { data } = await request(`${path(botId)}/${id}/memberships/${encodeURIComponent(userId)}`, { signal })
+      return readMembership(data)
     },
   }
 }

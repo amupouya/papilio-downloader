@@ -1,6 +1,7 @@
 import { AdminHttpError, isRecord } from '../../shared/http/admin'
 import type { AdminRequest, AdminTransport } from '../../shared/http/admin'
-import type { AppearanceContent, AppearanceGateway, ButtonCapability, ButtonSettings, EmojiChoice, EmojiPack } from './contracts'
+import { isId } from '../../shared/http/pages'
+import type { AppearanceContent, AppearanceGateway, ButtonCapability, ButtonSettings, EmojiAsset, EmojiChoice, EmojiPack, EmojiPackChange } from './contracts'
 
 const botPath = (id: number) => `/telegram/bots/${id}` as const
 const buttonPath = (id: number) => `${botPath(id)}/buttons/search` as const
@@ -70,8 +71,33 @@ function replace(body: unknown): RequestInit {
   return { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
 }
 
+function readSettings(data: unknown) {
+  if (!isRecord(data) || typeof data.name !== 'string'
+    || (data.description !== null && typeof data.description !== 'string')
+    || (data.mini_app_url !== null && typeof data.mini_app_url !== 'string')) throw new AdminHttpError(502)
+  return { name: data.name, description: data.description, mini_app_url: data.mini_app_url }
+}
+
+function readPackChange(data: unknown): EmojiPackChange {
+  if (!isRecord(data) || !isId(data.id)) throw new AdminHttpError(502)
+  const status = data.status
+  if (status !== 'queued' && status !== 'running' && status !== 'applied' && status !== 'rejected' && status !== 'unconfirmed') throw new AdminHttpError(502)
+  return { id: data.id, status }
+}
+
+function assetForm(input: EmojiAsset) {
+  const body = new FormData()
+  body.set('file', input.file)
+  body.set('fallback', input.fallback)
+  return body
+}
+
 export function createAppearanceGateway(request: AdminRequest, preview: AdminTransport<Blob>): AppearanceGateway {
   return {
+    settings: id => optional(async () => readSettings((await request(`${botPath(id)}/settings`)).data)),
+    async saveSettings(id, input) {
+      return readSettings((await request(`${botPath(id)}/settings`, replace(input))).data)
+    },
     content: id => optional(async () => readContent((await request(`${botPath(id)}/content`)).data)),
     async saveContent(id, input) {
       return readContent((await request(`${botPath(id)}/content`, replace(input))).data)
@@ -95,6 +121,24 @@ export function createAppearanceGateway(request: AdminRequest, preview: AdminTra
     },
     async emojiPack(id, name) {
       return readPack((await request(packPath(id, name))).data)
+    },
+    async createPack(id, input, signal) {
+      const body = assetForm(input)
+      body.set('name', input.name)
+      body.set('title', input.title)
+      body.set('kind', input.kind)
+      const { data } = await request(`${botPath(id)}/emoji/sets`, { method: 'POST', body, signal })
+      return readPackChange(data)
+    },
+    async addPackItem(id, name, input, signal) {
+      const { data } = await request(`${packPath(id, name)}/items`, { method: 'POST', body: assetForm(input), signal })
+      return readPackChange(data)
+    },
+    async packChange(id, changeId, signal) {
+      const { data } = await request(`${botPath(id)}/emoji/changes/${changeId}`, { signal })
+      const record = readPackChange(data)
+      if (record.id !== changeId) throw new AdminHttpError(502)
+      return record
     },
     customPreview: (id, emojiId, signal) => preview(
       `${botPath(id)}/emoji/custom/${encodeURIComponent(emojiId)}/preview`, { signal },

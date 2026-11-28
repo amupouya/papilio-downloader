@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
-import { PhArrowsClockwise, PhBroadcast, PhImage, PhPause, PhPlay, PhPlus, PhX } from '@phosphor-icons/vue'
+import { PhArrowsClockwise, PhBroadcast, PhImage, PhPause, PhPlay, PhPlus, PhUsers, PhX } from '@phosphor-icons/vue'
 import type { Locale } from '../../shared/preferences'
+import CopyValue from '../../shared/ui/CopyValue.vue'
 import UiButton from '../../shared/ui/UiButton.vue'
 import UiTextField from '../../shared/ui/UiTextField.vue'
 import BotImageField from '../bot-images/BotImageField.vue'
@@ -12,6 +13,7 @@ import { botImageCopy } from '../bot-images/locales'
 import { usePromotionChannels } from './channels'
 import type { PromotionChannel, PromotionGateway } from './contracts'
 import { promotionCopy } from './locales'
+import MembershipHistory from './MembershipHistory.vue'
 import './promotions.css'
 
 const props = defineProps<{
@@ -32,6 +34,7 @@ const registering = ref(false)
 const username = ref('')
 const invalidUsername = ref(false)
 const bannerFor = ref<PromotionChannel>()
+const historyFor = ref<PromotionChannel>()
 const brokenImage = ref(false)
 const notice = ref<'registered' | 'bannerSaved'>()
 const busy = computed(() => channelBusy.value || uploading.value)
@@ -154,11 +157,15 @@ async function submitBanner() {
               <div class="promotion-identity">
                 <strong><bdi>{{ channel.title }}</bdi></strong>
                 <bdi class="promotion-muted" dir="ltr">@{{ channel.username }}</bdi>
+                <CopyValue :value="channel.id" :locale="locale" :label="locale === 'fa' ? 'کپی شناسهٔ چنل' : 'Copy promotion ID'" />
               </div>
               <span class="promotion-status" :data-active="channel.active" aria-live="polite">
                 {{ channel.active ? copy.required : copy.paused }}
               </span>
               <div class="promotion-actions promotion-row-actions">
+                <UiButton variant="secondary" :disabled="busy || editing" :aria-expanded="historyFor?.id === channel.id" @click="historyFor = historyFor?.id === channel.id ? undefined : channel">
+                  <template #icon><PhUsers :size="15" aria-hidden="true" /></template>{{ locale === 'fa' ? 'عضویت‌ها' : 'Memberships' }}
+                </UiButton>
                 <UiButton variant="secondary" :disabled="busy || editing || needsRefresh" @click="editBanner(channel)">
                   <template #icon><PhImage :size="15" aria-hidden="true" /></template>{{ copy.editBanner }}
                 </UiButton>
@@ -180,6 +187,7 @@ async function submitBanner() {
             </div>
           </footer>
         </div>
+        <MembershipHistory v-if="historyFor" :key="historyFor.id" :bot-id="botId" :channel="historyFor" :locale="locale" :gateway="gateway" @close="historyFor = undefined" />
       </DialogContent>
     </DialogPortal>
   </DialogRoot>

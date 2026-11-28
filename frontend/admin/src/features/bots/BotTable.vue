@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { PhBroadcast, PhLink, PhPaintBrush, PhPaperPlaneTilt } from '@phosphor-icons/vue'
 import type { Locale } from '../../shared/preferences'
+import CopyValue from '../../shared/ui/CopyValue.vue'
 import UiButton from '../../shared/ui/UiButton.vue'
 import type { Bot } from './contracts'
 import type { BotCopy } from './locales'
@@ -56,7 +57,7 @@ function manage(action: 'manageWebhook' | 'manageAppearance' | 'managePromotions
           </td>
           <td class="bot-cell-id" role="cell">
             <span class="bot-mobile-label" aria-hidden="true">{{ copy.telegramId }}</span>
-            <bdi class="bot-id" dir="ltr">{{ bot.telegramId }}</bdi>
+            <CopyValue :value="bot.telegramId" :locale="locale" :label="locale === 'fa' ? 'کپی شناسهٔ بات تلگرام' : 'Copy Telegram bot ID'" />
           </td>
           <td class="bot-cell-status" role="cell"><span class="bot-status" :data-status="status(bot)"><span></span>{{ copy[status(bot)] }}</span></td>
           <td class="bot-cell-time" role="cell">

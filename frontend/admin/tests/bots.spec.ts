@@ -104,7 +104,7 @@ test('registers the first bot only after the API confirms it', async ({ page }) 
   const bot = page.getByRole('row', { name: /Papilio Media/ })
   await expect(bot.getByText('@papilio_media_bot')).toBeVisible()
   await expect(bot.getByText('Connected', { exact: true })).toBeVisible()
-  await expect(page.getByRole('status')).toContainText('Papilio Media')
+  await expect(page.getByRole('status').filter({ hasText: 'Papilio Media' })).toBeVisible()
   expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain('test-token')
 })
 
@@ -415,4 +415,30 @@ test('resumes an accepted webhook change after closing and reopening its dialog'
   expect(submissions).toBe(1)
   applied = true
   await expect(dialog.getByText('Telegram accepted the webhook registration.')).toBeVisible()
+})
+
+test('queues an external webhook on its own route without displaying its secret', async ({ page }) => {
+  let accepted = false
+  const path = `/api/admin/telegram/bots/${storedBot.id}/webhook`
+  await page.route('**' + path, route => {
+    if (route.request().method() === 'PUT') {
+      expect(route.request().postDataJSON()).toEqual({
+        url: 'https://external.example.test/events', secret_token: 'shared-test-secret', allowed_updates: ['message', 'callback_query'],
+      })
+      accepted = true
+      return route.fulfill({ status: 202, json: { success: true, data: { id: 373, status: 'queued' } } })
+    }
+    return route.fulfill({ json: { success: true, data: accepted ? registeredWebhook : noWebhook } })
+  })
+  await page.route('**' + path + '/changes/373', route => route.fulfill({ json: { success: true, data: { id: 373, status: 'applied' } } }))
+  const { dialog } = await showWebhook(page)
+  await dialog.getByRole('checkbox', { name: 'External destination' }).check()
+  await dialog.getByLabel('Full webhook URL').fill('https://external.example.test/events')
+  const key = dialog.getByLabel('Webhook shared secret')
+  await expect(key).toHaveAttribute('type', 'password')
+  await key.fill('shared-test-secret')
+  await dialog.getByRole('button', { name: 'Register webhook', exact: true }).click()
+  await expect(dialog.getByText('Registered', { exact: true })).toBeVisible()
+  expect(accepted).toBe(true)
+  await expect(dialog).not.toContainText('shared-test-secret')
 })

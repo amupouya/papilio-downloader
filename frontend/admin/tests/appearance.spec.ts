@@ -457,3 +457,40 @@ test('shows a file picker without an HTTPS field in Persian', async ({ page }) =
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), picker.click()])
   expect(chooser.isMultiple()).toBe(false)
 })
+
+test('updates the mini app settings and tracks an emoji pack without claiming immediate Telegram success', async ({ page }) => {
+  let config = { name: 'Papilio Media', description: null, mini_app_url: null }
+  await page.route(`**${base}/content`, route => route.fulfill({ json: { success: true, data: { texts: {}, images: {} } } }))
+  await page.route(`**${base}/settings`, route => {
+    if (route.request().method() === 'PUT') {
+      config = route.request().postDataJSON()
+      expect(config).toEqual({ name: 'Papilio Media', description: null, mini_app_url: 'https://mini.example.test/' })
+    }
+    return route.fulfill({ json: { success: true, data: config } })
+  })
+  await page.route(`**${base}/emoji/sets`, route => {
+    const form = route.request().postData() ?? ''
+    expect(form).toContain('name="file"')
+    expect(form).toContain('testpack_by_papilio_media_bot')
+    expect(form).toContain('custom_emoji')
+    return route.fulfill({ status: 202, json: { success: true, data: { id: 765, name: 'testpack_by_papilio_media_bot', status: 'queued' } } })
+  })
+  await page.route(`**${base}/emoji/changes/765`, route => route.fulfill({
+    json: { success: true, data: { id: 765, name: 'testpack_by_papilio_media_bot', status: 'applied' } },
+  }))
+  const { dialog } = await openAppearance(page)
+  await dialog.getByRole('tab', { name: 'Profile and mini app' }).click()
+  await dialog.getByLabel('Mini app HTTPS URL').fill('https://mini.example.test/')
+  await dialog.getByRole('button', { name: 'Save settings' }).click()
+  await expect(dialog.getByText('Settings saved.', { exact: true })).toBeVisible()
+  await dialog.getByRole('tab', { name: 'Emoji packs' }).click()
+  await dialog.getByLabel('Telegram pack name').fill('testpack_by_papilio_media_bot')
+  await dialog.getByLabel('Pack title').fill('Admin pack')
+  await dialog.getByLabel('Fallback emoji').fill('🙂')
+  await dialog.getByLabel('PNG or WebP image').setInputFiles({ name: 'image.png', mimeType: 'image/png', buffer: Buffer.from([137, 80, 78, 71]) })
+  await dialog.getByRole('button', { name: 'Submit request' }).click()
+  await expect(dialog.getByText('Queued', { exact: false })).toBeVisible()
+  await expect(dialog.getByText('Applied in Telegram', { exact: false })).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Check status' }).click()
+  await expect(dialog.getByText('Applied in Telegram', { exact: false })).toBeVisible()
+})

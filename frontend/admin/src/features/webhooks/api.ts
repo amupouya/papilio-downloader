@@ -66,6 +66,12 @@ export function createWebhookGateway(request: AdminRequest): WebhookGateway {
       })
       return readAcceptance(response.data)
     },
+    async registerExternal(botId, input) {
+      const response = await request(path(botId), {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
+      })
+      return readAcceptance(response.data)
+    },
     async remove(botId) {
       const response = await request(path(botId), { method: 'DELETE' })
       return readAcceptance(response.data)

@@ -1,0 +1,78 @@
+<script setup lang="ts">
+import { computed, onMounted, ref, shallowRef, watch } from 'vue'
+import { AdminHttpError } from '../../shared/http/admin'
+import type { Locale } from '../../shared/preferences'
+import UiButton from '../../shared/ui/UiButton.vue'
+import UiTextField from '../../shared/ui/UiTextField.vue'
+import type { AppearanceGateway, BotSettings } from './contracts'
+
+const props = defineProps<{ botId: number; botName: string; locale: Locale; gateway: AppearanceGateway }>()
+const emit = defineEmits<{ busy: [active: boolean]; dirty: [active: boolean] }>()
+const copy = computed(() => props.locale === 'fa' ? {
+  name: 'نام نمایشی', description: 'توضیحات', mini: 'نشانی HTTPS مینی‌اپ', save: 'ذخیرهٔ تنظیمات',
+  loading: 'در حال دریافت…', invalid: 'نام را بررسی کن و برای مینی‌اپ نشانی HTTPS وارد کن.',
+  unavailable: 'تنظیمات تأیید نشد. بازخوانی کن.', forbidden: 'دسترسی تنظیمات بات را نداری.', saved: 'تنظیمات ذخیره شد.',
+} : {
+  name: 'Display name', description: 'Description', mini: 'Mini app HTTPS URL', save: 'Save settings',
+  loading: 'Loading…', invalid: 'Check the display name and use an HTTPS URL for the mini app.',
+  unavailable: 'Settings could not be confirmed. Reload and check them.', forbidden: 'You do not have access to bot settings.', saved: 'Settings saved.',
+})
+const saved = shallowRef<BotSettings>()
+const name = ref('')
+const description = ref('')
+const url = ref('')
+const issue = ref<'forbidden' | 'invalid' | 'unavailable'>()
+const busy = ref(false)
+const confirmed = ref(false)
+const draft = computed(() => ({ name: name.value.trim(), description: description.value.trim() || null, mini_app_url: url.value.trim() || null }))
+const dirty = computed(() => !!saved.value && (draft.value.name !== saved.value.name || draft.value.description !== saved.value.description || draft.value.mini_app_url !== saved.value.mini_app_url))
+watch(dirty, value => emit('dirty', value))
+watch(busy, value => emit('busy', value))
+function apply(record: BotSettings) {
+  saved.value = record
+  name.value = record.name
+  description.value = record.description ?? ''
+  url.value = record.mini_app_url ?? ''
+}
+function handle(error: unknown) {
+  const status = error instanceof AdminHttpError ? error.status : undefined
+  issue.value = status === 403 ? 'forbidden' : status === 422 ? 'invalid' : 'unavailable'
+}
+async function load() {
+  busy.value = true
+  try { apply(await props.gateway.settings(props.botId) ?? { name: props.botName, description: null, mini_app_url: null }) }
+  catch (error) { handle(error) }
+  finally { busy.value = false }
+}
+async function submit() {
+  busy.value = true
+  issue.value = undefined
+  confirmed.value = false
+  try {
+    apply(await props.gateway.saveSettings(props.botId, draft.value))
+    confirmed.value = true
+  } catch (error) { handle(error) }
+  finally { busy.value = false }
+}
+onMounted(load)
+</script>
+
+<template>
+  <div class="bot-settings-panel">
+    <p v-if="busy && !saved" role="status" class="panel-muted">{{ copy.loading }}</p>
+    <p v-if="issue" role="alert" class="panel-alert">{{ copy[issue] }}</p>
+    <p v-if="confirmed" role="status" class="motion-enter">{{ copy.saved }}</p>
+    <form v-if="saved" class="bot-settings-form" @submit.prevent="submit">
+      <UiTextField id="bot-display-name" v-model="name" :label="copy.name" type="text" autocomplete="off" :disabled="busy" />
+      <UiTextField id="bot-description" v-model="description" :label="copy.description" type="text" autocomplete="off" :disabled="busy" :required="false" />
+      <UiTextField id="bot-mini-app-url" v-model="url" :label="copy.mini" type="url" autocomplete="off" direction="ltr" :disabled="busy" :required="false" />
+      <UiButton type="submit" :busy="busy" :disabled="!dirty">{{ copy.save }}</UiButton>
+    </form>
+  </div>
+</template>
+
+<style scoped>
+.bot-settings-panel, .bot-settings-form { display: grid; gap: .65rem; }
+.bot-settings-panel { padding: .6rem .1rem; }
+.bot-settings-form .ui-button { justify-self: start; }
+</style>

@@ -4,6 +4,7 @@
 .appearance-bot { margin-block-start: .2rem; font-size: .84rem; font-weight: 660; overflow-wrap: anywhere; }
 .appearance-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: .3rem;
   padding: .28rem;
   border: 1px solid var(--line);

@@ -4,12 +4,14 @@ import {
   DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle,
   TabsContent, TabsList, TabsRoot, TabsTrigger,
 } from 'reka-ui'
-import { PhSlidersHorizontal, PhTextAa, PhX } from '@phosphor-icons/vue'
+import { PhSlidersHorizontal, PhSmiley, PhTextAa, PhUserCircle, PhX } from '@phosphor-icons/vue'
 import type { Locale } from '../../shared/preferences'
 import UiButton from '../../shared/ui/UiButton.vue'
 import type { BotImageGateway } from '../bot-images/api'
 import ButtonForm from './ButtonForm.vue'
+import BotSettingsForm from './BotSettingsForm.vue'
 import ContentForm from './ContentForm.vue'
+import EmojiPackManager from './EmojiPackManager.vue'
 import type { AppearanceGateway } from './contracts'
 import { appearanceCopy } from './locales'
 import './appearance.css'
@@ -23,20 +25,29 @@ const heading = useTemplateRef('heading')
 const busy = ref(false)
 const messagesDirty = ref(false)
 const buttonDirty = ref(false)
+const settingsDirty = ref(false)
+const packsDirty = ref(false)
 const confirmDiscard = ref(false)
 const keepEditing = useTemplateRef('keepEditing')
 let previousFocus: HTMLElement | undefined
-const panel = ref<'messages' | 'button'>('messages')
+const panel = ref<'messages' | 'button' | 'settings' | 'packs'>('messages')
 const openedButtons = ref(false)
-watch(panel, value => { if (value === 'button') openedButtons.value = true })
-watch([messagesDirty, buttonDirty], ([messages, button]) => {
-  if (!messages && !button) confirmDiscard.value = false
+const openedSettings = ref(false)
+const openedPacks = ref(false)
+const dirty = computed(() => messagesDirty.value || buttonDirty.value || settingsDirty.value || packsDirty.value)
+watch(panel, value => {
+  if (value === 'button') openedButtons.value = true
+  if (value === 'settings') openedSettings.value = true
+  if (value === 'packs') openedPacks.value = true
+})
+watch(dirty, value => {
+  if (!value) confirmDiscard.value = false
 })
 
 async function requestClose(open: boolean) {
   if (open || busy.value) return
   if (confirmDiscard.value) return resumeEditing()
-  if (!messagesDirty.value && !buttonDirty.value) {
+  if (!dirty.value) {
     emit('close')
     return
   }
@@ -93,6 +104,12 @@ function restoreFocus(event: Event) {
             <TabsTrigger class="appearance-tab" value="button" :disabled="busy">
               <PhSlidersHorizontal :size="18" aria-hidden="true" />{{ copy.searchButton }}
             </TabsTrigger>
+            <TabsTrigger class="appearance-tab" value="settings" :disabled="busy">
+              <PhUserCircle :size="17" aria-hidden="true" />{{ locale === 'fa' ? 'پروفایل و مینی‌اپ' : 'Profile and mini app' }}
+            </TabsTrigger>
+            <TabsTrigger class="appearance-tab" value="packs" :disabled="busy">
+              <PhSmiley :size="17" aria-hidden="true" />{{ locale === 'fa' ? 'بسته‌های ایموجی' : 'Emoji packs' }}
+            </TabsTrigger>
           </TabsList>
           <TabsContent value="messages" class="appearance-panel">
             <ContentForm :bot-id="botId" :bot-name="botName" :gateway="gateway" :image-gateway="imageGateway" :copy="copy" :locale="locale"
@@ -103,6 +120,14 @@ function restoreFocus(event: Event) {
             <ButtonForm v-if="openedButtons" :bot-id="botId" :gateway="gateway" :copy="copy" :locale="locale"
               @busy="busy = $event" @dirty="buttonDirty = $event"
             />
+          </TabsContent>
+          <TabsContent value="settings" class="appearance-panel">
+            <BotSettingsForm v-if="openedSettings" :bot-id="botId" :bot-name="botName" :gateway="gateway" :locale="locale"
+              @busy="busy = $event" @dirty="settingsDirty = $event" />
+          </TabsContent>
+          <TabsContent value="packs" class="appearance-panel">
+            <EmojiPackManager v-if="openedPacks" :bot-id="botId" :gateway="gateway" :locale="locale"
+              @busy="busy = $event" @dirty="packsDirty = $event" />
           </TabsContent>
         </TabsRoot>
       </DialogContent>

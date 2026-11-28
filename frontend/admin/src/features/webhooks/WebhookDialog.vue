@@ -4,6 +4,7 @@ import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRo
 import { PhArrowsClockwise, PhPencilSimple, PhTrash, PhX } from '@phosphor-icons/vue'
 import type { Locale } from '../../shared/preferences'
 import UiButton from '../../shared/ui/UiButton.vue'
+import CopyValue from '../../shared/ui/CopyValue.vue'
 import UiTextField from '../../shared/ui/UiTextField.vue'
 import type { WebhookGateway } from './contracts'
 import { webhookCopy } from './locales'
@@ -22,9 +23,19 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ close: []; restoreFocus: [] }>()
 const copy = computed(() => webhookCopy[props.locale])
-const { observation, issue, notice, pending, reading, writing, refresh, save, remove } =
+const { observation, issue, notice, pending, reading, writing, refresh, save, saveExternal, remove } =
   useWebhookManagement(props.botId, props.gateway, props.tracking)
+const externalCopy = computed(() => props.locale === 'fa' ? {
+  mode: 'مقصد خارجی', url: 'نشانی کامل وب‌هوک', key: 'رمز مشترک وب‌هوک', updates: 'نوع به‌روزرسانی (جداشده با ویرگول)',
+  invalid: 'نشانی HTTPS، رمز و دست‌کم یک نوع به‌روزرسانی معتبر وارد کن.', operation: 'کپی شناسهٔ عملیات',
+} : {
+  mode: 'External destination', url: 'Full webhook URL', key: 'Webhook shared secret', updates: 'Allowed update types (comma-separated)',
+  invalid: 'Enter an HTTPS URL, a valid secret, and at least one update type.', operation: 'Copy operation ID',
+})
 const baseUrl = ref('')
+const external = ref(false)
+const secret = ref('')
+const allowed = ref('message, callback_query')
 const invalid = ref(false)
 const editing = ref<'replace' | 'remove' | null>(null)
 const field = useTemplateRef('field')
@@ -63,9 +74,17 @@ function isPlainHttps(address: string) {
 
 async function submit() {
   const address = baseUrl.value.trim()
-  invalid.value = !isPlainHttps(address)
-  if (invalid.value) field.value?.focus()
-  else if (await save(address)) {
+  const updates = allowed.value.split(/[\s,،]+/).filter(Boolean)
+  invalid.value = !isPlainHttps(address) || (external.value && (!/^[A-Za-z0-9_-]{1,256}$/.test(secret.value) || !updates.length))
+  if (invalid.value) {
+    field.value?.focus()
+    return
+  }
+  const finished = external.value
+    ? await saveExternal({ url: address, secret_token: secret.value, allowed_updates: updates })
+    : await save(address)
+  secret.value = ''
+  if (finished) {
     baseUrl.value = ''
     editing.value = null
     heading.value?.focus()
@@ -88,6 +107,7 @@ async function cancelEdit() {
   const previous = editing.value
   editing.value = null
   baseUrl.value = ''
+  secret.value = ''
   invalid.value = false
   await nextTick()
   const trigger = previous === 'replace' ? replaceTrigger : removeTrigger
@@ -118,7 +138,7 @@ async function finishRemoval() {
         </header>
 
         <p v-if="notice" class="webhook-notice" role="status">{{ copy[notice] }}</p>
-        <p v-if="pending" class="webhook-muted" role="status">{{ copy.queuedChange }}</p>
+        <p v-if="pending" class="webhook-muted" role="status">{{ copy.queuedChange }} <CopyValue :value="pending.id" :locale="locale" :label="externalCopy.operation" /></p>
         <p v-if="issue" class="webhook-alert" role="alert">{{ copy[issue] }}</p>
         <div class="webhook-summary" :aria-busy="reading">
           <div class="webhook-summary-head">
@@ -142,11 +162,17 @@ async function finishRemoval() {
           </UiButton>
         </div>
         <form v-if="observation && !pending && (!observation.registered || editing === 'replace')" class="webhook-form motion-enter" novalidate @submit.prevent="submit">
+          <label class="webhook-external"><input v-model="external" type="checkbox" :disabled="writing || reading" @change="invalid = false; secret = ''" /> {{ externalCopy.mode }}</label>
           <UiTextField
             id="webhook-base-url" ref="field" v-model="baseUrl" type="url" direction="ltr" autocomplete="off"
-            :label="copy.baseUrl" :hint="copy.baseUrlHint" :error="invalid ? copy.formatError : undefined"
+            :label="external ? externalCopy.url : copy.baseUrl" :hint="external ? undefined : copy.baseUrlHint"
+            :error="invalid ? external ? externalCopy.invalid : copy.formatError : undefined"
             :disabled="writing || reading" @update:model-value="invalid = false"
           />
+          <template v-if="external">
+            <UiTextField id="webhook-external-key" v-model="secret" type="password" autocomplete="off" direction="ltr" :label="externalCopy.key" :disabled="writing || reading" />
+            <UiTextField id="webhook-external-updates" v-model="allowed" type="text" autocomplete="off" direction="ltr" :label="externalCopy.updates" :disabled="writing || reading" />
+          </template>
           <div class="webhook-actions">
             <UiButton v-if="editing === 'replace'" variant="secondary" :disabled="writing || reading" @click="cancelEdit">{{ copy.cancel }}</UiButton>
             <UiButton type="submit" :busy="writing" :disabled="reading">
@@ -165,3 +191,8 @@ async function finishRemoval() {
     </DialogPortal>
   </DialogRoot>
 </template>
+
+<style scoped>
+.webhook-external { font-size: .8rem; color: var(--muted); display: inline-flex; align-items: center; gap: .3rem; }
+.webhook-external input { accent-color: var(--accent); }
+</style>
