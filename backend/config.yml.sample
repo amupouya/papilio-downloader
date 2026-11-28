@@ -54,6 +54,11 @@ storage:
 # Optional HTTPS resolver for public TikTok links. No cookies are sent.
 # tiktok_resolver_url: https://www.tikwm.com/api/
 
+# Limits for short-link expansion and redirects found by a download source.
+# download_routing:
+#   opaque_redirects: 5
+#   source_redirects: 5
+
 # Enable the links event producer with a JetStream-enabled NATS server.
 # nats:
 #   servers: [nats://127.0.0.1:4222]

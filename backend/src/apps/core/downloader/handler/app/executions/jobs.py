@@ -65,7 +65,7 @@ class DownloadJobExecution:
         *,
         records: IDownloadJobRecords = Inject(),
         stats: IDownloadStatsRecorder = Inject(),
-    ) -> None:
+    ) -> bool:
         """Commit the worker's outcome and its statistics together.
 
         Args:
@@ -74,18 +74,17 @@ class DownloadJobExecution:
             records: Request-owned job repository.
             stats: Recorder using the same transaction.
         Returns:
-            None after both writes.
-        Raises:
-            RuntimeError: The job no longer accepts completion.
+            True after both writes, or False if the job no longer accepts
+            completion. Storage failures and cancellation still propagate.
         """
         observed_at = await records.finish(download_id, completion)
-        if observed_at is None:
-            raise RuntimeError("Download is no longer claimed")
-        measurements = DownloadMeasurements(
-            channel=completion.channel,
-            stored_files=completion.stored_files,
-            stored_bytes=completion.stored_bytes,
-        )
-        await stats.record(
-            download_id, observed_at, completion.status, measurements
-        )
+        if observed_at is not None:
+            measurements = DownloadMeasurements(
+                channel=completion.channel,
+                stored_files=completion.stored_files,
+                stored_bytes=completion.stored_bytes,
+            )
+            await stats.record(
+                download_id, observed_at, completion.status, measurements
+            )
+        return observed_at is not None

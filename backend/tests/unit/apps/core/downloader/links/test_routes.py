@@ -10,6 +10,7 @@ from src.apps.core.downloader.links.infra.urls.parsers import (
     TextLinkParser,
     URLParser,
 )
+from src.settings.config import DownloadRoutingConfig
 from src.shared.enums.channels import DownloadChannel as Channel
 from src.shared.infra.http.network import PublicURL
 
@@ -26,12 +27,15 @@ class RedirectFixture:
         return self.locations[url]
 
 
-def _queries(redirect: RedirectFixture) -> LinkQueries:
+def _queries(
+    redirect: RedirectFixture, routing: DownloadRoutingConfig | None = None
+) -> LinkQueries:
     return LinkQueries(
         URLParser(PublicURL(), LinkRouter.hosts),
         TextLinkParser(LinkRouter.hosts),
         redirect,
         LinkRouter(),
+        routing if routing is not None else DownloadRoutingConfig(),
     )
 
 
@@ -356,3 +360,14 @@ async def test_redirect_cycle_and_source_mismatch_are_distinct() -> None:
         await links.resolve_final(a)
     with pytest.raises(LinkError, match="unexpected_short_link_destination"):
         await links.resolve_final(source)
+
+
+async def test_stops_before_following_more_than_configured_hops() -> None:
+    source = "https://t.co/a"
+    intermediate = "https://bit.ly/b"
+    redirect = RedirectFixture({source: intermediate})
+    links = _queries(redirect, DownloadRoutingConfig(opaque_redirects=1))
+
+    with pytest.raises(LinkError, match="short_link_redirect_limit"):
+        await links.resolve_final(source)
+    assert redirect.calls == [source]

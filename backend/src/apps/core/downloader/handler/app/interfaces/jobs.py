@@ -116,7 +116,7 @@ class IDownloadJobExecution(Protocol):
         self,
         download_id: int,
         completion: DownloadJobCompletion,
-    ) -> None: ...
+    ) -> bool: ...
 
 
 class IDownloadJobRunner(Protocol):

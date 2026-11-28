@@ -11,16 +11,19 @@ from src.apps.core.downloader.download.domain.results.selections import (
 from src.apps.core.downloader.download.domain.routing import DownloadRouting
 from src.apps.core.downloader.links.app.interfaces.queries import ILinkQueries
 from src.apps.core.downloader.links.domain.results.targets import LinkTarget
+from src.settings.config import DownloadRoutingConfig
 
 
 class DownloadPreparation:
-    _MAX_SOURCE_REDIRECTS = 5
-
     def __init__(
-        self, sources: list[IDownloadSource], links: ILinkQueries
+        self,
+        sources: list[IDownloadSource],
+        links: ILinkQueries,
+        routing: DownloadRoutingConfig,
     ) -> None:
         self.sources = {source.channel: source for source in sources}
         self.links = links
+        self.routing = routing
         if len(self.sources) != len(sources):
             raise ValueError("Multiple download sources for the same channel")
 
@@ -39,7 +42,7 @@ class DownloadPreparation:
             MediaSourceError: The selected source could not resolve the media.
         """
         visited: set[str] = set()
-        for redirects_followed in range(self._MAX_SOURCE_REDIRECTS + 1):
+        for redirects_followed in range(self.routing.source_redirects + 1):
             DownloadRouting.check_operation(target.operation)
             source = self.sources.get(target.channel)
             if source is None:
@@ -56,7 +59,7 @@ class DownloadPreparation:
                     yield item
             if redirect is None:
                 return
-            if redirects_followed == self._MAX_SOURCE_REDIRECTS:
+            if redirects_followed == self.routing.source_redirects:
                 break
             target = await self.links.resolve_final(redirect)
         raise DownloadRouteError("download_redirect_limit")

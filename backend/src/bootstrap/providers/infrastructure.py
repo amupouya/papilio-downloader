@@ -42,7 +42,7 @@ from src.apps.core.downloader.download.infra.channels.youtube import (
 from src.bootstrap.outbox import create_outbox
 from src.bootstrap.providers.public_http import PublicHTTPProvider
 from src.bootstrap.telegram import TelegramDispatcherProvider
-from src.settings.config import DownloaderSettings
+from src.settings.config import DownloaderSettings, DownloadRoutingConfig
 from src.shared.http.interfaces.links import IPublicLinkExpander
 from src.shared.infra.extraction.process import ExtractorProcess
 from src.shared.infra.gallerydl.client import GalleryDL
@@ -62,6 +62,16 @@ class PasswordSettingsProvider(Provider):
         if settings.crypto is None:
             raise ValueError("Configure crypto.password_salt for Access")
         return PasswordHasher(settings.crypto.password_salt)
+
+
+class DownloadRoutingProvider(Provider):
+    def __init__(self, config: DownloadRoutingConfig) -> None:
+        super().__init__()
+        self.config = config
+
+    @provide(scope=Scope.APP)
+    def routing(self) -> DownloadRoutingConfig:
+        return self.config
 
 
 class StorageInfraProvider(Provider):
@@ -151,6 +161,7 @@ def infrastructure_providers(
         raise ValueError("Configure db.dsn for the Access and Storage modules")
     providers: list[Provider] = [
         StorageInfraProvider(),
+        DownloadRoutingProvider(settings.download_routing),
         EventsBrokerProvider(broker),
         PGProvider(settings.db),
         OutboxProvider(),

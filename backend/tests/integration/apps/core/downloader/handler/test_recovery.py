@@ -146,7 +146,8 @@ async def test_scheduler_recovers_interrupted_downloads(
             stored_files=0,
             stored_bytes=0,
         )
-        await jobs.finish(older, completion)
+        assert await jobs.finish(older, completion)
+        assert not await jobs.finish(older, completion)
         async with container() as scope:
             status = await scope.get(IDownloadJobStatus)
             result = await status.find_owned(owner.id, older)

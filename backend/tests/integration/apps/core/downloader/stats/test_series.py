@@ -1,10 +1,13 @@
 from collections.abc import AsyncGenerator
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 
 import pytest
 from dishka import Provider, Scope, provide
 from fastapi import FastAPI
 from httpx import AsyncClient
+from papilio.infra.db.connection import DBConnection
+from papilio.infra.db.uow import PGUnitOfWork
+from sqlalchemy import func, select
 
 from src.apps.core.access.roles.app.interfaces.services import IRoleService
 from src.apps.core.access.roles.domain.dtos.records import RoleCreate
@@ -123,9 +126,15 @@ async def test_records_final_results_once_and_queries_utc_buckets(
             )
         ]
     runner = await container.get(IDownloadJobRunner)
-    for job in jobs:
-        await runner.run(job)
-        await runner.run(job)
+    database = await container.get(DBConnection[PGUnitOfWork])
+    async with database.engine.connect() as connection:
+        start = await connection.scalar(select(func.clock_timestamp()))
+        for job in jobs:
+            await runner.run(job)
+            await runner.run(job)
+        end = await connection.scalar(select(func.clock_timestamp()))
+    assert isinstance(start, datetime)
+    assert isinstance(end, datetime)
     async with container() as scope:
         statuses = await scope.get(IDownloadJobStatus)
         interrupted = await statuses.find_owned(user.id, jobs[-1])
@@ -146,11 +155,9 @@ async def test_records_final_results_once_and_queries_utc_buckets(
     assert authentication.status_code == 200
     access_token = authentication.json()["data"]["access_token"]
     headers = {"Authorization": f"Bearer {access_token}"}
-    now = datetime.now(UTC)
-    start = now.replace(minute=0, second=0, microsecond=0)
     params = {
-        "from_at": (start - timedelta(hours=1)).isoformat(),
-        "to_at": (start + timedelta(hours=1)).isoformat(),
+        "from_at": start.isoformat(),
+        "to_at": end.isoformat(),
         "bucket": "hour",
     }
     response = await client.get(PATH, headers=headers, params=params)
@@ -167,35 +174,26 @@ async def test_records_final_results_once_and_queries_utc_buckets(
         "stored_files": 3,
         "stored_bytes": 3072,
     }
-    grouped = {row["channel"]: row for row in rows}
-    assert set(grouped) == {None, "youtube"}
-    youtube = grouped["youtube"]
-    assert {
-        key: youtube[key]
-        for key in (
-            "stored_jobs",
-            "partial_jobs",
-            "failed_jobs",
-            "stored_files",
-            "stored_bytes",
-        )
-    } == {
-        "stored_jobs": 1,
-        "partial_jobs": 2,
-        "failed_jobs": 1,
-        "stored_files": 3,
-        "stored_bytes": 3072,
-    }
-    assert grouped[None]["failed_jobs"] == 1
-    assert grouped[None]["stored_bytes"] == 0
+    assert {row["channel"] for row in rows} == {None, "youtube"}
+    youtube = [row for row in rows if row["channel"] == "youtube"]
+    unknown = [row for row in rows if row["channel"] is None]
+    assert sum(row["failed_jobs"] for row in unknown) == 1
+    assert sum(row["stored_bytes"] for row in unknown) == 0
     assert all(
         datetime.fromisoformat(row["bucket_at"]).minute == 0 for row in rows
     )
     filtered = await client.get(
         PATH, headers=headers, params={**params, "channel": "youtube"}
     )
-    assert filtered.json()["data"] == [youtube]
-    assert filtered.json()["meta"]["totals"]["jobs"] == 4
+    assert filtered.json()["data"] == youtube
+    assert filtered.json()["meta"]["totals"] == {
+        "jobs": 4,
+        "stored_jobs": 1,
+        "partial_jobs": 2,
+        "failed_jobs": 1,
+        "stored_files": 3,
+        "stored_bytes": 3072,
+    }
     assert filtered.json()["meta"]["channel"] == "youtube"
     empty = await client.get(
         PATH, headers=headers, params={**params, "channel": "instagram"}

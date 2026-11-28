@@ -14,23 +14,24 @@ from src.apps.core.downloader.links.domain.results.targets import (
     LinkMatch,
     LinkTarget,
 )
+from src.settings.config import DownloadRoutingConfig
 from src.shared.enums.channels import DownloadChannel
 
 
 class LinkQueries:
-    _MAX_REDIRECTS = 5
-
     def __init__(
         self,
         parser: IURLParser,
         text_parser: ITextLinkParser,
         redirects: ILinkRedirect,
         router: ILinkRouter,
+        routing: DownloadRoutingConfig,
     ) -> None:
         self.parser = parser
         self.text_parser = text_parser
         self.redirects = redirects
         self.router = router
+        self.routing = routing
 
     def resolve(self, url: str) -> LinkTarget:
         """Classify an input URL without issuing a network request."""
@@ -41,7 +42,7 @@ class LinkQueries:
         current = self.resolve(url)
         channel = current.channel
         seen: set[str] = set()
-        for _ in range(self._MAX_REDIRECTS):
+        for _ in range(self.routing.opaque_redirects):
             if current.operation is not LinkOperation.REDIRECT:
                 break
             if current.url in seen:
