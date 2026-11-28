@@ -34,33 +34,31 @@ class YouTubeMatches:
         session: SecretStr | None = None,
     ) -> MediaAsset:
         """Select the same recording, optionally using a YouTube session."""
-        candidates = await self._candidates(track, query)
-        for video_id in candidates:
-            try:
-                asset = await self.audio.select(video_id, session=session)
-            except MediaSourceError:
-                continue
-            if (
-                same_title(track, asset.title)
-                and same_artist(track, asset.artist)
-                and same_duration(track, asset.duration_seconds)
-            ):
-                return asset
-        raise MediaSourceError("spotify_recording_match_unavailable")
-
-    async def _candidates(
-        self, track: SpotifyTrack, query: str
-    ) -> tuple[str, ...]:
         page = await self.search.search(SearchRequest(query=query))
-        if isinstance(page, SearchFailure):
-            raise MediaSourceError("spotify_recording_match_unavailable")
-        items = self._matching_ids(track, page)
-        if len(items) < 2 and page.next_cursor is not None:
-            next_page = await self.search.next_page(page.next_cursor)
-            if isinstance(next_page, SearchFailure):
-                raise MediaSourceError("spotify_recording_match_unavailable")
-            items.extend(self._matching_ids(track, next_page))
-        return tuple(dict.fromkeys(items))[:6]
+        checked: set[str] = set()
+        for number in range(2):
+            if isinstance(page, SearchFailure):
+                break
+            for video_id in self._matching_ids(track, page):
+                if video_id in checked:
+                    continue
+                if len(checked) == 6:
+                    break
+                checked.add(video_id)
+                try:
+                    asset = await self.audio.select(video_id, session=session)
+                except MediaSourceError:
+                    continue
+                if (
+                    same_title(track, asset.title)
+                    and same_artist(track, asset.artist)
+                    and same_duration(track, asset.duration_seconds)
+                ):
+                    return asset
+            if number == 1 or page.next_cursor is None or len(checked) == 6:
+                break
+            page = await self.search.next_page(page.next_cursor)
+        raise MediaSourceError("spotify_recording_match_unavailable")
 
     @staticmethod
     def _matching_ids(track: SpotifyTrack, page: SearchPage) -> list[str]:
