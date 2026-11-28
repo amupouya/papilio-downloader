@@ -19,6 +19,9 @@ class MediaAsset:
     artist: str | None = None
     artwork_url: str | None = field(default=None, repr=False)
     metadata: MediaMetadata = field(default_factory=MediaMetadata)
+    request_headers: tuple[tuple[str, str], ...] = field(
+        default=(), repr=False
+    )
 
 
 @dataclass(frozen=True, slots=True)

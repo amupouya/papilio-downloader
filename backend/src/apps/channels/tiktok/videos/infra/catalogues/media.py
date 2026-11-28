@@ -1,3 +1,4 @@
+from src.apps.channels.tiktok.videos.infra.http.playback import TikTokPlayback
 from src.apps.channels.tiktok.videos.infra.http.resolver import TikTokResolver
 from src.shared.infra.gallerydl.tiktok import TikTokGallery
 from src.shared.infra.media.catalogues import NativeCatalogue
@@ -11,20 +12,33 @@ class TikTokCatalogue:
         self,
         catalogue: NativeCatalogue,
         resolver: TikTokResolver,
+        playback: TikTokPlayback,
         gallery: TikTokGallery,
     ) -> None:
         self.catalogue = catalogue
         self.resolver = resolver
+        self.playback = playback
         self.gallery = gallery
 
     async def read(self, url: str, *, extractor: str) -> MediaCollection:
-        """Resolve a complete source through the bounded native engine."""
+        """Resolve through the configured resolver, player or extractor.
+
+        Args:
+            url: Public TikTok video or short link.
+            extractor: Native extractor for the input link form.
+        Returns:
+            The selected source and its public metadata.
+        Raises:
+            MediaSourceError: No usable source or a rejected resolver response.
+        """
         try:
             result = await self.resolver.read(url, hosts=self.gallery.hosts)
         except MediaSourceError as error:
             if str(error) != "tiktok_resolver_unavailable":
                 raise
             result = None
+        if result is None:
+            result = await self.playback.read(url)
         if result is None:
             request = ExtractionRequest(
                 url=url,

@@ -1,5 +1,6 @@
 from pydantic import (
     AliasChoices,
+    AliasPath,
     BaseModel,
     Field,
     NonNegativeFloat,
@@ -36,3 +37,53 @@ class ResolverVideo(BaseModel):
 class ResolverReply(BaseModel):
     code: int
     data: ResolverVideo | None = None
+
+
+class PlaybackVideo(BaseModel):
+    url: str = Field(alias="playAddr", repr=False)
+    size: NonNegativeInt | None = None
+    duration: NonNegativeFloat | None = None
+    width: NonNegativeInt | None = None
+    height: NonNegativeInt | None = None
+    cover: str | None = Field(default=None, repr=False)
+
+
+class PlaybackAuthor(BaseModel):
+    nickname: str | None = None
+    unique_id: str | None = Field(default=None, alias="uniqueId")
+
+
+class PlaybackStats(BaseModel):
+    views: NonNegativeInt | None = Field(default=None, alias="playCount")
+    likes: NonNegativeInt | None = Field(default=None, alias="diggCount")
+    comments: NonNegativeInt | None = Field(default=None, alias="commentCount")
+    shares: NonNegativeInt | None = Field(default=None, alias="shareCount")
+
+
+class PlaybackPost(BaseModel):
+    id: str
+    video: PlaybackVideo | None = None
+    description: str | None = Field(default=None, alias="desc")
+    author: PlaybackAuthor = Field(default_factory=PlaybackAuthor)
+    stats: PlaybackStats = Field(default_factory=PlaybackStats)
+    published_at: NonNegativeInt | None = Field(
+        default=None, alias="createTime"
+    )
+    images: object | None = Field(default=None, alias="imagePost", repr=False)
+
+
+class PlaybackPage(BaseModel):
+    status: int = Field(
+        validation_alias=AliasPath(
+            "__DEFAULT_SCOPE__", "webapp.video-detail", "statusCode"
+        )
+    )
+    post: PlaybackPost | None = Field(
+        default=None,
+        validation_alias=AliasPath(
+            "__DEFAULT_SCOPE__",
+            "webapp.video-detail",
+            "itemInfo",
+            "itemStruct",
+        ),
+    )

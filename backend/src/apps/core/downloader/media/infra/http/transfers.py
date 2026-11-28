@@ -29,9 +29,17 @@ class MediaTransfer:
         limit = self.storage.max_file_size
         if asset.size_bytes is not None:
             limit = min(limit, asset.size_bytes)
-        async with self.http.open(
-            asset.url, follow_redirects=True, user_agent=asset.user_agent
-        ) as response:
+        # Source headers belong to the selected URL and stay on that hop.
+        source = (
+            self.http.request(
+                "GET", asset.url, headers=dict(asset.request_headers)
+            )
+            if asset.request_headers
+            else self.http.open(
+                asset.url, follow_redirects=True, user_agent=asset.user_agent
+            )
+        )
+        async with source as response:
             if response.status != 200:
                 raise MediaSourceError(f"media_http_{response.status}")
             if (
