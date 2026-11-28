@@ -8,7 +8,7 @@ from src.apps.channels.ph.files.domain.results.sources import (
     RemoteFile,
 )
 from src.apps.channels.ph.pages.app.interfaces.extractors import IPageExtractor
-from src.apps.channels.ph.pages.domain.errors import PageExtractionError
+from src.apps.channels.ph.pages.domain.results.media import PageReadFailure
 from src.apps.core.downloader.download.domain.errors import DownloadRouteError
 from src.apps.core.downloader.download.domain.results.selections import (
     BorrowedFile,
@@ -77,10 +77,11 @@ class PHDownloadSource:
                         yield item
 
     async def _page(self, url: str) -> AsyncGenerator[DownloadMember]:
-        try:
-            references = await self.pages.extract(url)
-        except PageExtractionError as error:
-            raise MediaSourceError(str(error)) from None
+        references = await self.pages.extract(url)
+        if isinstance(references, PageReadFailure):
+            raise MediaSourceError(references.code)
+        if not references:
+            raise MediaSourceError("no_public_media")
         for reference in references:
             if reference.manifest_format is not None:
                 yield self._manifest(

@@ -1,6 +1,6 @@
 from html.parser import HTMLParser
 
-from src.apps.channels.ph.pages.domain.errors import PageExtractionError
+_MAX_MEDIA_REFERENCES = 128
 
 _MEDIA_TAGS = {"video", "audio"}
 _OPEN_GRAPH_MEDIA = {
@@ -19,6 +19,7 @@ class MediaMarkup(HTMLParser):
         self.base: str | None = None
         self.sources: list[tuple[str, str | None]] = []
         self._media_depth = 0
+        self.exceeds_limit = False
 
     def handle_starttag(
         self, tag: str, attrs: list[tuple[str, str | None]]
@@ -41,6 +42,7 @@ class MediaMarkup(HTMLParser):
     def _record(self, url: str | None, media_type: str | None) -> None:
         if not url:
             return
-        if len(self.sources) == 128:
-            raise PageExtractionError("too_many_media_sources")
-        self.sources.append((url, media_type))
+        if len(self.sources) == _MAX_MEDIA_REFERENCES:
+            self.exceeds_limit = True
+        else:
+            self.sources.append((url, media_type))
