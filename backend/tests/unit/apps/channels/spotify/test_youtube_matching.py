@@ -18,14 +18,17 @@ from src.apps.channels.youtube.search.domain.results.pages import (
 )
 from src.shared.enums.media import MediaKind
 from src.shared.media.errors import MediaSourceError
+from src.shared.media.metadata import MediaMetadata
 from src.shared.media.results import MediaAsset
 
 pytestmark = pytest.mark.unit
 
 
 @pytest.mark.parametrize("first_usable", [True, False])
+@pytest.mark.parametrize("publisher_credited", [True, False])
 async def test_tries_each_page_before_fetching_the_next(
     first_usable: bool,
+    publisher_credited: bool,
 ) -> None:
     search = Mock(spec=IYouTubeSearch)
     audio = Mock(spec=IYouTubeAudio)
@@ -43,8 +46,11 @@ async def test_tries_each_page_before_fetching_the_next(
         MediaKind.AUDIO,
         "m4a",
         title="Song",
-        artist="Artist",
+        artist="Artist, Record Label" if publisher_credited else "Artist",
         duration_seconds=100,
+        metadata=MediaMetadata(
+            artists=("Artist", "Record Label") if publisher_credited else (),
+        ),
     )
     audio.select.side_effect = (
         [original] if first_usable else [MediaSourceError("missing"), original]

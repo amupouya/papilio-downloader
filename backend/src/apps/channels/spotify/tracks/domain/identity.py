@@ -37,17 +37,20 @@ def same_title(track: SpotifyTrack, title: str | None) -> bool:
     return result
 
 
-def same_artist(track: SpotifyTrack, artist: str | None) -> bool:
-    if artist is None:
-        result = False
-    else:
-        credit = _identity(artist).removesuffix(" - topic")
-        if not track.artists:
-            result = False
-        else:
+def same_artist(
+    track: SpotifyTrack, artist: str | None, *, credits: tuple[str, ...] = ()
+) -> bool:
+    result = False
+    if track.artists:
+        lead = _identity(track.artists[0])
+        if artist:
+            credit = _identity(artist).removesuffix(" - topic")
             result = credit in {
-                _identity(track.artists[0]),
+                lead,
                 _identity(" & ".join(track.artists)),
                 _identity(", ".join(track.artists)),
             }
+        if not result and credits and _identity(credits[0]) == lead:
+            expected = {_identity(name) for name in track.artists}
+            result = expected.issubset(_identity(name) for name in credits)
     return result

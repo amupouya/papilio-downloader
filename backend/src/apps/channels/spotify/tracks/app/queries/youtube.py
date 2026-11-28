@@ -51,7 +51,9 @@ class YouTubeMatches:
                     continue
                 if (
                     same_title(track, asset.title)
-                    and same_artist(track, asset.artist)
+                    and same_artist(
+                        track, asset.artist, credits=asset.metadata.artists
+                    )
                     and same_duration(track, asset.duration_seconds)
                 ):
                     return asset
