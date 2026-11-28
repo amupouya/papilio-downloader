@@ -1,0 +1,49 @@
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import Literal
+
+from aiogram.enums import ButtonStyle
+
+
+class ButtonKey(StrEnum):
+    SEARCH = "search"
+    HELP = "help"
+    MINI_APP = "mini_app"
+    BACK = "back"
+    SEARCH_YOUTUBE = "search_youtube"
+    SEARCH_SOUNDCLOUD = "search_soundcloud"
+    SEARCH_PINTEREST = "search_pinterest"
+    SEARCH_PICK = "search_pick"
+    SEARCH_AGAIN = "search_again"
+    DOWNLOAD_STATUS = "download_status"
+    PROMOTION_JOIN = "promotion_join"
+    MEMBERSHIP_RECHECK = "membership_recheck"
+
+
+type ButtonGroup = Literal["menu", "search", "downloads", "membership"]
+
+
+@dataclass(frozen=True, slots=True)
+class ButtonSpec:
+    key: ButtonKey
+    group: ButtonGroup
+    default_emoji: str
+    default_style: ButtonStyle | None = None
+
+
+class ButtonCatalog:
+    entries = (
+        ButtonSpec(ButtonKey.SEARCH, "menu", "🔎", ButtonStyle.PRIMARY),
+        ButtonSpec(ButtonKey.HELP, "menu", "❔"),
+        ButtonSpec(ButtonKey.MINI_APP, "menu", "✨"),
+        ButtonSpec(ButtonKey.BACK, "menu", "‹"),
+        ButtonSpec(ButtonKey.SEARCH_YOUTUBE, "search", "▶"),
+        ButtonSpec(ButtonKey.SEARCH_SOUNDCLOUD, "search", "♫"),
+        ButtonSpec(ButtonKey.SEARCH_PINTEREST, "search", "✦"),
+        ButtonSpec(ButtonKey.SEARCH_PICK, "search", "⬇"),
+        ButtonSpec(ButtonKey.SEARCH_AGAIN, "search", "🔎"),
+        ButtonSpec(ButtonKey.DOWNLOAD_STATUS, "downloads", "◉"),
+        ButtonSpec(ButtonKey.PROMOTION_JOIN, "membership", "↗"),
+        ButtonSpec(ButtonKey.MEMBERSHIP_RECHECK, "membership", "✓"),
+    )
+    by_key = {item.key: item for item in entries}

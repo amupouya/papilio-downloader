@@ -1,5 +1,5 @@
 import pytest
-from aiogram.enums import MessageEntityType
+from aiogram.enums import ButtonStyle, MessageEntityType
 from aiogram.types import MessageEntity
 
 from src.apps.telegram.buttons.domain.results.appearance import (
@@ -47,7 +47,6 @@ def test_menu_formats_opted_in_markdown_without_rendering_injected_html() -> (
         "<img src=x> [bad](javascript:alert%281%29)\n\n```\na < b\n```",
         None,
         None,
-        TelegramButtonAppearance(),
         welcome_markdown=True,
         help_markdown=True,
     )
@@ -71,7 +70,33 @@ def test_existing_plain_text_remains_literal() -> None:
         "**help**",
         None,
         None,
-        TelegramButtonAppearance(),
     )
     assert "**welcome**" in Menu.text(home)
     assert "**help**" in Menu.help(home)
+
+
+def test_provider_buttons_keep_routing_and_independent_appearance() -> None:
+    keyboard = SearchCard.pick(
+        {
+            "search_youtube": TelegramButtonAppearance(
+                style=ButtonStyle.DANGER, emoji="🎞"
+            ),
+            "search_soundcloud": TelegramButtonAppearance(
+                style=ButtonStyle.SUCCESS, icon_custom_emoji_id="247"
+            ),
+            "back": TelegramButtonAppearance(emoji="↩"),
+        }
+    ).inline_keyboard
+    youtube, soundcloud, pinterest, back = (row[0] for row in keyboard)
+    assert (youtube.callback_data, youtube.text, youtube.style) == (
+        "padp:youtube",
+        "🎞 YouTube",
+        ButtonStyle.DANGER,
+    )
+    assert (
+        soundcloud.callback_data,
+        soundcloud.text,
+        soundcloud.icon_custom_emoji_id,
+    ) == ("padp:soundcloud", "SoundCloud", "247")
+    assert pinterest.callback_data == "padp:pinterest"
+    assert back.text.startswith("↩ ")

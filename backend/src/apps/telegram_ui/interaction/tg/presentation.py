@@ -1,14 +1,20 @@
 from collections.abc import Sequence
 from html import escape
 
-from aiogram.enums import ButtonStyle, MessageEntityType
+from aiogram.enums import MessageEntityType
 from aiogram.types import (
-    InlineKeyboardButton,
     InlineKeyboardMarkup,
     MessageEntity,
     WebAppInfo,
 )
 
+from src.apps.telegram.buttons.domain.enums.keys import (
+    ButtonCatalog,
+    ButtonKey,
+)
+from src.apps.telegram.buttons.domain.results.appearance import (
+    ButtonAppearances,
+)
 from src.apps.telegram_ui.deliveries.domain.results.records import (
     DeliveryAccepted,
     DeliveryCheck,
@@ -25,6 +31,7 @@ from src.apps.telegram_ui.interaction.tg.bindings import (
     ProviderPick,
     ResultPick,
 )
+from src.apps.telegram_ui.interaction.tg.buttons import ButtonRenderer
 from src.apps.telegram_ui.interaction.tg.markdown import TelegramMarkdown
 
 
@@ -45,33 +52,33 @@ class Menu:
 
     @staticmethod
     def keys(home: Home) -> InlineKeyboardMarkup:
-        configured = home.search_button
-        text = "جست‌وجو"
-        if configured.icon_custom_emoji_id is None:
-            text = f"{configured.emoji or '🔎'} {text}"
         rows = [
             [
-                InlineKeyboardButton(
-                    text=text,
+                ButtonRenderer.inline(
+                    home.buttons,
+                    ButtonKey.SEARCH,
+                    "جست‌وجو",
                     callback_data=MenuAction(action="search").pack(),
-                    style=configured.style or ButtonStyle.PRIMARY,
-                    icon_custom_emoji_id=configured.icon_custom_emoji_id,
                 )
             ]
         ]
         if home.mini_app_url:
             rows.append(
                 [
-                    InlineKeyboardButton(
-                        text="✨ مینی‌اپ",
+                    ButtonRenderer.inline(
+                        home.buttons,
+                        ButtonKey.MINI_APP,
+                        "مینی‌اپ",
                         web_app=WebAppInfo(url=home.mini_app_url),
                     )
                 ]
             )
         rows.append(
             [
-                InlineKeyboardButton(
-                    text="❔ راهنما",
+                ButtonRenderer.inline(
+                    home.buttons,
+                    ButtonKey.HELP,
+                    "راهنما",
                     callback_data=MenuAction(action="help").pack(),
                 )
             ]
@@ -95,12 +102,14 @@ class Menu:
     )
 
     @staticmethod
-    def back() -> InlineKeyboardMarkup:
+    def back(buttons: ButtonAppearances) -> InlineKeyboardMarkup:
         return InlineKeyboardMarkup(
             inline_keyboard=[
                 [
-                    InlineKeyboardButton(
-                        text="‹ منوی اصلی",
+                    ButtonRenderer.inline(
+                        buttons,
+                        ButtonKey.BACK,
+                        "منوی اصلی",
                         callback_data=MenuAction(action="home").pack(),
                     )
                 ]
@@ -110,30 +119,38 @@ class Menu:
 
 class SearchCard:
     labels = {
-        SearchSource.YOUTUBE: "▶ YouTube",
-        SearchSource.SOUNDCLOUD: "♫ SoundCloud",
-        SearchSource.PINTEREST: "✦ Pinterest",
+        SearchSource.YOUTUBE: "YouTube",
+        SearchSource.SOUNDCLOUD: "SoundCloud",
+        SearchSource.PINTEREST: "Pinterest",
+    }
+    keys = {
+        SearchSource.YOUTUBE: ButtonKey.SEARCH_YOUTUBE,
+        SearchSource.SOUNDCLOUD: ButtonKey.SEARCH_SOUNDCLOUD,
+        SearchSource.PINTEREST: ButtonKey.SEARCH_PINTEREST,
     }
 
     @classmethod
-    def pick(cls) -> InlineKeyboardMarkup:
+    def pick(cls, buttons: ButtonAppearances) -> InlineKeyboardMarkup:
         rows = [
             [
-                InlineKeyboardButton(
-                    text=title,
+                ButtonRenderer.inline(
+                    buttons,
+                    cls.keys[source],
+                    title,
                     callback_data=ProviderPick(source=source).pack(),
                 )
             ]
             for source, title in cls.labels.items()
         ]
         return InlineKeyboardMarkup(
-            inline_keyboard=rows + Menu.back().inline_keyboard
+            inline_keyboard=rows + Menu.back(buttons).inline_keyboard
         )
 
     @classmethod
     def prompt(cls, source: SearchSource) -> str:
+        emoji = ButtonCatalog.by_key[cls.keys[source]].default_emoji
         return (
-            f"🔎 {cls.labels[source]}\n"
+            f"🔎 {emoji} {cls.labels[source]}\n"
             "عبارت جست‌وجو را در پاسخ به همین پیام بفرست."
         )
 
@@ -160,10 +177,14 @@ class SearchCard:
         return "\n".join(lines).rstrip()
 
     @staticmethod
-    def actions(count: int) -> InlineKeyboardMarkup:
+    def actions(
+        count: int, buttons: ButtonAppearances
+    ) -> InlineKeyboardMarkup:
         picks = [
-            InlineKeyboardButton(
-                text=f"⬇ {index + 1}",
+            ButtonRenderer.inline(
+                buttons,
+                ButtonKey.SEARCH_PICK,
+                str(index + 1),
                 callback_data=ResultPick(index=index).pack(),
             )
             for index in range(count)
@@ -171,8 +192,10 @@ class SearchCard:
         rows = [picks[i : i + 3] for i in range(0, len(picks), 3)]
         rows.append(
             [
-                InlineKeyboardButton(
-                    text="🔎 جست‌وجوی تازه",
+                ButtonRenderer.inline(
+                    buttons,
+                    ButtonKey.SEARCH_AGAIN,
+                    "جست‌وجوی تازه",
                     callback_data=MenuAction(action="search").pack(),
                 )
             ]
@@ -221,12 +244,14 @@ class DeliveryCard:
         return outcome
 
     @staticmethod
-    def key(id: int) -> InlineKeyboardMarkup:
+    def key(id: int, buttons: ButtonAppearances) -> InlineKeyboardMarkup:
         return InlineKeyboardMarkup(
             inline_keyboard=[
                 [
-                    InlineKeyboardButton(
-                        text="◉ وضعیت درخواست",
+                    ButtonRenderer.inline(
+                        buttons,
+                        ButtonKey.DOWNLOAD_STATUS,
+                        "وضعیت درخواست",
                         callback_data=DeliveryPick(id=id).pack(),
                     )
                 ]

@@ -37,6 +37,7 @@ from src.apps.core.storage.configs.domain.dtos.storage import (
 from src.apps.core.storage.configs.domain.enums.backends import StorageBackend
 from src.apps.core.storage.files.app.interfaces.uploads import IFileUpload
 from src.apps.core.storage.files.domain.dtos.uploads import FileUpload
+from src.apps.telegram.buttons.domain.enums.keys import ButtonKey
 from src.apps.telegram.content.app.interfaces.records import ITelegramContent
 from src.apps.telegram.content.domain.dtos.records import TelegramContentWrite
 from src.apps.telegram.webhooks.app.interfaces.changes import (
@@ -301,6 +302,28 @@ async def test_webhook_search_and_links_deliver_originals_once(
         admin_headers = {
             "Authorization": f"Bearer {auth.json()['data']['access_token']}"
         }
+        button_root = f"/admin/telegram/bots/{bot_id}/buttons"
+        button_list = await client.get(button_root, headers=admin_headers)
+        assert button_list.status_code == 200
+        assert {row["key"] for row in button_list.json()["data"]} == set(
+            ButtonKey
+        )
+        for key, style, emoji in (
+            ("search_youtube", "danger", "🎞"),
+            ("search_soundcloud", "success", "🎵"),
+            ("search_pinterest", "primary", "📌"),
+            ("download_status", "success", "📥"),
+        ):
+            saved = await client.put(
+                f"{button_root}/{key}",
+                headers=admin_headers,
+                json={
+                    "style": style,
+                    "emoji": emoji,
+                    "custom_emoji_id": "247",
+                },
+            )
+            assert saved.status_code == 200
         registered = await client.put(
             managed_path, headers=admin_headers, json=inbox
         )
@@ -327,6 +350,19 @@ async def test_webhook_search_and_links_deliver_originals_once(
         assert (
             loads(sent[-1][1])["inline_keyboard"][0][0]["style"] == "primary"
         )
+        await post({"update_id": 110, "message": message("/search")})
+        keyboard = loads(sent[-1][1])["inline_keyboard"]
+        assert [row[0]["style"] for row in keyboard[:3]] == [
+            "danger",
+            "success",
+            "primary",
+        ]
+        assert [row[0]["text"] for row in keyboard[:3]] == [
+            "🎞 YouTube",
+            "🎵 SoundCloud",
+            "📌 Pinterest",
+        ]
+        assert all("icon_custom_emoji_id" not in row[0] for row in keyboard)
 
         await post(
             {
@@ -385,9 +421,10 @@ async def test_webhook_search_and_links_deliver_originals_once(
         await gather(post(replay), post(replay))
         assert len(sent) == start + 1
         assert "درخواست ثبت شد" in sent[-1][0]
-        status_button = loads(sent[-1][1])["inline_keyboard"][0][0][
-            "callback_data"
-        ]
+        status_key = loads(sent[-1][1])["inline_keyboard"][0][0]
+        status_button = status_key["callback_data"]
+        assert status_key["style"] == "success"
+        assert status_key["text"].startswith("📥 ")
 
         relay = create_relay_app(pg)
         events = create_events_app(pg, providers=(Fixtures(),))

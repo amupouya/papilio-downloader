@@ -59,24 +59,26 @@ class TelegramButtons(Checks[TelegramButtonModel]):
         return saved
 
     @transactional
-    async def find_appearance(
-        self, bot_id: int, key: str
-    ) -> TelegramButtonAppearance | None:
-        """Read an optional effective appearance for the selected bot.
+    async def appearances(
+        self, bot_id: int
+    ) -> dict[str, TelegramButtonAppearance]:
+        """Read all saved runtime appearances for the selected bot.
 
         Args:
             bot_id: Registered bot's local identity.
-            key: Stable button key.
         Returns:
-            Effective appearance or None when no preference was saved.
+            Effective appearances indexed by stable button key.
         """
-        record = await self.records.find(bot_id, key)
-        result = None
-        if record is not None:
-            bot = await self.account.get(record.bot_id)
-            result = TelegramButtonAppearance.for_account(
-                record, premium=bot.owner_premium, connected=bot.connected
-            )
+        records = await self.records.list(bot_id)
+        result = {}
+        if records:
+            bot = await self.account.get(bot_id)
+            result = {
+                record.key: TelegramButtonAppearance.for_account(
+                    record, premium=bot.owner_premium, connected=bot.connected
+                )
+                for record in records
+            }
         return result
 
     async def appearance(

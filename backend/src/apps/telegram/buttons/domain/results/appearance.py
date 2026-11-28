@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from aiogram.enums import ButtonStyle
@@ -25,3 +26,6 @@ class TelegramButtonAppearance:
             else None
         )
         return cls(record.style, record.emoji if icon is None else None, icon)
+
+
+type ButtonAppearances = Mapping[str, TelegramButtonAppearance]

@@ -4,12 +4,22 @@ from papilio.infra.db.repositories.backends.postgresql import (
 from sqlalchemy import func, select
 from sqlmodel import col
 
+from src.apps.telegram.buttons.domain.enums.keys import ButtonKey
 from src.apps.telegram.buttons.domain.models.records import TelegramButtonModel
 from src.apps.telegram.buttons.infra.pg.tables import TelegramButtonTable
 
 
 class TelegramButtonRepository(PGPersistenceRepository[TelegramButtonModel]):
     table = TelegramButtonTable
+
+    async def list(self, bot_id: int) -> tuple[TelegramButtonModel, ...]:
+        """Read known preferences for one bot in one query."""
+        stmt = select(self.table).where(
+            col(self.table.bot_id) == bot_id,
+            col(self.table.key).in_(tuple(ButtonKey)),
+        )
+        result = await self.uow.execute(stmt)
+        return tuple(result.scalars())
 
     async def find(self, bot_id: int, key: str) -> TelegramButtonModel | None:
         """Read a button owned by the selected bot.

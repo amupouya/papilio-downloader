@@ -15,6 +15,10 @@ from src.apps.core.storage.files.app.interfaces.downloads import IFileDownload
 from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
 from src.apps.core.users.profiles.app.interfaces.queries import IUserProfiles
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
+from src.apps.telegram.buttons.app.interfaces.records import ITelegramButtons
+from src.apps.telegram.buttons.domain.results.appearance import (
+    ButtonAppearances,
+)
 from src.apps.telegram.memberships.app.interfaces.records import (
     ITelegramMemberships,
 )
@@ -59,16 +63,22 @@ async def show_home(
     )
 
 
-async def show_search_menu(message: Message) -> None:
+async def show_search_menu(
+    message: Message, buttons: ButtonAppearances
+) -> None:
     await message.answer(
         "🔎 <b>جست‌وجوی رسانه</b>\n\nاز کدام منبع شروع کنیم؟",
         parse_mode=ParseMode.HTML,
-        reply_markup=SearchCard.pick(),
+        reply_markup=SearchCard.pick(buttons),
     )
 
 
 async def show_search(
-    message: Message, source: SearchSource, text: str, search: ITelegramSearch
+    message: Message,
+    source: SearchSource,
+    text: str,
+    search: ITelegramSearch,
+    buttons: ButtonAppearances,
 ) -> None:
     try:
         hits = await search.find(source, text)
@@ -78,19 +88,19 @@ async def show_search(
         if isinstance(hits, SearchFailure):
             await message.answer(
                 "جست‌وجو در این منبع فعلاً در دسترس نیست.",
-                reply_markup=SearchCard.pick(),
+                reply_markup=SearchCard.pick(buttons),
             )
         elif hits:
             await message.answer(
                 SearchCard.text(SearchCard.labels[source], hits),
                 parse_mode=ParseMode.HTML,
                 link_preview_options=LinkPreviewOptions(is_disabled=True),
-                reply_markup=SearchCard.actions(len(hits)),
+                reply_markup=SearchCard.actions(len(hits), buttons),
             )
         else:
             await message.answer(
                 "نتیجه‌ای پیدا نشد. یک عبارت یا منبع دیگر را امتحان کن.",
-                reply_markup=SearchCard.pick(),
+                reply_markup=SearchCard.pick(buttons),
             )
 
 
@@ -103,6 +113,7 @@ async def submit(
     profiles: IUserProfiles,
     requests: ITelegramRequests,
     downloads: IFileDownload,
+    appearances: ITelegramButtons,
 ) -> None:
     profile = await profiles.find_by_telegram_id(user_id)
     if profile is None:
@@ -119,15 +130,16 @@ async def submit(
             "لینک‌ها قابل خواندن نبودند. دوباره با لینک‌های کمتری بفرست."
         )
     else:
+        buttons = await appearances.appearances(bot_id)
         if submission.membership is not None:
             await PromotionCard.show(
-                message, bot_id, submission.membership, downloads
+                message, bot_id, submission.membership, downloads, buttons
             )
         elif (result := submission.admission) is not None:
             keys = (
-                DeliveryCard.key(result.id)
+                DeliveryCard.key(result.id, buttons)
                 if result.accepted
-                else SearchCard.pick()
+                else SearchCard.pick(buttons)
             )
             await message.answer(
                 DeliveryCard.accepted(result),
@@ -168,7 +180,9 @@ async def help_command(
 ) -> None:
     view = await home.read(local_bot_id)
     await message.answer(
-        Menu.help(view), parse_mode=ParseMode.HTML, reply_markup=Menu.back()
+        Menu.help(view),
+        parse_mode=ParseMode.HTML,
+        reply_markup=Menu.back(view.buttons),
     )
 
 
@@ -176,12 +190,17 @@ async def help_command(
 async def search_command(
     message: Message,
     command: CommandObject,
+    local_bot_id: int,
     search: FromDishka[ITelegramSearch],
+    appearances: FromDishka[ITelegramButtons],
 ) -> None:
+    buttons = await appearances.appearances(local_bot_id)
     if command.args:
-        await show_search(message, SearchSource.YOUTUBE, command.args, search)
+        await show_search(
+            message, SearchSource.YOUTUBE, command.args, search, buttons
+        )
     else:
-        await show_search_menu(message)
+        await show_search_menu(message, buttons)
 
 
 @inject
@@ -194,6 +213,7 @@ async def input_message(
     requests: FromDishka[ITelegramRequests],
     search: FromDishka[ITelegramSearch],
     downloads: FromDishka[IFileDownload],
+    appearances: FromDishka[ITelegramButtons],
 ) -> None:
     user = message.from_user
     if user is None or user.is_bot or user.id != message.chat.id:
@@ -211,7 +231,8 @@ async def input_message(
         else None
     )
     if source is not None:
-        await show_search(message, source, text, search)
+        buttons = await appearances.appearances(local_bot_id)
+        await show_search(message, source, text, search, buttons)
     else:
         links = [
             item.url
@@ -228,6 +249,7 @@ async def input_message(
             profiles,
             requests,
             downloads,
+            appearances,
         )
 
 
@@ -240,13 +262,15 @@ async def menu_action(
     home: FromDishka[ITelegramHome],
     memberships: FromDishka[ITelegramMemberships],
     downloads: FromDishka[IFileDownload],
+    appearances: FromDishka[ITelegramButtons],
 ) -> None:
     message = private_message(callback, bot)
     await callback.answer()
     if message is None:
         return
     if callback_data.action == "search":
-        await show_search_menu(message)
+        buttons = await appearances.appearances(local_bot_id)
+        await show_search_menu(message, buttons)
     elif callback_data.action == "membership":
         result = await memberships.check(
             local_bot_id, callback.from_user.id, refresh=True
@@ -257,7 +281,10 @@ async def menu_action(
                 "یا نتیجهٔ جست‌وجو را انتخاب کن."
             )
         else:
-            await PromotionCard.show(message, local_bot_id, result, downloads)
+            buttons = await appearances.appearances(local_bot_id)
+            await PromotionCard.show(
+                message, local_bot_id, result, downloads, buttons
+            )
     else:
         view = await home.read(local_bot_id)
         if callback_data.action == "home":
@@ -266,7 +293,7 @@ async def menu_action(
             await message.answer(
                 Menu.help(view),
                 parse_mode=ParseMode.HTML,
-                reply_markup=Menu.back(),
+                reply_markup=Menu.back(view.buttons),
             )
 
 
@@ -292,6 +319,7 @@ async def result_pick(
     profiles: FromDishka[IUserProfiles],
     requests: FromDishka[ITelegramRequests],
     downloads: FromDishka[IFileDownload],
+    appearances: FromDishka[ITelegramButtons],
 ) -> None:
     message = private_message(callback, bot)
     url = (
@@ -312,6 +340,7 @@ async def result_pick(
         profiles,
         requests,
         downloads,
+        appearances,
     )
 
 

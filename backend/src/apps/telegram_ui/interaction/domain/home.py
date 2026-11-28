@@ -1,7 +1,7 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.apps.telegram.buttons.domain.results.appearance import (
-    TelegramButtonAppearance,
+    ButtonAppearances,
 )
 
 
@@ -13,6 +13,6 @@ class Home:
     help_text: str | None
     cover: str | None
     mini_app_url: str | None
-    search_button: TelegramButtonAppearance
+    buttons: ButtonAppearances = field(default_factory=dict)
     welcome_markdown: bool = False
     help_markdown: bool = False

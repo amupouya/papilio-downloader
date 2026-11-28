@@ -1,6 +1,15 @@
 from aiogram.enums import ButtonStyle
 from papilio.schemas.outputs import BaseOutput
 
+from src.apps.telegram.buttons.domain.enums.keys import ButtonGroup, ButtonKey
+
+
+class TelegramButtonSpecOutput(BaseOutput):
+    key: ButtonKey
+    group: ButtonGroup
+    default_emoji: str
+    default_style: ButtonStyle | None
+
 
 class TelegramButtonOutput(BaseOutput):
     key: str

@@ -1,10 +1,15 @@
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message
+from aiogram.types import InlineKeyboardMarkup, Message
 
 from src.apps.core.storage.files.app.interfaces.downloads import IFileDownload
+from src.apps.telegram.buttons.domain.enums.keys import ButtonKey
+from src.apps.telegram.buttons.domain.results.appearance import (
+    ButtonAppearances,
+)
 from src.apps.telegram.memberships.domain.results.access import (
     PromotionMembership,
 )
 from src.apps.telegram_ui.interaction.tg.bindings import MenuAction
+from src.apps.telegram_ui.interaction.tg.buttons import ButtonRenderer
 from src.apps.telegram_ui.interaction.tg.photos import send_bot_photo
 
 
@@ -15,6 +20,7 @@ class PromotionCard:
         bot_id: int,
         result: PromotionMembership,
         downloads: IFileDownload,
+        appearances: ButtonAppearances,
     ) -> None:
         """Show missing channels, their banners and a recheck action."""
         for channel in result.missing:
@@ -30,8 +36,10 @@ class PromotionCard:
 
         buttons = [
             [
-                InlineKeyboardButton(
-                    text=f"↗ {channel.title}"[:60],
+                ButtonRenderer.inline(
+                    appearances,
+                    ButtonKey.PROMOTION_JOIN,
+                    channel.title[:60],
                     url=f"https://t.me/{channel.username}",
                 )
             ]
@@ -39,8 +47,10 @@ class PromotionCard:
         ]
         buttons.append(
             [
-                InlineKeyboardButton(
-                    text="✓ بررسی دوبارهٔ عضویت",
+                ButtonRenderer.inline(
+                    appearances,
+                    ButtonKey.MEMBERSHIP_RECHECK,
+                    "بررسی دوبارهٔ عضویت",
                     callback_data=MenuAction(action="membership").pack(),
                 )
             ]
