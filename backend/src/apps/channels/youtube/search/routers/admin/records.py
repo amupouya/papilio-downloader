@@ -10,9 +10,9 @@ from src.apps.channels.youtube.search.app.interfaces.queries import (
     IYouTubeSearch,
 )
 from src.apps.channels.youtube.search.domain.dtos.queries import SearchRequest
-from src.apps.channels.youtube.search.domain.errors import YouTubeSearchError
 from src.apps.channels.youtube.search.domain.results.pages import (
     SearchCursor,
+    SearchFailure,
     SearchPage,
 )
 from src.apps.channels.youtube.search.routers.schemas.records import (
@@ -42,10 +42,9 @@ async def first_page(
     settings: FromDishka[Settings],
 ) -> APIResponse[SearchItemOutput, SearchPageMeta]:
     """Search YouTube and return one page of results."""
-    try:
-        page = await search.search(query)
-    except YouTubeSearchError:
-        raise HTTPException(502, "YouTube search unavailable") from None
+    page = await search.search(query)
+    if isinstance(page, SearchFailure):
+        raise HTTPException(502, "YouTube search unavailable")
     return _output(page, settings)
 
 
@@ -60,10 +59,9 @@ async def next_page(
 ) -> APIResponse[SearchItemOutput, SearchPageMeta]:
     """Continue a search using a cursor issued by this route family."""
     source = tokens.read(cursor, settings)
-    try:
-        page = await search.next_page(source)
-    except YouTubeSearchError:
-        raise HTTPException(502, "YouTube search unavailable") from None
+    page = await search.next_page(source)
+    if isinstance(page, SearchFailure):
+        raise HTTPException(502, "YouTube search unavailable")
     return _output(page, settings)
 
 

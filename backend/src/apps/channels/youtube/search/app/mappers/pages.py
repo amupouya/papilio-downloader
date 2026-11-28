@@ -1,29 +1,44 @@
-from src.apps.channels.youtube.search.domain.errors import YouTubeSearchError
 from src.apps.channels.youtube.search.domain.results.pages import (
     SearchCursor,
+    SearchFailure,
     SearchPage,
     SourcePage,
 )
 
 
-def search_page(
-    source: SourcePage, previous: SearchCursor | None
-) -> SearchPage:
-    """Preserve the source order and issue a validated continuation cursor."""
-    cursor = None
-    token = source.continuation
-    if token is not None:
-        if previous is not None and token == previous.token:
-            raise YouTubeSearchError("repeated_search_cursor")
-        version = (
-            previous.client_version if previous else source.client_version
-        )
-        if version is None:
-            raise YouTubeSearchError("invalid_search_response")
-        visitor = source.visitor_data
-        if visitor is None and previous is not None:
-            visitor = previous.visitor_data
-        cursor = SearchCursor(
-            token=token, client_version=version, visitor_data=visitor
-        )
-    return SearchPage(items=source.items, next_cursor=cursor)
+class SearchPageMapper:
+    @staticmethod
+    def page(
+        source: SourcePage | SearchFailure, *, previous: SearchCursor | None
+    ) -> SearchPage | SearchFailure:
+        """Preserve provider order and validate continuation before issuing it.
+
+        Args:
+            source: Provider results or the adapter's typed failure.
+            previous: Cursor on the previous page, when continuing.
+        Returns:
+            A page that can be empty, or the precise failure.
+        """
+        if isinstance(source, SearchFailure):
+            result: SearchPage | SearchFailure = source
+        elif source.continuation is None:
+            result = SearchPage(items=source.items, next_cursor=None)
+        elif previous is not None and source.continuation == previous.token:
+            result = SearchFailure.REPEATED_CURSOR
+        else:
+            version = (
+                previous.client_version if previous else source.client_version
+            )
+            if version is None:
+                result = SearchFailure.INVALID_RESPONSE
+            else:
+                visitor = source.visitor_data
+                if visitor is None and previous is not None:
+                    visitor = previous.visitor_data
+                cursor = SearchCursor(
+                    token=source.continuation,
+                    client_version=version,
+                    visitor_data=visitor,
+                )
+                result = SearchPage(items=source.items, next_cursor=cursor)
+        return result

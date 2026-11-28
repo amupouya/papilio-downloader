@@ -28,8 +28,8 @@ from src.apps.telegram_ui.interaction.app.interfaces.views import (
 )
 from src.apps.telegram_ui.interaction.domain.home import Home
 from src.apps.telegram_ui.interaction.domain.search import (
+    SearchFailure,
     SearchSource,
-    SearchUnavailable,
 )
 from src.apps.telegram_ui.interaction.tg.bindings import (
     DeliveryPick,
@@ -74,13 +74,13 @@ async def show_search(
         hits = await search.find(source, text)
     except ValidationError:
         await message.answer("عبارت جست‌وجو باید بین ۱ تا ۲۰۰ نویسه باشد.")
-    except SearchUnavailable:
-        await message.answer(
-            "جست‌وجو در این منبع فعلاً در دسترس نیست.",
-            reply_markup=SearchCard.pick(),
-        )
     else:
-        if hits:
+        if isinstance(hits, SearchFailure):
+            await message.answer(
+                "جست‌وجو در این منبع فعلاً در دسترس نیست.",
+                reply_markup=SearchCard.pick(),
+            )
+        elif hits:
             await message.answer(
                 SearchCard.text(SearchCard.labels[source], hits),
                 parse_mode=ParseMode.HTML,

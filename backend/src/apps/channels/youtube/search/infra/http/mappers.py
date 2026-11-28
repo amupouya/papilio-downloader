@@ -4,7 +4,6 @@ from urllib.parse import urlsplit
 
 from pydantic import ValidationError
 
-from src.apps.channels.youtube.search.domain.errors import YouTubeSearchError
 from src.apps.channels.youtube.search.domain.results.pages import (
     SearchItem,
     SourcePage,
@@ -34,20 +33,24 @@ class SearchPageMapper:
         )
 
     @classmethod
-    def next(cls, page: ContinuationPage) -> SourcePage:
+    def next(cls, page: ContinuationPage) -> SourcePage | None:
         """Map a continuation response without repeating the initial query."""
         batches = [
             action.entries
             for action in page.actions
             if action.entries is not None
         ]
-        if batches:
-            entries = tuple(entry for batch in batches for entry in batch)
-        elif page.entries is not None:
-            entries = page.entries
-        else:
-            raise YouTubeSearchError("invalid_search_response")
-        return cls._page(entries, None, page.visitor_data)
+        entries = (
+            tuple(entry for batch in batches for entry in batch)
+            if batches
+            else page.entries
+        )
+        result = (
+            cls._page(entries, None, page.visitor_data)
+            if entries is not None
+            else None
+        )
+        return result
 
     @classmethod
     def _page(

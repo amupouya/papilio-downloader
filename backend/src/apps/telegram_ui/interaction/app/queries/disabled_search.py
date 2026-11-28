@@ -1,13 +1,10 @@
 from src.apps.telegram_ui.interaction.domain.search import (
-    SearchResult,
+    SearchFailure,
     SearchSource,
-    SearchUnavailable,
 )
 
 
 class DisabledTelegramSearch:
-    async def find(
-        self, source: SearchSource, text: str
-    ) -> tuple[SearchResult, ...]:
+    async def find(self, source: SearchSource, text: str) -> SearchFailure:
         """Keep the Telegram conversation available without Channels."""
-        raise SearchUnavailable
+        return SearchFailure.DISABLED

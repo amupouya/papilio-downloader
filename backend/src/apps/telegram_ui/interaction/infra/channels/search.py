@@ -8,11 +8,13 @@ from src.apps.channels.youtube.search.app.interfaces.queries import (
     IYouTubeSearch,
 )
 from src.apps.channels.youtube.search.domain.dtos.queries import SearchRequest
-from src.apps.channels.youtube.search.domain.errors import YouTubeSearchError
+from src.apps.channels.youtube.search.domain.results.pages import (
+    SearchFailure as YouTubeSearchFailure,
+)
 from src.apps.telegram_ui.interaction.domain.search import (
+    SearchFailure,
     SearchResult,
     SearchSource,
-    SearchUnavailable,
 )
 from src.shared.media.errors import MediaSourceError
 from src.shared.media.search import MediaSearchRequest
@@ -33,35 +35,30 @@ class TelegramChannelSearch:
 
     async def find(
         self, source: SearchSource, text: str
-    ) -> tuple[SearchResult, ...]:
+    ) -> tuple[SearchResult, ...] | SearchFailure:
         """Fetch the first results for the selected provider.
 
         Args:
             source: Chosen provider with an installed search contract.
             text: User's text to validate before provider I/O.
         Returns:
-            Up to six ordered results and their original links.
+            Ordered results, where empty means no matches, or a provider
+            failure. Cancellation and unexpected failures propagate.
         """
-        try:
-            result = await self._find(source, text)
-            return result
-        except (MediaSourceError, YouTubeSearchError):
-            raise SearchUnavailable from None
-
-    async def _find(
-        self, source: SearchSource, text: str
-    ) -> tuple[SearchResult, ...]:
         if source is SearchSource.YOUTUBE:
             videos = await self.youtube.search(SearchRequest(query=text))
-            result = tuple(
-                SearchResult(
-                    item.title,
-                    f"https://youtu.be/{item.video_id}",
-                    duration_seconds=item.duration_seconds,
+            result: tuple[SearchResult, ...] | SearchFailure = (
+                SearchFailure.UNAVAILABLE
+                if isinstance(videos, YouTubeSearchFailure)
+                else tuple(
+                    SearchResult(
+                        item.title,
+                        f"https://youtu.be/{item.video_id}",
+                        duration_seconds=item.duration_seconds,
+                    )
+                    for item in videos.items[: self.limit]
                 )
-                for item in videos.items[: self.limit]
             )
-
         else:
             request = MediaSearchRequest(query=text)
             gateway = (
@@ -69,11 +66,15 @@ class TelegramChannelSearch:
                 if source is SearchSource.SOUNDCLOUD
                 else self.pinterest
             )
-            matches = await gateway.search(request)
-            result = tuple(
-                SearchResult(
-                    hit.title, hit.url, hit.artist, hit.duration_seconds
+            try:
+                matches = await gateway.search(request)
+            except MediaSourceError:
+                result = SearchFailure.UNAVAILABLE
+            else:
+                result = tuple(
+                    SearchResult(
+                        hit.title, hit.url, hit.artist, hit.duration_seconds
+                    )
+                    for hit in matches.items[: self.limit]
                 )
-                for hit in matches.items[: self.limit]
-            )
         return result

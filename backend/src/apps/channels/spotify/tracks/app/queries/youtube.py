@@ -13,8 +13,10 @@ from src.apps.channels.youtube.search.app.interfaces.queries import (
     IYouTubeSearch,
 )
 from src.apps.channels.youtube.search.domain.dtos.queries import SearchRequest
-from src.apps.channels.youtube.search.domain.errors import YouTubeSearchError
-from src.apps.channels.youtube.search.domain.results.pages import SearchPage
+from src.apps.channels.youtube.search.domain.results.pages import (
+    SearchFailure,
+    SearchPage,
+)
 from src.shared.media.errors import MediaSourceError
 from src.shared.media.results import MediaAsset
 
@@ -49,16 +51,15 @@ class YouTubeMatches:
     async def _candidates(
         self, track: SpotifyTrack, query: str
     ) -> tuple[str, ...]:
-        try:
-            page = await self.search.search(SearchRequest(query=query))
-            items = self._matching_ids(track, page)
-            if len(items) < 2 and page.next_cursor is not None:
-                page = await self.search.next_page(page.next_cursor)
-                items.extend(self._matching_ids(track, page))
-        except YouTubeSearchError:
-            raise MediaSourceError(
-                "spotify_recording_match_unavailable"
-            ) from None
+        page = await self.search.search(SearchRequest(query=query))
+        if isinstance(page, SearchFailure):
+            raise MediaSourceError("spotify_recording_match_unavailable")
+        items = self._matching_ids(track, page)
+        if len(items) < 2 and page.next_cursor is not None:
+            next_page = await self.search.next_page(page.next_cursor)
+            if isinstance(next_page, SearchFailure):
+                raise MediaSourceError("spotify_recording_match_unavailable")
+            items.extend(self._matching_ids(track, next_page))
         return tuple(dict.fromkeys(items))[:6]
 
     @staticmethod

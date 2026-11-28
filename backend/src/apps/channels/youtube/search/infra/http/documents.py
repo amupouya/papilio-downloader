@@ -2,7 +2,6 @@ import re
 from itertools import islice
 from json import JSONDecoder
 
-from src.apps.channels.youtube.search.domain.errors import YouTubeSearchError
 from src.apps.channels.youtube.search.infra.http.schemas import (
     FirstPage,
     WebConfiguration,
@@ -16,19 +15,21 @@ _CONFIGURATION = re.compile(r"\bytcfg\.set\s*\(\s*(?=\{)")
 
 class SearchDocument:
     @staticmethod
-    def read(body: bytes) -> tuple[FirstPage, WebConfiguration]:
-        """Read the search payload and browser context from public HTML."""
+    def read(body: bytes) -> tuple[FirstPage, WebConfiguration] | None:
+        """Read browser data from public HTML, or None for unusable markup."""
         html = body.decode("utf-8", errors="replace")
         match = _INITIAL_DATA.search(html)
-        if match is None:
-            raise YouTubeSearchError("invalid_search_response")
-        decoder = JSONDecoder()
-        try:
-            data, _ = decoder.raw_decode(html, match.end())
-            page = FirstPage.model_validate(data)
-        except (ValueError, RecursionError):
-            raise YouTubeSearchError("invalid_search_response") from None
-        return page, SearchDocument._configuration(html, decoder)
+        result = None
+        if match is not None:
+            decoder = JSONDecoder()
+            try:
+                data, _ = decoder.raw_decode(html, match.end())
+                page = FirstPage.model_validate(data)
+            except (ValueError, RecursionError):
+                pass
+            else:
+                result = page, SearchDocument._configuration(html, decoder)
+        return result
 
     @staticmethod
     def _configuration(html: str, decoder: JSONDecoder) -> WebConfiguration:

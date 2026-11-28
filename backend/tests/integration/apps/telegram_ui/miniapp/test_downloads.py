@@ -42,6 +42,7 @@ from src.apps.telegram_ui.interaction.app.interfaces.views import (
     ITelegramSearch,
 )
 from src.apps.telegram_ui.interaction.domain.search import (
+    SearchFailure,
     SearchResult,
     SearchSource,
 )
@@ -119,9 +120,17 @@ async def test_mini_app_uses_bot_bound_identity_and_shared_admission(
     class Search:
         async def find(
             self, source: SearchSource, text: str
-        ) -> tuple[SearchResult, ...]:
-            assert source is SearchSource.YOUTUBE and text == "demo"
-            return (SearchResult("Video", source_url, duration_seconds=20),)
+        ) -> tuple[SearchResult, ...] | SearchFailure:
+            assert text == "demo"
+            if source is SearchSource.YOUTUBE:
+                result: tuple[SearchResult, ...] | SearchFailure = (
+                    SearchResult("Video", source_url, duration_seconds=20),
+                )
+            elif source is SearchSource.PINTEREST:
+                result = SearchFailure.UNAVAILABLE
+            else:
+                result = ()
+            return result
 
     class Fixtures(Provider):
         bots = provide(
@@ -207,6 +216,19 @@ async def test_mini_app_uses_bot_bound_identity_and_shared_admission(
         search = await client.get(f"{base}/search", headers=auth, params=query)
         assert search.status_code == 200, search.text
         assert search.json()["data"][0]["url"] == source_url
+        empty = await client.get(
+            f"{base}/search",
+            headers=auth,
+            params={**query, "source": "soundcloud"},
+        )
+        assert empty.status_code == 200
+        assert empty.json()["data"] == []
+        unavailable = await client.get(
+            f"{base}/search",
+            headers=auth,
+            params={**query, "source": "pinterest"},
+        )
+        assert unavailable.status_code == 502
 
         url = f"{base}/downloads"
         data = {"request_id": 1101, "text": source_url}

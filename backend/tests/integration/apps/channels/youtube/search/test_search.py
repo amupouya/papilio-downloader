@@ -10,7 +10,10 @@ from src.apps.channels.youtube.search.app.interfaces.queries import (
 )
 from src.apps.channels.youtube.search.app.queries.pages import YouTubeSearch
 from src.apps.channels.youtube.search.domain.dtos.queries import SearchRequest
-from src.apps.channels.youtube.search.domain.errors import YouTubeSearchError
+from src.apps.channels.youtube.search.domain.results.pages import (
+    SearchFailure,
+    SearchPage,
+)
 from src.apps.channels.youtube.search.infra.http import (
     requests as search_requests,
 )
@@ -160,6 +163,7 @@ async def test_search_and_continuation_through_registered_gateway(
             page = await search.search(
                 SearchRequest(query="  آموزش پایتون + API  ")
             )
+            assert isinstance(page, SearchPage)
             assert [item.video_id for item in page.items] == [
                 "abcdefghijk",
                 "short123456",
@@ -185,12 +189,12 @@ async def test_search_and_continuation_through_registered_gateway(
             )
             assert page.next_cursor is not None
             if repeat_cursor:
-                with pytest.raises(
-                    YouTubeSearchError, match="repeated_search_cursor"
-                ):
-                    await search.next_page(page.next_cursor)
+                assert await search.next_page(page.next_cursor) is (
+                    SearchFailure.REPEATED_CURSOR
+                )
             else:
                 last = await search.next_page(page.next_cursor)
+                assert isinstance(last, SearchPage)
                 assert [item.video_id for item in last.items] == [
                     "wxyz1234567"
                 ]
@@ -198,12 +202,18 @@ async def test_search_and_continuation_through_registered_gateway(
     assert calls == ["GET", "POST"]
 
 
-async def test_unrecognised_response_is_not_an_empty_search(
-    monkeypatch: pytest.MonkeyPatch,
+@pytest.mark.parametrize(
+    ("status", "failure"),
+    [(200, SearchFailure.INVALID_RESPONSE), (503, SearchFailure.UNAVAILABLE)],
+)
+async def test_unusable_response_is_not_an_empty_search(
+    monkeypatch: pytest.MonkeyPatch, status: int, failure: SearchFailure
 ) -> None:
     async def consent(_: web.Request) -> web.Response:
         return web.Response(
-            text="<html>Consent required</html>", content_type="text/html"
+            text="<html>Consent required</html>",
+            content_type="text/html",
+            status=status,
         )
 
     origin = web.Application()
@@ -215,7 +225,4 @@ async def test_unrecognised_response_is_not_an_empty_search(
         monkeypatch.setattr(search_requests, "_ORIGIN", base)
         transport = PublicHTTPClient(session, PublicURL(frozenset({port})))
         search = YouTubeSearch(YouTubeSearchGateway(transport))
-        with pytest.raises(
-            YouTubeSearchError, match="invalid_search_response"
-        ):
-            await search.search(SearchRequest(query="python"))
+        assert await search.search(SearchRequest(query="python")) is failure

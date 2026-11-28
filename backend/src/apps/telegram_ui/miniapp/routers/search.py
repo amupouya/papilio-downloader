@@ -7,7 +7,7 @@ from papilio.api.responses.envelope import APIResponse
 from src.apps.telegram_ui.interaction.app.interfaces.views import (
     ITelegramSearch,
 )
-from src.apps.telegram_ui.interaction.domain.search import SearchUnavailable
+from src.apps.telegram_ui.interaction.domain.search import SearchFailure
 from src.apps.telegram_ui.miniapp.domain.dtos.requests import (
     MiniAppSearchRequest,
 )
@@ -31,12 +31,9 @@ async def get_search(
     catalogue: FromDishka[ITelegramSearch],
 ) -> APIResponse[MiniAppSearchOutput, None]:
     """Search the same configured sources as the Telegram chat."""
-    try:
-        hits = await catalogue.find(query.source, query.query)
-    except SearchUnavailable:
-        raise HTTPException(
-            502, "This search provider is unavailable"
-        ) from None
+    hits = await catalogue.find(query.source, query.query)
+    if isinstance(hits, SearchFailure):
+        raise HTTPException(502, "This search provider is unavailable")
     return APIResponse[MiniAppSearchOutput, None].from_data(
         MiniAppSearchOutput.from_objs(hits)
     )

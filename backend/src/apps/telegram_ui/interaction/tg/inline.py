@@ -16,8 +16,8 @@ from src.apps.telegram_ui.interaction.app.interfaces.views import (
     ITelegramSearch,
 )
 from src.apps.telegram_ui.interaction.domain.search import (
+    SearchFailure,
     SearchSource,
-    SearchUnavailable,
 )
 
 
@@ -39,9 +39,11 @@ async def inline_search(
     if text:
         try:
             hits = await search.find(source, text)
-        except (ValidationError, SearchUnavailable):
+        except ValidationError:
             hits = ()
-        for index, item in enumerate(hits):
+        for index, item in enumerate(
+            () if isinstance(hits, SearchFailure) else hits
+        ):
             title = item.title[:120]
             url = escape(item.url, quote=True)
             item_id = sha256(f"{index}:{item.url}".encode()).hexdigest()

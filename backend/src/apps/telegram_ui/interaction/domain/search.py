@@ -8,8 +8,9 @@ class SearchSource(StrEnum):
     PINTEREST = "pinterest"
 
 
-class SearchUnavailable(Exception):
-    """The selected catalogue cannot answer this search."""
+class SearchFailure(StrEnum):
+    DISABLED = "search_disabled"
+    UNAVAILABLE = "search_provider_unavailable"
 
 
 @dataclass(frozen=True, slots=True)

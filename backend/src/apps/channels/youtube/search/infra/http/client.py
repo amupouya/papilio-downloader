@@ -1,9 +1,9 @@
 from anyio import fail_after
 from pydantic import ValidationError
 
-from src.apps.channels.youtube.search.domain.errors import YouTubeSearchError
 from src.apps.channels.youtube.search.domain.results.pages import (
     SearchCursor,
+    SearchFailure,
     SourcePage,
 )
 from src.apps.channels.youtube.search.infra.http.documents import (
@@ -21,39 +21,46 @@ from src.shared.infra.http.errors import PublicHTTPError
 from src.shared.infra.http.streams import body_chunks
 
 _MAX_RESPONSE_BYTES = 4 * 1024 * 1024
+_REQUEST_TIMEOUT_SECONDS = 12
 
 
 class YouTubeSearchGateway:
     def __init__(self, http: PublicHTTPClient) -> None:
         self.http = http
 
-    async def first_page(self, query: str) -> SourcePage:
+    async def first_page(self, query: str) -> SourcePage | SearchFailure:
         """Read the first anonymous YouTube search page.
 
         Args:
             query: Validated search phrase.
         Returns:
-            Ordered media metadata and the provider's continuation data.
-        Raises:
-            YouTubeSearchError: The upstream page could not be used.
+            Ordered media and continuation data, or a typed provider failure.
         """
         payload = await self._fetch(
             "GET",
             SearchHTTP.first_url(query),
             headers=SearchHTTP.first_headers(),
         )
-        page, config = SearchDocument.read(payload)
-        return SearchPageMapper.first(page, config)
+        if isinstance(payload, SearchFailure):
+            result: SourcePage | SearchFailure = payload
+        else:
+            document = SearchDocument.read(payload)
+            result = (
+                SearchPageMapper.first(*document)
+                if document is not None
+                else SearchFailure.INVALID_RESPONSE
+            )
+        return result
 
-    async def next_page(self, cursor: SearchCursor) -> SourcePage:
+    async def next_page(
+        self, cursor: SearchCursor
+    ) -> SourcePage | SearchFailure:
         """Read the provider's next page using the issued continuation.
 
         Args:
             cursor: Opaque context obtained from an earlier search page.
         Returns:
-            Ordered media metadata and the provider's continuation data.
-        Raises:
-            YouTubeSearchError: The continuation or response could not be used.
+            Ordered media and continuation data, or a typed provider failure.
         """
         payload = await self._fetch(
             "POST",
@@ -61,11 +68,19 @@ class YouTubeSearchGateway:
             headers=SearchHTTP.next_headers(cursor),
             data=SearchHTTP.next_body(cursor),
         )
-        try:
-            page = ContinuationPage.model_validate_json(payload)
-        except ValidationError:
-            raise YouTubeSearchError("invalid_search_response") from None
-        return SearchPageMapper.next(page)
+        if isinstance(payload, SearchFailure):
+            result: SourcePage | SearchFailure = payload
+        else:
+            try:
+                page = ContinuationPage.model_validate_json(payload)
+            except ValidationError:
+                result = SearchFailure.INVALID_RESPONSE
+            else:
+                result = (
+                    SearchPageMapper.next(page)
+                    or SearchFailure.INVALID_RESPONSE
+                )
+        return result
 
     async def _fetch(
         self,
@@ -74,25 +89,24 @@ class YouTubeSearchGateway:
         *,
         headers: dict[str, str],
         data: bytes | None = None,
-    ) -> bytes:
+    ) -> bytes | SearchFailure:
+        result: bytes | SearchFailure = SearchFailure.UNAVAILABLE
         try:
-            with fail_after(12):
+            with fail_after(_REQUEST_TIMEOUT_SECONDS):
                 async with self.http.request(
                     method, url, headers=headers, data=data
                 ) as response:
-                    if response.status != 200:
-                        raise YouTubeSearchError(
-                            f"search_http_{response.status}"
+                    if response.status == 200:
+                        result = b"".join(
+                            [
+                                chunk
+                                async for chunk in body_chunks(
+                                    response, max_bytes=_MAX_RESPONSE_BYTES
+                                )
+                            ]
                         )
-                    return b"".join(
-                        [
-                            chunk
-                            async for chunk in body_chunks(
-                                response, max_bytes=_MAX_RESPONSE_BYTES
-                            )
-                        ]
-                    )
-        except PublicHTTPError as error:
-            raise YouTubeSearchError(error.code.value) from None
+        except PublicHTTPError:
+            result = SearchFailure.UNAVAILABLE
         except TimeoutError:
-            raise YouTubeSearchError("search_timeout") from None
+            result = SearchFailure.TIMEOUT
+        return result
