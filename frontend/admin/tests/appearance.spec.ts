@@ -541,3 +541,44 @@ test('preserves independent provider settings and protects a draft while switchi
   expect(saved.get('search_soundcloud')?.style).toBe('success')
   expect(saved.get('search_youtube')?.style).toBe('danger')
 })
+
+test('saves screen copy, a custom button label and only the selected screen image', async ({ page }) => {
+  let writes = 0
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aSM0AAAAASUVORK5CYII=', 'base64')
+  const initial = {
+    texts: { welcome: 'Welcome', help: 'Help', unrelated: 'Keep this' },
+    images: { welcome: 'https://assets.example.test/start.png' },
+  }
+  await page.route('https://assets.example.test/**', route => route.fulfill({ status: 404 }))
+  await page.route(`**${base}/content`, route => {
+    if (route.request().method() === 'PUT') {
+      writes++
+      const input = route.request().postDataJSON()
+      expect(input).toEqual({
+        texts: { ...initial.texts, search_menu: 'Choose your catalogue', button_search_youtube: 'Video finder' },
+        images: { ...initial.images, search_youtube: `/admin/telegram/bots/${bot.id}/content/images/582` },
+      })
+      return route.fulfill({ json: { success: true, data: input } })
+    }
+    return route.fulfill({ json: { success: true, data: initial } })
+  })
+  await page.route(`**${base}/content/images?*`, route => route.fulfill({ status: 201,
+    json: { success: true, data: { path: `/admin/telegram/bots/${bot.id}/content/images/582` } },
+  }))
+  await page.route(`**${base}/content/images/582`, route => route.fulfill({ contentType: 'image/png', body: png }))
+  const { dialog } = await openAppearance(page)
+  await dialog.getByRole('tab', { name: 'Other text and images' }).click()
+  await dialog.getByLabel('Custom text').fill('Choose your catalogue')
+  await dialog.getByRole('combobox', { name: 'Text to edit' }).click()
+  await page.getByRole('option', { name: 'Button · YouTube', exact: true }).click()
+  await dialog.getByLabel('Custom text').fill('Video finder')
+  await dialog.getByRole('combobox', { name: 'Screen image' }).click()
+  await page.getByRole('option', { name: 'YouTube search', exact: true }).click()
+  await dialog.locator('input[type=file]').setInputFiles({ name: 'source.png', mimeType: 'image/png', buffer: png })
+  await dialog.getByRole('button', { name: 'Save messages' }).click()
+  await expect.poll(() => writes).toBe(1)
+  await expect(dialog.getByRole('status')).toHaveText('Messages saved.')
+  await dialog.getByRole('combobox', { name: 'Text to edit' }).click()
+  await page.getByRole('option', { name: 'Search menu text', exact: true }).click()
+  await expect(dialog.getByLabel('Custom text')).toHaveValue('Choose your catalogue')
+})

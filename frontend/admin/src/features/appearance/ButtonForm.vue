@@ -9,9 +9,8 @@ import EmojiPicker from './EmojiPicker.vue'
 import EmojiMedia from './EmojiMedia.vue'
 import type { AppearanceCopy } from './locales'
 import { useAppearanceResource } from './resource'
-import { buttonTitle } from './button-catalog'
 
-const props = defineProps<{ botId: number; gateway: AppearanceGateway; copy: AppearanceCopy; locale: Locale; spec: ButtonSpec }>()
+const props = defineProps<{ botId: number; gateway: AppearanceGateway; copy: AppearanceCopy; locale: Locale; spec: ButtonSpec; label: string }>()
 const emit = defineEmits<{ busy: [value: boolean]; dirty: [value: boolean] }>()
 const { record, ready, loading, saving, saved, needsRead, issue, load, save } = useAppearanceResource(
   () => props.gateway.button(props.botId, props.spec.key), input => props.gateway.saveButton(props.botId, props.spec.key, input),
@@ -164,7 +163,7 @@ onMounted(refresh)
             <span v-else aria-hidden="true">{{ emoji ?? spec.defaultEmoji }}</span>
           </template>
           <span v-else aria-hidden="true">{{ emoji ?? spec.defaultEmoji }}</span>
-          {{ buttonTitle(spec.key, locale) }}
+          {{ label }}
         </span>
         <p v-if="customEmoji" class="appearance-muted"><bdi>{{ copy.customId(customEmoji) }}</bdi></p>
         <p v-if="customEmoji && emoji" class="appearance-muted">{{ copy.regular }} <bdi>{{ emoji }}</bdi></p>

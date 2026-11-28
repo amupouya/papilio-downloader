@@ -8,7 +8,7 @@ import { buttonCatalogCopy, buttonTitle } from './button-catalog'
 import type { AppearanceGateway, ButtonGroup, ButtonSpec } from './contracts'
 import type { AppearanceCopy } from './locales'
 
-const props = defineProps<{ botId: number; gateway: AppearanceGateway; copy: AppearanceCopy; locale: Locale }>()
+const props = defineProps<{ botId: number; gateway: AppearanceGateway; copy: AppearanceCopy; locale: Locale; texts: Readonly<Record<string, string>> }>()
 const emit = defineEmits<{ busy: [value: boolean]; dirty: [value: boolean] }>()
 const labels = computed(() => buttonCatalogCopy[props.locale])
 const specs = shallowRef<readonly ButtonSpec[]>([])
@@ -72,6 +72,7 @@ onMounted(load)
       <UiButton v-if="dirty" variant="secondary" :disabled="busy" @click="revision++; setDirty(false)">{{ labels.discard }}</UiButton>
     </div>
     <ButtonForm :key="selected.key + ':' + revision" :bot-id="botId" :gateway="gateway" :copy="copy" :locale="locale" :spec="selected"
+      :label="texts['button_' + selected.key] ?? buttonTitle(selected.key, locale)"
       @busy="setBusy" @dirty="setDirty" />
   </template>
 </template>

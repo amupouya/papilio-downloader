@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import {
   DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle,
   TabsContent, TabsList, TabsRoot, TabsTrigger,
@@ -28,6 +28,7 @@ const messagesDirty = ref(false)
 const buttonDirty = ref(false)
 const settingsDirty = ref(false)
 const packsDirty = ref(false)
+const savedTexts = shallowRef<Readonly<Record<string, string>>>({})
 const confirmDiscard = ref(false)
 const keepEditing = useTemplateRef('keepEditing')
 let previousFocus: HTMLElement | undefined
@@ -114,11 +115,11 @@ function restoreFocus(event: Event) {
           </TabsList>
           <TabsContent value="messages" class="appearance-panel">
             <ContentForm :bot-id="botId" :bot-name="botName" :gateway="gateway" :image-gateway="imageGateway" :copy="copy" :locale="locale"
-              @busy="busy = $event" @dirty="messagesDirty = $event"
+              @busy="busy = $event" @dirty="messagesDirty = $event" @saved-text="savedTexts = $event"
             />
           </TabsContent>
           <TabsContent value="button" class="appearance-panel">
-            <ButtonEditor v-if="openedButtons" :bot-id="botId" :gateway="gateway" :copy="copy" :locale="locale"
+            <ButtonEditor v-if="openedButtons" :bot-id="botId" :gateway="gateway" :copy="copy" :locale="locale" :texts="savedTexts"
               @busy="busy = $event" @dirty="buttonDirty = $event"
             />
           </TabsContent>

@@ -17,9 +17,9 @@ The Vite server forwards `/api` to `http://127.0.0.1:8080` and removes that pref
 
 To register a webhook, use the public HTTPS base address of the backend, not the admin app's address. Papilio adds the selected bot's callback path and secret. A loopback preview can manage the setting but cannot receive updates from Telegram.
 
-In **Bot appearance → Messages**, choose plain text or Markdown independently for the welcome and help messages. The editor includes formatting controls, undo and redo, and a live preview. Existing plain messages keep their format until explicitly changed.
+In **Bot appearance → Messages**, edit the welcome and help in plain text or Markdown. Use **Other text and images** to change button labels, search prompts, status messages and screen images for the selected bot. Clearing a custom text restores the default.
 
-In **Bot appearance → Search button → Choose emoji**, browse Unicode emoji or open a Telegram pack by its short name or `t.me/addemoji/…` link. The picker marks animated items and previews the first TGS or WebM item when the pack opens. Any registered bot can be used to browse a pack. Using a custom emoji depends on the bot’s reported capability, and a regular emoji can be saved as a fallback. The editor does not upload animated assets.
+In **Bot appearance → Buttons**, select an action to set its color and emoji separately. Browse Unicode emoji or open a Telegram pack by its short name or `t.me/addemoji/…` link. The picker previews animations, but displaying custom emoji in Telegram depends on the bot’s reported capability. Set a regular emoji as a fallback.
 
 ## Build and test
 

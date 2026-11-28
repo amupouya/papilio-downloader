@@ -97,6 +97,10 @@
 }
 .select-popup[data-state='open'] { animation: option-in var(--motion) var(--ease-out) both; }
 .select-popup[data-state='closed'] { animation: option-out 120ms ease-in both; }
+.select-popup [data-reka-select-viewport] {
+  max-block-size: min(18rem, calc(var(--reka-select-content-available-height, 40dvh) - .7rem));
+  overscroll-behavior: contain;
+}
 .select-option {
   display: flex;
   justify-content: space-between;
