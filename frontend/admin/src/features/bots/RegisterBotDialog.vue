@@ -2,6 +2,7 @@
 import { ref, useTemplateRef, watch } from 'vue'
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
 import { PhKey, PhWarningCircle, PhX } from '@phosphor-icons/vue'
+import { asciiDigits } from '../../shared/locale/digits'
 import UiButton from '../../shared/ui/UiButton.vue'
 import UiTextField from '../../shared/ui/UiTextField.vue'
 import type { BotCopy } from './locales'
@@ -15,15 +16,20 @@ const props = defineProps<{
   tracking: boolean
   hasBots: boolean
 }>()
-const emit = defineEmits<{ close: []; submit: [token: string]; edit: []; check: []; refresh: []; restoreFocus: [] }>()
+const emit = defineEmits<{ close: []; submit: [token: string, ownerTelegramId?: number]; edit: []; check: []; refresh: []; restoreFocus: [] }>()
 const token = ref('')
+const owner = ref('')
 const invalid = ref(false)
+const invalidOwner = ref(false)
 const field = useTemplateRef('field')
+const ownerField = useTemplateRef('ownerField')
 
 watch(() => [props.open, props.tracking], ([open, tracking]) => {
   if (!open || tracking) {
     token.value = ''
+    owner.value = ''
     invalid.value = false
+    invalidOwner.value = false
   }
 })
 
@@ -44,9 +50,13 @@ function restoreFocus(event: Event) {
 function submit() {
   if (props.busy || props.requiresRefresh || props.tracking) return
   const normalized = token.value.trim()
+  const ownerInput = asciiDigits(owner.value).trim()
+  const ownerId = ownerInput ? Number(ownerInput) : undefined
+  invalidOwner.value = !!ownerInput && (!/^[1-9][0-9]*$/.test(ownerInput) || !Number.isSafeInteger(ownerId))
   invalid.value = !/^[0-9]+:[A-Za-z0-9_-]+$/.test(normalized)
   if (invalid.value) field.value?.focus()
-  else emit('submit', normalized)
+  else if (invalidOwner.value) ownerField.value?.focus()
+  else emit('submit', normalized, ownerId)
 }
 </script>
 
@@ -74,6 +84,12 @@ function submit() {
           >
             <template #icon><PhKey :size="19" /></template>
           </UiTextField>
+          <UiTextField
+            v-if="!tracking" id="bot-owner-id" ref="ownerField" v-model="owner" :label="copy.ownerTelegramId"
+            type="text" autocomplete="off" direction="ltr" inputmode="numeric" :required="false"
+            :hint="copy.ownerNote" :error="invalidOwner ? copy.invalidOwner : undefined" :disabled="busy"
+            @update:model-value="invalidOwner = false; emit('edit')"
+          />
           <p v-if="tracking" class="token-note" role="status">{{ copy.pendingVerification }}</p>
           <p v-else-if="hasBots" class="token-note">{{ copy.replacementNote }}</p>
           <Transition name="feedback">

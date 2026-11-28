@@ -47,13 +47,13 @@ export function useBotRegistration(gateway: BotGateway) {
     }
   }
 
-  async function submit(token: string) {
+  async function submit(token: string, ownerTelegramId?: number) {
     if (busy.value || requiresRefresh.value || attemptId.value !== undefined) return
     busy.value = true
     issue.value = undefined
     confirmed.value = undefined
     try {
-      const accepted = await gateway.register(token)
+      const accepted = await gateway.register(token, ownerTelegramId)
       attemptId.value = accepted.id
     } catch (error) {
       if (error instanceof AdminHttpError && error.status === 403) issue.value = 'forbidden'

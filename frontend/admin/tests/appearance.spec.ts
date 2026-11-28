@@ -21,6 +21,14 @@ async function openAppearance(page: Page, locale = 'en') {
     json: { success: true, data: [bot],
       meta: { total_items: 1, total_pages: 1, has_prev: false, has_next: false } },
   }))
+  await page.route(`**${base}/buttons`, route => route.fulfill({ json: { success: true, data: [
+    { key: 'search', group: 'menu', default_emoji: '🔎', default_style: 'primary' },
+    { key: 'help', group: 'menu', default_emoji: '❔', default_style: null },
+    { key: 'search_youtube', group: 'search', default_emoji: '▶', default_style: null },
+    { key: 'search_soundcloud', group: 'search', default_emoji: '♫', default_style: null },
+    { key: 'search_pinterest', group: 'search', default_emoji: '✦', default_style: null },
+    { key: 'download_status', group: 'downloads', default_emoji: '◉', default_style: null },
+  ] } }))
   await page.goto('/#/bots')
   await page.locator('input[type=tel]').fill('09121234567')
   await page.locator('input[type=password]').fill('sample-password')
@@ -116,7 +124,7 @@ test('previews an authenticated custom emoji and preserves the chosen normal fal
 
   const { dialog } = await openAppearance(page)
   await expect(dialog.getByRole('textbox', { name: 'Welcome message', exact: true })).toHaveText('')
-  await dialog.getByRole('tab', { name: 'Search button' }).click()
+  await dialog.getByRole('tab', { name: 'Buttons' }).click()
   await expect(dialog.getByText('Custom emoji available')).toBeVisible()
   const color = dialog.getByRole('combobox', { name: 'Button color' })
   await color.click()
@@ -169,7 +177,7 @@ test('keeps the Persian dialog usable on mobile and shows the actual fallback fo
   const current = dialog.getByRole('tab', { name: 'پیام‌ها' })
   await current.focus()
   await current.press('ArrowLeft')
-  await expect(dialog.getByRole('tab', { name: 'دکمهٔ جست‌وجو' })).toHaveAttribute('aria-selected', 'true')
+  await expect(dialog.getByRole('tab', { name: 'دکمه‌ها' })).toHaveAttribute('aria-selected', 'true')
   await expect(dialog.getByText('این بات فعلاً از ایموجی عادی استفاده می‌کنه.')).toBeVisible()
   const saved = dialog.getByText('ظاهر ذخیره‌شده')
   await expect(saved).toBeVisible()
@@ -229,7 +237,7 @@ test('searches the Unicode catalogue beyond the suggested emoji', async ({ page 
   await page.route('**/api/admin/telegram/emoji/standard', route =>
     route.fulfill({ json: { success: true, data: { choices: ['✅'] } } }))
   const { dialog } = await openAppearance(page)
-  await dialog.getByRole('tab', { name: 'Search button' }).click()
+  await dialog.getByRole('tab', { name: 'Buttons' }).click()
   await dialog.getByRole('button', { name: 'Choose emoji' }).click()
   await expect(dialog.getByRole('button', { name: '✅' })).toBeVisible()
   await dialog.getByRole('combobox', { name: 'Emoji category' }).click()
@@ -261,19 +269,19 @@ test('plays original TGS and WebM previews and restores saved motion', async ({ 
   const webm = await readFile(new URL('./assets/emoji-motion.webm', import.meta.url))
   let saved = false
   let restored = 0
-  const prefs = { key: 'search', bot_id: bot.id, style: null, emoji: null, custom_emoji_id: '9002' }
+  const prefs = { key: 'search', bot_id: bot.id, style: 'primary', emoji: null, custom_emoji_id: '9002' }
 
   await page.route(`**${base}/content`, route => route.fulfill({ status: 404 }))
   await page.route(`**${base}`, route => route.fulfill({ json: { success: true, data: { ...bot, owner_premium: true } } }))
   await page.route(`**${base}/buttons/search`, route => {
     if (route.request().method() === 'PUT') {
-      expect(route.request().postDataJSON()).toEqual({ style: null, emoji: null, custom_emoji_id: '9002' })
+      expect(route.request().postDataJSON()).toEqual({ style: 'primary', emoji: null, custom_emoji_id: '9002' })
       saved = true
     }
     return saved ? route.fulfill({ json: { success: true, data: prefs } }) : route.fulfill({ status: 404 })
   })
   await page.route(`**${base}/buttons/search/appearance`, route =>
-    route.fulfill({ json: { success: true, data: { style: null, emoji: null, icon_custom_emoji_id: '9002' } } }))
+    route.fulfill({ json: { success: true, data: { style: 'primary', emoji: null, icon_custom_emoji_id: '9002' } } }))
   await page.route(`**${base}/emoji/custom/9002/preview`, route => {
     restored++
     expect(route.request().headers().authorization).toBe('Bearer test-access')
@@ -300,7 +308,7 @@ test('plays original TGS and WebM previews and restores saved motion', async ({ 
   }
 
   const { dialog, trigger } = await openAppearance(page)
-  await dialog.getByRole('tab', { name: 'Search button' }).click()
+  await dialog.getByRole('tab', { name: 'Buttons' }).click()
   await dialog.getByRole('button', { name: 'Choose emoji' }).click()
   await dialog.getByRole('button', { name: 'Telegram pack', exact: true }).click()
   await dialog.getByLabel('Custom emoji set name').fill('animated_pack')
@@ -324,7 +332,7 @@ test('plays original TGS and WebM previews and restores saved motion', async ({ 
   await expect.poll(() => saved).toBe(true)
   await dialog.getByRole('button', { name: 'Close' }).click()
   await trigger.click()
-  await dialog.getByRole('tab', { name: 'Search button' }).click()
+  await dialog.getByRole('tab', { name: 'Buttons' }).click()
   await expect(buttonPreview).toBeVisible()
   await expect.poll(() => buttonPreview.evaluate(element => (element as HTMLVideoElement).currentTime)).toBeGreaterThan(0.02)
   expect(restored).toBe(1)
@@ -493,4 +501,43 @@ test('updates the mini app settings and tracks an emoji pack without claiming im
   await expect(dialog.getByText('Applied in Telegram', { exact: false })).toHaveCount(0)
   await dialog.getByRole('button', { name: 'Check status' }).click()
   await expect(dialog.getByText('Applied in Telegram', { exact: false })).toBeVisible()
+})
+
+test('preserves independent provider settings and protects a draft while switching buttons', async ({ page }) => {
+  const saved = new Map<string, { style: string | null; emoji: string | null; custom_emoji_id: string | null }>([
+    ['search_youtube', { style: 'danger', emoji: '🎞', custom_emoji_id: null }],
+    ['search_soundcloud', { style: 'primary', emoji: '🎵', custom_emoji_id: null }],
+    ['search_pinterest', { style: null, emoji: '📌', custom_emoji_id: null }],
+  ])
+  await page.route(`**${base}/content`, route => route.fulfill({ json: { success: true, data: { texts: {}, images: {} } } }))
+  await page.route(`**${base}`, route => route.fulfill({ json: { success: true, data: { ...bot, owner_premium: false } } }))
+  await page.route(new RegExp(base + '/buttons/[a-z_]+(?:/appearance)?$'), route => {
+    const path = new URL(route.request().url()).pathname
+    const key = path.split('/buttons/')[1]?.split('/')[0] ?? ''
+    if (route.request().method() === 'PUT') saved.set(key, route.request().postDataJSON())
+    const value = saved.get(key)
+    if (!value) return route.fulfill({ status: 404, json: { success: false } })
+    const data = path.endsWith('/appearance')
+      ? { style: value.style, emoji: value.emoji, icon_custom_emoji_id: null }
+      : { ...value, key, bot_id: bot.id }
+    return route.fulfill({ json: { success: true, data } })
+  })
+  const { dialog } = await openAppearance(page)
+  await dialog.getByRole('tab', { name: 'Buttons' }).click()
+  await dialog.getByRole('combobox', { name: 'Button group' }).click()
+  await page.getByRole('option', { name: 'Search', exact: true }).click()
+  await expect(dialog.locator('.appearance-key')).toContainText('🎞 YouTube')
+  await dialog.getByRole('combobox', { name: 'Button to edit' }).click()
+  await page.getByRole('option', { name: 'SoundCloud', exact: true }).click()
+  await expect(dialog.locator('.appearance-key')).toContainText('🎵 SoundCloud')
+  await dialog.getByRole('combobox', { name: 'Button color' }).click()
+  await page.getByRole('option', { name: 'Green', exact: true }).click()
+  await expect(dialog.getByRole('combobox', { name: 'Button to edit' })).toBeDisabled()
+  await dialog.getByRole('button', { name: 'Save button' }).click()
+  await expect(dialog.locator('.appearance-key')).toHaveAttribute('data-color', 'success')
+  await dialog.getByRole('combobox', { name: 'Button to edit' }).click()
+  await page.getByRole('option', { name: 'Pinterest' }).click()
+  await expect(dialog.locator('.appearance-key')).toContainText('📌 Pinterest')
+  expect(saved.get('search_soundcloud')?.style).toBe('success')
+  expect(saved.get('search_youtube')?.style).toBe('danger')
 })

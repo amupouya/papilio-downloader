@@ -73,11 +73,11 @@ export function createBotGateway(request: AdminRequest): BotGateway {
       if (attempt.id !== id) throw new AdminHttpError(502)
       return attempt
     },
-    async register(token) {
+    async register(token, ownerTelegramId) {
       const response = await request(path, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token }),
+        body: JSON.stringify({ token, owner_telegram_id: ownerTelegramId }),
       })
       const attempt = readRegistration(response.data)
       if (attempt.status !== 'queued') throw new AdminHttpError(502)

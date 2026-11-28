@@ -1,0 +1,25 @@
+import type { Locale } from '../../shared/preferences'
+
+const names: Record<string, readonly [string, string]> = {
+  search: ['Search', 'جست‌وجو'],
+  help: ['Help', 'راهنما'],
+  mini_app: ['Mini app', 'مینی‌اپ'],
+  back: ['Main menu', 'منوی اصلی'],
+  search_youtube: ['YouTube', 'YouTube'],
+  search_soundcloud: ['SoundCloud', 'SoundCloud'],
+  search_pinterest: ['Pinterest', 'Pinterest'],
+  search_pick: ['Download a result', 'دانلود نتیجه'],
+  search_again: ['New search', 'جست‌وجوی تازه'],
+  download_status: ['Download status', 'وضعیت درخواست'],
+  promotion_join: ['Join channel', 'عضویت در چنل'],
+  membership_recheck: ['Recheck membership', 'بررسی دوبارهٔ عضویت'],
+}
+
+export function buttonTitle(key: string, locale: Locale) {
+  return names[key]?.[locale === 'fa' ? 1 : 0] ?? key
+}
+
+export const buttonCatalogCopy = {
+  en: { title: 'Buttons', section: 'Button group', button: 'Button to edit', menu: 'Main menu', search: 'Search', downloads: 'Downloads', membership: 'Membership', discard: 'Discard button draft' },
+  fa: { title: 'دکمه‌ها', section: 'گروه دکمه', button: 'دکمهٔ قابل ویرایش', menu: 'منوی اصلی', search: 'جست‌وجو', downloads: 'دانلود', membership: 'عضویت', discard: 'دور انداختن تغییر دکمه' },
+} as const

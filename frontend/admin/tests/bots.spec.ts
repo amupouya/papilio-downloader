@@ -442,3 +442,30 @@ test('queues an external webhook on its own route without displaying its secret'
   expect(accepted).toBe(true)
   await expect(dialog).not.toContainText('shared-test-secret')
 })
+
+test('sends the optional owner ID with a bot registration for Premium observation', async ({ page }) => {
+  let registered = false
+  await page.route('**/api/admin/telegram/bots?*', route => route.fulfill({
+    json: { success: true, data: [], meta: { total_items: 0, total_pages: 0, has_prev: false, has_next: false } },
+  }))
+  await page.route('**/api/admin/telegram/bots', route => {
+    expect(route.request().postDataJSON()).toEqual({ token: '123456701:test-token', owner_telegram_id: 413215621 })
+    registered = true
+    return route.fulfill({ status: 202, json: { success: true, data: { id: 815, status: 'queued' } } })
+  })
+  await page.route('**/api/admin/telegram/bots/registrations/815', route => route.fulfill({
+    json: { success: true, data: { id: 815, status: 'queued' } },
+  }))
+  await signIn(page)
+  await page.getByRole('button', { name: 'Register first bot' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Register a bot' })
+  await dialog.getByLabel('Bot token').fill('123456701:test-token')
+  const owner = dialog.getByLabel('Bot owner Telegram ID (optional)', { exact: true })
+  await owner.fill('invalid')
+  await dialog.getByRole('button', { name: 'Register bot', exact: true }).click()
+  await expect(owner).toHaveAttribute('aria-invalid', 'true')
+  expect(registered).toBe(false)
+  await owner.fill('۴۱۳۲۱۵۶۲۱')
+  await dialog.getByRole('button', { name: 'Register bot', exact: true }).click()
+  await expect.poll(() => registered).toBe(true)
+})

@@ -8,7 +8,8 @@ import { PhSlidersHorizontal, PhSmiley, PhTextAa, PhUserCircle, PhX } from '@pho
 import type { Locale } from '../../shared/preferences'
 import UiButton from '../../shared/ui/UiButton.vue'
 import type { BotImageGateway } from '../bot-images/api'
-import ButtonForm from './ButtonForm.vue'
+import ButtonEditor from './ButtonEditor.vue'
+import { buttonCatalogCopy } from './button-catalog'
 import BotSettingsForm from './BotSettingsForm.vue'
 import ContentForm from './ContentForm.vue'
 import EmojiPackManager from './EmojiPackManager.vue'
@@ -102,7 +103,7 @@ function restoreFocus(event: Event) {
               <PhTextAa :size="18" aria-hidden="true" />{{ copy.messages }}
             </TabsTrigger>
             <TabsTrigger class="appearance-tab" value="button" :disabled="busy">
-              <PhSlidersHorizontal :size="18" aria-hidden="true" />{{ copy.searchButton }}
+              <PhSlidersHorizontal :size="18" aria-hidden="true" />{{ buttonCatalogCopy[locale].title }}
             </TabsTrigger>
             <TabsTrigger class="appearance-tab" value="settings" :disabled="busy">
               <PhUserCircle :size="17" aria-hidden="true" />{{ locale === 'fa' ? 'پروفایل و مینی‌اپ' : 'Profile and mini app' }}
@@ -117,7 +118,7 @@ function restoreFocus(event: Event) {
             />
           </TabsContent>
           <TabsContent value="button" class="appearance-panel">
-            <ButtonForm v-if="openedButtons" :bot-id="botId" :gateway="gateway" :copy="copy" :locale="locale"
+            <ButtonEditor v-if="openedButtons" :bot-id="botId" :gateway="gateway" :copy="copy" :locale="locale"
               @busy="busy = $event" @dirty="buttonDirty = $event"
             />
           </TabsContent>

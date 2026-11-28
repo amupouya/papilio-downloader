@@ -1,10 +1,10 @@
 import { AdminHttpError, isRecord } from '../../shared/http/admin'
 import type { AdminRequest, AdminTransport } from '../../shared/http/admin'
-import { isId } from '../../shared/http/pages'
-import type { AppearanceContent, AppearanceGateway, ButtonCapability, ButtonSettings, EmojiAsset, EmojiChoice, EmojiPack, EmojiPackChange } from './contracts'
+import { isId, readRows } from '../../shared/http/pages'
+import type { AppearanceContent, AppearanceGateway, ButtonCapability, ButtonSettings, ButtonSpec, ButtonStyle, EmojiAsset, EmojiChoice, EmojiPack, EmojiPackChange } from './contracts'
 
 const botPath = (id: number) => `/telegram/bots/${id}` as const
-const buttonPath = (id: number) => `${botPath(id)}/buttons/search` as const
+const buttonPath = (id: number, key: string) => `${botPath(id)}/buttons/${encodeURIComponent(key)}` as const
 const packPath = (id: number, name: string) => `${botPath(id)}/emoji/sets/${encodeURIComponent(name)}` as const
 
 function stringMap(data: unknown): data is Record<string, string> {
@@ -19,6 +19,10 @@ function nullableFlag(data: unknown): data is boolean | null {
   return data === null || typeof data === 'boolean'
 }
 
+function nullableStyle(value: unknown): value is ButtonStyle | null {
+  return value === null || value === 'primary' || value === 'success' || value === 'danger'
+}
+
 function readContent(data: unknown): AppearanceContent {
   if (!isRecord(data) || !stringMap(data.texts) || !stringMap(data.images)) throw new AdminHttpError(502)
   return { texts: data.texts, images: data.images }
@@ -28,14 +32,22 @@ function readButton(data: unknown, customKey: 'custom_emoji_id' | 'icon_custom_e
   if (!isRecord(data)) throw new AdminHttpError(502)
   const { style, emoji } = data
   const customEmojiId = data[customKey]
-  if ((style !== null && style !== 'primary' && style !== 'success' && style !== 'danger')
-    || !nullableText(emoji) || !nullableText(customEmojiId)) throw new AdminHttpError(502)
+  if (!nullableStyle(style) || !nullableText(emoji) || !nullableText(customEmojiId)) throw new AdminHttpError(502)
   return { style, emoji, customEmojiId }
 }
 
-function readSavedButton(data: unknown, id: number): ButtonSettings {
-  if (!isRecord(data) || data.key !== 'search' || data.bot_id !== id) throw new AdminHttpError(502)
+function readSavedButton(data: unknown, id: number, key: string): ButtonSettings {
+  if (!isRecord(data) || data.key !== key || data.bot_id !== id) throw new AdminHttpError(502)
   return readButton(data, 'custom_emoji_id')
+}
+
+function readButtonSpec(data: unknown): ButtonSpec {
+  if (!isRecord(data) || typeof data.key !== 'string' || !/^[a-z_]+$/.test(data.key)
+    || typeof data.default_emoji !== 'string' || !nullableStyle(data.default_style)
+    || (data.group !== 'menu' && data.group !== 'search' && data.group !== 'downloads' && data.group !== 'membership')) {
+    throw new AdminHttpError(502)
+  }
+  return { key: data.key, group: data.group, defaultEmoji: data.default_emoji, defaultStyle: data.default_style }
 }
 
 function readCapability(data: unknown, id: number): ButtonCapability {
@@ -102,13 +114,17 @@ export function createAppearanceGateway(request: AdminRequest, preview: AdminTra
     async saveContent(id, input) {
       return readContent((await request(`${botPath(id)}/content`, replace(input))).data)
     },
-    button: id => optional(async () => readSavedButton((await request(buttonPath(id))).data, id)),
-    async saveButton(id, input) {
-      const payload = { style: input.style, emoji: input.emoji, custom_emoji_id: input.customEmojiId }
-      return readSavedButton((await request(buttonPath(id), replace(payload))).data, id)
+    async buttons(id, signal) {
+      const { data } = await request(`${botPath(id)}/buttons`, { signal })
+      return readRows(data, readButtonSpec)
     },
-    effectiveButton: id => optional(async () => readButton(
-      (await request(`${buttonPath(id)}/appearance`)).data, 'icon_custom_emoji_id',
+    button: (id, key) => optional(async () => readSavedButton((await request(buttonPath(id, key))).data, id, key)),
+    async saveButton(id, key, input) {
+      const payload = { style: input.style, emoji: input.emoji, custom_emoji_id: input.customEmojiId }
+      return readSavedButton((await request(buttonPath(id, key), replace(payload))).data, id, key)
+    },
+    effectiveButton: (id, key) => optional(async () => readButton(
+      (await request(`${buttonPath(id, key)}/appearance`)).data, 'icon_custom_emoji_id',
     )),
     async capability(id) {
       return readCapability((await request(botPath(id))).data, id)

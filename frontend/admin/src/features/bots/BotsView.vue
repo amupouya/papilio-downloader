@@ -145,7 +145,7 @@ async function reconcile() {
       :open="dialogOpen" :copy="copy" :busy="busy || loading"
       :issue="issue && copy[issue]" :requires-refresh="requiresRefresh"
       :tracking="attemptId !== undefined" :has-bots="Boolean(inventory?.total)"
-      @close="closeDialog" @submit="token => refreshAfterVerification(submit(token))" @edit="clearIssue"
+      @close="closeDialog" @submit="(token, ownerId) => refreshAfterVerification(submit(token, ownerId))" @edit="clearIssue"
       @check="refreshAfterVerification(check())" @refresh="reconcile" @restore-focus="restoreFocus"
     />
   </main>

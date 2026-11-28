@@ -4,18 +4,20 @@ import { PhCheckCircle, PhMagnifyingGlass, PhSparkle } from '@phosphor-icons/vue
 import type { Locale } from '../../shared/preferences'
 import UiButton from '../../shared/ui/UiButton.vue'
 import UiSelect from '../../shared/ui/UiSelect.vue'
-import type { AppearanceGateway, ButtonCapability, ButtonSettings, ButtonStyle } from './contracts'
+import type { AppearanceGateway, ButtonCapability, ButtonSettings, ButtonSpec, ButtonStyle } from './contracts'
 import EmojiPicker from './EmojiPicker.vue'
 import EmojiMedia from './EmojiMedia.vue'
 import type { AppearanceCopy } from './locales'
 import { useAppearanceResource } from './resource'
+import { buttonTitle } from './button-catalog'
 
-const props = defineProps<{ botId: number; gateway: AppearanceGateway; copy: AppearanceCopy; locale: Locale }>()
+const props = defineProps<{ botId: number; gateway: AppearanceGateway; copy: AppearanceCopy; locale: Locale; spec: ButtonSpec }>()
 const emit = defineEmits<{ busy: [value: boolean]; dirty: [value: boolean] }>()
 const { record, ready, loading, saving, saved, needsRead, issue, load, save } = useAppearanceResource(
-  () => props.gateway.button(props.botId), input => props.gateway.saveButton(props.botId, input),
+  () => props.gateway.button(props.botId, props.spec.key), input => props.gateway.saveButton(props.botId, props.spec.key, input),
 )
-const style = ref('default')
+const nativeStyle = computed(() => record.value ? record.value.style ?? 'default' : props.spec.defaultStyle ?? 'default')
+const style = ref(props.spec.defaultStyle ?? 'default')
 const emoji = ref<string | null>(null)
 const customEmoji = ref<string | null>(null)
 const capability = shallowRef<ButtonCapability>()
@@ -26,7 +28,7 @@ const picker = ref(false)
 const customMedia = shallowRef<{ id: string; image: Blob }>()
 const customImage = computed(() => customMedia.value?.id === customEmoji.value ? customMedia.value?.image : undefined)
 const dirty = computed(() => ready.value && (
-  style.value !== (record.value?.style ?? 'default')
+  style.value !== nativeStyle.value
   || emoji.value !== (record.value?.emoji ?? null)
   || customEmoji.value !== (record.value?.customEmojiId ?? null)
 ))
@@ -53,7 +55,7 @@ watch([customEmoji, hasPremium], ([id, premium], _, cleanup) => {
 
 function syncDraft() {
   const stored = record.value
-  style.value = stored?.style ?? 'default'
+  style.value = nativeStyle.value
   emoji.value = stored?.emoji ?? null
   customEmoji.value = stored?.customEmojiId ?? null
 }
@@ -70,7 +72,7 @@ async function refreshPreview() {
   readingPreview.value = true
   previewIssue.value = false
   try {
-    effective.value = await props.gateway.effectiveButton(props.botId)
+    effective.value = await props.gateway.effectiveButton(props.botId, props.spec.key)
   } catch {
     effective.value = undefined
     previewIssue.value = true
@@ -157,12 +159,12 @@ onMounted(refresh)
         <span class="appearance-key" :data-color="style">
           <template v-if="customEmoji && hasPremium">
             <EmojiMedia v-if="customImage" :media="customImage" :label="copy.customSelected" :size="23">
-              <span aria-hidden="true">{{ emoji ?? '🔎' }}</span>
+              <span aria-hidden="true">{{ emoji ?? spec.defaultEmoji }}</span>
             </EmojiMedia>
-            <span v-else aria-hidden="true">{{ emoji ?? '🔎' }}</span>
+            <span v-else aria-hidden="true">{{ emoji ?? spec.defaultEmoji }}</span>
           </template>
-          <span v-else aria-hidden="true">{{ emoji ?? '🔎' }}</span>
-          {{ copy.searchButton }}
+          <span v-else aria-hidden="true">{{ emoji ?? spec.defaultEmoji }}</span>
+          {{ buttonTitle(spec.key, locale) }}
         </span>
         <p v-if="customEmoji" class="appearance-muted"><bdi>{{ copy.customId(customEmoji) }}</bdi></p>
         <p v-if="customEmoji && emoji" class="appearance-muted">{{ copy.regular }} <bdi>{{ emoji }}</bdi></p>
@@ -170,7 +172,7 @@ onMounted(refresh)
         <div v-else-if="effective" class="appearance-effective">
           <PhCheckCircle :size="17" aria-hidden="true" />
           <span>{{ copy.savedAppearance }}</span>
-          <bdi>{{ effective.customEmojiId ? copy.customSelected : (effective.emoji ?? '🔎') }}</bdi>
+          <bdi>{{ effective.customEmojiId ? copy.customSelected : (effective.emoji ?? spec.defaultEmoji) }}</bdi>
         </div>
         <UiButton v-if="previewIssue" variant="secondary" :busy="readingPreview" @click="refreshPreview">{{ copy.refresh }}</UiButton>
       </div>

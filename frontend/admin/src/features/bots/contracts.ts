@@ -23,6 +23,6 @@ export type Registration =
 export type BotGateway = {
   list: (page: number) => Promise<BotPage>
   get: (id: number) => Promise<Bot>
-  register: (token: string) => Promise<Registration>
+  register: (token: string, ownerTelegramId?: number) => Promise<Registration>
   registration: (id: number) => Promise<Registration>
 }
