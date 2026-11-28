@@ -29,6 +29,7 @@ class HighlightsCatalogue:
                 "catalogue_http_403",
                 "catalogue_http_404",
                 "catalogue_timeout",
+                "instagram_public_reel_unavailable",
                 "transfer_failed",
             }:
                 raise

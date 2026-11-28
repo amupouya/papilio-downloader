@@ -126,8 +126,12 @@ async def test_post_downloads_every_slide_in_source_order(
             assert bodies == [value[0] for value in _FILES.values()]
 
 
+@pytest.mark.parametrize(
+    "feed_error", ["catalogue_http_403", "instagram_public_reel_unavailable"]
+)
 async def test_story_highlight_and_reel_use_different_native_routes(
     settings: DownloaderSettings,
+    feed_error: str,
 ) -> None:
     requested: list[str] = []
 
@@ -154,7 +158,7 @@ async def test_story_highlight_and_reel_use_different_native_routes(
                 async def highlight(
                     self, highlight_id: str, member_id: str | None
                 ) -> MediaCollection:
-                    raise MediaSourceError("catalogue_http_403")
+                    raise MediaSourceError(feed_error)
 
             return BlockedFeed.__new__(BlockedFeed)
 

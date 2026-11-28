@@ -37,8 +37,10 @@ class InstagramReelFeed:
             reel = ReelFeed.model_validate(data).reels.get(reel_id)
         except ValueError:
             raise MediaSourceError("incomplete_instagram_reel_feed") from None
-        if reel is None or reel.user.is_private:
+        if reel is None:
             raise MediaSourceError("instagram_public_reel_unavailable")
+        if reel.user.is_private:
+            raise MediaSourceError("source_authentication_required")
         by_id = {str(item.pk): item for item in reel.items}
         if len(by_id) != len(reel.items) or (
             reel.media_count is not None and reel.media_count != len(by_id)
