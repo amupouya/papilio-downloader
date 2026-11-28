@@ -9,6 +9,9 @@ from src.apps.core.downloader.download.app.interfaces.storage import (
 )
 from src.apps.core.downloader.download.domain.results.files import DownloadItem
 from src.apps.core.downloader.links.domain.results.targets import LinkTarget
+from src.apps.core.media.formats.domain.options import OutputFormat
+from src.apps.core.media.inspection.domain.files import MediaDescriptors
+from src.shared.enums.media import MediaKind
 from src.shared.media.errors import MediaSourceError
 
 
@@ -26,12 +29,14 @@ class DownloadPipeline:
         target: LinkTarget,
         *,
         download_id: int | None = None,
+        output_format: OutputFormat = OutputFormat.ORIGINAL,
     ) -> AsyncGenerator[DownloadItem]:
-        """Select and store the originals in source order.
+        """Select and store the requested media in source order.
 
         Args:
             target: Route already resolved by Links.
             download_id: Owning job when a queued upload is needed.
+            output_format: Output selected at admission.
         Yields:
             Each committed file or a definite source failure at its position.
         Raises:
@@ -41,12 +46,39 @@ class DownloadPipeline:
             Exception: An infrastructure or storage failure aborted the run.
         """
         position = 0
-        async with aclosing(self.preparation.prepare(target)) as selection:
+        stream = (
+            self.preparation.prepare(target)
+            if output_format is OutputFormat.ORIGINAL
+            else self.preparation.prepare(target, output_format=output_format)
+        )
+        async with aclosing(stream) as selection:
             async for item in selection:
+                if output_format.audio_only and (
+                    (
+                        item.kind == "asset"
+                        and item.asset.kind is MediaKind.PHOTO
+                    )
+                    or (
+                        item.kind == "borrowed"
+                        and MediaDescriptors.kind_for(
+                            item.filename, item.mime_type
+                        )
+                        not in {MediaKind.AUDIO, MediaKind.VIDEO}
+                    )
+                ):
+                    continue
                 position += 1
                 result = await self.transfer.store(
-                    position, item, download_id=download_id
+                    position,
+                    item,
+                    download_id=download_id,
+                    output_format=output_format,
                 )
                 yield result
         if not position:
-            raise MediaSourceError("empty_download_selection")
+            reason = (
+                "download_audio_unavailable"
+                if output_format.audio_only
+                else "empty_download_selection"
+            )
+            raise MediaSourceError(reason)

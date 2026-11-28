@@ -32,8 +32,8 @@ class DownloadJobExecution:
         self, download_id: int, *, records: IDownloadJobRecords = Inject()
     ) -> ClaimedDownload | None:
         """Claim once and release the database scope before source I/O."""
-        source = await records.claim(download_id)
-        return ClaimedDownload(source) if source is not None else None
+        claimed = await records.claim(download_id)
+        return claimed
 
     @request_scoped
     @transactional

@@ -37,6 +37,7 @@ from src.apps.core.downloader.links.app.interfaces.redirects import (
 )
 from src.apps.core.downloader.links.domain.errors import LinkError
 from src.apps.core.downloader.links.domain.results.targets import LinkTarget
+from src.apps.core.media.formats.domain.options import OutputFormat
 from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.bootstrap.api import create_api_app
@@ -53,6 +54,7 @@ class Source:
         target: LinkTarget,
         *,
         download_id: int | None = None,
+        output_format: OutputFormat = OutputFormat.ORIGINAL,
     ) -> AsyncGenerator[DownloadItem]:
         if target.identity == "ffffffffff3":
             yield DownloadFailed(1, "source_unavailable")

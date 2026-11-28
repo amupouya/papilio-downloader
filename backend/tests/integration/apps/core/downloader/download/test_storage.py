@@ -22,8 +22,8 @@ from src.apps.core.downloader.download.domain.results.selections import (
 )
 from src.apps.core.downloader.links.app.interfaces.queries import ILinkQueries
 from src.apps.core.downloader.links.domain.results.targets import LinkTarget
-from src.apps.core.downloader.media.app.interfaces.downloads import (
-    IDownloaderMedia,
+from src.apps.core.media.streams.app.interfaces.downloads import (
+    IMediaStreams,
 )
 from src.apps.core.storage.configs.app.interfaces.services import (
     IStorageConfigService,
@@ -126,7 +126,7 @@ async def test_stores_original_members_in_order_and_leaves_no_partial_file(
             override=True,
         )
         media = provide(
-            Media, provides=IDownloaderMedia, scope=Scope.APP, override=True
+            Media, provides=IMediaStreams, scope=Scope.APP, override=True
         )
 
     app = create_api_app(pg, providers=(Fixtures(),))

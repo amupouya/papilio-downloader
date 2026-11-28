@@ -2,6 +2,7 @@ from collections.abc import Sequence
 from datetime import datetime
 from typing import Protocol
 
+from src.apps.core.media.formats.domain.options import OutputFormat
 from src.apps.core.users.profiles.domain.models.records import UserProfileModel
 from src.apps.telegram_ui.deliveries.domain.models.records import (
     TelegramDeliveryModel,
@@ -23,6 +24,8 @@ class ITelegramRequests(Protocol):
         profile: UserProfileModel,
         key: DeliveryRequestKey,
         text: str,
+        *,
+        output_format: OutputFormat | None = None,
     ) -> DeliverySubmission: ...
 
     async def check(

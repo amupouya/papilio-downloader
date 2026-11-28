@@ -7,6 +7,7 @@ from src.apps.core.downloader.handler.app.interfaces.jobs import (
 from src.apps.core.downloader.handler.domain.dtos.requests import (
     DownloadTextRequest,
 )
+from src.apps.core.media.formats.domain.options import OutputFormat
 from src.apps.telegram_ui.deliveries.app.interfaces.records import (
     ITelegramDeliveryRecords,
 )
@@ -29,7 +30,13 @@ class TelegramAdmission:
 
     @transactional
     async def admit(
-        self, bot_id: int, profile_id: int, key: DeliveryRequestKey, text: str
+        self,
+        bot_id: int,
+        profile_id: int,
+        key: DeliveryRequestKey,
+        text: str,
+        *,
+        output_format: OutputFormat | None = None,
     ) -> DeliveryAccepted | None:
         """Accept an eligible update and its Core queue intents atomically.
 
@@ -38,6 +45,7 @@ class TelegramAdmission:
             profile_id: Authorized user with a saved start observation.
             key: An update ID or a Mini App key scoped to the profile and bot.
             text: Link text or the selected result URL.
+            output_format: Explicit selection, or the user's saved format.
         Returns:
             Admission counters, or None when Telegram replays the update.
         """
@@ -56,7 +64,11 @@ class TelegramAdmission:
         result = None
         if id is not None:
             submissions = await self.jobs.submit_text(
-                DownloadTextRequest(profile_id=profile_id, text=text)
+                DownloadTextRequest(
+                    profile_id=profile_id,
+                    text=text,
+                    output_format=output_format,
+                )
             )
             jobs = [
                 item.download_id

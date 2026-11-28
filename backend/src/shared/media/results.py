@@ -22,6 +22,7 @@ class MediaAsset:
     request_headers: tuple[tuple[str, str], ...] = field(
         default=(), repr=False
     )
+    audio_track: "MediaAsset | None" = field(default=None, repr=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,3 +34,4 @@ class MediaCollection:
 class MediaBody:
     size_bytes: int | None
     chunks: AsyncIterator[bytes] = field(repr=False)
+    resolution: int | None = None

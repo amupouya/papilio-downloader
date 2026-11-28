@@ -9,16 +9,19 @@ from papilio.types.aliases import (
 from pydantic import Field, PositiveInt
 
 from src.apps.core.downloader.handler.domain.status import DownloadStatus
+from src.apps.core.media.formats.domain.options import OutputFormat
 
 
 class DownloadRequest(BaseDTO):
     profile_id: IdType
     url: ContentType
+    output_format: OutputFormat | None = None
 
 
 class DownloadTextRequest(BaseDTO):
     profile_id: IdType
     text: ContentType
+    output_format: OutputFormat | None = None
 
 
 class DownloadJobBatch(BaseDTO):

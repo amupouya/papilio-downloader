@@ -1,0 +1,106 @@
+from aiogram import Bot
+from aiogram.types import CallbackQuery, Message
+from dishka.integrations.aiogram import FromDishka, inject
+
+from src.apps.core.media.formats.app.interfaces.preferences import (
+    IFormatPreferences,
+)
+from src.apps.core.media.formats.domain.options import OutputFormat
+from src.apps.core.users.profiles.app.interfaces.queries import IUserProfiles
+from src.apps.telegram.content.app.interfaces.photos import ITelegramPhoto
+from src.apps.telegram_ui.deliveries.app.interfaces.records import (
+    ITelegramRequests,
+)
+from src.apps.telegram_ui.interaction.app.interfaces.views import ITelegramHome
+from src.apps.telegram_ui.interaction.domain.copy import CopyKey
+from src.apps.telegram_ui.interaction.tg.bindings import (
+    DefaultFormatPick,
+    DownloadFormatPick,
+)
+from src.apps.telegram_ui.interaction.tg.downloads import submit
+from src.apps.telegram_ui.interaction.tg.format_cards import FormatCard
+from src.apps.telegram_ui.interaction.tg.ownership import private_message
+from src.apps.telegram_ui.interaction.tg.presentation import SearchCard
+
+
+@inject
+async def format_pick(
+    callback: CallbackQuery,
+    callback_data: DownloadFormatPick,
+    bot: Bot,
+    local_bot_id: int,
+    profiles: FromDishka[IUserProfiles],
+    requests: FromDishka[ITelegramRequests],
+    photos: FromDishka[ITelegramPhoto],
+    home: FromDishka[ITelegramHome],
+) -> None:
+    """Admit one output selection under the original Telegram update key."""
+    message = private_message(callback, bot)
+    url = SearchCard.link(message.entities or (), 0) if message else None
+    if (
+        message is None
+        or url is None
+        or message.reply_markup is None
+        or not any(
+            button.callback_data == callback_data.pack()
+            for row in message.reply_markup.inline_keyboard
+            for button in row
+        )
+    ):
+        await callback.answer()
+        return
+    await callback.answer()
+    await submit(
+        message,
+        url,
+        callback.from_user.id,
+        local_bot_id,
+        callback_data.request_id,
+        profiles,
+        requests,
+        photos,
+        home,
+        output_format=callback_data.output_format,
+    )
+
+
+@inject
+async def quality_command(
+    message: Message,
+    local_bot_id: int,
+    home: FromDishka[ITelegramHome],
+) -> None:
+    """Show the available choices for a user's future downloads."""
+    appearance = await home.appearance(local_bot_id)
+    await message.answer(
+        appearance.text(CopyKey.DOWNLOAD_DEFAULT_PROMPT)[:4096],
+        reply_markup=FormatCard.keys(appearance, tuple(OutputFormat)),
+    )
+
+
+@inject
+async def default_format_pick(
+    callback: CallbackQuery,
+    callback_data: DefaultFormatPick,
+    bot: Bot,
+    local_bot_id: int,
+    profiles: FromDishka[IUserProfiles],
+    preferences: FromDishka[IFormatPreferences],
+    home: FromDishka[ITelegramHome],
+) -> None:
+    """Save the default only for the user who owns the private bot chat."""
+    message = private_message(callback, bot)
+    if message is None:
+        await callback.answer()
+        return
+    profile = await profiles.find_by_telegram_id(callback.from_user.id)
+    appearance = await home.appearance(local_bot_id)
+    if profile is None:
+        await callback.answer(
+            appearance.text(CopyKey.START_REQUIRED)[:200], show_alert=True
+        )
+    else:
+        await preferences.save(profile.id, callback_data.output_format)
+        await callback.answer(
+            appearance.text(CopyKey.DOWNLOAD_DEFAULT_SAVED)[:200]
+        )

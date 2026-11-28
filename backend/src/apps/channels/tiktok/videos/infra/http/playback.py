@@ -11,6 +11,7 @@ from src.apps.channels.tiktok.videos.infra.http.mappers import (
 from src.apps.channels.tiktok.videos.infra.http.schemas import (
     PlaybackPage,
     PlaybackPost,
+    PlaybackVideo,
 )
 from src.shared.infra.http.client import REDIRECT_STATUSES, PublicHTTPClient
 from src.shared.infra.http.errors import PublicHTTPError
@@ -36,23 +37,30 @@ class TikTokPlayback:
     def __init__(self, http: PublicHTTPClient) -> None:
         self.http = http
 
-    async def read(self, url: str) -> MediaCollection | None:
+    async def read(
+        self, url: str, *, max_height: int | None = None
+    ) -> MediaCollection | None:
         """Resolve the original MP4 from the first-party public video page.
 
         Args:
             url: Validated TikTok video or short link.
+            max_height: Optional ceiling on the shorter frame dimension.
         Returns:
             One playable source with its anonymous request headers, or none
             when the page does not provide a matching playable video.
         """
         try:
             async with timeout(self._page_timeout_seconds):
-                result = await self._read_page(self.http.urls.parse(url))
+                result = await self._read_page(
+                    self.http.urls.parse(url), max_height
+                )
         except (PublicHTTPError, TimeoutError, ValidationError):
             result = None
         return result
 
-    async def _read_page(self, url: URL) -> MediaCollection | None:
+    async def _read_page(
+        self, url: URL, max_height: int | None
+    ) -> MediaCollection | None:
         identity = self._video_path.fullmatch(url.path)
         result = None
         for _ in range(5):
@@ -66,13 +74,13 @@ class TikTokPlayback:
                 landed = self._video_path.fullmatch(address.path)
                 if response.status == 200 and landed:
                     result = await self._select(
-                        response, (identity or landed)[1]
+                        response, (identity or landed)[1], max_height
                     )
                 break
         return result
 
     async def _select(
-        self, response: ClientResponse, identity: str
+        self, response: ClientResponse, identity: str, max_height: int | None
     ) -> MediaCollection | None:
         result = None
         cookie = response.cookies.get("tt_chain_token")
@@ -83,16 +91,59 @@ class TikTokPlayback:
             and cookie["path"] == "/"
         ):
             post = await self._read_post(response, identity)
-            if post and post.video and self._is_playback_url(post.video.url):
+            if (
+                post
+                and post.video
+                and (video := self._rendition(post.video, max_height))
+                is not None
+            ):
                 result = TikTokMediaMapper.playback(
                     post,
-                    post.video,
+                    video,
                     (
                         ("Cookie", f"{cookie.key}={cookie.coded_value}"),
                         ("Origin", self._origin),
                         ("Referer", f"{self._origin}/"),
                     ),
                 )
+        return result
+
+    def _rendition(
+        self, video: PlaybackVideo, max_height: int | None
+    ) -> PlaybackVideo | None:
+        result = video if self._is_playback_url(video.url) else None
+        if max_height is not None:
+            candidates = sorted(
+                video.variants or (),
+                key=lambda item: (
+                    min(item.address.width, item.address.height),
+                    item.codec == "h264",
+                    item.bitrate,
+                ),
+                reverse=True,
+            )
+            for variant in candidates:
+                address = variant.address
+                if min(address.width, address.height) > max_height:
+                    continue
+                url = next(
+                    (
+                        item
+                        for item in address.urls
+                        if self._is_playback_url(item)
+                    ),
+                    None,
+                )
+                if url is not None:
+                    result = video.model_copy(
+                        update={
+                            "url": url,
+                            "width": address.width,
+                            "height": address.height,
+                            "size": address.size,
+                        }
+                    )
+                    break
         return result
 
     async def _read_post(
@@ -120,8 +171,13 @@ class TikTokPlayback:
         return result
 
     def _is_playback_url(self, url: str) -> bool:
-        target = self.http.urls.parse(url)
-        return (
-            target.scheme == "https"
-            and self._media_host.fullmatch(target.raw_host or "") is not None
-        )
+        try:
+            target = self.http.urls.parse(url)
+            valid = (
+                target.scheme == "https"
+                and self._media_host.fullmatch(target.raw_host or "")
+                is not None
+            )
+        except PublicHTTPError:
+            valid = False
+        return valid

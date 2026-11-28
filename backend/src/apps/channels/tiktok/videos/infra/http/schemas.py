@@ -5,6 +5,7 @@ from pydantic import (
     Field,
     NonNegativeFloat,
     NonNegativeInt,
+    OnErrorOmit,
     PositiveInt,
 )
 
@@ -39,6 +40,19 @@ class ResolverReply(BaseModel):
     data: ResolverVideo | None = None
 
 
+class PlaybackRenditionAddress(BaseModel):
+    urls: tuple[str, ...] = Field(alias="UrlList", repr=False)
+    width: PositiveInt = Field(alias="Width")
+    height: PositiveInt = Field(alias="Height")
+    size: NonNegativeInt | None = Field(default=None, alias="DataSize")
+
+
+class PlaybackRendition(BaseModel):
+    address: PlaybackRenditionAddress = Field(alias="PlayAddr")
+    bitrate: NonNegativeInt = Field(default=0, alias="Bitrate")
+    codec: str = Field(default="", alias="CodecType")
+
+
 class PlaybackVideo(BaseModel):
     url: str = Field(alias="playAddr", repr=False)
     size: NonNegativeInt | None = None
@@ -46,6 +60,9 @@ class PlaybackVideo(BaseModel):
     width: NonNegativeInt | None = None
     height: NonNegativeInt | None = None
     cover: str | None = Field(default=None, repr=False)
+    variants: tuple[OnErrorOmit[PlaybackRendition], ...] | None = Field(
+        default=(), alias="bitrateInfo"
+    )
 
 
 class PlaybackAuthor(BaseModel):

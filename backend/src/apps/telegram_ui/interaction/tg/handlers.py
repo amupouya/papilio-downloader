@@ -12,7 +12,9 @@ from aiogram.types import (
 from dishka.integrations.aiogram import FromDishka, inject
 from pydantic import ValidationError
 
-from src.apps.core.downloader.links.domain.errors import LinkError
+from src.apps.core.downloader.links.app.interfaces.formats import (
+    IFormatOptions,
+)
 from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
 from src.apps.core.users.profiles.app.interfaces.queries import IUserProfiles
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
@@ -23,7 +25,6 @@ from src.apps.telegram.memberships.app.interfaces.records import (
 from src.apps.telegram_ui.deliveries.app.interfaces.records import (
     ITelegramRequests,
 )
-from src.apps.telegram_ui.deliveries.domain.requests import DeliveryRequestKey
 from src.apps.telegram_ui.interaction.app.interfaces.views import (
     ITelegramHome,
     ITelegramSearch,
@@ -41,6 +42,7 @@ from src.apps.telegram_ui.interaction.tg.bindings import (
     ProviderPick,
     ResultPick,
 )
+from src.apps.telegram_ui.interaction.tg.downloads import submit
 from src.apps.telegram_ui.interaction.tg.ownership import private_message
 from src.apps.telegram_ui.interaction.tg.photos import send_bot_photo
 from src.apps.telegram_ui.interaction.tg.presentation import (
@@ -108,50 +110,6 @@ async def show_search(
             await message.answer(
                 buttons.text(CopyKey.SEARCH_EMPTY)[:4096],
                 reply_markup=SearchCard.pick(buttons),
-            )
-
-
-async def submit(
-    message: Message,
-    text: str,
-    user_id: int,
-    bot_id: int,
-    update_id: int,
-    profiles: IUserProfiles,
-    requests: ITelegramRequests,
-    photos: ITelegramPhoto,
-    home: ITelegramHome,
-) -> None:
-    profile = await profiles.find_by_telegram_id(user_id)
-    if profile is None:
-        buttons = await home.appearance(bot_id)
-        await message.answer(buttons.text(CopyKey.START_REQUIRED)[:4096])
-        return
-    try:
-        submission = await requests.submit(
-            bot_id, profile, DeliveryRequestKey("update", update_id), text
-        )
-    except LinkError:
-        buttons = await home.appearance(bot_id)
-        await message.answer(buttons.text(CopyKey.LINKS_INVALID)[:4096])
-    else:
-        buttons = await home.appearance(bot_id)
-        if submission.membership is not None:
-            await PromotionCard.show(
-                message, bot_id, submission.membership, photos, buttons
-            )
-        elif (result := submission.admission) is not None:
-            keys = (
-                DeliveryCard.key(result.id, buttons)
-                if result.accepted
-                else SearchCard.pick(buttons)
-            )
-            if result.accepted and (cover := buttons.images.get("download")):
-                await send_bot_photo(message, bot_id, cover, photos)
-            await message.answer(
-                DeliveryCard.accepted(result, buttons),
-                parse_mode=ParseMode.HTML,
-                reply_markup=keys,
             )
 
 
@@ -225,6 +183,7 @@ async def input_message(
     search: FromDishka[ITelegramSearch],
     photos: FromDishka[ITelegramPhoto],
     home: FromDishka[ITelegramHome],
+    formats: FromDishka[IFormatOptions],
 ) -> None:
     user = message.from_user
     if user is None or user.is_bot or user.id != message.chat.id:
@@ -261,6 +220,7 @@ async def input_message(
             requests,
             photos,
             home,
+            formats=formats,
         )
 
 
@@ -346,6 +306,7 @@ async def result_pick(
     requests: FromDishka[ITelegramRequests],
     photos: FromDishka[ITelegramPhoto],
     home: FromDishka[ITelegramHome],
+    formats: FromDishka[IFormatOptions],
 ) -> None:
     message = private_message(callback, bot)
     url = (
@@ -370,6 +331,7 @@ async def result_pick(
         requests,
         photos,
         home,
+        formats=formats,
     )
 
 

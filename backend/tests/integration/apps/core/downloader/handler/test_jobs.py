@@ -26,8 +26,8 @@ from src.apps.core.downloader.handler.domain.dtos.requests import (
 from src.apps.core.downloader.handler.domain.status import DownloadStatus
 from src.apps.core.downloader.handler.infra.broker.config import BrokerConfig
 from src.apps.core.downloader.links.domain.results.targets import LinkTarget
-from src.apps.core.downloader.media.app.interfaces.downloads import (
-    IDownloaderMedia,
+from src.apps.core.media.streams.app.interfaces.downloads import (
+    IMediaStreams,
 )
 from src.apps.core.storage.configs.app.interfaces.services import (
     IStorageConfigService,
@@ -105,7 +105,7 @@ async def test_jetstream_stores_one_owned_job_even_on_duplicate_delivery(
             override=True,
         )
         media = provide(
-            Media, provides=IDownloaderMedia, scope=Scope.APP, override=True
+            Media, provides=IMediaStreams, scope=Scope.APP, override=True
         )
 
     async with await nats.connect(server) as connection:

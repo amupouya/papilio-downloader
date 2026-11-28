@@ -10,7 +10,7 @@ from papilio.core.config import StorageConfig
 from yarl import URL
 
 from src.apps.channels.tiktok.videos.infra.http.playback import TikTokPlayback
-from src.apps.core.downloader.media.infra.http.transfers import MediaTransfer
+from src.apps.core.media.streams.infra.http.transfers import MediaTransfer
 from src.shared.infra.http.client import PublicHTTPClient
 from src.shared.infra.http.network import PublicURL
 from src.shared.media.errors import MediaSourceError

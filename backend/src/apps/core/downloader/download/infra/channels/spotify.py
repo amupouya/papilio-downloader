@@ -23,6 +23,7 @@ from src.apps.core.downloader.links.domain.enums.operations import (
     LinkOperation,
 )
 from src.apps.core.downloader.links.domain.results.targets import LinkTarget
+from src.apps.core.media.formats.domain.options import OutputFormat
 from src.shared.enums.channels import DownloadChannel
 from src.shared.media.errors import MediaSourceError
 
@@ -43,7 +44,10 @@ class SpotifyDownloadSource:
         self.session = session
 
     async def select(
-        self, target: LinkTarget
+        self,
+        target: LinkTarget,
+        *,
+        output_format: OutputFormat = OutputFormat.ORIGINAL,
     ) -> AsyncGenerator[SelectedAsset | UnavailableAsset]:
         """Yield complete matched recordings one at a time in source order."""
         identity = DownloadRouting.identity(target)

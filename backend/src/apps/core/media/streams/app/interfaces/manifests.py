@@ -1,0 +1,27 @@
+from collections.abc import AsyncIterator
+from contextlib import AbstractAsyncContextManager
+from typing import Protocol
+
+from src.apps.core.media.streams.domain.results.manifests import (
+    StreamManifest,
+    StreamTrack,
+)
+from src.shared.enums.manifests import ManifestFormat
+
+
+class IManifestTransfer(Protocol):
+    async def inspect(
+        self, url: str, *, kind: ManifestFormat, user_agent: str | None = None
+    ) -> StreamManifest:
+        """Read playlist variants or ordered tracks from a public manifest."""
+        ...
+
+    def open(
+        self,
+        track: StreamTrack,
+        *,
+        max_bytes: int,
+        user_agent: str | None = None,
+    ) -> AbstractAsyncContextManager[AsyncIterator[bytes]]:
+        """Borrow one complete track in manifest order."""
+        ...

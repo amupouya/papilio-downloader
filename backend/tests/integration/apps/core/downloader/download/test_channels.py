@@ -108,7 +108,7 @@ pytestmark = pytest.mark.integration
             ITikTokVideos,
             "video",
             ("artist", "7548498378978168106"),
-            {},
+            {"max_height": None},
             False,
         ),
         (
@@ -116,7 +116,7 @@ pytestmark = pytest.mark.integration
             ITikTokVideos,
             "share",
             ("7548498378978168106",),
-            {},
+            {"max_height": None},
             False,
         ),
         (
@@ -124,7 +124,7 @@ pytestmark = pytest.mark.integration
             ITikTokVideos,
             "short_link",
             ("ZSPKe7tTN",),
-            {"host": "vt"},
+            {"host": "vt", "max_height": None},
             False,
         ),
         (
@@ -159,7 +159,7 @@ async def test_channel_route_calls_only_the_owning_operation(
     contract: type,
     operation: str,
     args: tuple[str, ...],
-    kwargs: dict[str, str],
+    kwargs: dict[str, str | None],
     single: bool,
 ) -> None:
     asset = MediaAsset("https://cdn.example/audio.mp3", MediaKind.AUDIO, "mp3")

@@ -3,6 +3,7 @@ from typing import NotRequired, TypedDict
 
 from src.apps.core.downloader.download.domain.results.files import DownloadItem
 from src.apps.core.downloader.handler.domain.status import DownloadStatus
+from src.apps.core.media.formats.domain.options import OutputFormat
 from src.shared.enums.channels import DownloadChannel
 
 
@@ -47,3 +48,4 @@ class DownloadSubmission:
 @dataclass(frozen=True, slots=True)
 class ClaimedDownload:
     source_url: str = field(repr=False)
+    output_format: OutputFormat = OutputFormat.ORIGINAL

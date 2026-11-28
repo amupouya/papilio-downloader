@@ -17,6 +17,7 @@ class ButtonRenderer:
         callback_data: str | None = None,
         url: str | None = None,
         web_app: WebAppInfo | None = None,
+        variant: str | None = None,
     ) -> InlineKeyboardButton:
         """Render a saved appearance without changing the action."""
         default = ButtonCatalog.by_key[key]
@@ -30,6 +31,12 @@ class ButtonRenderer:
                 caption.replace("{number}", label)
                 if "{number}" in caption
                 else f"{caption} {label}"
+            )
+        if variant is not None and caption != label:
+            caption = (
+                caption.replace("{quality}", variant)
+                if "{quality}" in caption
+                else f"{caption} · {variant}"
             )
         caption = caption[:96]
         text = (

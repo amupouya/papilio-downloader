@@ -18,6 +18,7 @@ from src.apps.core.downloader.links.domain.enums.operations import (
     LinkOperation,
 )
 from src.apps.core.downloader.links.domain.results.targets import LinkTarget
+from src.apps.core.media.formats.domain.options import OutputFormat
 from src.shared.enums.channels import DownloadChannel
 
 
@@ -35,7 +36,10 @@ class RadioJavanDownloadSource:
         self.shares = shares
 
     async def select(
-        self, target: LinkTarget
+        self,
+        target: LinkTarget,
+        *,
+        output_format: OutputFormat = OutputFormat.ORIGINAL,
     ) -> AsyncGenerator[SelectedAsset]:
         """Select public original files from the specific Radio Javan route."""
         identity = DownloadRouting.identity(target)

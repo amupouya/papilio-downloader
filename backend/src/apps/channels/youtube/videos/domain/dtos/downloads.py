@@ -9,3 +9,4 @@ class VideoRequest(BaseDTO):
 
     video_id: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{11}$")]
     max_height: PositiveInt = Field(default=MAX_HEIGHT, le=MAX_HEIGHT)
+    prefer_split: bool = False

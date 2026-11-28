@@ -111,6 +111,18 @@ def extract(
         }
     elif entries is None:
         outcome = _project(metadata)
+        formats = metadata.get("requested_formats")
+        if (
+            request.extractor == "Youtube"
+            and isinstance(formats, list)
+            and len(formats) == 2
+        ):
+            first, second = formats
+            if isinstance(first, dict) and isinstance(second, dict):
+                outcome["requested_formats"] = [
+                    _project(first),
+                    _project(second),
+                ]
     else:
         if not isinstance(entries, (list, tuple)):
             raise ExtractionError("invalid_extraction_reply")

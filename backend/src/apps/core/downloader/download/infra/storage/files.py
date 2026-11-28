@@ -10,14 +10,14 @@ from src.apps.core.downloader.download.domain.results.files import (
 from src.apps.core.downloader.download.domain.results.selections import (
     BorrowedFile,
 )
-from src.apps.core.downloader.download.infra.storage.mappers import (
-    DownloadUploadMapper,
+from src.apps.core.media.conversion.app.interfaces.files import (
+    IFormatConverter,
 )
-from src.apps.core.downloader.download.infra.storage.streams import (
-    DownloadChunks,
-)
+from src.apps.core.media.formats.domain.options import OutputFormat
+from src.apps.core.media.inspection.domain.files import MediaDescriptors
 from src.apps.core.storage.files.app.interfaces.uploads import IFileUpload
 from src.apps.core.storage.files.domain.dtos.uploads import FileUpload
+from src.shared.media.chunks import CheckedMediaChunks
 from src.shared.media.results import MediaAsset, MediaBody
 
 
@@ -27,10 +27,12 @@ class DownloadFileStorage:
         uploads: IFileUpload,
         settings: StorageConfig,
         handoff: IFileHandoff,
+        formats: IFormatConverter,
     ) -> None:
         self.uploads = uploads
         self.settings = settings
         self.handoff = handoff
+        self.formats = formats
 
     async def store_asset(
         self,
@@ -39,6 +41,7 @@ class DownloadFileStorage:
         body: MediaBody,
         *,
         download_id: int | None = None,
+        output_format: OutputFormat = OutputFormat.ORIGINAL,
     ) -> DownloadStored:
         """Write an open asset body through the native storage operation.
 
@@ -53,9 +56,17 @@ class DownloadFileStorage:
             MediaSourceError: The original file is empty or incomplete.
             Exception: Native storage staging, publication or SQL failed.
         """
-        data = DownloadUploadMapper.upload(asset)
-        saved = await self._store(
-            position, body, data, download_id=download_id
+        description = MediaDescriptors.describe(asset)
+        data = FileUpload(
+            original_name=description.name, mime_type=description.mime_type
+        )
+        saved = await self._store_output(
+            position,
+            body,
+            data,
+            output_format,
+            download_id=download_id,
+            resolution=description.resolution,
         )
         return saved
 
@@ -65,6 +76,7 @@ class DownloadFileStorage:
         file: BorrowedFile,
         *,
         download_id: int | None = None,
+        output_format: OutputFormat = OutputFormat.ORIGINAL,
     ) -> DownloadStored:
         """Write a caller-owned source while keeping its name and MIME type.
 
@@ -81,10 +93,36 @@ class DownloadFileStorage:
         data = FileUpload(
             original_name=file.filename, mime_type=file.mime_type
         )
-        saved = await self._store(
-            position, file.body, data, download_id=download_id
+        saved = await self._store_output(
+            position, file.body, data, output_format, download_id=download_id
         )
         return saved
+
+    async def _store_output(
+        self,
+        position: int,
+        body: MediaBody,
+        data: FileUpload,
+        output_format: OutputFormat,
+        *,
+        download_id: int | None,
+        resolution: int | None = None,
+    ) -> DownloadStored:
+        async with self.formats.open(
+            data.original_name,
+            data.mime_type,
+            body,
+            output_format,
+            resolution=resolution,
+        ) as formatted:
+            output = FileUpload(
+                original_name=formatted.filename,
+                mime_type=formatted.mime_type,
+            )
+            result = await self._store(
+                position, formatted.body, output, download_id=download_id
+            )
+        return result
 
     async def _store(
         self,
@@ -94,7 +132,7 @@ class DownloadFileStorage:
         *,
         download_id: int | None = None,
     ) -> DownloadStored:
-        chunks = DownloadChunks(body)
+        chunks = CheckedMediaChunks(body)
         async with BufferedByteReceiveStream(chunks) as source:
             if download_id is not None:
                 file_id = await self.handoff.send(

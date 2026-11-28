@@ -12,6 +12,7 @@ from src.apps.core.downloader.handler.domain.models.jobs import (
     DownloadJobModel,
 )
 from src.apps.core.downloader.handler.domain.results.jobs import (
+    ClaimedDownload,
     DownloadJobCompletion,
     DownloadJobSummary,
     DownloadJobView,
@@ -83,8 +84,8 @@ class DownloadJobRepository(PGPersistenceRepository[DownloadJobModel]):
         result = await self.uow.execute(select(eligible.exists()))
         return result.scalar_one()
 
-    async def claim(self, download_id: int) -> str | None:
-        """Atomically claim a ready job once, returning only its source URL."""
+    async def claim(self, download_id: int) -> ClaimedDownload | None:
+        """Claim a ready job and return its immutable inputs."""
         stmt = (
             update(self.table)
             .where(
@@ -92,10 +93,13 @@ class DownloadJobRepository(PGPersistenceRepository[DownloadJobModel]):
                 col(self.table.status) == DownloadStatus.READY,
             )
             .values(status=DownloadStatus.RUNNING, updated_at=func.now())
-            .returning(col(self.table.source_url))
+            .returning(
+                col(self.table.source_url), col(self.table.output_format)
+            )
         )
         result = await self.uow.execute(stmt)
-        return result.scalar_one_or_none()
+        row = result.tuples().one_or_none()
+        return ClaimedDownload(*row) if row is not None else None
 
     async def mark_stale_running(self, *, age: timedelta, limit: int) -> int:
         """Mark one bounded batch with no recorded result as unknown.

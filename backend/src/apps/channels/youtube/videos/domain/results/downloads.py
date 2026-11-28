@@ -2,6 +2,7 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 
 from src.shared.media.metadata import MediaMetadata
+from src.shared.media.results import MediaAsset
 
 
 @dataclass(frozen=True, slots=True)
@@ -20,6 +21,7 @@ class VideoSource:
     url: str = field(repr=False)
     size_bytes: int | None
     user_agent: str | None = field(default=None, repr=False)
+    audio: MediaAsset | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True, slots=True)

@@ -28,6 +28,7 @@ from src.apps.core.downloader.download.domain.results.files import (
     DownloadStored,
 )
 from src.apps.core.downloader.links.domain.results.targets import LinkTarget
+from src.apps.core.media.formats.domain.options import OutputFormat
 from src.apps.core.storage.configs.app.interfaces.services import (
     IStorageConfigService,
 )
@@ -50,6 +51,10 @@ from src.apps.telegram_ui.interaction.app.interfaces.views import (
 from src.apps.telegram_ui.interaction.domain.search import (
     SearchResult,
     SearchSource,
+)
+from src.apps.telegram_ui.interaction.tg.bindings import (
+    DefaultFormatPick,
+    DownloadFormatPick,
 )
 from src.apps.telegram_ui.interaction.tg.presentation import SearchCard
 from src.bootstrap.api import create_api_app
@@ -89,6 +94,7 @@ async def test_webhook_search_and_links_deliver_originals_once(
     sent_documents: list[dict[str, object]] = []
     deleted_documents: list[int] = []
     downloaded: list[str] = []
+    selected_formats: list[OutputFormat] = []
     refused: list[bytes] = []
     unavailable = False
 
@@ -101,8 +107,10 @@ async def test_webhook_search_and_links_deliver_originals_once(
             target: LinkTarget,
             *,
             download_id: int | None = None,
+            output_format: OutputFormat = OutputFormat.ORIGINAL,
         ) -> AsyncGenerator[DownloadStored]:
             downloaded.append(target.url)
+            selected_formats.append(output_format)
             names = (
                 ("original.bin", "refused.bin")
                 if target.identity == "bcdefghijkl"
@@ -306,6 +314,41 @@ async def test_webhook_search_and_links_deliver_originals_once(
             result = await client.post(path, headers=headers, json=update)
             assert result.status_code == 204, result.text
 
+        def format_callback(
+            update: int, request_id: int, url: str, output: OutputFormat | None
+        ) -> dict[str, object]:
+            formatted = DownloadFormatPick(
+                request_id=request_id, output_format=output
+            ).pack()
+            buttons = loads(sent[-1][1])["inline_keyboard"]
+            assert any(
+                item["callback_data"] == formatted
+                for row in buttons
+                for item in row
+            )
+            return {
+                "update_id": update,
+                "callback_query": {
+                    "id": f"format-{update}",
+                    "chat_instance": "private",
+                    "from": actor,
+                    "data": formatted,
+                    "message": message(
+                        "Media link",
+                        **{"from": bot_user},
+                        reply_markup={"inline_keyboard": buttons},
+                        entities=[
+                            {
+                                "offset": 0,
+                                "length": 10,
+                                "type": "text_link",
+                                "url": url,
+                            }
+                        ],
+                    ),
+                },
+            }
+
         managed_path = f"/admin/telegram/bots/{bot_id}/webhook/inbox"
         inbox = {"base_url": "https://bot.example.test"}
         assert (await client.put(managed_path, json=inbox)).status_code == 401
@@ -427,6 +470,28 @@ async def test_webhook_search_and_links_deliver_originals_once(
             }
         )
 
+        assert "کیفیت یا نوع فایل" in sent[-1][0]
+        assert downloaded == []
+        await post(
+            format_callback(122, 12, source_url, OutputFormat.VIDEO_720)
+        )
+        await post({"update_id": 123, "message": message("/quality")})
+        await post(
+            {
+                "update_id": 124,
+                "callback_query": {
+                    "id": "format-default",
+                    "chat_instance": "private",
+                    "from": actor,
+                    "data": DefaultFormatPick(
+                        output_format=OutputFormat.AUDIO
+                    ).pack(),
+                    "message": message("Preferences", **{"from": bot_user}),
+                },
+            }
+        )
+        assert "پیش‌فرض دانلود ذخیره شد" in sent[-1][1]
+
         await post(
             {
                 "update_id": 119,
@@ -441,12 +506,16 @@ async def test_webhook_search_and_links_deliver_originals_once(
         assert sent[-1][0] == "answerInlineQuery"
         assert len(loads(sent[-1][1])) == 1
 
-        start = len(sent)
-        replay = {"update_id": 13, "message": message(source_url)}
-        await gather(post(replay), post(replay))
-        assert len(sent) == start + 1
-        assert "درخواست ثبت شد" in sent[-1][0]
-        status_key = loads(sent[-1][1])["inline_keyboard"][0][0]
+        await post({"update_id": 13, "message": message(source_url)})
+        initial = format_callback(127, 13, source_url, None)
+        repeat = {**initial, "update_id": 128}
+        start = sum("درخواست ثبت شد" in text for text, _ in sent)
+        await gather(post(initial), post(repeat))
+        assert sum("درخواست ثبت شد" in text for text, _ in sent) == start + 1
+        markup = next(
+            keys for text, keys in reversed(sent) if "درخواست ثبت شد" in text
+        )
+        status_key = loads(markup)["inline_keyboard"][0][0]
         status_button = status_key["callback_data"]
         assert status_key["style"] == "success"
         assert status_key["text"].startswith("📥 ")
@@ -486,6 +555,10 @@ async def test_webhook_search_and_links_deliver_originals_once(
 
         assert uploads == [payload, payload]
         assert len(downloaded) == 2
+        assert set(selected_formats) == {
+            OutputFormat.VIDEO_720,
+            OutputFormat.AUDIO,
+        }
         profile = await client.get(
             "/admin/bot-users",
             headers=admin_headers,
@@ -548,6 +621,9 @@ async def test_webhook_search_and_links_deliver_originals_once(
         ] == expected
 
         await post({"update_id": 16, "message": message(partial_url)})
+        await post(
+            format_callback(129, 16, partial_url, OutputFormat.ORIGINAL)
+        )
         async with timeout(20):
             while not refused:
                 await beat.on_ready(schedules, task)

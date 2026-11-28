@@ -22,6 +22,7 @@ from src.apps.core.downloader.links.domain.enums.operations import (
     LinkOperation,
 )
 from src.apps.core.downloader.links.domain.results.targets import LinkTarget
+from src.apps.core.media.formats.domain.options import OutputFormat
 from src.shared.enums.channels import DownloadChannel
 from src.shared.enums.manifests import ManifestFormat
 from src.shared.enums.media import MediaKind
@@ -41,7 +42,10 @@ class PHDownloadSource:
         self.storage = storage
 
     async def select(
-        self, target: LinkTarget
+        self,
+        target: LinkTarget,
+        *,
+        output_format: OutputFormat = OutputFormat.ORIGINAL,
     ) -> AsyncGenerator[SourceSelection]:
         """Yield a public file, manifest, page members or a redirect."""
         match target.operation:

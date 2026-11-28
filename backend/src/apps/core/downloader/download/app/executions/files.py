@@ -8,15 +8,16 @@ from src.apps.core.downloader.download.domain.results.files import (
 from src.apps.core.downloader.download.domain.results.selections import (
     DownloadMember,
 )
-from src.apps.core.downloader.media.app.interfaces.downloads import (
-    IDownloaderMedia,
+from src.apps.core.media.formats.domain.options import OutputFormat
+from src.apps.core.media.streams.app.interfaces.downloads import (
+    IMediaStreams,
 )
 from src.shared.media.errors import MediaSourceError
 
 
 class DownloadTransfer:
     def __init__(
-        self, media: IDownloaderMedia, storage: IDownloadFileStorage
+        self, media: IMediaStreams, storage: IDownloadFileStorage
     ) -> None:
         """Bind the media and storage ports without opening a stream."""
         self.media = media
@@ -28,6 +29,7 @@ class DownloadTransfer:
         member: DownloadMember,
         *,
         download_id: int | None = None,
+        output_format: OutputFormat = OutputFormat.ORIGINAL,
     ) -> DownloadItem:
         """Consume one selected file within its source scope.
 
@@ -46,15 +48,25 @@ class DownloadTransfer:
             try:
                 if member.kind == "borrowed":
                     result = await self.storage.store_borrowed(
-                        position, member, download_id=download_id
+                        position,
+                        member,
+                        download_id=download_id,
+                        output_format=output_format,
                     )
                 else:
-                    async with self.media.open(member.asset) as body:
+                    height = output_format.height
+                    source = (
+                        self.media.open(member.asset, max_height=height)
+                        if member.asset.manifest and height
+                        else self.media.open(member.asset)
+                    )
+                    async with source as body:
                         result = await self.storage.store_asset(
                             position,
                             member.asset,
                             body,
                             download_id=download_id,
+                            output_format=output_format,
                         )
             except MediaSourceError as error:
                 result = DownloadFailed(position, str(error))

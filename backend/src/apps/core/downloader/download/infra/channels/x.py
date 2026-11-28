@@ -11,6 +11,7 @@ from src.apps.core.downloader.links.domain.enums.operations import (
     LinkOperation,
 )
 from src.apps.core.downloader.links.domain.results.targets import LinkTarget
+from src.apps.core.media.formats.domain.options import OutputFormat
 from src.shared.enums.channels import DownloadChannel
 
 
@@ -22,7 +23,10 @@ class XDownloadSource:
         self.spaces = spaces
 
     async def select(
-        self, target: LinkTarget
+        self,
+        target: LinkTarget,
+        *,
+        output_format: OutputFormat = OutputFormat.ORIGINAL,
     ) -> AsyncGenerator[SelectedAsset]:
         """Select original X post files or a replay using the parsed target."""
         identity = DownloadRouting.identity(target)

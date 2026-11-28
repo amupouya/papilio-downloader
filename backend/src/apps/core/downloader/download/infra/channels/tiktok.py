@@ -15,6 +15,7 @@ from src.apps.core.downloader.links.domain.enums.operations import (
     LinkOperation,
 )
 from src.apps.core.downloader.links.domain.results.targets import LinkTarget
+from src.apps.core.media.formats.domain.options import OutputFormat
 from src.shared.enums.channels import DownloadChannel
 from src.shared.media.errors import MediaSourceError
 
@@ -27,18 +28,26 @@ class TikTokDownloadSource:
         self.photos = photos
 
     async def select(
-        self, target: LinkTarget
+        self,
+        target: LinkTarget,
+        *,
+        output_format: OutputFormat = OutputFormat.ORIGINAL,
     ) -> AsyncGenerator[SelectedAsset]:
         """Select one original video or a complete photo post."""
         identity = DownloadRouting.identity(target)
+        max_height = output_format.height
         try:
             match target.operation:
                 case LinkOperation.VIDEO:
                     result = await self.videos.video(
-                        DownloadRouting.owner(target), identity
+                        DownloadRouting.owner(target),
+                        identity,
+                        max_height=max_height,
                     )
                 case LinkOperation.VIDEO_SHARE:
-                    result = await self.videos.share(identity)
+                    result = await self.videos.share(
+                        identity, max_height=max_height
+                    )
                 case LinkOperation.PHOTO:
                     result = await self.photos.post(target.url)
                 case LinkOperation.SHORT_LINK:
@@ -48,7 +57,9 @@ class TikTokDownloadSource:
                             "invalid_download_short_variant"
                         )
                     result = await self.videos.short_link(
-                        identity, host=variant
+                        identity,
+                        host=variant,
+                        max_height=max_height,
                     )
                 case _:
                     raise DownloadRouteError("unsupported_download_operation")

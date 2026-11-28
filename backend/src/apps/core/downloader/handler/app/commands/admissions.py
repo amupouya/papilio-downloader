@@ -4,6 +4,7 @@ from papilio.infra.db.tools.decorators import transactional
 from papilio_tasks.apps.outbox import OutboxWriter
 from papilio_tasks.apps.outbox import decorators as outbox
 
+from src.apps.core.downloader.download.domain.errors import DownloadRouteError
 from src.apps.core.downloader.download.domain.routing import DownloadRouting
 from src.apps.core.downloader.handler.app.interfaces.jobs import (
     IDownloadJobRecords,
@@ -26,6 +27,11 @@ from src.apps.core.downloader.handler.infra.broker.publishers import (
     download_ready,
 )
 from src.apps.core.downloader.links.app.interfaces.queries import ILinkQueries
+from src.apps.core.downloader.links.domain.formats import FormatChoices
+from src.apps.core.media.formats.app.interfaces.preferences import (
+    IFormatPreferences,
+)
+from src.apps.core.media.formats.domain.options import OutputFormat
 from src.apps.core.users.profiles.app.interfaces.queries import IUserProfiles
 
 
@@ -50,11 +56,13 @@ class DownloadJobAdmission:
         profiles: IUserProfiles,
         records: IDownloadJobRecords,
         outbox: OutboxWriter,
+        preferences: IFormatPreferences,
     ) -> None:
         self.links = links
         self.profiles = profiles
         self.records = records
         self.outbox = outbox
+        self.preferences = preferences
 
     @transactional
     @outbox.publish(download_ready, select=_ready_event)
@@ -62,9 +70,21 @@ class DownloadJobAdmission:
         """Accept one validated link and its event in the same transaction."""
         target = self.links.resolve(request.url)
         DownloadRouting.check_admission(target.operation)
+        if (
+            request.output_format is not None
+            and request.output_format not in FormatChoices.for_target(target)
+        ):
+            raise DownloadRouteError("download_format_unavailable")
         await self.profiles.get_by_id(request.profile_id)
+        preferred = request.output_format or await self.preferences.read(
+            request.profile_id
+        )
         saved = await self.records.create(
-            DownloadJobModel.ready(request.profile_id, target.url)
+            DownloadJobModel.ready(
+                request.profile_id,
+                target.url,
+                FormatChoices.default(target, preferred),
+            )
         )
         return saved.id
 
@@ -75,11 +95,20 @@ class DownloadJobAdmission:
     ) -> tuple[DownloadSubmission, ...]:
         """Accept valid links in bulk and report every link in input order."""
         matches = [
-            check_download_match(match)
+            check_download_match(match, request.output_format)
             for match in self.links.scan(request.text)
         ]
+        preferred = request.output_format or OutputFormat.ORIGINAL
+        if request.output_format is None and any(
+            match.target is not None for match in matches
+        ):
+            preferred = await self.preferences.read(request.profile_id)
         jobs = [
-            DownloadJobModel.ready(request.profile_id, match.target.url)
+            DownloadJobModel.ready(
+                request.profile_id,
+                match.target.url,
+                FormatChoices.default(match.target, preferred),
+            )
             for match in matches
             if match.target is not None
         ]

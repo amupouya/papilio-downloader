@@ -29,11 +29,11 @@ from src.apps.core.downloader.handler.domain.dtos.requests import (
 )
 from src.apps.core.downloader.handler.domain.status import DownloadStatus
 from src.apps.core.downloader.links.domain.results.targets import LinkTarget
-from src.apps.core.downloader.media.app.interfaces.downloads import (
-    IDownloaderMedia,
-)
 from src.apps.core.downloader.process.app.interfaces.queries import (
     IProcessQueries,
+)
+from src.apps.core.media.streams.app.interfaces.downloads import (
+    IMediaStreams,
 )
 from src.apps.core.storage.configs.app.interfaces.services import (
     IStorageConfigService,
@@ -105,7 +105,7 @@ async def test_progress_is_visible_before_source_eof(
             )
             media = provide(
                 Media,
-                provides=IDownloaderMedia,
+                provides=IMediaStreams,
                 scope=Scope.APP,
                 override=True,
             )

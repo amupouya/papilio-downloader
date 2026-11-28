@@ -8,6 +8,7 @@ from src.apps.core.downloader.download.domain.results.selections import (
     BorrowedFile,
     DownloadMember,
 )
+from src.apps.core.media.formats.domain.options import OutputFormat
 from src.shared.media.results import MediaAsset, MediaBody
 
 
@@ -18,6 +19,7 @@ class IDownloadTransfer(Protocol):
         member: DownloadMember,
         *,
         download_id: int | None = None,
+        output_format: OutputFormat = OutputFormat.ORIGINAL,
     ) -> DownloadItem: ...
 
 
@@ -29,6 +31,7 @@ class IDownloadFileStorage(Protocol):
         body: MediaBody,
         *,
         download_id: int | None = None,
+        output_format: OutputFormat = OutputFormat.ORIGINAL,
     ) -> DownloadStored: ...
 
     async def store_borrowed(
@@ -37,4 +40,5 @@ class IDownloadFileStorage(Protocol):
         file: BorrowedFile,
         *,
         download_id: int | None = None,
+        output_format: OutputFormat = OutputFormat.ORIGINAL,
     ) -> DownloadStored: ...

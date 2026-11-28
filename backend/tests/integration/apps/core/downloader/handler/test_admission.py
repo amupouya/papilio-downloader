@@ -25,6 +25,10 @@ from src.apps.core.downloader.links.app.interfaces.redirects import (
     ILinkRedirect,
 )
 from src.apps.core.downloader.links.domain.errors import LinkError
+from src.apps.core.media.formats.app.interfaces.preferences import (
+    IFormatPreferences,
+)
+from src.apps.core.media.formats.domain.options import OutputFormat
 from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.bootstrap.api import create_api_app
@@ -69,6 +73,8 @@ async def test_admits_independent_links_and_exposes_only_owned_statuses(
             stranger = await profiles.register(
                 BotUserStart(telegram_user_id=67532111, first_name="Stranger")
             )
+            preferences = await scope.get(IFormatPreferences)
+            await preferences.save(owner.id, OutputFormat.AUDIO)
         handler = await request.get(IDownloadJobAdmission)
         statuses = await request.get(IDownloadJobStatus)
         jobs = await container.get(IDownloadJobExecution)
@@ -92,11 +98,12 @@ async def test_admits_independent_links_and_exposes_only_owned_statuses(
             result = await handler.submit_text(
                 DownloadTextRequest(profile_id=owner.id, text=text)
             )
-            assert len(statements) == 4
-            assert statements[0].startswith("SELECT")
-            assert statements[1].startswith("INSERT INTO tbl_download_jobs")
-            assert statements[2].startswith("INSERT INTO event_outbox ")
-            assert statements[3].startswith("SELECT pg_notify")
+            assert len(statements) == 5
+            assert "FROM tbl_format_preferences" in statements[0]
+            assert "FROM tbl_user_profiles" in statements[1]
+            assert statements[2].startswith("INSERT INTO tbl_download_jobs")
+            assert statements[3].startswith("INSERT INTO event_outbox ")
+            assert statements[4].startswith("SELECT pg_notify")
             statements.clear()
             assert (
                 await handler.submit_text(
@@ -188,8 +195,12 @@ async def test_admits_independent_links_and_exposes_only_owned_statuses(
             and cancelled.status is DownloadStatus.CANCELLED
         )
 
+        async with container() as scope:
+            preferences = await scope.get(IFormatPreferences)
+            await preferences.save(owner.id, OutputFormat.VIDEO_360)
         claimed = await jobs.claim(ids[1])
         assert claimed is not None and claimed.source_url == short
+        assert claimed.output_format is OutputFormat.AUDIO
         assert not await handler.cancel_ready(owner.id, ids[1])
 
         async def cancel_from_request() -> bool:

@@ -21,6 +21,25 @@ class YouTubeExtraction:
             if page is VideoPage.SHORTS
             else f"/watch?v={request.video_id}"
         )
+        dimension = (
+            "width"
+            if page is VideoPage.SHORTS and request.prefer_split
+            else "height"
+        )
+        bounds = f"[{dimension}<={request.max_height}][filesize<=?{max_bytes}]"
+        combined = (
+            "best[ext=mp4][protocol=https][vcodec^=avc1][acodec^=mp4a]"
+            + bounds
+        )
+        if request.prefer_split:
+            video = (
+                "bestvideo*[ext=mp4][protocol=https][vcodec^=avc1]" + bounds
+            )
+            audio = (
+                "bestaudio[ext=m4a][protocol=https][acodec^=mp4a]"
+                f"[filesize<=?{max_bytes}]"
+            )
+            combined = f"{video}+{audio}/{combined}"
         return ExtractionRequest(
             url=f"https://www.youtube.com{path}",
             extractor="Youtube",
@@ -28,8 +47,5 @@ class YouTubeExtraction:
             format_sort=("res", "br"),
             provider_headers=YOUTUBE_PLAYER_HEADERS,
             youtube_session=session,
-            format=(
-                "best[ext=mp4][protocol=https][vcodec^=avc1][acodec^=mp4a]"
-                f"[height<={request.max_height}][filesize<=?{max_bytes}]"
-            ),
+            format=combined,
         )

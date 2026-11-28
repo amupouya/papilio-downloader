@@ -11,6 +11,7 @@ from src.apps.core.downloader.download.domain.results.selections import (
 from src.apps.core.downloader.download.domain.routing import DownloadRouting
 from src.apps.core.downloader.links.app.interfaces.queries import ILinkQueries
 from src.apps.core.downloader.links.domain.results.targets import LinkTarget
+from src.apps.core.media.formats.domain.options import OutputFormat
 from src.settings.config import DownloadRoutingConfig
 
 
@@ -28,12 +29,16 @@ class DownloadPreparation:
             raise ValueError("Multiple download sources for the same channel")
 
     async def prepare(
-        self, target: LinkTarget
+        self,
+        target: LinkTarget,
+        *,
+        output_format: OutputFormat = OutputFormat.ORIGINAL,
     ) -> AsyncGenerator[DownloadMember]:
         """Select the original media using the resolved link's channel.
 
         Args:
             target: Final routing result from Links.
+            output_format: The immutable requested output choice.
         Yields:
             Originals or known unavailable members in source order.
             A borrowed response is consumed before requesting the next member.
@@ -51,7 +56,8 @@ class DownloadPreparation:
                 raise DownloadRouteError("download_redirect_cycle")
             visited.add(target.url)
             redirect = None
-            async with aclosing(source.select(target)) as selected:
+            stream = source.select(target, output_format=output_format)
+            async with aclosing(stream) as selected:
                 async for item in selected:
                     if item.kind == "redirect":
                         redirect = item.url

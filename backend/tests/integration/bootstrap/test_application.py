@@ -15,10 +15,10 @@ from src.apps.channels.youtube.videos.app.interfaces.downloads import (
     IYouTubeVideos,
 )
 from src.apps.core.downloader.links.app.interfaces.queries import ILinkQueries
-from src.apps.core.downloader.media.app.interfaces.downloads import (
-    IDownloaderMedia,
+from src.apps.core.media.streams.app.interfaces.downloads import (
+    IMediaStreams,
 )
-from src.apps.core.downloader.media.app.interfaces.manifests import (
+from src.apps.core.media.streams.app.interfaces.manifests import (
     IManifestTransfer,
 )
 from src.bootstrap.api import create_api_app
@@ -50,7 +50,7 @@ async def test_native_settings_and_http_entrypoint_load_without_db_connection(
         assert await container.get(IPageExtractor)
         assert await container.get(IManifestTransfer)
         assert await container.get(IYouTubeVideos)
-        assert await container.get(IDownloaderMedia)
+        assert await container.get(IMediaStreams)
         links = await container.get(ILinkQueries)
         assert (
             links.resolve("https://youtu.be/jNQXAC9IVRw").identity

@@ -56,6 +56,7 @@ async def post_download(
             profile,
             DeliveryRequestKey("mini_app", data.request_id),
             data.text,
+            output_format=data.output_format,
         )
     except LinkError as error:
         raise ValidationException(

@@ -2,6 +2,7 @@ from typing import Literal
 
 from aiogram.filters.callback_data import CallbackData
 
+from src.apps.core.media.formats.domain.options import OutputFormat
 from src.apps.telegram_ui.interaction.domain.search import SearchSource
 
 
@@ -19,3 +20,12 @@ class ResultPick(CallbackData, prefix="padr"):
 
 class DeliveryPick(CallbackData, prefix="padd"):
     id: int
+
+
+class DownloadFormatPick(CallbackData, prefix="padf"):
+    request_id: int
+    output_format: OutputFormat | None = None
+
+
+class DefaultFormatPick(CallbackData, prefix="padq"):
+    output_format: OutputFormat

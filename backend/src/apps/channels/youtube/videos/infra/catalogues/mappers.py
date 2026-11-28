@@ -7,37 +7,57 @@ from src.apps.channels.youtube.videos.domain.results.downloads import (
     VideoSource,
 )
 from src.apps.channels.youtube.videos.infra.catalogues.schemas import (
+    NativeTrack,
     ReadyVideo,
 )
+from src.shared.enums.media import MediaKind
 from src.shared.infra.media.mappers import MediaSourceMapper
+from src.shared.media.results import MediaAsset
 
 
 class YouTubeSourceMapper:
-    @staticmethod
+    @classmethod
     def source(
-        data: dict[str, object], requested: VideoRequest
+        cls, data: dict[str, object], requested: VideoRequest
     ) -> VideoSource:
         """Map a valid selected provider response to a source for transfer."""
         try:
             source = ReadyVideo.model_validate(data)
-            destination = urlsplit(source.url)
         except ValueError:
             raise VideoDownloadError("invalid_youtube_source") from None
-        host = destination.hostname or ""
-        height = source.height
+        tracks = source.requested_formats
+        video = tracks[0] if tracks else source
+        height = video.height
         if (
             source.id != requested.video_id
             or height is None
-            or not 0 < height <= requested.max_height
+            or not 0
+            < min(height, video.width or height)
+            <= requested.max_height
             or source.live_status in {"is_live", "is_upcoming", "post_live"}
             or source.has_drm
-            or not source.vcodec.startswith("avc1")
-            or not source.acodec.startswith("mp4a")
-            or destination.scheme != "https"
-            or not (
-                host == "googlevideo.com" or host.endswith(".googlevideo.com")
-            )
+            or video.ext != "mp4"
+            or not video.vcodec.startswith("avc1")
         ):
+            raise VideoDownloadError("invalid_youtube_source")
+        audio = None
+        if tracks is not None:
+            selected = tracks[1]
+            if (
+                not requested.prefer_split
+                or selected.ext != "m4a"
+                or selected.vcodec != "none"
+                or not selected.acodec.startswith("mp4a")
+            ):
+                raise VideoDownloadError("invalid_youtube_source")
+            audio = MediaAsset(
+                cls._url(selected),
+                MediaKind.AUDIO,
+                "m4a",
+                size_bytes=selected.filesize,
+                user_agent=selected.http_headers.get("User-Agent"),
+            )
+        elif not video.acodec.startswith("mp4a"):
             raise VideoDownloadError("invalid_youtube_source")
         details = VideoDetails(
             requested.video_id,
@@ -51,7 +71,30 @@ class YouTubeSourceMapper:
         )
         return VideoSource(
             details,
-            source.url,
-            source.filesize,
-            source.http_headers.get("User-Agent"),
+            cls._url(video),
+            video.filesize,
+            video.http_headers.get("User-Agent"),
+            audio,
         )
+
+    @staticmethod
+    def _url(track: NativeTrack) -> str:
+        if track.url is None or track.protocol != "https":
+            raise VideoDownloadError("invalid_youtube_source")
+        try:
+            destination = urlsplit(track.url)
+            host = destination.hostname or ""
+            if (
+                destination.scheme != "https"
+                or destination.port not in {None, 443}
+                or destination.username is not None
+                or destination.password is not None
+                or not (
+                    host == "googlevideo.com"
+                    or host.endswith(".googlevideo.com")
+                )
+            ):
+                raise ValueError
+        except ValueError:
+            raise VideoDownloadError("invalid_youtube_source") from None
+        return track.url

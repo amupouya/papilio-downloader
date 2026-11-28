@@ -47,7 +47,9 @@ class DownloadJobRunner:
             target = await self.links.resolve_final(job.source_url)
             channel = target.channel
             async for item in self.download.store(
-                target, download_id=download_id
+                target,
+                download_id=download_id,
+                output_format=job.output_format,
             ):
                 items.append(item)
         except (DownloadRouteError, LinkError, MediaSourceError) as error:

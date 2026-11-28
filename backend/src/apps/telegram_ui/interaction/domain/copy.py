@@ -18,6 +18,9 @@ class CopyKey(StrEnum):
     REQUEST_ACCEPTED = "request_accepted"
     REQUEST_SKIPPED = "request_skipped"
     REQUEST_UNAVAILABLE = "request_unavailable"
+    DOWNLOAD_FORMAT_PROMPT = "download_format_prompt"
+    DOWNLOAD_DEFAULT_PROMPT = "download_default_prompt"
+    DOWNLOAD_DEFAULT_SAVED = "download_default_saved"
     TRACKING = "tracking"
     RESULT_UNAVAILABLE = "result_unavailable"
     MEMBERSHIP_REQUIRED = "membership_required"
@@ -61,6 +64,11 @@ class CopyText:
         CopyKey.REQUEST_ACCEPTED: "{count} لینک در صف آماده‌سازی است.",
         CopyKey.REQUEST_SKIPPED: "{count} لینک قابل دریافت نبود.",
         CopyKey.REQUEST_UNAVAILABLE: "این درخواست در دسترس نیست.",
+        CopyKey.DOWNLOAD_FORMAT_PROMPT: "کیفیت یا نوع فایل را انتخاب کن.",
+        CopyKey.DOWNLOAD_DEFAULT_PROMPT: (
+            "فرمت پیش‌فرض برای دانلودهای بعدی را انتخاب کن."
+        ),
+        CopyKey.DOWNLOAD_DEFAULT_SAVED: "پیش‌فرض دانلود ذخیره شد.",
         CopyKey.TRACKING: "کد پیگیری",
         CopyKey.RESULT_UNAVAILABLE: "این نتیجه در دسترس نیست.",
         CopyKey.MEMBERSHIP_REQUIRED: (

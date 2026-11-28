@@ -3,6 +3,9 @@ from collections.abc import AsyncGenerator
 from papilio.core.config import StorageConfig
 from pydantic import SecretStr
 
+from src.apps.channels.youtube.audio.app.interfaces.queries import (
+    IYouTubeAudio,
+)
 from src.apps.channels.youtube.playlists.app.interfaces.catalogues import (
     IYouTubePlaylists,
 )
@@ -26,6 +29,7 @@ from src.apps.core.downloader.links.domain.enums.operations import (
     LinkOperation,
 )
 from src.apps.core.downloader.links.domain.results.targets import LinkTarget
+from src.apps.core.media.formats.domain.options import OutputFormat
 from src.shared.enums.channels import DownloadChannel
 from src.shared.enums.media import MediaKind
 from src.shared.media.errors import MediaSourceError
@@ -41,14 +45,19 @@ class YouTubeDownloadSource:
         playlists: IYouTubePlaylists,
         session: IYouTubeSession,
         storage: StorageConfig,
+        audio: IYouTubeAudio,
     ) -> None:
         self.catalogue = catalogue
         self.playlists = playlists
         self.session = session
         self.storage = storage
+        self.audio = audio
 
     async def select(
-        self, target: LinkTarget
+        self,
+        target: LinkTarget,
+        *,
+        output_format: OutputFormat = OutputFormat.ORIGINAL,
     ) -> AsyncGenerator[SelectedAsset | UnavailableAsset]:
         """Select original MP4 files, preserving playlist positions."""
         identity = DownloadRouting.identity(target)
@@ -58,9 +67,13 @@ class YouTubeDownloadSource:
             raise MediaSourceError(str(error)) from None
         match target.operation:
             case LinkOperation.VIDEO:
-                yield await self.video(identity, VideoPage.WATCH, session)
+                yield await self.video(
+                    identity, VideoPage.WATCH, session, output_format
+                )
             case LinkOperation.SHORTS:
-                yield await self.video(identity, VideoPage.SHORTS, session)
+                yield await self.video(
+                    identity, VideoPage.SHORTS, session, output_format
+                )
             case LinkOperation.PLAYLIST:
                 members = await self.playlists.videos(
                     identity, seed=target.member_id, session=session
@@ -78,7 +91,7 @@ class YouTubeDownloadSource:
                         )
                         try:
                             selected = await self.video(
-                                member.video_id, page, session
+                                member.video_id, page, session, output_format
                             )
                         except MediaSourceError as error:
                             yield UnavailableAsset(str(error))
@@ -90,13 +103,40 @@ class YouTubeDownloadSource:
                 raise DownloadRouteError("unsupported_download_operation")
 
     async def video(
-        self, video_id: str, page: VideoPage, session: SecretStr | None
+        self,
+        video_id: str,
+        page: VideoPage,
+        session: SecretStr | None,
+        output_format: OutputFormat = OutputFormat.ORIGINAL,
     ) -> SelectedAsset:
-        """Resolve one video through the same original-format selection."""
-        request = VideoRequest(video_id=video_id)
+        """Prefer a provider rendition matching the requested output."""
+        asset = None
+        if output_format.audio_only:
+            try:
+                asset = await self.audio.select(video_id, session=session)
+            except MediaSourceError:
+                pass
+        if asset is None:
+            asset = await self._original_video(
+                video_id, page, session, output_format.height
+            )
+        return SelectedAsset(asset)
+
+    async def _original_video(
+        self,
+        video_id: str,
+        page: VideoPage,
+        session: SecretStr | None,
+        max_height: int | None,
+    ) -> MediaAsset:
+        cap = max_height or VideoRequest.MAX_HEIGHT
         try:
             source = await self.catalogue.select(
-                request,
+                VideoRequest(
+                    video_id=video_id,
+                    max_height=cap,
+                    prefer_split=max_height is not None,
+                ),
                 page=page,
                 max_bytes=self.storage.max_file_size,
                 session=session,
@@ -114,5 +154,6 @@ class YouTubeDownloadSource:
             user_agent=source.user_agent,
             artwork_url=video.artwork_url,
             metadata=video.metadata,
+            audio_track=source.audio,
         )
-        return SelectedAsset(asset)
+        return asset

@@ -35,6 +35,8 @@ taskiq scheduler src.entrypoints.scheduler:beat
 
 Select a storage backend through the [storage admin API](src/apps/core/storage/configs/routers/admin/records.py). Register a bot through the [bot admin API](src/apps/telegram/bots/routers/admin/accounts.py) and point its [managed webhook](src/apps/telegram_ui/updates/routers/inbox.py) at your HTTPS reverse proxy. File delivery through Telegram's public Bot API supports files up to 50 MB.
 
+For supported links, the bot offers the original file, video resolution ceilings, original audio, and MP3 options. Use `/quality` to save a default. The worker selects a suitable source rendition when available and copies compatible tracks without re-encoding. Explicit resizing and MP3 encoding can change fidelity.
+
 ## Development
 
 Install the development dependencies and run the same checks as CI.

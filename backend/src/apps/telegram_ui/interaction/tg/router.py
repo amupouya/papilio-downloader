@@ -4,10 +4,17 @@ from aiogram.filters import Command, CommandStart
 
 from src.apps.telegram_ui.deliveries.infra.aiogram.saved import FileSaved
 from src.apps.telegram_ui.interaction.tg.bindings import (
+    DefaultFormatPick,
     DeliveryPick,
+    DownloadFormatPick,
     MenuAction,
     ProviderPick,
     ResultPick,
+)
+from src.apps.telegram_ui.interaction.tg.formats import (
+    default_format_pick,
+    format_pick,
+    quality_command,
 )
 from src.apps.telegram_ui.interaction.tg.handlers import (
     delivery_pick,
@@ -31,10 +38,15 @@ class DownloaderRouter(Router):
         self.message.register(start, CommandStart())
         self.message.register(help_command, Command("help"))
         self.message.register(search_command, Command("search"))
+        self.message.register(quality_command, Command("quality"))
         self.message.register(input_message, (F.text | F.caption))
         self.callback_query.register(menu_action, MenuAction.filter())
         self.callback_query.register(provider_pick, ProviderPick.filter())
         self.callback_query.register(result_pick, ResultPick.filter())
+        self.callback_query.register(format_pick, DownloadFormatPick.filter())
+        self.callback_query.register(
+            default_format_pick, DefaultFormatPick.filter()
+        )
         self.callback_query.register(delivery_pick, DeliveryPick.filter())
         self.callback_query.register(remove_saved_document, FileSaved.filter())
         self.inline_query.register(inline_search)

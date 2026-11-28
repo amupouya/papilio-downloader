@@ -7,6 +7,7 @@ from src.apps.core.downloader.handler.domain.dtos.requests import (
     DownloadJobBatch,
 )
 from src.apps.core.downloader.handler.domain.status import DownloadStatus
+from src.apps.core.media.formats.domain.options import OutputFormat
 from src.apps.core.users.profiles.domain.models.records import UserProfileModel
 from src.apps.telegram.memberships.app.interfaces.records import (
     ITelegramMemberships,
@@ -43,12 +44,14 @@ class TelegramRequests:
         profile: UserProfileModel,
         key: DeliveryRequestKey,
         text: str,
+        *,
+        output_format: OutputFormat | None = None,
     ) -> DeliverySubmission:
         """Check eligibility before creating a delivery and Core jobs."""
         access = await self.memberships.check(bot_id, profile.telegram_user_id)
         if access.allowed:
             accepted = await self.admission.admit(
-                bot_id, profile.id, key, text
+                bot_id, profile.id, key, text, output_format=output_format
             )
             result = DeliverySubmission(admission=accepted)
         else:
