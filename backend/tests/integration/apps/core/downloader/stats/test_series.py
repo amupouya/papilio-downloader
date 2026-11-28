@@ -174,6 +174,24 @@ async def test_records_final_results_once_and_queries_utc_buckets(
         "stored_files": 3,
         "stored_bytes": 3072,
     }
+    source_params = {"from_at": start.isoformat(), "to_at": end.isoformat()}
+    source_path = "/admin/downloader/stats/sources"
+    source_response = await client.get(
+        source_path, headers=headers, params=source_params
+    )
+    assert source_response.status_code == 200, source_response.text
+    assert "sources" not in payload["meta"]
+    source_rows = source_response.json()["data"]
+    assert [row["channel"] for row in source_rows] == ["youtube", None]
+    sources = {row["channel"]: row["totals"] for row in source_rows}
+    assert sources[None] == {
+        "jobs": 1,
+        "stored_jobs": 0,
+        "partial_jobs": 0,
+        "failed_jobs": 1,
+        "stored_files": 0,
+        "stored_bytes": 0,
+    }
     assert {row["channel"] for row in rows} == {None, "youtube"}
     youtube = [row for row in rows if row["channel"] == "youtube"]
     unknown = [row for row in rows if row["channel"] is None]
@@ -195,10 +213,25 @@ async def test_records_final_results_once_and_queries_utc_buckets(
         "stored_bytes": 3072,
     }
     assert filtered.json()["meta"]["channel"] == "youtube"
+    source_filtered = await client.get(
+        source_path,
+        headers=headers,
+        params={**source_params, "channel": "youtube"},
+    )
+    assert source_filtered.json()["data"] == [
+        {"channel": "youtube", "totals": sources["youtube"]}
+    ]
+    assert filtered.json()["meta"]["totals"] == sources["youtube"]
     empty = await client.get(
         PATH, headers=headers, params={**params, "channel": "instagram"}
     )
     assert empty.json()["data"] == []
+    source_empty = await client.get(
+        source_path,
+        headers=headers,
+        params={**source_params, "channel": "instagram"},
+    )
+    assert source_empty.json()["data"] == []
     assert set(empty.json()["meta"]["totals"].values()) == {0}
     invalid = await client.get(
         PATH,
