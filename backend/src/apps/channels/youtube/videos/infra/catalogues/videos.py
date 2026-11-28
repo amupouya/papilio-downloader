@@ -47,4 +47,4 @@ class YouTubeCatalogue:
             raw = await self.extractor.extract(selection)
         except ExtractionError as error:
             raise VideoDownloadError(str(error)) from None
-        return YouTubeSourceMapper.source(raw, request)
+        return YouTubeSourceMapper.source(raw, request, max_bytes=max_bytes)

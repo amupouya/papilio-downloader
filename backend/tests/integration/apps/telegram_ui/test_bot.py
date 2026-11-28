@@ -24,8 +24,14 @@ from src.apps.core.access.users.domain.dtos.records import UserCreate
 from src.apps.core.downloader.download.app.interfaces.downloads import (
     IDownload,
 )
+from src.apps.core.downloader.download.app.interfaces.preparation import (
+    IDownloadPreparation,
+)
 from src.apps.core.downloader.download.domain.results.files import (
     DownloadStored,
+)
+from src.apps.core.downloader.download.domain.results.selections import (
+    SelectedAsset,
 )
 from src.apps.core.downloader.links.domain.results.targets import LinkTarget
 from src.apps.core.media.formats.domain.options import OutputFormat
@@ -54,6 +60,7 @@ from src.apps.telegram_ui.interaction.domain.search import (
 )
 from src.apps.telegram_ui.interaction.tg.bindings import (
     DefaultFormatPick,
+    DownloadFormatInspect,
     DownloadFormatPick,
 )
 from src.apps.telegram_ui.interaction.tg.presentation import SearchCard
@@ -62,6 +69,8 @@ from src.bootstrap.events import create_events_app
 from src.bootstrap.relay import create_relay_app
 from src.bootstrap.scheduler import create_scheduler
 from src.settings.config import DownloaderSettings, NatsConfig
+from src.shared.enums.media import MediaKind
+from src.shared.media.results import MediaAsset
 from src.shared.messenger.webhooks import WebhookSecret
 
 from ..telegram.conftest import prepare_bot
@@ -134,6 +143,25 @@ async def test_webhook_search_and_links_deliver_originals_once(
                     size_bytes=len(payload),
                 )
 
+    class FormatSource:
+        async def prepare(
+            self,
+            target: LinkTarget,
+            *,
+            output_format: OutputFormat = OutputFormat.ORIGINAL,
+        ) -> AsyncGenerator[SelectedAsset]:
+            assert sent[-1][0] == "answerCallbackQuery"
+            assert target.url == source_url
+            yield SelectedAsset(
+                MediaAsset(
+                    "https://cdn.example/video",
+                    MediaKind.VIDEO,
+                    "mp4",
+                    native_resolutions=(720,),
+                    has_audio=True,
+                )
+            )
+
     class Search:
         async def find(
             self,
@@ -204,7 +232,7 @@ async def test_webhook_search_and_links_deliver_originals_once(
             }
             response["reply_markup"] = loads(str(form["reply_markup"]))
             sent_documents.append(response)
-        elif action == "sendMessage":
+        elif action in {"sendMessage", "editMessageText"}:
             sent.append((str(form["text"]), str(form.get("reply_markup", ""))))
         else:
             assert action == "sendPhoto"
@@ -232,6 +260,12 @@ async def test_webhook_search_and_links_deliver_originals_once(
         class Fixtures(Provider):
             download = provide(
                 Source, provides=IDownload, scope=Scope.APP, override=True
+            )
+            format_source = provide(
+                FormatSource,
+                provides=IDownloadPreparation,
+                scope=Scope.APP,
+                override=True,
             )
             search = provide(
                 Search,
@@ -315,11 +349,18 @@ async def test_webhook_search_and_links_deliver_originals_once(
             assert result.status_code == 204, result.text
 
         def format_callback(
-            update: int, request_id: int, url: str, output: OutputFormat | None
+            update: int,
+            request_id: int,
+            url: str,
+            output: OutputFormat | DownloadFormatInspect | None,
         ) -> dict[str, object]:
-            formatted = DownloadFormatPick(
-                request_id=request_id, output_format=output
-            ).pack()
+            formatted = (
+                output.pack()
+                if isinstance(output, DownloadFormatInspect)
+                else DownloadFormatPick(
+                    request_id=request_id, output_format=output
+                ).pack()
+            )
             buttons = loads(sent[-1][1])["inline_keyboard"]
             assert any(
                 item["callback_data"] == formatted
@@ -472,6 +513,25 @@ async def test_webhook_search_and_links_deliver_originals_once(
 
         assert "کیفیت یا نوع فایل" in sent[-1][0]
         assert downloaded == []
+        initial = loads(sent[-1][1])["inline_keyboard"]
+        assert not any(
+            ":v" in button["callback_data"]
+            for row in initial
+            for button in row
+        )
+        await post(
+            format_callback(
+                125, 12, source_url, DownloadFormatInspect(request_id=12)
+            )
+        )
+        verified = loads(sent[-1][1])["inline_keyboard"]
+        qualities = {
+            button["callback_data"]
+            for row in verified
+            for button in row
+            if ":v" in button["callback_data"]
+        }
+        assert qualities == {"padf:12:v720"}
         await post(
             format_callback(122, 12, source_url, OutputFormat.VIDEO_720)
         )

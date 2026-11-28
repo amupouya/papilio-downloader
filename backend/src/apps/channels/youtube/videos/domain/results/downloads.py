@@ -22,6 +22,7 @@ class VideoSource:
     size_bytes: int | None
     user_agent: str | None = field(default=None, repr=False)
     audio: MediaAsset | None = field(default=None, repr=False)
+    native_resolutions: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

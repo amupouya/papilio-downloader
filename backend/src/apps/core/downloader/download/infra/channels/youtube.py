@@ -155,5 +155,7 @@ class YouTubeDownloadSource:
             artwork_url=video.artwork_url,
             metadata=video.metadata,
             audio_track=source.audio,
+            native_resolutions=source.native_resolutions,
+            has_audio=True,
         )
         return asset

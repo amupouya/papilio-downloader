@@ -17,6 +17,7 @@ class TikTokMediaMapper:
         post: PlaybackPost,
         video: PlaybackVideo,
         headers: tuple[tuple[str, str], ...],
+        resolutions: tuple[int, ...],
     ) -> MediaCollection:
         """Map the selected MP4 and its ephemeral request information.
 
@@ -24,6 +25,7 @@ class TikTokMediaMapper:
             post: Public post metadata matched to the requested video identity.
             video: Validated player rendition.
             headers: Request headers scoped to the exact rendition URL.
+            resolutions: Native renditions with an allowed playback URL.
         Returns:
             One original MP4 with public metadata and its transfer inputs.
         """
@@ -54,6 +56,8 @@ class TikTokMediaMapper:
                 reposts=post.stats.shares,
             ),
             request_headers=headers,
+            native_resolutions=resolutions,
+            has_audio=True if post.music and post.music.play_url else None,
         )
         return MediaCollection((asset,))
 

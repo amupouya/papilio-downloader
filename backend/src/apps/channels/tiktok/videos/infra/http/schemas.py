@@ -77,9 +77,14 @@ class PlaybackStats(BaseModel):
     shares: NonNegativeInt | None = Field(default=None, alias="shareCount")
 
 
+class PlaybackMusic(BaseModel):
+    play_url: str | None = Field(default=None, alias="playUrl", repr=False)
+
+
 class PlaybackPost(BaseModel):
     id: str
     video: PlaybackVideo | None = None
+    music: PlaybackMusic | None = None
     description: str | None = Field(default=None, alias="desc")
     author: PlaybackAuthor = Field(default_factory=PlaybackAuthor)
     stats: PlaybackStats = Field(default_factory=PlaybackStats)

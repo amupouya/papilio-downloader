@@ -124,6 +124,7 @@ class MediaSourceMapper:
             artist=item.artist or item.uploader,
             artwork_url=cls.artwork(item.thumbnail, hosts),
             metadata=cls.facts(item),
+            has_audio=item.acodec != "none" if item.acodec else None,
         )
 
     @staticmethod

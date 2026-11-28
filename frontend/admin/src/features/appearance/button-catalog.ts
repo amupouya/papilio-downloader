@@ -16,6 +16,7 @@ const names: Record<string, readonly [string, string]> = {
   download_format_audio: ['Original audio', 'صدای اصلی'],
   download_format_video: ['Video quality', 'کیفیت ویدیو'],
   download_format_mp3: ['MP3 quality', 'کیفیت MP3'],
+  download_format_inspect: ['Inspect available formats', 'بررسی فرمت‌های موجود'],
   file_saved: ['File saved', 'ذخیره کردم'],
   promotion_join: ['Join channel', 'عضویت در چنل'],
   membership_recheck: ['Recheck membership', 'بررسی دوبارهٔ عضویت'],

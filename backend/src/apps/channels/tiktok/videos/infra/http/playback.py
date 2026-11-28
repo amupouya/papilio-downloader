@@ -105,8 +105,22 @@ class TikTokPlayback:
                         ("Origin", self._origin),
                         ("Referer", f"{self._origin}/"),
                     ),
+                    self._resolutions(post.video),
                 )
         return result
+
+    def _resolutions(self, video: PlaybackVideo) -> tuple[int, ...]:
+        return tuple(
+            sorted(
+                {
+                    min(item.address.width, item.address.height)
+                    for item in video.variants or ()
+                    if any(
+                        self._is_playback_url(url) for url in item.address.urls
+                    )
+                }
+            )
+        )
 
     def _rendition(
         self, video: PlaybackVideo, max_height: int | None

@@ -6,6 +6,7 @@ from src.apps.telegram_ui.deliveries.infra.aiogram.saved import FileSaved
 from src.apps.telegram_ui.interaction.tg.bindings import (
     DefaultFormatPick,
     DeliveryPick,
+    DownloadFormatInspect,
     DownloadFormatPick,
     MenuAction,
     ProviderPick,
@@ -13,6 +14,7 @@ from src.apps.telegram_ui.interaction.tg.bindings import (
 )
 from src.apps.telegram_ui.interaction.tg.formats import (
     default_format_pick,
+    format_inspect,
     format_pick,
     quality_command,
 )
@@ -44,6 +46,9 @@ class DownloaderRouter(Router):
         self.callback_query.register(provider_pick, ProviderPick.filter())
         self.callback_query.register(result_pick, ResultPick.filter())
         self.callback_query.register(format_pick, DownloadFormatPick.filter())
+        self.callback_query.register(
+            format_inspect, DownloadFormatInspect.filter()
+        )
         self.callback_query.register(
             default_format_pick, DefaultFormatPick.filter()
         )

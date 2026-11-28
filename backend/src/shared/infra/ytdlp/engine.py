@@ -111,6 +111,13 @@ def extract(
         }
     elif entries is None:
         outcome = _project(metadata)
+        available = metadata.get("formats")
+        if request.include_formats and isinstance(available, list):
+            outcome["available_formats"] = [
+                _project(item)
+                for item in available[-128:]
+                if isinstance(item, dict)
+            ]
         formats = metadata.get("requested_formats")
         if (
             request.extractor == "Youtube"

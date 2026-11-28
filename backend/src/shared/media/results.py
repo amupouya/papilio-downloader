@@ -23,6 +23,8 @@ class MediaAsset:
         default=(), repr=False
     )
     audio_track: "MediaAsset | None" = field(default=None, repr=False)
+    native_resolutions: tuple[int, ...] = ()
+    has_audio: bool | None = None
 
 
 @dataclass(frozen=True, slots=True)

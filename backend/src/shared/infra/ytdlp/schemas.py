@@ -14,6 +14,7 @@ class ExtractionRequest(BaseModel):
     provider_headers: frozenset[str] = frozenset()
     max_entries: int = Field(default=1, ge=1, le=MAX_ENTRIES)
     flat_playlist: bool = False
+    include_formats: bool = False
     youtube_session: SecretStr | None = Field(
         default=None, max_length=16 * 1024, repr=False, exclude=True
     )

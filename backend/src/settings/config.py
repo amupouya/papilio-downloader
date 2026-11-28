@@ -26,6 +26,7 @@ class SchedulerConfig(BaseModel):
 class DownloadRoutingConfig(BaseModel):
     opaque_redirects: NonNegativeInt = 5
     source_redirects: NonNegativeInt = 5
+    format_inspection_timeout: PositiveFloat = 20.0
 
 
 class DownloaderSettings(Settings):

@@ -21,6 +21,7 @@ class ButtonKey(StrEnum):
     DOWNLOAD_FORMAT_AUDIO = "download_format_audio"
     DOWNLOAD_FORMAT_VIDEO = "download_format_video"
     DOWNLOAD_FORMAT_MP3 = "download_format_mp3"
+    DOWNLOAD_FORMAT_INSPECT = "download_format_inspect"
     FILE_SAVED = "file_saved"
     PROMOTION_JOIN = "promotion_join"
     MEMBERSHIP_RECHECK = "membership_recheck"
@@ -59,6 +60,7 @@ class ButtonCatalog:
         ButtonSpec(ButtonKey.DOWNLOAD_FORMAT_AUDIO, "downloads", "♫"),
         ButtonSpec(ButtonKey.DOWNLOAD_FORMAT_VIDEO, "downloads", "▶"),
         ButtonSpec(ButtonKey.DOWNLOAD_FORMAT_MP3, "downloads", "♫"),
+        ButtonSpec(ButtonKey.DOWNLOAD_FORMAT_INSPECT, "downloads", "⚙"),
         ButtonSpec(ButtonKey.FILE_SAVED, "downloads", "✓"),
         ButtonSpec(ButtonKey.PROMOTION_JOIN, "membership", "↗"),
         ButtonSpec(ButtonKey.MEMBERSHIP_RECHECK, "membership", "✓"),

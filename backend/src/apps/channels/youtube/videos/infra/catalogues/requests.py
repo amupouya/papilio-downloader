@@ -48,4 +48,5 @@ class YouTubeExtraction:
             provider_headers=YOUTUBE_PLAYER_HEADERS,
             youtube_session=session,
             format=combined,
+            include_formats=request.prefer_split,
         )

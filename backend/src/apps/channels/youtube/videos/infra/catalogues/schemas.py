@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import Field, FiniteFloat, PositiveInt
+from pydantic import Field, FiniteFloat, OnErrorOmit, PositiveInt
 
 from src.shared.infra.media.schemas import ExtractedFacts
 
@@ -23,3 +23,4 @@ class ReadyVideo(NativeTrack):
     has_drm: bool | str | None = None
     thumbnail: str | None = Field(default=None, repr=False)
     requested_formats: tuple[NativeTrack, NativeTrack] | None = None
+    available_formats: tuple[OnErrorOmit[NativeTrack], ...] = ()

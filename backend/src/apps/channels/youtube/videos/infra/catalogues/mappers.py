@@ -18,7 +18,11 @@ from src.shared.media.results import MediaAsset
 class YouTubeSourceMapper:
     @classmethod
     def source(
-        cls, data: dict[str, object], requested: VideoRequest
+        cls,
+        data: dict[str, object],
+        requested: VideoRequest,
+        *,
+        max_bytes: int | None = None,
     ) -> VideoSource:
         """Map a valid selected provider response to a source for transfer."""
         try:
@@ -75,7 +79,51 @@ class YouTubeSourceMapper:
             video.filesize,
             video.http_headers.get("User-Agent"),
             audio,
+            cls._resolutions(source.available_formats, max_bytes),
         )
+
+    @classmethod
+    def _resolutions(
+        cls, formats: tuple[NativeTrack, ...], limit: int | None
+    ) -> tuple[int, ...]:
+        sizes = []
+        compatible = []
+        for track in formats:
+            try:
+                cls._url(track)
+            except VideoDownloadError:
+                continue
+            if (
+                track.filesize is not None
+                and limit is not None
+                and track.filesize > limit
+            ):
+                continue
+            if (
+                track.ext == "m4a"
+                and track.vcodec == "none"
+                and track.acodec.startswith("mp4a")
+            ):
+                sizes.append(track.filesize or 0)
+            elif (
+                track.ext == "mp4"
+                and track.vcodec.startswith("avc1")
+                and track.height
+                and track.width
+            ):
+                compatible.append(track)
+        resolutions = set()
+        for video in compatible:
+            if video.acodec.startswith("mp4a") or (
+                sizes
+                and (
+                    limit is None
+                    or (video.filesize or 0) + min(sizes) <= limit
+                )
+            ):
+                assert video.width and video.height
+                resolutions.add(min(video.width, video.height))
+        return tuple(sorted(resolutions))
 
     @staticmethod
     def _url(track: NativeTrack) -> str:

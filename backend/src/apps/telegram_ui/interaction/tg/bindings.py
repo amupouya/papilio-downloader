@@ -27,5 +27,9 @@ class DownloadFormatPick(CallbackData, prefix="padf"):
     output_format: OutputFormat | None = None
 
 
+class DownloadFormatInspect(CallbackData, prefix="padfi"):
+    request_id: int
+
+
 class DefaultFormatPick(CallbackData, prefix="padq"):
     output_format: OutputFormat

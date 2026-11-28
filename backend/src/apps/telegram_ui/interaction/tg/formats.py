@@ -2,6 +2,9 @@ from aiogram import Bot
 from aiogram.types import CallbackQuery, Message
 from dishka.integrations.aiogram import FromDishka, inject
 
+from src.apps.core.downloader.download.app.interfaces.formats import (
+    IDownloadFormatInspection,
+)
 from src.apps.core.media.formats.app.interfaces.preferences import (
     IFormatPreferences,
 )
@@ -15,12 +18,29 @@ from src.apps.telegram_ui.interaction.app.interfaces.views import ITelegramHome
 from src.apps.telegram_ui.interaction.domain.copy import CopyKey
 from src.apps.telegram_ui.interaction.tg.bindings import (
     DefaultFormatPick,
+    DownloadFormatInspect,
     DownloadFormatPick,
 )
 from src.apps.telegram_ui.interaction.tg.downloads import submit
 from src.apps.telegram_ui.interaction.tg.format_cards import FormatCard
 from src.apps.telegram_ui.interaction.tg.ownership import private_message
 from src.apps.telegram_ui.interaction.tg.presentation import SearchCard
+
+
+def pending_url(message: Message | None, packed: str) -> str | None:
+    """Read the URL only from the bot card that issued the callback."""
+    result = None
+    if (
+        message is not None
+        and message.reply_markup is not None
+        and any(
+            button.callback_data == packed
+            for row in message.reply_markup.inline_keyboard
+            for button in row
+        )
+    ):
+        result = SearchCard.link(message.entities or (), 0)
+    return result
 
 
 @inject
@@ -36,17 +56,8 @@ async def format_pick(
 ) -> None:
     """Admit one output selection under the original Telegram update key."""
     message = private_message(callback, bot)
-    url = SearchCard.link(message.entities or (), 0) if message else None
-    if (
-        message is None
-        or url is None
-        or message.reply_markup is None
-        or not any(
-            button.callback_data == callback_data.pack()
-            for row in message.reply_markup.inline_keyboard
-            for button in row
-        )
-    ):
+    url = pending_url(message, callback_data.pack())
+    if message is None or url is None:
         await callback.answer()
         return
     await callback.answer()
@@ -62,6 +73,31 @@ async def format_pick(
         home,
         output_format=callback_data.output_format,
     )
+
+
+@inject
+async def format_inspect(
+    callback: CallbackQuery,
+    callback_data: DownloadFormatInspect,
+    bot: Bot,
+    local_bot_id: int,
+    home: FromDishka[ITelegramHome],
+    inspection: FromDishka[IDownloadFormatInspection],
+) -> None:
+    """Acknowledge the button immediately and update the same pending card."""
+    message = private_message(callback, bot)
+    url = pending_url(message, callback_data.pack())
+    if message is None or url is None:
+        await callback.answer()
+    else:
+        appearance = await home.appearance(local_bot_id)
+        await callback.answer(
+            appearance.text(CopyKey.DOWNLOAD_FORMAT_CHECKING)[:200]
+        )
+        result = await inspection.inspect(url)
+        await FormatCard.show_checked(
+            message, url, callback_data.request_id, appearance, result
+        )
 
 
 @inject
