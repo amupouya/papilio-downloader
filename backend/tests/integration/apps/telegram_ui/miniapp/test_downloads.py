@@ -13,9 +13,13 @@ from papilio.utils.dates import utc_now
 from sqlalchemy import delete
 from sqlmodel import col
 
-from src.apps.core.downloader.handler.app.interfaces.jobs import (
-    IDownloadJobAdmission,
+from src.apps.core.downloader.download.app.interfaces.formats import (
+    IDownloadFormatInspection,
 )
+from src.apps.core.downloader.download.domain.results.formats import (
+    DownloadFormatInspection,
+)
+from src.apps.core.media.formats.domain.options import OutputFormat
 from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.apps.telegram.audience.memberships.app.interfaces.records import (
@@ -132,7 +136,26 @@ async def test_mini_app_uses_bot_bound_identity_and_shared_admission(
                 result = ()
             return result
 
+    class FormatInspection:
+        async def inspect_text(self, text: str) -> DownloadFormatInspection:
+            assert text == source_url
+            return DownloadFormatInspection(
+                choices=(
+                    OutputFormat.ORIGINAL,
+                    OutputFormat.VIDEO_720,
+                    OutputFormat.AUDIO,
+                ),
+                resolutions=(720,),
+                status="available",
+            )
+
     class Fixtures(Provider):
+        formats = provide(
+            FormatInspection,
+            provides=IDownloadFormatInspection,
+            scope=Scope.REQUEST,
+            override=True,
+        )
         bots = provide(
             Accounts,
             provides=ITelegramAccountGateway,
@@ -230,6 +253,39 @@ async def test_mini_app_uses_bot_bound_identity_and_shared_admission(
         )
         assert unavailable.status_code == 502
 
+        formats = f"{base}/formats/inspections"
+        assert (
+            await client.post(formats, json={"text": source_url})
+        ).status_code == 401
+        inspected = await client.post(
+            formats, headers=auth, json={"text": source_url}
+        )
+        assert inspected.status_code == 200, inspected.text
+        assert inspected.json()["data"] == {
+            "choices": ["original", "v720", "audio"],
+            "resolutions": [720],
+            "status": "available",
+        }
+        preference = f"{base}/formats/preference"
+        assert (await client.get(preference, headers=auth)).json()["data"][
+            "output_format"
+        ] == "original"
+        preferred = await client.put(
+            preference, headers=auth, json={"output_format": "a192"}
+        )
+        assert preferred.status_code == 200, preferred.text
+        assert (await client.get(preference, headers=auth)).json()["data"][
+            "output_format"
+        ] == "a192"
+        assert (await client.get(preference, headers=other_user)).json()[
+            "data"
+        ]["output_format"] == "original"
+        assert (
+            await client.get(
+                preference.replace(base, other_base), headers=auth
+            )
+        ).status_code == 401
+
         url = f"{base}/downloads"
         data = {"request_id": 1101, "text": source_url}
         membership = await client.post(url, headers=auth, json=data)
@@ -278,9 +334,14 @@ async def test_mini_app_uses_bot_bound_identity_and_shared_admission(
             )
         ).status_code == 404
 
-        async with app.state.dishka_container() as scope:
-            jobs = await scope.get(IDownloadJobAdmission)
-            assert await jobs.cancel_ready(owner.id, job_id)
+        job_url = f"{state_url}/jobs/{job_id}"
+        assert (
+            await client.delete(job_url, headers=other_user)
+        ).status_code == 404
+        assert (await client.delete(job_url, headers=auth)).status_code == 204
+        assert (await client.delete(job_url, headers=auth)).status_code == 409
+        cancelled = await client.get(f"{job_url}/process", headers=auth)
+        assert cancelled.json()["data"]["status"] == "cancelled"
         database = await app.state.dishka_container.get(
             DBConnection[PGUnitOfWork]
         )

@@ -6,4 +6,6 @@ from src.apps.core.downloader.download.domain.results.formats import (
 
 
 class IDownloadFormatInspection(Protocol):
+    async def inspect_text(self, text: str) -> DownloadFormatInspection: ...
+
     async def inspect(self, url: str) -> DownloadFormatInspection: ...

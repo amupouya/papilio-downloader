@@ -24,3 +24,11 @@ class MiniAppDownloadRequest(BaseDTO):
     request_id: Annotated[IdType, Field(le=2**53 - 1)]
     text: Annotated[str, Field(min_length=1, max_length=65_536)]
     output_format: OutputFormat | None = None
+
+
+class MiniAppFormatInspectionRequest(BaseDTO):
+    text: Annotated[str, Field(min_length=1, max_length=65_536)]
+
+
+class MiniAppFormatPreferenceWrite(BaseDTO):
+    output_format: OutputFormat

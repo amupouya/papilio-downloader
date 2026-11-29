@@ -1,9 +1,16 @@
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import APIRouter, Response
 from papilio.api.responses.envelope import APIResponse
-from papilio.errors.exceptions import NotFoundException, ValidationException
+from papilio.errors.exceptions import (
+    ConflictException,
+    NotFoundException,
+    ValidationException,
+)
 from papilio.types.aliases import IdType
 
+from src.apps.core.downloader.handler.app.interfaces.jobs import (
+    IDownloadJobAdmission,
+)
 from src.apps.core.downloader.handler.domain.errors import job_not_found
 from src.apps.core.downloader.links.domain.errors import LinkError
 from src.apps.core.downloader.process.app.interfaces.queries import (
@@ -131,3 +138,26 @@ async def get_progress(
     return APIResponse[PublicProcessOutput, None].from_data(
         PublicProcessOutput.from_obj(progress)
     )
+
+
+@router.delete(
+    "/{id:int}/jobs/{job_id:int}", status_code=204, response_class=Response
+)
+async def delete_job(
+    bot_id: IdType,
+    id: IdType,
+    job_id: IdType,
+    profile: MiniAppUser,
+    requests: FromDishka[ITelegramRequests],
+    jobs: FromDishka[IDownloadJobAdmission],
+) -> None:
+    """Cancel a waiting job only under its authenticated bot and delivery."""
+    owns = await requests.owns_job(bot_id, profile.id, id, job_id)
+    if not owns:
+        raise job_not_found(job_id)
+    if not await jobs.cancel_ready(profile.id, job_id):
+        raise ConflictException(
+            message="Download job is no longer ready",
+            message_code="download_job_not_ready",
+            unique_dict={"id": job_id},
+        )

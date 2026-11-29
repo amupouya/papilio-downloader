@@ -49,6 +49,22 @@ class DownloadFormatInspectionQuery:
         self.routing = routing
         self.storage = storage
 
+    async def inspect_text(self, text: str) -> DownloadFormatInspection:
+        """Inspect the single recognized link in a submitted text.
+
+        Args:
+            text: Input from the download composer.
+
+        Returns:
+            Provider-backed options for one URL, or original-only when no
+            single link can be inspected.
+        """
+        matches = self.links.scan(text)
+        result = DownloadFormatInspection()
+        if len(matches) == 1 and (target := matches[0].target) is not None:
+            result = await self.inspect(target.url)
+        return result
+
     async def inspect(self, url: str) -> DownloadFormatInspection:
         """Read provider facts for a single source before download.
 
