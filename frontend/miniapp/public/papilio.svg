@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img">
+  <title>Papilio Downloader</title>
+  <defs>
+    <linearGradient id="download" x1="22" y1="59" x2="42" y2="59" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#18c9f8"/>
+      <stop offset=".55" stop-color="#4289fa"/>
+      <stop offset="1" stop-color="#a863fb"/>
+    </linearGradient>
+  </defs>
+  <path fill="#1261e3" d="M3 9l15 4.7 8.2 6.2 4.8 6.7-14 2.2-7.7-3.5Z"/>
+  <path fill="#23d6f5" d="M3 9l15 4.7 3 7.4Z"/>
+  <path fill="#12a4ee" d="M3 9l18 12.1-11.7 4.2Z"/>
+  <path fill="#1354df" d="m21 21.1 10 5.5-14 2.2Z"/>
+  <path fill="#5e34ef" d="m61 9-15 4.7-8.2 6.2-4.8 6.7 14 2.2 7.7-3.5Z"/>
+  <path fill="#8d9bfc" d="m61 9-15 4.7-3 7.4Z"/>
+  <path fill="#a952f7" d="m61 9-18 12.1 11.7 4.2Z"/>
+  <path fill="#334ee5" d="m43 21.1-10 5.5 14 2.2Z"/>
+  <path fill="#0588ed" d="m31 28.8-15.5 4.6-3.2 5.8 8.2 9.1 6-7.6Z"/>
+  <path fill="#21cbed" d="m15.5 33.4-3.2 5.8 8.2 9.1V38Z"/>
+  <path fill="#2949df" d="M31 28.8 20.5 38v10.3l6-7.6Z"/>
+  <path fill="#6544ef" d="m33 28.8 15.5 4.6 3.2 5.8-8.2 9.1-6-7.6Z"/>
+  <path fill="#a862fb" d="m48.5 33.4 3.2 5.8-8.2 9.1V38Z"/>
+  <path fill="#3859ec" d="M33 28.8 43.5 38v10.3l-6-7.6Z"/>
+  <path d="M30.8 22.3c-1-4.6-3.1-7.6-5.8-10m8.2 10c1-4.6 3.1-7.6 5.8-10" fill="none" stroke="#38a8f5" stroke-width="1.35" stroke-linecap="round"/>
+  <path fill="#2796ed" d="M32 22.7c1.45 0 2.55 1.75 2.55 3.7 0 4.15-.7 8.8-2.55 13.1-1.85-4.3-2.55-8.95-2.55-13.1 0-1.95 1.1-3.7 2.55-3.7Z"/>
+  <path fill="#47dcf4" d="M32 22.7c1.45 0 2.55 1.75 2.55 3.7L32 27.9l-2.55-1.5c0-1.95 1.1-3.7 2.55-3.7Z"/>
+  <path fill="#28c8f6" d="M30.15 43.5h3.7v6.1h3.7L32 55l-5.55-5.4h3.7Z"/>
+  <path d="M22 54.2v2.15c0 1.8 1.35 3.15 3.15 3.15h13.7c1.8 0 3.15-1.35 3.15-3.15V54.2" fill="none" stroke="url(#download)" stroke-width="2.6" stroke-linecap="round"/>
+</svg>

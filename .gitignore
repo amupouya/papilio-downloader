@@ -27,3 +27,7 @@ __pycache__/
 /frontend/admin/playwright-report/
 /frontend/admin/.env
 /frontend/admin/.env.*
+/frontend/miniapp/node_modules/
+/frontend/miniapp/dist/
+/frontend/miniapp/.env
+/frontend/miniapp/.env.*
