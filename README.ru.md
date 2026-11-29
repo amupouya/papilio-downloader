@@ -28,17 +28,17 @@
 
 ## Быстрый запуск
 
-Запустите установщик указанной версии по SSH на сервере Linux amd64. Он проверит архив, применит миграции и запустит все сервисы. На чистых Ubuntu и Debian установщик может поставить Docker Engine и Compose.
+Запустите установщик указанной версии по SSH на сервере Linux amd64. Он проверит архив, применит миграции и запустит все сервисы. В поддерживаемых дистрибутивах установщик может поставить Docker Engine и Compose.
 
 ```bash
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.0.0/papilio-downloader-1.0.0-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f"; else sudo bash "$f"; fi)
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.0.1/papilio-downloader-1.0.1-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f"; else sudo bash "$f"; fi)
 ```
 
 <details>
 <summary>Установка без запроса подтверждения</summary>
 
 ```bash
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.0.0/papilio-downloader-1.0.0-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f" --yes; else sudo bash "$f" --yes; fi)
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.0.1/papilio-downloader-1.0.1-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f" --yes; else sudo bash "$f" --yes; fi)
 ```
 
 </details>
@@ -58,17 +58,7 @@ docker compose --env-file .env --env-file release.env exec api papilio-downloade
 запуска мини-приложения появится в настройках бота. Название, логотип, цвета и
 шаблон можно задать отдельно для каждого бота.
 
-Для автономной установки скачайте установщик, архив и соседний файл
-`.sha256` со [страницы релиза](https://github.com/amupouya/papilio-downloader/releases/latest).
-На сервере с Docker и Compose выполните:
-
-```bash
-sudo bash papilio-downloader-1.0.0-linux-amd64-install.sh \
-  --archive papilio-downloader-1.0.0-linux-amd64.tar.gz --yes
-```
-
-Для обновления используйте новый установщик с тем же каталогом. Перед
-обновлением сохраните резервные копии базы, конфигурации и файлов.
+Инструкции по автономной установке, ручному запуску Compose, установке без Docker и обновлению см. в [руководстве](docs/install.md). Малый пакет загружает образы из [GitHub Packages](https://github.com/users/amupouya/packages/container/package/papilio-downloader).
 
 <a name="capabilities"></a>
 
@@ -94,15 +84,14 @@ sudo bash papilio-downloader-1.0.0-linux-amd64-install.sh \
 
 См. инструкции для [бэкенда](backend/README.md#development) и
 [административной панели](frontend/admin/README.md). Для сборки полного пакета
-выполните из корня репозитория `bash scripts/ci/package.sh 1.0.0`.
+выполните из корня репозитория `bash scripts/ci/package.sh 1.0.1`.
 
 <a name="releases"></a>
 
 ## Релизы
 
 На [странице GitHub Releases](https://github.com/amupouya/papilio-downloader/releases)
-доступны установщик, архив Linux amd64 и wheel бэкенда для CPython 3.13.
-Для архива и wheel опубликованы контрольные суммы.
+доступны установщик, полный архив Linux amd64, малый пакет Compose и wheel для CPython 3.13. Для каждого файла опубликована контрольная сумма.
 
 ## Лицензия
 

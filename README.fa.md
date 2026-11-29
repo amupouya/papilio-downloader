@@ -28,17 +28,17 @@
 
 ## نصب سریع
 
-روی سرور لینوکس amd64 این فرمان را از طریق SSH اجرا کن. نصاب بسته را بررسی می‌کند، مایگریشن‌ها را اجرا می‌کند و سرویس‌ها را بالا می‌آورد. روی Ubuntu و Debian تازه، در صورت نبود Docker، خود Docker Engine و Compose را نصب می‌کند.
+روی سرور لینوکس amd64 این فرمان را از طریق SSH اجرا کن. نصاب بسته را بررسی می‌کند، مایگریشن‌ها را اجرا می‌کند و سرویس‌ها را بالا می‌آورد. روی توزیع‌های پشتیبانی‌شده، در صورت نبود Docker، خود Docker Engine و Compose را نصب می‌کند.
 
 ```bash
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.0.0/papilio-downloader-1.0.0-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f"; else sudo bash "$f"; fi)
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.0.1/papilio-downloader-1.0.1-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f"; else sudo bash "$f"; fi)
 ```
 
 <details>
 <summary>نصب بدون پرسش</summary>
 
 ```bash
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.0.0/papilio-downloader-1.0.0-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f" --yes; else sudo bash "$f" --yes; fi)
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.0.1/papilio-downloader-1.0.1-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f" --yes; else sudo bash "$f" --yes; fi)
 ```
 
 </details>
@@ -58,14 +58,7 @@ HTTPS به پراکسی روی همین پورت وصل کن. در بخش بات
 نشانی اجرای مینی‌اپ در تنظیمات همان بات نمایش داده می‌شود. هر بات می‌تواند
 نام، لوگو، رنگ‌بندی و قالب خودش را داشته باشد.
 
-برای نصب آفلاین، نصاب، آرشیو و فایل `.sha256` کنار آن را از [صفحهٔ انتشار](https://github.com/amupouya/papilio-downloader/releases/latest)
-بگیر. روی سروری که Docker و Compose دارد، این فرمان را بزن. همین روش برای
-به‌روزرسانی بعد از پشتیبان‌گیری از دیتابیس، تنظیمات و فایل‌ها هم کاربرد دارد.
-
-```bash
-sudo bash papilio-downloader-1.0.0-linux-amd64-install.sh \
-  --archive papilio-downloader-1.0.0-linux-amd64.tar.gz --yes
-```
+برای بستهٔ سبک، نصب آفلاین، اجرای دستی Compose، نصب بدون Docker و به‌روزرسانی، [راهنمای نصب](docs/install.md) را ببین. بستهٔ سبک ایمیج‌ها را از [GitHub Packages](https://github.com/users/amupouya/packages/container/package/papilio-downloader) می‌گیرد.
 
 <a name="capabilities"></a>
 
@@ -91,15 +84,14 @@ sudo bash papilio-downloader-1.0.0-linux-amd64-install.sh \
 
 برای اجرای محلی و تست‌ها، [راهنمای بک‌اند](backend/README.md#development) و
 [راهنمای پنل](frontend/admin/README.md) را ببین. بستهٔ کامل از ریشهٔ
-مخزن با `bash scripts/ci/package.sh 1.0.0` ساخته می‌شود.
+مخزن با `bash scripts/ci/package.sh 1.0.1` ساخته می‌شود.
 
 <a name="releases"></a>
 
 ## انتشارها
 
 [صفحهٔ انتشار](https://github.com/amupouya/papilio-downloader/releases) نصاب
-نسخه‌دار، آرشیو کامل لینوکس amd64 و wheel بک‌اند CPython 3.13 را در کنار
-checksum بسته‌ها ارائه می‌کند.
+نسخه‌دار، آرشیو کامل لینوکس amd64، بستهٔ سبک Compose و wheel بک‌اند CPython 3.13 را همراه checksum هرکدام ارائه می‌کند.
 
 ## مجوز
 

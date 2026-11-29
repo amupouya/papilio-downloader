@@ -28,17 +28,17 @@
 
 ## Quick start
 
-On a Linux amd64 server, run the versioned installer over SSH. It verifies the release archive, applies migrations and starts the complete stack. On a fresh Ubuntu or Debian host without Docker, it can install Docker Engine and Compose.
+On a Linux amd64 server, run the versioned installer over SSH. It verifies the release archive, applies migrations and starts the complete stack. On supported Linux hosts, it can install Docker Engine and Compose when missing.
 
 ```bash
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.0.0/papilio-downloader-1.0.0-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f"; else sudo bash "$f"; fi)
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.0.1/papilio-downloader-1.0.1-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f"; else sudo bash "$f"; fi)
 ```
 
 <details>
 <summary>Install without prompts</summary>
 
 ```bash
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.0.0/papilio-downloader-1.0.0-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f" --yes; else sudo bash "$f" --yes; fi)
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.0.1/papilio-downloader-1.0.1-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f" --yes; else sudo bash "$f" --yes; fi)
 ```
 
 </details>
@@ -68,28 +68,9 @@ layout. Telegram's [cloud Bot API](https://core.telegram.org/bots/api#senddocume
 allows uploads up to 50 MB. See the [backend guide](backend/README.md#quick-start)
 for the optional local Bot API and larger files.
 
-<details>
-<summary>Offline installation and upgrades</summary>
-
-On a server with Docker and Compose already installed, download the installer,
-archive and matching `.sha256` file from the [release page](https://github.com/amupouya/papilio-downloader/releases/latest),
-then run:
-
-```bash
-sudo bash papilio-downloader-1.0.0-linux-amd64-install.sh \
-  --archive papilio-downloader-1.0.0-linux-amd64.tar.gz --yes
-```
-
-The archive includes all runtime images. Media downloads still need network
-access. Run the newer installer against the same directory to upgrade. Back
-up PostgreSQL, the configuration and the file volume first. The installer
-preserves them and applies forward migrations. It does not roll back database
-changes. Use `--directory /absolute/path` and `--port 8080` to customize a
-new installation. To view service logs, run
-`docker compose --env-file .env --env-file release.env logs -f` from the
-installation directory. The most recent install is recorded in `install.log`.
-
-</details>
+For the small [GitHub Packages](https://github.com/users/amupouya/packages/container/package/papilio-downloader)
+install, pass `--compose` to the installer. See the [installation guide](docs/install.md)
+for the full offline archive, manual Compose, native installation and upgrades.
 
 <a name="capabilities"></a>
 
@@ -124,17 +105,19 @@ pnpm --dir frontend/miniapp dev
 ```
 
 Both frontends accept `PAPILIO_API_ORIGIN`. Build the complete install bundle
-from the repository root with `bash scripts/ci/package.sh 1.0.0`.
+from the repository root with `bash scripts/ci/package.sh 1.0.1`.
 
 <a name="releases"></a>
 
 ## Releases
 
 [GitHub Releases](https://github.com/amupouya/papilio-downloader/releases)
-distributes the versioned installer, complete Linux amd64 archive with
-its checksum, and CPython 3.13 backend wheel with its checksum. The
+distributes the versioned installer, full Linux amd64 archive, small Compose
+bundle and CPython 3.13 wheel, each with its checksum. The
 [release workflow](.github/workflows/release.yml) builds and verifies the
-release from the same `main` commit that passed Checks.
+release from the same `main` commit that passed Checks. On the first
+container publication, set the package to **Public** in GitHub Packages
+when the workflow asks for anonymous access.
 
 ## License
 

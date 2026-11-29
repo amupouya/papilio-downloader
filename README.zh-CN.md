@@ -28,17 +28,17 @@
 
 ## 快速开始
 
-在 Linux amd64 服务器上通过 SSH 运行指定版本的安装程序。它会校验发布包、执行数据库迁移并启动所有服务。在尚未安装 Docker 的 Ubuntu 或 Debian 系统上，它可以安装 Docker Engine 和 Compose。
+在 Linux amd64 服务器上通过 SSH 运行指定版本的安装程序。它会校验发布包、执行数据库迁移并启动所有服务。在受支持的 Linux 发行版上，如果缺少 Docker，安装程序可以安装 Docker Engine 和 Compose。
 
 ```bash
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.0.0/papilio-downloader-1.0.0-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f"; else sudo bash "$f"; fi)
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.0.1/papilio-downloader-1.0.1-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f"; else sudo bash "$f"; fi)
 ```
 
 <details>
 <summary>无需交互确认的安装</summary>
 
 ```bash
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.0.0/papilio-downloader-1.0.0-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f" --yes; else sudo bash "$f" --yes; fi)
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.0.1/papilio-downloader-1.0.1-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f" --yes; else sudo bash "$f" --yes; fi)
 ```
 
 </details>
@@ -56,16 +56,7 @@ docker compose --env-file .env --env-file release.env exec api papilio-downloade
 Webhook 设置中填写 HTTPS 站点地址。小程序入口链接可在对应机器人的
 设置中查看。每个机器人可使用独立的名称、徽标、颜色与模板。
 
-离线安装时，从[发布页面](https://github.com/amupouya/papilio-downloader/releases/latest)
-下载安装程序、归档文件和配套的 `.sha256`。在已安装 Docker 和 Compose
-的服务器上运行：
-
-```bash
-sudo bash papilio-downloader-1.0.0-linux-amd64-install.sh \
-  --archive papilio-downloader-1.0.0-linux-amd64.tar.gz --yes
-```
-
-升级时，请先备份数据库、配置和文件，然后在原目录运行新版安装程序。
+离线安装、手动运行 Compose、无 Docker 安装及升级步骤见[安装指南](docs/install.md)。轻量包从 [GitHub Packages](https://github.com/users/amupouya/packages/container/package/papilio-downloader) 拉取镜像。
 
 <a name="capabilities"></a>
 
@@ -88,15 +79,14 @@ sudo bash papilio-downloader-1.0.0-linux-amd64-install.sh \
 ## 开发
 
 参阅[后端指南](backend/README.md#development)和[管理面板指南](frontend/admin/README.md)。
-在仓库根目录运行 `bash scripts/ci/package.sh 1.0.0` 可构建完整安装包。
+在仓库根目录运行 `bash scripts/ci/package.sh 1.0.1` 可构建完整安装包。
 
 <a name="releases"></a>
 
 ## 版本发布
 
 [GitHub 发布页面](https://github.com/amupouya/papilio-downloader/releases)
-提供带版本号的安装程序、完整 Linux amd64 归档包和 CPython 3.13 后端 wheel，
-且归档包与 wheel 均附有校验值。
+提供带版本号的安装程序、完整 Linux amd64 归档包、轻量 Compose 包及 CPython 3.13 wheel。每个文件均附有校验值。
 
 ## 许可证
 
