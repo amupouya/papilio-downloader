@@ -8,7 +8,7 @@ from src.apps.core.downloader.download.domain.results.formats import (
 )
 from src.apps.core.downloader.links.domain.results.formats import FormatOffer
 from src.apps.core.media.formats.domain.options import OutputFormat
-from src.apps.telegram.buttons.domain.enums.keys import ButtonKey
+from src.apps.telegram.appearance.buttons.domain.enums.keys import ButtonKey
 from src.apps.telegram_ui.interaction.domain.appearance import BotAppearance
 from src.apps.telegram_ui.interaction.domain.copy import CopyKey
 from src.apps.telegram_ui.interaction.tg.bindings import (

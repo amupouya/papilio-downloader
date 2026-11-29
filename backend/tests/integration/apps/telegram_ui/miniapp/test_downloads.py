@@ -18,22 +18,22 @@ from src.apps.core.downloader.handler.app.interfaces.jobs import (
 )
 from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
-from src.apps.telegram.bots.app.interfaces.accounts import (
+from src.apps.telegram.audience.memberships.app.interfaces.records import (
+    ITelegramMemberships,
+)
+from src.apps.telegram.audience.memberships.domain.results.access import (
+    PromotionMembership,
+)
+from src.apps.telegram.audience.promotions.domain.models.records import (
+    TelegramPromotionModel,
+)
+from src.apps.telegram.connections.bots.app.interfaces.accounts import (
     ITelegramAccountGateway,
 )
-from src.apps.telegram.bots.domain.results.accounts import (
+from src.apps.telegram.connections.bots.domain.results.accounts import (
     TelegramBotAccess,
     TelegramBotIdentity,
     TelegramBotIdentityCheck,
-)
-from src.apps.telegram.memberships.app.interfaces.records import (
-    ITelegramMemberships,
-)
-from src.apps.telegram.memberships.domain.results.access import (
-    PromotionMembership,
-)
-from src.apps.telegram.promotions.domain.models.records import (
-    TelegramPromotionModel,
 )
 from src.apps.telegram_ui.deliveries.infra.pg.tables import (
     TelegramDeliveryTable,

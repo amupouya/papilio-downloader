@@ -10,7 +10,9 @@ from dishka import AsyncContainer
 from dishka.integrations.aiogram import CONTAINER_NAME
 from pydantic import ValidationError
 
-from src.apps.telegram.bots.domain.results.accounts import TelegramBotAccess
+from src.apps.telegram.connections.bots.domain.results.accounts import (
+    TelegramBotAccess,
+)
 from src.apps.telegram_ui.updates.domain.errors import TelegramUpdateError
 
 

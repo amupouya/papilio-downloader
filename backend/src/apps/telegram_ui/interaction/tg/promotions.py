@@ -1,8 +1,10 @@
 from aiogram.types import InlineKeyboardMarkup, Message
 
-from src.apps.telegram.buttons.domain.enums.keys import ButtonKey
-from src.apps.telegram.content.app.interfaces.photos import ITelegramPhoto
-from src.apps.telegram.memberships.domain.results.access import (
+from src.apps.telegram.appearance.buttons.domain.enums.keys import ButtonKey
+from src.apps.telegram.appearance.content.app.interfaces.photos import (
+    ITelegramPhoto,
+)
+from src.apps.telegram.audience.memberships.domain.results.access import (
     PromotionMembership,
 )
 from src.apps.telegram_ui.interaction.domain.appearance import BotAppearance

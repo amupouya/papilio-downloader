@@ -3,7 +3,7 @@ from fastapi import APIRouter, Response
 from papilio.api.responses.envelope import APIResponse
 from papilio.types.aliases import IdType
 
-from src.apps.telegram.memberships.app.interfaces.records import (
+from src.apps.telegram.audience.memberships.app.interfaces.records import (
     ITelegramMemberships,
 )
 from src.apps.telegram_ui.miniapp.routers.dependencies.session import (

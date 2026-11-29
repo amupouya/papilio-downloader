@@ -18,8 +18,10 @@ from src.apps.core.downloader.links.app.interfaces.formats import (
 from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
 from src.apps.core.users.profiles.app.interfaces.queries import IUserProfiles
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
-from src.apps.telegram.content.app.interfaces.photos import ITelegramPhoto
-from src.apps.telegram.memberships.app.interfaces.records import (
+from src.apps.telegram.appearance.content.app.interfaces.photos import (
+    ITelegramPhoto,
+)
+from src.apps.telegram.audience.memberships.app.interfaces.records import (
     ITelegramMemberships,
 )
 from src.apps.telegram_ui.deliveries.app.interfaces.records import (

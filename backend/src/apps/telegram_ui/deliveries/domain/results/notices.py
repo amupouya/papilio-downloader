@@ -1,7 +1,7 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from src.apps.telegram.buttons.domain.results.appearance import (
+from src.apps.telegram.appearance.buttons.domain.results.appearance import (
     TelegramButtonAppearance,
 )
 

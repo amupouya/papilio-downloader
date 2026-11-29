@@ -6,11 +6,13 @@ from aiogram import Bot
 from aiogram.client.session.aiohttp import AiohttpSession
 from pydantic import SecretStr
 
-from src.apps.telegram.bots.domain.results.accounts import TelegramBotAccess
-from src.apps.telegram.webhooks.domain.results.observations import (
-    WebhookObservationFailure,
+from src.apps.telegram.connections.bots.domain.results.accounts import (
+    TelegramBotAccess,
 )
-from src.apps.telegram.webhooks.infra.aiogram.observations import (
+from src.apps.telegram.connections.webhooks.domain.results import (
+    observations as results,
+)
+from src.apps.telegram.connections.webhooks.infra.aiogram.observations import (
     TelegramWebhookReader,
 )
 
@@ -34,4 +36,4 @@ async def test_invalid_sdk_token_is_a_rejection_without_network() -> None:
     access = TelegramBotAccess(SecretStr("bad-token"), None)
     async with AiohttpSession() as session:
         failure = await TelegramWebhookReader(session).observe(access)
-    assert failure is WebhookObservationFailure.REJECTED
+    assert failure is results.WebhookObservationFailure.REJECTED

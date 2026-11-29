@@ -8,7 +8,9 @@ from src.apps.core.access.tokens.domain.models.tokens import TokenIdentity
 from src.apps.core.access.tokens.domain.results.issued import IssuedToken
 from src.apps.core.users.profiles.app.interfaces.queries import IUserProfiles
 from src.apps.core.users.profiles.domain.models.records import UserProfileModel
-from src.apps.telegram.bots.app.interfaces.accounts import ITelegramBots
+from src.apps.telegram.connections.bots.app.interfaces.accounts import (
+    ITelegramBots,
+)
 from src.apps.telegram_ui.miniapp.app.interfaces.sessions import IMiniAppProof
 from src.apps.telegram_ui.miniapp.domain.errors import invalid_mini_app_session
 

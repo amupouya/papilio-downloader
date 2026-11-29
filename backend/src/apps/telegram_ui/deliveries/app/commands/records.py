@@ -9,7 +9,7 @@ from src.apps.core.downloader.handler.domain.dtos.requests import (
 from src.apps.core.downloader.handler.domain.status import DownloadStatus
 from src.apps.core.media.formats.domain.options import OutputFormat
 from src.apps.core.users.profiles.domain.models.records import UserProfileModel
-from src.apps.telegram.memberships.app.interfaces.records import (
+from src.apps.telegram.audience.memberships.app.interfaces.records import (
     ITelegramMemberships,
 )
 from src.apps.telegram_ui.deliveries.app.commands.admission import (

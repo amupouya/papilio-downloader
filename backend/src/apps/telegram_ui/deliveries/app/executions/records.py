@@ -14,14 +14,22 @@ from src.apps.core.downloader.handler.domain.dtos.requests import (
 )
 from src.apps.core.downloader.handler.domain.status import DownloadStatus
 from src.apps.core.users.profiles.app.interfaces.queries import IUserProfiles
-from src.apps.telegram.bots.app.interfaces.accounts import ITelegramBots
-from src.apps.telegram.buttons.app.interfaces.records import ITelegramButtons
-from src.apps.telegram.buttons.domain.enums.keys import ButtonKey
-from src.apps.telegram.buttons.domain.results.appearance import (
+from src.apps.telegram.appearance.buttons.app.interfaces.records import (
+    ITelegramButtons,
+)
+from src.apps.telegram.appearance.buttons.domain.enums.keys import ButtonKey
+from src.apps.telegram.appearance.buttons.domain.results.appearance import (
     TelegramButtonAppearance,
 )
-from src.apps.telegram.content.app.interfaces.records import ITelegramContent
-from src.apps.telegram.settings.app.interfaces.records import ITelegramSettings
+from src.apps.telegram.appearance.content.app.interfaces.records import (
+    ITelegramContent,
+)
+from src.apps.telegram.appearance.settings.app.interfaces.records import (
+    ITelegramSettings,
+)
+from src.apps.telegram.connections.bots.app.interfaces.accounts import (
+    ITelegramBots,
+)
 from src.apps.telegram_ui.deliveries.app.commands.completion import (
     TelegramDeliveryCompletion,
 )

@@ -8,7 +8,7 @@ from aiogram.types import (
     WebAppInfo,
 )
 
-from src.apps.telegram.buttons.domain.enums.keys import (
+from src.apps.telegram.appearance.buttons.domain.enums.keys import (
     ButtonCatalog,
     ButtonKey,
 )

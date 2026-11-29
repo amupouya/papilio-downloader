@@ -3,7 +3,9 @@ from collections.abc import Awaitable, Callable
 from papilio.core import resources
 from papilio.errors.exceptions import ForbiddenException
 
-from src.apps.telegram.bots.app.interfaces.accounts import ITelegramBots
+from src.apps.telegram.connections.bots.app.interfaces.accounts import (
+    ITelegramBots,
+)
 from src.apps.telegram_ui.updates.app.interfaces.inbox import ITelegramUpdates
 from src.shared.messenger.webhooks import WebhookSecret
 

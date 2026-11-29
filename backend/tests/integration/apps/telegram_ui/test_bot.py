@@ -51,10 +51,14 @@ from src.apps.core.storage.configs.domain.dtos.storage import (
 from src.apps.core.storage.configs.domain.enums.backends import StorageBackend
 from src.apps.core.storage.files.app.interfaces.uploads import IFileUpload
 from src.apps.core.storage.files.domain.dtos.uploads import FileUpload
-from src.apps.telegram.buttons.domain.enums.keys import ButtonKey
-from src.apps.telegram.content.app.interfaces.records import ITelegramContent
-from src.apps.telegram.content.domain.dtos.records import TelegramContentWrite
-from src.apps.telegram.webhooks.app.interfaces.changes import (
+from src.apps.telegram.appearance.buttons.domain.enums.keys import ButtonKey
+from src.apps.telegram.appearance.content.app.interfaces.records import (
+    ITelegramContent,
+)
+from src.apps.telegram.appearance.content.domain.dtos.records import (
+    TelegramContentWrite,
+)
+from src.apps.telegram.connections.webhooks.app.interfaces.changes import (
     IWebhookChangePipeline,
 )
 from src.apps.telegram_ui.deliveries.infra.broker.tasks import deliver_files

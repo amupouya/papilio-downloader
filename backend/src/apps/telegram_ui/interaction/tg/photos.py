@@ -1,6 +1,8 @@
 from aiogram.types import Message
 
-from src.apps.telegram.content.app.interfaces.photos import ITelegramPhoto
+from src.apps.telegram.appearance.content.app.interfaces.photos import (
+    ITelegramPhoto,
+)
 
 
 async def send_bot_photo(

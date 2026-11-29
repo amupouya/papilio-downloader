@@ -2,7 +2,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Literal
 
-from src.apps.telegram.bots.domain.results.accounts import TelegramBotAccess
+from src.apps.telegram.connections.bots.domain.results.accounts import (
+    TelegramBotAccess,
+)
 
 
 @dataclass(frozen=True, slots=True)

@@ -1,8 +1,14 @@
 from papilio.infra.db.tools.decorators import transactional
 
-from src.apps.telegram.buttons.app.interfaces.records import ITelegramButtons
-from src.apps.telegram.content.app.interfaces.records import ITelegramContent
-from src.apps.telegram.settings.app.interfaces.records import ITelegramSettings
+from src.apps.telegram.appearance.buttons.app.interfaces.records import (
+    ITelegramButtons,
+)
+from src.apps.telegram.appearance.content.app.interfaces.records import (
+    ITelegramContent,
+)
+from src.apps.telegram.appearance.settings.app.interfaces.records import (
+    ITelegramSettings,
+)
 from src.apps.telegram_ui.interaction.domain.appearance import BotAppearance
 from src.apps.telegram_ui.interaction.domain.home import Home
 

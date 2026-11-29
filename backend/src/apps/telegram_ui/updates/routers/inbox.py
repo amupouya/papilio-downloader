@@ -18,11 +18,13 @@ from pydantic import HttpUrl, ValidationError
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
-from src.apps.telegram.webhooks.app.interfaces.changes import (
+from src.apps.telegram.connections.webhooks.app.interfaces.changes import (
     IWebhookChangeCommand,
 )
-from src.apps.telegram.webhooks.domain.results.changes import WebhookTarget
-from src.apps.telegram.webhooks.routers.schemas.changes import (
+from src.apps.telegram.connections.webhooks.domain.results.changes import (
+    WebhookTarget,
+)
+from src.apps.telegram.connections.webhooks.routers.schemas.changes import (
     WebhookChangeOutput,
 )
 from src.apps.telegram_ui.updates.app.interfaces.inbox import ITelegramInbox

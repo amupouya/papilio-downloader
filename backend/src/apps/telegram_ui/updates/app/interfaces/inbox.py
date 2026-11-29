@@ -1,7 +1,9 @@
 from collections.abc import Awaitable, Callable
 from typing import Protocol
 
-from src.apps.telegram.bots.domain.results.accounts import TelegramBotAccess
+from src.apps.telegram.connections.bots.domain.results.accounts import (
+    TelegramBotAccess,
+)
 
 
 class ITelegramInbox(Protocol):

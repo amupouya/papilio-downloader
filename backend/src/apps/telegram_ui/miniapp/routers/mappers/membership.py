@@ -1,4 +1,4 @@
-from src.apps.telegram.memberships.domain.results.access import (
+from src.apps.telegram.audience.memberships.domain.results.access import (
     PromotionMembership,
 )
 from src.apps.telegram_ui.miniapp.routers.schemas.records import (

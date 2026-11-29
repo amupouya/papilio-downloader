@@ -1,6 +1,8 @@
 from papilio.schemas.inputs import BaseDTO
 
-from src.apps.telegram.webhooks.domain.dtos.registration import WebhookURL
+from src.apps.telegram.connections.webhooks.domain.dtos.registration import (
+    WebhookURL,
+)
 
 
 class ManagedInbox(BaseDTO):

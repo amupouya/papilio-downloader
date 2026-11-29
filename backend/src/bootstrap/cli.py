@@ -10,7 +10,7 @@ from rich.theme import Theme
 
 from src.apps.core.access.users.cli.owner import cli as users
 from src.apps.core.downloader.credentials.cli.youtube import cli as credentials
-from src.apps.telegram.bot_api.cli.server import cli as telegram
+from src.apps.telegram.connections.bot_api.cli.server import cli as telegram
 from src.bootstrap.providers.infrastructure import infrastructure_providers
 from src.settings.config import DownloaderSettings
 from src.shared.cli import CLI

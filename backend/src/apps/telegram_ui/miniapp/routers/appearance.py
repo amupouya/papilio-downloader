@@ -10,8 +10,10 @@ from papilio.types.aliases import IdType
 
 from src.apps.core.storage.files.app.interfaces.downloads import IFileDownload
 from src.apps.core.storage.files.domain.results.downloads import FileDownload
-from src.apps.telegram.content.app.interfaces.images import ITelegramImages
-from src.apps.telegram.miniapp_appearance.app.interfaces.records import (
+from src.apps.telegram.appearance.content.app.interfaces.images import (
+    ITelegramImages,
+)
+from src.apps.telegram.appearance.miniapp.app.interfaces.records import (
     IMiniAppAppearanceQuery,
 )
 

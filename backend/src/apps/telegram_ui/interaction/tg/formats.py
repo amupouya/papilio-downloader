@@ -10,7 +10,9 @@ from src.apps.core.media.formats.app.interfaces.preferences import (
 )
 from src.apps.core.media.formats.domain.options import OutputFormat
 from src.apps.core.users.profiles.app.interfaces.queries import IUserProfiles
-from src.apps.telegram.content.app.interfaces.photos import ITelegramPhoto
+from src.apps.telegram.appearance.content.app.interfaces.photos import (
+    ITelegramPhoto,
+)
 from src.apps.telegram_ui.deliveries.app.interfaces.records import (
     ITelegramRequests,
 )

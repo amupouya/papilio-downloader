@@ -15,7 +15,9 @@ from src.apps.core.storage.files.domain.results.downloads import (
     FileDownload,
     FileDownloadMetadata,
 )
-from src.apps.telegram.bots.domain.results.accounts import TelegramBotAccess
+from src.apps.telegram.connections.bots.domain.results.accounts import (
+    TelegramBotAccess,
+)
 from src.apps.telegram_ui.deliveries.app.interfaces.records import (
     ITelegramFileDelivery,
 )

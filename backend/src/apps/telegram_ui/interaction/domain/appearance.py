@@ -1,8 +1,8 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from src.apps.telegram.buttons.domain.enums.keys import ButtonKey
-from src.apps.telegram.buttons.domain.results.appearance import (
+from src.apps.telegram.appearance.buttons.domain.enums.keys import ButtonKey
+from src.apps.telegram.appearance.buttons.domain.results.appearance import (
     ButtonAppearances,
 )
 

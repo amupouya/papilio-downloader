@@ -1,7 +1,7 @@
 from aiogram.filters.callback_data import CallbackData
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
-from src.apps.telegram.buttons.domain.enums.keys import (
+from src.apps.telegram.appearance.buttons.domain.enums.keys import (
     ButtonCatalog,
     ButtonKey,
 )

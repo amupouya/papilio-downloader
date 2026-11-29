@@ -17,12 +17,16 @@ from src.apps.core.access.users.app.interfaces.commands import (
     IUserCreateCommand,
 )
 from src.apps.core.access.users.domain.dtos.records import UserCreate
-from src.apps.telegram.bots.app.interfaces.registration import (
+from src.apps.telegram.connections.bots.app.interfaces.registration import (
     IBotRegistrationCommand,
     IBotRegistrationPipeline,
 )
-from src.apps.telegram.bots.app.services.registrations import BotRegistrations
-from src.apps.telegram.bots.domain.dtos.records import TelegramBotWrite
+from src.apps.telegram.connections.bots.app.services.registrations import (
+    BotRegistrations,
+)
+from src.apps.telegram.connections.bots.domain.dtos.records import (
+    TelegramBotWrite,
+)
 from src.bootstrap.api import create_api_app
 from src.settings.config import DownloaderSettings
 

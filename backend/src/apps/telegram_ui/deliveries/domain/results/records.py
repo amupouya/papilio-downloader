@@ -3,9 +3,11 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal
 
-from src.apps.telegram.bots.domain.results.accounts import TelegramBotAccess
-from src.apps.telegram.memberships.domain.results.access import (
+from src.apps.telegram.audience.memberships.domain.results.access import (
     PromotionMembership,
+)
+from src.apps.telegram.connections.bots.domain.results.accounts import (
+    TelegramBotAccess,
 )
 from src.apps.telegram_ui.deliveries.domain.results.notices import (
     DeliveryNotices,

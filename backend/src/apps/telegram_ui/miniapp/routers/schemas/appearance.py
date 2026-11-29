@@ -1,6 +1,6 @@
 from papilio.schemas.outputs import BaseOutput
 
-from src.apps.telegram.miniapp_appearance.domain.enums.templates import (
+from src.apps.telegram.appearance.miniapp.domain.enums.templates import (
     MiniAppTemplate,
 )
 
