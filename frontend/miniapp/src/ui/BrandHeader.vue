@@ -2,17 +2,13 @@
 import { PhMoon, PhSun } from '@phosphor-icons/vue'
 import { ref, watch } from 'vue'
 import { defaultLogo, type Theme } from '../appearance/branding'
-import { languages, readLocale, type Locale } from './locales'
+import LanguageMenu from './LanguageMenu.vue'
+import type { Locale } from './locales'
 
 const props = defineProps<{ name: string; tagline: string | null; logo?: string; locale: Locale; theme: Theme; themeLabel: string; languageLabel: string }>()
 const emit = defineEmits<{ language: [Locale]; toggleTheme: [] }>()
 const fallback = ref(false)
 watch(() => props.logo, () => { fallback.value = false })
-
-function changeLanguage(event: Event) {
-  const language = readLocale((event.currentTarget as HTMLSelectElement).value)
-  if (language) emit('language', language)
-}
 </script>
 
 <template>
@@ -29,12 +25,7 @@ function changeLanguage(event: Event) {
         <PhSun v-if="theme === 'dark'" :size="19" aria-hidden="true" />
         <PhMoon v-else :size="19" aria-hidden="true" />
       </button>
-      <div class="header-control language">
-        <img :src="languages[locale].flag" width="20" height="14" alt="">
-        <select :value="locale" :title="languageLabel" :aria-label="languageLabel" @change="changeLanguage">
-          <option v-for="(language, code) in languages" :key="code" :value="code" :lang="code">{{ language.label }}</option>
-        </select>
-      </div>
+      <LanguageMenu :locale="locale" :label="languageLabel" @change="emit('language', $event)" />
     </div>
   </header>
 </template>

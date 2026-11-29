@@ -45,7 +45,7 @@ h1, h2, p { margin: 0; }
 .canvas[data-mode='standalone'] { overscroll-behavior-y: contain; }
 
 .layout { display: grid; align-content: start; gap: .85rem; max-inline-size: 38rem; margin-inline: auto; }
-.brand-header { display: flex; align-items: center; justify-content: space-between; gap: .55rem; min-inline-size: 0; }
+.brand-header { display: flex; align-items: center; justify-content: space-between; gap: .55rem; min-inline-size: 0; z-index: 2; }
 .brand-lockup { display: flex; align-items: center; gap: .55rem; min-inline-size: 0; }
 .brand-lockup h1 { font-size: 1.13rem; font-weight: 730; letter-spacing: -.045em; line-height: 1.22; overflow-wrap: anywhere; }
 html[lang='fa'] .brand-lockup h1 { letter-spacing: 0; }
@@ -63,10 +63,6 @@ html[lang='fa'] .brand-lockup h1 { letter-spacing: 0; }
   background: transparent;
   color: var(--muted);
 }
-.language { position: relative; }
-.language:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
-.language select { position: absolute; inset: 0; inline-size: 100%; opacity: 0; cursor: pointer; }
-.language img { display: block; border-radius: .22rem; box-shadow: 0 0 0 1px var(--line); }
 
 .workspace { display: grid; align-content: start; gap: .8rem; min-inline-size: 0; }
 .mode-switch { display: flex; min-inline-size: 0; gap: .35rem; }
