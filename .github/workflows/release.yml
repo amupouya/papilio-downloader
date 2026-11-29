@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Version tag (for example v1.0.0)
+        description: Version tag (for example v1.0.1)
         required: true
         type: string
       check_run_id:
@@ -29,6 +29,7 @@ jobs:
     permissions:
       actions: read
       contents: write
+      packages: write
     env:
       TAG: ${{ inputs.tag }}
       CHECK_RUN_ID: ${{ inputs.check_run_id }}
@@ -62,26 +63,53 @@ jobs:
         run: |
           set -Eeuo pipefail
           version="${TAG#v}"
-          python -m pip wheel --no-deps --wheel-dir dist backend/
-          (cd dist && sha256sum *.whl > "$(basename -- *.whl).sha256")
+          bundle="dist/papilio-downloader-$version-linux-amd64"
           bash scripts/ci/package.sh "$version"
-          bash scripts/ci/installer-smoke.sh dist/*-install.sh dist/*.tar.gz
-      - name: Validate installer and wheel
+          bash scripts/ci/installer-smoke.sh "$bundle-install.sh" "$bundle.tar.gz"
+          bash scripts/ci/compose-smoke.sh "$bundle-compose.tar.gz"
+          python scripts/ci/native-smoke.py "$bundle.tar.gz"
+          (cd dist && sha256sum --strict -c ./*.sha256)
+      - name: Publish the versioned GitHub container package
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -Eeuo pipefail
-          cd dist
+          repo="$GITHUB_REPOSITORY"
           version="${TAG#v}"
-          wheel="papilio_downloader-$version-cp313-cp313-linux_x86_64.whl"
-          bundle="papilio-downloader-$version-linux-amd64"
-          for asset in "$wheel" "$bundle.tar.gz"; do
-            read -r digest filename < "$asset.sha256"
-            [[ "$digest" =~ ^[0-9a-f]{64}$ && "$filename" == "$asset" ]]
-            printf '%s  %s\n' "$digest" "$asset" | sha256sum --strict -c
-          done
-          tar -xOzf "$bundle.tar.gz" --occurrence=1 papilio-downloader/install.sh | cmp "$bundle-install.sh" -
-          grep -Fx "release='$TAG'" "$bundle-install.sh" >/dev/null
-          bash -n "$bundle-install.sh"
+          test "$(gh api "repos/$repo/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          if gh release view "$TAG" --repo "$repo" >/dev/null 2>&1; then
+            echo "Release $TAG already exists. Published tags are not overwritten." >&2
+            exit 1
+          fi
+          export PAPILIO_REGISTRY="ghcr.io/${repo,,}"
+          export DOCKER_CONFIG
+          DOCKER_CONFIG=$(mktemp -d)
+          trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          bash scripts/ci/registry.sh "$version"
+      - name: Verify public access to the container package
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          version="${TAG#v}"
+          registry="ghcr.io/${GITHUB_REPOSITORY,,}"
+          export DOCKER_CONFIG
+          DOCKER_CONFIG=$(mktemp -d)
+          available() {
+            local suffix
+            for suffix in '' -web -postgres; do
+              timeout 12s docker buildx imagetools inspect "$registry:$version$suffix" >/dev/null 2>&1 || return 1
+            done
+          }
+          if ! available; then
+            echo 'Waiting for anonymous GHCR access. On first publication, change the package visibility to Public in Package settings.'
+            for attempt in {1..20}; do
+              sleep 18
+              if available; then break; fi
+            done
+          fi
+          available
       - name: Publish the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -100,6 +128,8 @@ jobs:
           printf '%s\n' "$RELEASE_NOTES" > "$RUNNER_TEMP/release-notes.md"
           bundle="papilio-downloader-$version-linux-amd64"
           gh release create "$TAG" "$wheel" "$wheel.sha256" \
-            "$bundle-install.sh" "$bundle.tar.gz" "$bundle.tar.gz.sha256" \
+            "$bundle-install.sh" "$bundle-install.sh.sha256" \
+            "$bundle.tar.gz" "$bundle.tar.gz.sha256" \
+            "$bundle-compose.tar.gz" "$bundle-compose.tar.gz.sha256" \
             --repo "$repo" --target "$GITHUB_SHA" --title "Papilio Downloader $TAG" --latest \
             --notes-file "$RUNNER_TEMP/release-notes.md"

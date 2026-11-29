@@ -44,10 +44,19 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
-      - name: Package the Linux amd64 installer
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: '3.13'
+      - name: Package the Linux amd64 distribution
         run: |
           set -euo pipefail
           version=$(sed -n 's/^version = "\([0-9.]*\)"$/\1/p' backend/pyproject.toml)
           bash scripts/ci/package.sh "$version"
-      - name: Verify install and reinstall from the local bundle
-        run: bash scripts/ci/installer-smoke.sh dist/*-install.sh dist/*.tar.gz
+      - name: Verify the full installer, manual Compose and native distribution
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^version = "\([0-9.]*\)"$/\1/p' backend/pyproject.toml)
+          bundle="dist/papilio-downloader-$version-linux-amd64"
+          bash scripts/ci/installer-smoke.sh "$bundle-install.sh" "$bundle.tar.gz"
+          bash scripts/ci/compose-smoke.sh "$bundle-compose.tar.gz"
+          python scripts/ci/native-smoke.py "$bundle.tar.gz"

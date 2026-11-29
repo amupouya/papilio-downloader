@@ -11,10 +11,9 @@ RUN sed -i "s|http://deb.debian.org|https://${DEBIAN_MIRROR}|g" /etc/apt/sources
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /build
 COPY backend/ ./
-RUN python -m pip wheel --no-deps --wheel-dir /wheels . \
+RUN python -m pip wheel --wheel-dir /wheels '.[tasks]' \
     && python -m venv /opt/downloader \
-    && set -- /wheels/*.whl \
-    && /opt/downloader/bin/pip install --no-cache-dir "$1[tasks]" \
+    && /opt/downloader/bin/pip install --no-index --no-deps /wheels/*.whl \
     && /opt/downloader/bin/pip check
 RUN curl -fsSL --retry 3 -o /tmp/deno.zip \
     https://dl.deno.land/release/v2.9.8/deno-x86_64-unknown-linux-gnu.zip \
@@ -52,3 +51,11 @@ FROM ${CADDY_IMAGE} AS web
 COPY deploy/Caddyfile /etc/caddy/Caddyfile
 COPY --from=frontend /build/admin/dist/ /srv/
 COPY --from=frontend /build/miniapp/dist/ /srv/mini-app/
+
+
+FROM scratch AS native
+COPY --from=build /wheels/ /wheels/
+COPY --from=build /usr/local/bin/deno /bin/deno
+COPY --from=web /usr/bin/caddy /bin/caddy
+COPY --from=web /srv/ /ui/
+COPY deploy/Caddyfile deploy/initialize.py /share/

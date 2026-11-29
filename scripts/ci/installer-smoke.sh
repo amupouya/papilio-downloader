@@ -87,6 +87,9 @@ cmp "$fixture/original.env" "$destination/.env"
 [[ $(stat -c '%a' "$destination/.env") == 600 ]]
 [[ $(stat -c '%a' "$destination/install.log") == 600 ]]
 [[ $("${compose[@]}" ps -q api) == "$before" ]]
+bash "$installer" "${args[@]}" > "$fixture/reuse.log"
+grep -F 'No download needed' "$fixture/reuse.log"
+[[ $("${compose[@]}" ps -q api) == "$before" ]]
 
 mkdir "$fixture/rejected"
 invalid=$fixture/rejected/${archive##*/}

@@ -3,21 +3,22 @@
 	admin off
 }
 
-:8080 {
+http://{$PAPILIO_WEB_LISTEN::8080} {
+	bind {$PAPILIO_WEB_BIND:0.0.0.0}
 	encode zstd gzip
-	root * /srv
+	root * "{$PAPILIO_WEBROOT:/srv}"
 
 	handle /healthz {
 		respond "ok" 200
 	}
 
 	handle_path /api/* {
-		reverse_proxy api:8080
+		reverse_proxy {$PAPILIO_UPSTREAM:api:8080}
 	}
 
 	@telegram path_regexp ^/telegram/bots/[0-9]+/updates$
 	handle @telegram {
-		reverse_proxy api:8080
+		reverse_proxy {$PAPILIO_UPSTREAM:api:8080}
 	}
 
 	redir /mini-app /mini-app/ permanent

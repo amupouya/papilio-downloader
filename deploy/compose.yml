@@ -55,12 +55,17 @@ services:
       timeout: 3s
       retries: 20
   migrate:
+    depends_on:
+      postgres: {condition: service_healthy}
     <<: *app
     restart: "no"
-    profiles: [setup]
     command: [/bin/sh, -ec, 'alembic upgrade head && python /opt/downloader/initialize.py']
   api:
     <<: *app
+    depends_on: &runtime_ready
+      migrate: {condition: service_completed_successfully}
+      nats: {condition: service_healthy}
+      redis: {condition: service_healthy}
     command: [uvicorn, src.entrypoints.api:app, --host, 0.0.0.0, --port, "8080"]
     healthcheck:
       test: [CMD, python, /opt/downloader/healthcheck.py]
@@ -69,15 +74,19 @@ services:
       retries: 20
   events:
     <<: *app
+    depends_on: *runtime_ready
     command: [papilio_tasks, events, run, "src.entrypoints.events:app"]
   outbox:
     <<: *app
+    depends_on: *runtime_ready
     command: [faststream, run, "src.entrypoints.outbox:app"]
   worker:
     <<: *app
+    depends_on: *runtime_ready
     command: [taskiq, worker, --workers, "1", "src.entrypoints.scheduler:broker"]
   scheduler:
     <<: *app
+    depends_on: *runtime_ready
     command: [taskiq, scheduler, "src.entrypoints.scheduler:beat"]
   web:
     image: ${DOWNLOADER_WEB_IMAGE:?Missing web release image}
