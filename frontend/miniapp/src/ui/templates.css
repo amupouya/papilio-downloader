@@ -1,0 +1,115 @@
+/* Focus keeps the active tool full-width above the bottom navigation. */
+[data-template='focus'] {
+  background-image: radial-gradient(ellipse 75% 19rem at 75% 0%, var(--tint), transparent);
+}
+[data-template='focus'] .layout {
+  min-block-size: calc(var(--page-height) - .65rem - var(--safe-top) - max(.65rem, var(--safe-bottom)));
+  max-inline-size: 34rem;
+  grid-template-rows: auto 1fr auto;
+  gap: 0;
+}
+[data-template='focus'] .brand-header { padding-block-end: .62rem; border-block-end: 1px solid var(--line); }
+[data-template='focus'] .workspace { padding-block: clamp(1.3rem, 4dvh, 2rem) 1.15rem; }
+[data-template='focus'] .tool-title { margin-block-end: .24rem; }
+[data-template='focus'] .tool-title h2 { font-size: clamp(1.38rem, 5vw, 1.85rem); }
+[data-template='focus'] .tool-title svg { display: none; }
+[data-template='focus'] .link-control { min-block-size: 6.15rem; }
+[data-template='focus'] textarea { min-block-size: 5.5rem; }
+[data-template='focus'] .form-actions .primary { min-block-size: 2.95rem; }
+[data-template='focus'] .mode-switch {
+  position: sticky;
+  bottom: max(.65rem, var(--safe-bottom));
+  z-index: 1;
+  justify-self: center;
+  inline-size: min(100%, 25rem);
+  padding: .28rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--raised) 94%, transparent);
+  box-shadow: 0 .3rem 1.2rem #0002;
+  backdrop-filter: blur(12px);
+}
+[data-template='focus'] .mode-switch button { flex-direction: column; gap: .13rem; min-block-size: 3.15rem; font-size: .74rem; }
+[data-template='focus'] .mode-switch button[aria-pressed='true'] { background: var(--background); }
+
+/* Studio places navigation below an inset masthead and groups the tool controls. */
+[data-template='studio'] .layout { gap: 1rem; }
+[data-template='studio'] .brand-header {
+  position: relative;
+  isolation: isolate;
+  min-block-size: 6.8rem;
+  align-items: center;
+  padding: .78rem;
+  border: 1px solid var(--line);
+  border-radius: 1.18rem;
+  background: linear-gradient(125deg, var(--raised), var(--tint));
+}
+[data-template='studio'] .brand-header::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: repeating-linear-gradient(128deg, transparent 0 14px, var(--line) 15px, transparent 16px 19px);
+  mask-image: linear-gradient(65deg, transparent 28%, #0006);
+  content: '';
+}
+[data-template='studio'] .brand-mark {
+  inline-size: 3.6rem;
+  block-size: 3.6rem;
+  padding: .3rem;
+  border: 1px solid var(--line);
+  border-radius: .9rem;
+  background: var(--background);
+}
+[data-template='studio'] .brand-lockup { align-items: center; }
+[data-template='studio'] .brand-lockup h1 { font-size: clamp(1.28rem, 6vw, 1.8rem); }
+[data-template='studio'] .header-actions { align-self: start; margin: -.35rem -.35rem 0; }
+[data-template='studio'] .mode-switch { padding: .2rem; border-radius: .88rem; background: var(--surface); }
+[data-template='studio'] .tool-card { padding: .85rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); }
+[data-template='studio'] .form-actions { display: grid; }
+[data-template='studio'] .format-trigger { inline-size: 100%; }
+[data-template='studio'] .form-hint { text-align: center; }
+
+/* Compact keeps the two tools in a slim, direction-aware side rail. */
+[data-template='compact'] .layout {
+  grid-template-columns: 4.05rem minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: .82rem .7rem;
+}
+[data-template='compact'] .brand-header { grid-column: 1 / -1; padding-block-end: .45rem; border-block-end: 1px solid var(--line); }
+[data-template='compact'] .brand-mark { inline-size: 2.2rem; block-size: 2.2rem; }
+[data-template='compact'] .mode-switch {
+  position: sticky;
+  top: max(.6rem, var(--safe-top));
+  align-self: start;
+  flex-direction: column;
+  gap: .45rem;
+  padding: .28rem;
+  border-radius: .8rem;
+  background: var(--surface);
+}
+[data-template='compact'] .mode-switch button {
+  flex-direction: column;
+  gap: .23rem;
+  min-block-size: 3.3rem;
+  padding-inline: .14rem;
+  font-size: .66rem;
+}
+[data-template='compact'] .tool-title { min-block-size: 2.15rem; }
+[data-template='compact'] .tool-title h2 { font-size: 1.03rem; }
+[data-template='compact'] .tool-form { gap: .57rem; }
+[data-template='compact'] .form-actions { gap: .36rem; }
+[data-template='compact'] .search-control { flex-wrap: wrap; }
+[data-template='compact'] .search-control input { min-inline-size: 7rem; }
+[data-template='compact'] .search-control button { margin-inline-start: auto; }
+[data-template='compact'] .link-control textarea { padding-inline: .34rem; }
+
+@media (min-width: 680px) {
+  .canvas { padding-inline: 1.4rem; }
+  [data-template='studio'] .layout { max-inline-size: 36rem; }
+}
+@media (max-width: 340px) {
+  [data-template='compact'] .layout { grid-template-columns: 3.7rem minmax(0, 1fr); gap: .62rem .45rem; }
+  [data-template='studio'] .brand-mark { inline-size: 2.6rem; block-size: 2.6rem; }
+  [data-template='studio'] .header-actions { gap: 0; }
+}

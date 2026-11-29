@@ -14,7 +14,7 @@ import BrandColorField from './BrandColorField.vue'
 import { miniAppCopy } from './locales'
 import './styles.css'
 
-const props = defineProps<{ botId: number; locale: Locale; gateway: MiniAppAppearanceGateway; imageGateway: BotImageGateway }>()
+const props = defineProps<{ botId: number; botUsername: string | null; locale: Locale; gateway: MiniAppAppearanceGateway; imageGateway: BotImageGateway }>()
 const emit = defineEmits<{ busy: [active: boolean]; dirty: [active: boolean] }>()
 const copy = computed(() => miniAppCopy[props.locale])
 const templates = [
@@ -31,12 +31,15 @@ const tagline = ref('')
 const accent = ref('')
 const light = ref('')
 const dark = ref('')
-const theme = ref<'light' | 'dark'>('light')
+const theme = ref<'light' | 'dark'>('dark')
 const busy = ref(false)
 const confirmed = ref(false)
 const copied = ref(false)
 const issue = ref<'invalid' | 'forbidden' | 'unavailable'>()
-const launchUrl = new URL(`/mini-app/?bot_id=${props.botId}`, window.location.origin).href
+const launch = new URL('/mini-app/', window.location.origin)
+launch.searchParams.set('bot_id', String(props.botId))
+if (props.botUsername) launch.searchParams.set('bot', props.botUsername)
+const launchUrl = launch.href
 const draft = computed<MiniAppBranding>(() => ({
   template: template.value,
   brand_name: name.value.trim() || null,

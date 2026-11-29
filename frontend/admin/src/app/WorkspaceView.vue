@@ -102,7 +102,7 @@ function restoreDialogFocus() {
     <AppearanceDialog
       v-if="activeDialog?.kind === 'appearance'" :key="activeDialog.bot.id"
       :bot-id="activeDialog.bot.id" :bot-name="activeDialog.bot.name" :open="dialogOpen"
-      :locale="locale" :gateway="appearanceGateway" :image-gateway="imageGateway"
+      :bot-username="activeDialog.bot.username" :locale="locale" :gateway="appearanceGateway" :image-gateway="imageGateway"
       @close="dialogOpen = false" @restore-focus="restoreDialogFocus"
     />
     <PromotionsDialog

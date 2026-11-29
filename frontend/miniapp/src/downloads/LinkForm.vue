@@ -2,12 +2,10 @@
 import { ref } from 'vue'
 import { PhArrowDown, PhClipboardText, PhLinkSimple } from '@phosphor-icons/vue'
 import type { MiniAppCopy } from '../ui/copy'
-import type { OutputFormat } from './contracts'
 
 defineProps<{ copy: MiniAppCopy; disabled: boolean; busy: boolean }>()
-const emit = defineEmits<{ submit: [format: OutputFormat | null] }>()
+const emit = defineEmits<{ submit: [] }>()
 const value = defineModel<string>({ required: true })
-const format = ref<OutputFormat | ''>('')
 const input = ref<HTMLTextAreaElement>()
 
 async function paste() {
@@ -22,7 +20,7 @@ async function paste() {
 </script>
 
 <template>
-  <form class="tool-form" @submit.prevent="emit('submit', format || null)">
+  <form class="tool-form" @submit.prevent="emit('submit')">
     <div class="tool-title">
       <PhLinkSimple :size="19" weight="bold" aria-hidden="true" />
       <h2>{{ copy.heading }}</h2>
@@ -37,14 +35,7 @@ async function paste() {
       </button>
     </div>
     <div class="form-actions">
-      <label class="format-field">
-        <span class="sr-only">{{ copy.choose }}</span>
-        <select v-model="format">
-          <option value="">{{ copy.choose }}</option>
-          <option value="original">{{ copy.original }}</option>
-          <option value="audio">{{ copy.audio }}</option>
-        </select>
-      </label>
+      <slot name="format" />
       <button class="primary" type="submit" :disabled="disabled || busy || !value.trim()" :aria-busy="busy">
         <PhArrowDown :size="17" weight="bold" aria-hidden="true" />{{ copy.submit }}
       </button>

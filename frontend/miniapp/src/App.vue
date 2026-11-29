@@ -1,43 +1,62 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { PhInfo, PhLinkSimple, PhMagnifyingGlass, PhUsersThree } from '@phosphor-icons/vue'
-import { brandStyle, type Locale } from './appearance/branding'
+import { PhInfo, PhTelegramLogo, PhUsersThree } from '@phosphor-icons/vue'
+import { brandStyle, type Locale, type Theme } from './appearance/branding'
 import { usePreview } from './appearance/preview'
 import { createMiniAppAPI } from './downloads/api'
-import type { Hit } from './downloads/contracts'
+import type { Hit, Source } from './downloads/contracts'
 import DeliveryStatus from './downloads/DeliveryStatus.vue'
+import FormatSheet from './downloads/FormatSheet.vue'
+import { useFormats } from './downloads/formats'
 import LinkForm from './downloads/LinkForm.vue'
 import { useRequests, useSearch } from './downloads/requests'
 import SearchForm from './downloads/SearchForm.vue'
+import SearchSources from './downloads/SearchSources.vue'
 import { useSession } from './telegram/session'
-import { useTelegram } from './telegram/web-app'
+import { isStandalone, telegramLaunch } from './telegram/launch'
+import { colorTelegramChrome, useTelegram } from './telegram/web-app'
 import BrandHeader from './ui/BrandHeader.vue'
 import { copy } from './ui/copy'
+import TaskNavigation from './ui/TaskNavigation.vue'
 
 const params = new URLSearchParams(window.location.search)
 const botParam = params.get('bot_id')
 const botId = botParam && /^[1-9][0-9]{0,18}$/.test(botParam) ? botParam : null
 const { enabled: preview, brand: sampleBrand, previewLogo, previewLocale, previewTheme } = usePreview(params)
 const api = !preview && botId ? createMiniAppAPI(botId) : undefined
-const { webApp, theme, loading } = useTelegram(!preview, botId)
+const standalone = isStandalone()
+const launchUrl = preview ? undefined : telegramLaunch(params)
+const { webApp, loading } = useTelegram(!preview && !standalone && botId !== null)
+const theme = ref<Theme>('dark')
+const colorScheme = computed(() => preview ? previewTheme.value : theme.value)
 const { branding, logo, connected, connecting, issue, connect, token } = useSession(api)
 const requests = useRequests(api, token)
 const search = useSearch(api, token)
-const { busy, membership, delivery, progress, rejected, issue: requestIssue } = requests
+const { busy, membership, delivery, progress, rejected, cancelled, issue: requestIssue } = requests
 const { busy: searching, hits, issue: searchFailed } = search
 const localeChoice = ref<Locale>(params.get('lang') === 'fa' || (!params.has('lang') && navigator.language.startsWith('fa')) ? 'fa' : 'en')
 const locale = computed(() => preview && window.parent !== window ? previewLocale.value : localeChoice.value)
 const words = computed(() => copy[locale.value])
 const current = computed(() => preview ? sampleBrand.value : branding.value)
 const brandName = computed(() => current.value.brand_name || words.value.app)
-const themeStyle = computed(() => brandStyle(current.value, preview ? previewTheme.value : theme.value))
+const themeStyle = computed(() => brandStyle(current.value, colorScheme.value))
 const active = ref<'links' | 'search'>('links')
+const source = ref<Source>('youtube')
 const text = ref('')
+const formats = useFormats(api, token, text)
+const { choice, inspection, preference, checking, saving, problem, saved } = formats
 const connectingToTelegram = computed(() => loading.value || connecting.value)
 
 watch(webApp, telegram => {
-  if (telegram?.initData) void connect(telegram.initData)
+  if (telegram) void connect(telegram.initData)
 })
+
+watch([webApp, themeStyle], ([telegram, style]) => {
+  const background = style['--background']
+  document.documentElement.style.backgroundColor = background
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', background)
+  if (telegram) colorTelegramChrome(telegram, background)
+}, { immediate: true })
 
 watch([locale, brandName], ([language, name]) => {
   document.documentElement.lang = language
@@ -53,6 +72,17 @@ function toggleLanguage() {
   }
 }
 
+function toggleTheme() {
+  const preference = preview ? previewTheme : theme
+  preference.value = preference.value === 'dark' ? 'light' : 'dark'
+}
+
+function openSource(selected: Source) {
+  if (source.value !== selected) search.clear()
+  source.value = selected
+  active.value = 'search'
+}
+
 function useHit(hit: Hit) {
   text.value = hit.url
   active.value = 'links'
@@ -64,24 +94,25 @@ function reconnect() {
 </script>
 
 <template>
-  <div class="canvas" :data-template="current.template" :data-preview="preview ? 'true' : undefined" :style="themeStyle">
+  <div class="canvas" :data-template="current.template" :data-preview="preview || undefined"
+    :data-mode="webApp ? 'telegram' : standalone ? 'standalone' : 'browser'" :style="themeStyle">
     <div class="layout">
       <BrandHeader :name="brandName" :tagline="current.tagline" :logo="preview ? previewLogo : logo" :locale="locale"
-        @language="toggleLanguage" />
+        :theme="colorScheme" :theme-label="colorScheme === 'dark' ? words.lightTheme : words.darkTheme"
+        @language="toggleLanguage" @toggle-theme="toggleTheme" />
+      <TaskNavigation v-if="current.template !== 'focus'" v-model="active" :copy="words" />
       <main class="workspace">
-        <nav class="mode-switch" :aria-label="words.app">
-          <button type="button" :aria-pressed="active === 'links'" @click="active = 'links'">
-            <PhLinkSimple :size="17" weight="bold" aria-hidden="true" /> {{ words.links }}
-          </button>
-          <button type="button" :aria-pressed="active === 'search'" @click="active = 'search'">
-            <PhMagnifyingGlass :size="17" weight="bold" aria-hidden="true" /> {{ words.search }}
-          </button>
-        </nav>
-
         <div class="tool-card">
           <LinkForm v-show="active === 'links'" v-model="text" :copy="words" :disabled="!connected" :busy="busy"
-            @submit="format => requests.submit(text.trim(), format)" />
-          <SearchForm v-show="active === 'search'" :copy="words" :disabled="!connected" :busy="searching"
+            @submit="requests.submit(text.trim(), choice)">
+            <template #format>
+              <FormatSheet v-model="choice" :copy="words" :locale="locale" :connected="connected"
+                :inspection="inspection" :preference="preference" :checking="checking" :saving="saving"
+                :problem="problem" :saved="saved" @inspect="formats.inspect" @preference="formats.loadPreference"
+                @save="formats.savePreference" />
+            </template>
+          </LinkForm>
+          <SearchForm v-show="active === 'search'" v-model="source" :copy="words" :disabled="!connected" :busy="searching"
             :hits="hits" :failed="searchFailed" @search="search.find" @choose="useHit" @clear="search.clear" />
         </div>
 
@@ -92,6 +123,9 @@ function reconnect() {
             <button v-if="issue === 'unavailable' && webApp?.initData" class="quiet" type="button" @click="reconnect">
               {{ words.retry }}
             </button>
+            <a v-else-if="launchUrl && !webApp" class="telegram-launch" :href="launchUrl">
+              <PhTelegramLogo :size="18" weight="fill" aria-hidden="true" />{{ words.openTelegram }}
+            </a>
           </div>
         </Transition>
 
@@ -110,10 +144,17 @@ function reconnect() {
           </section>
         </Transition>
 
+        <section v-if="active === 'links' && current.template === 'focus'" class="search-shortcuts">
+          <h2>{{ words.quickSearch }}</h2>
+          <SearchSources :label="words.quickSearch" :disabled="searching" @select="openSource" />
+        </section>
+
         <Transition>
-          <DeliveryStatus v-if="delivery" :copy="words" :locale="locale" :delivery="delivery" :progress="progress" :rejected="rejected" />
+          <DeliveryStatus v-if="delivery" :copy="words" :locale="locale" :delivery="delivery" :progress="progress"
+            :rejected="rejected" :cancelled="cancelled" :busy="busy" @cancel="requests.cancel" />
         </Transition>
       </main>
+      <TaskNavigation v-if="current.template === 'focus'" v-model="active" :copy="words" />
     </div>
   </div>
 </template>

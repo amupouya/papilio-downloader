@@ -1,13 +1,13 @@
 import { onMounted, onUnmounted, ref, shallowRef } from 'vue'
-import { type Theme } from '../appearance/branding'
 
 type TelegramWebApp = {
   initData: string
-  colorScheme: Theme
   ready: () => void
   expand: () => void
-  onEvent: (event: 'themeChanged', handler: () => void) => void
-  offEvent: (event: 'themeChanged', handler: () => void) => void
+  isVersionAtLeast?: (version: string) => boolean
+  setHeaderColor?: (color: string) => void
+  setBackgroundColor?: (color: string) => void
+  setBottomBarColor?: (color: string) => void
 }
 
 declare global {
@@ -27,34 +27,29 @@ function loadTelegram(): Promise<TelegramWebApp | undefined> {
   })
 }
 
-export function useTelegram(enabled: boolean, botId: string | null) {
-  const system = window.matchMedia('(prefers-color-scheme: dark)')
-  const theme = ref<Theme>(system.matches ? 'dark' : 'light')
+export function useTelegram(enabled: boolean) {
   const webApp = shallowRef<TelegramWebApp>()
-  const loading = ref(enabled && botId !== null)
+  const loading = ref(enabled)
   let disposed = false
 
-  function updateTheme() {
-    theme.value = webApp.value?.colorScheme ?? (system.matches ? 'dark' : 'light')
-  }
-
   onMounted(async () => {
-    system.addEventListener('change', updateTheme)
-    if (!loading.value) return
+    if (!enabled) return
     const telegram = await loadTelegram()
     if (disposed) return
-    webApp.value = telegram
-    updateTheme()
-    telegram?.onEvent('themeChanged', updateTheme)
-    telegram?.ready()
-    if (telegram?.initData) telegram.expand()
+    if (telegram?.initData) {
+      webApp.value = telegram
+      telegram.ready()
+      telegram.expand()
+    }
     loading.value = false
   })
-  onUnmounted(() => {
-    disposed = true
-    system.removeEventListener('change', updateTheme)
-    webApp.value?.offEvent('themeChanged', updateTheme)
-  })
+  onUnmounted(() => { disposed = true })
 
-  return { webApp, theme, loading }
+  return { webApp, loading }
+}
+
+export function colorTelegramChrome(telegram: TelegramWebApp, color: string) {
+  if (telegram.isVersionAtLeast?.('6.9')) telegram.setHeaderColor?.(color)
+  if (telegram.isVersionAtLeast?.('6.1')) telegram.setBackgroundColor?.(color)
+  if (telegram.isVersionAtLeast?.('7.10')) telegram.setBottomBarColor?.(color)
 }

@@ -23,9 +23,9 @@ export const defaultBrand: Branding = {
 export const defaultLogo = import.meta.env.BASE_URL + 'papilio.svg'
 
 const palettes = {
-  focus: { accent: '#5c4cda', light: '#f5f4fb', dark: '#171622' },
-  studio: { accent: '#6651d6', light: '#eeeaf9', dark: '#1c172e' },
-  compact: { accent: '#087d71', light: '#f1f6f4', dark: '#121e20' },
+  focus: { accent: '#b4a1fc', light: '#f5f4fc', dark: '#101218' },
+  studio: { accent: '#edb37e', light: '#faf3eb', dark: '#171413' },
+  compact: { accent: '#82dcc5', light: '#edf7f4', dark: '#101819' },
 }
 
 export function isColor(value: unknown): value is string {
@@ -64,10 +64,10 @@ export function brandStyle(branding: Branding, theme: Theme) {
   const lightSurface = luminance(background) >= 0.179
   return {
     '--accent': accent,
-    '--on-accent': luminance(accent) >= 0.179 ? '#090913' : '#fff',
+    '--on-accent': luminance(accent) >= 0.179 ? '#000' : '#fff',
     '--background': background,
-    '--ink': lightSurface ? '#181721' : '#f5f3ff',
-    '--surface-base': lightSurface ? '#fff' : '#191824',
+    '--ink': lightSurface ? '#16171d' : '#f1f2f8',
+    '--surface-base': lightSurface ? '#fff' : '#b3bbd9',
     colorScheme: lightSurface ? 'light' : 'dark',
   }
 }

@@ -1,0 +1,65 @@
+.format-control { min-inline-size: 0; }
+.format-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: .42rem;
+  min-block-size: 2.75rem;
+  max-inline-size: 100%;
+  padding: .42rem .64rem;
+  border: 1px solid var(--line);
+  border-radius: .72rem;
+  background: var(--surface);
+  font-size: .8rem;
+  font-weight: 650;
+}
+.format-trigger svg:first-child { color: var(--accent-ink); }
+.format-trigger svg:last-child { margin-inline-start: auto; color: var(--muted); }
+
+.format-sheet {
+  position: fixed;
+  inset: auto 0 0;
+  inline-size: min(100%, 32rem);
+  max-inline-size: 100%;
+  max-block-size: min(85dvh, 37rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block-end: calc(1rem + var(--safe-bottom));
+  margin: 0 auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-block-end: 0;
+  border-radius: 1.25rem 1.25rem 0 0;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 -1rem 3rem #0004;
+}
+.format-sheet[open] { animation: sheet-in .22s ease-out; }
+.format-sheet::backdrop { background: #0009; }
+.sheet-content {
+  display: grid;
+  gap: .55rem;
+  padding: .68rem max(.85rem, var(--safe-right)) max(.9rem, var(--safe-bottom)) max(.85rem, var(--safe-left));
+}
+.sheet-content header { display: flex; align-items: center; gap: .35rem; }
+.sheet-content h2 { flex: 1; font-size: 1rem; }
+.sheet-options { display: grid; gap: .48rem; }
+.sheet-options section { display: grid; gap: .18rem; }
+.sheet-options h3 { margin: .22rem .25rem .12rem; color: var(--muted); font-size: .75rem; font-weight: 650; }
+.sheet-options button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  min-block-size: 2.75rem;
+  padding: .55rem .72rem;
+  border: 1px solid transparent;
+  border-radius: .68rem;
+  background: var(--field);
+  text-align: start;
+  font-size: .86rem;
+}
+.sheet-options button[aria-pressed='true'] { border-color: var(--line); background: var(--tint); color: var(--accent-ink); }
+.sheet-preference { justify-self: start; }
+[dir='rtl'] .directional { transform: scaleX(-1); }
+@media (min-width: 680px) { .format-sheet { inset-block-end: 1rem; border-radius: 1.25rem; border-block-end: 1px solid var(--line); } }
+@keyframes sheet-in { from { opacity: .3; transform: translateY(1.6rem); } }

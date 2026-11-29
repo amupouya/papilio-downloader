@@ -1,5 +1,5 @@
 import type {
-  Admission, Appearance, Delivery, Hit, Membership, OutputFormat, Progress, Session, Source,
+  Admission, Appearance, Delivery, FormatInspection, FormatPreference, Hit, Membership, OutputFormat, Progress, Session, Source,
 } from './contracts'
 
 export class MiniAppError extends Error {
@@ -8,8 +8,8 @@ export class MiniAppError extends Error {
   }
 }
 
-function json(body: object): RequestInit {
-  return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+function json(body: object, method = 'POST'): RequestInit {
+  return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
 }
 
 export function createMiniAppAPI(botId: string) {
@@ -42,11 +42,22 @@ export function createMiniAppAPI(botId: string) {
     search: (token: string, source: Source, query: string) => read<Hit[]>(
       '/search?' + new URLSearchParams({ source, query }), undefined, token,
     ),
+    inspectFormats: (token: string, text: string) => read<FormatInspection>(
+      '/formats/inspections', json({ text }), token,
+    ),
+    formatPreference: (token: string) => read<FormatPreference>('/formats/preference', undefined, token),
+    saveFormatPreference: (token: string, output_format: OutputFormat) => read<FormatPreference>(
+      '/formats/preference', json({ output_format }, 'PUT'), token,
+    ),
     submit: (token: string, request_id: number, text: string, output_format: OutputFormat | null) => read<Admission>(
       '/downloads', json({ request_id, text, output_format }), token, true,
     ),
     checkMembership: (token: string) => read<Membership>('/membership/checks', { method: 'POST' }, token),
     delivery: (token: string, id: number) => read<Delivery>(`/downloads/${id}`, undefined, token),
+    async cancelJob(token: string, id: number, jobId: number) {
+      const response = await request(`/downloads/${id}/jobs/${jobId}`, { method: 'DELETE' }, token)
+      if (!response.ok) throw new MiniAppError(response.status)
+    },
     progress: (token: string, id: number, jobId: number) => read<Progress>(
       `/downloads/${id}/jobs/${jobId}/process`, undefined, token,
     ),

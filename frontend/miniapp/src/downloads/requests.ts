@@ -13,7 +13,8 @@ export function useRequests(api: ReturnType<typeof createMiniAppAPI> | undefined
   const delivery = shallowRef<Delivery>()
   const progress = shallowRef<Progress>()
   const rejected = ref(0)
-  const issue = ref<'requestFailed' | 'unavailable' | 'membershipUnavailable'>()
+  const cancelled = ref(false)
+  const issue = ref<'requestFailed' | 'unavailable' | 'membershipUnavailable' | 'cancelUnavailable'>()
   let retryKey: { id: number; text: string; format: OutputFormat | null } | undefined
   let tracked: number | undefined
   let timer: number | undefined
@@ -45,6 +46,7 @@ export function useRequests(api: ReturnType<typeof createMiniAppAPI> | undefined
       }
     }
     if (!disposed && tracked === id && nextPoll !== undefined) {
+      window.clearTimeout(timer)
       timer = window.setTimeout(() => { void track(id) }, nextPoll)
     }
   }
@@ -63,6 +65,7 @@ export function useRequests(api: ReturnType<typeof createMiniAppAPI> | undefined
         delivery.value = undefined
         progress.value = undefined
         rejected.value = result.rejected
+        cancelled.value = false
         tracked = result.id
         void track(result.id)
       }
@@ -94,12 +97,30 @@ export function useRequests(api: ReturnType<typeof createMiniAppAPI> | undefined
     }
   }
 
+  async function cancel() {
+    const id = tracked
+    const job = progress.value
+    if (!api || id === undefined || job?.status !== 'ready' || cancelled.value || busy.value) return
+    busy.value = true
+    issue.value = undefined
+    window.clearTimeout(timer)
+    try {
+      await api.cancelJob(await token(), id, job.id)
+      if (tracked === id) cancelled.value = true
+    } catch {
+      issue.value = 'cancelUnavailable'
+    } finally {
+      busy.value = false
+      void track(id)
+    }
+  }
+
   onUnmounted(() => {
     disposed = true
     window.clearTimeout(timer)
   })
 
-  return { busy, membership, delivery, progress, rejected, issue, submit, checkMembership }
+  return { busy, membership, delivery, progress, rejected, cancelled, issue, submit, checkMembership, cancel }
 }
 
 export function useSearch(api: ReturnType<typeof createMiniAppAPI> | undefined, token: () => Promise<string>) {

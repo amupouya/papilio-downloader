@@ -20,7 +20,7 @@ import { appearanceCopy } from './locales'
 import './appearance.css'
 
 const props = defineProps<{
-  open: boolean; botId: number; botName: string; locale: Locale; gateway: AppearanceGateway; imageGateway: BotImageGateway
+  open: boolean; botId: number; botName: string; botUsername: string | null; locale: Locale; gateway: AppearanceGateway; imageGateway: BotImageGateway
 }>()
 const emit = defineEmits<{ close: []; restoreFocus: [] }>()
 const copy = computed(() => appearanceCopy[props.locale])
@@ -140,7 +140,7 @@ function restoreFocus(event: Event) {
               @busy="busy = $event" @dirty="packsDirty = $event" />
           </TabsContent>
           <TabsContent value="miniapp" class="appearance-panel">
-            <MiniAppAppearanceForm v-if="openedMiniApp" :bot-id="botId" :gateway="gateway" :locale="locale" :image-gateway="imageGateway"
+            <MiniAppAppearanceForm v-if="openedMiniApp" :bot-id="botId" :bot-username="botUsername" :gateway="gateway" :locale="locale" :image-gateway="imageGateway"
               @busy="busy = $event" @dirty="miniAppDirty = $event" />
           </TabsContent>
         </TabsRoot>

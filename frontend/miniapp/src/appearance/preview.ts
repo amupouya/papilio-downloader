@@ -7,7 +7,7 @@ export function usePreview(params: URLSearchParams) {
   const brand = shallowRef({ ...defaultBrand, template: isTemplate(template) ? template : defaultBrand.template })
   const previewLogo = ref<string>()
   const previewLocale = ref<Locale>(params.get('lang') === 'fa' ? 'fa' : 'en')
-  const previewTheme = ref<Theme>(params.get('theme') === 'dark' ? 'dark' : 'light')
+  const previewTheme = ref<Theme>(params.get('theme') === 'light' ? 'light' : 'dark')
 
   function receive(event: MessageEvent) {
     if (event.source !== window.parent || event.origin !== window.location.origin) return
@@ -19,7 +19,7 @@ export function usePreview(params: URLSearchParams) {
     previewLogo.value = typeof message.logo === 'string' && message.logo.startsWith('blob:' + window.location.origin + '/')
       ? message.logo : undefined
     previewLocale.value = message.locale === 'fa' ? 'fa' : 'en'
-    previewTheme.value = message.theme === 'dark' ? 'dark' : 'light'
+    previewTheme.value = message.theme === 'light' ? 'light' : 'dark'
   }
 
   if (enabled && window.parent !== window) {

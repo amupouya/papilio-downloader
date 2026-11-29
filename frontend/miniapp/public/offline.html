@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101218">
+  <meta name="color-scheme" content="dark">
+  <title>Papilio</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #101218; color: #f1f2f8; font: 1rem/1.65 system-ui, sans-serif; }
+    main { display: grid; place-content: center; justify-items: center; min-height: 100dvh; padding: 2rem; text-align: center; }
+    h1 { margin-bottom: .25rem; font-size: 1.35rem; }
+    p { margin-top: 0; color: #aeb2c2; }
+    button { min-height: 44px; padding: 0 1.1rem; border: 0; border-radius: 12px; background: #b4a1fc; color: #151023; font: inherit; font-weight: 650; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="./papilio.svg" alt="" width="56" height="56">
+    <h1 id="heading">You’re offline</h1>
+    <p id="message">Reconnect to continue in Papilio.</p>
+    <button id="retry" type="button">Try again</button>
+  </main>
+  <script>
+    const language = new URLSearchParams(location.search).get('lang') ?? navigator.language;
+    const retry = document.getElementById('retry');
+    if (language.startsWith('fa')) {
+      document.documentElement.lang = 'fa';
+      document.documentElement.dir = 'rtl';
+      document.getElementById('heading').textContent = 'اتصال اینترنت برقرار نیست';
+      document.getElementById('message').textContent = 'برای ادامه در پاپیلیو دوباره به اینترنت وصل شو.';
+      retry.textContent = 'تلاش دوباره';
+    }
+    retry.addEventListener('click', () => location.reload());
+  </script>
+</body>
+</html>

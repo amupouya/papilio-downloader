@@ -33,7 +33,7 @@ Start with the [backend setup guide](backend/README.md#quick-start) to install t
 | **SoundCloud, Spotify and Radio Javan** | Audio and supported collections, including SoundCloud search and matching full audio for Spotify tracks. |
 | **TikTok and public media** | TikTok videos, direct files, public pages and supported HLS/DASH streams. |
 | **Telegram** | Configurable bots, search, download tracking, channel membership requirements and confirmed delivery reports. |
-| **Telegram Mini App** | Three layouts, per-bot branding, Persian and English, search, membership checks and download progress. |
+| **Telegram Mini App** | Three dark-first mobile layouts, home-screen installation, per-bot branding, format inspection and download progress. |
 
 Downloads run in the background through PostgreSQL, a transactional outbox and NATS JetStream. Confirmed Telegram files contribute to counts and transfer totals. A delivery whose outcome is unknown is not automatically resent. Source availability and authentication depend on the provider.
 
@@ -43,7 +43,7 @@ Run Python development commands from `backend/`. See the [backend development gu
 
 Run the Mini App with `pnpm --dir frontend/miniapp install --frozen-lockfile` and `pnpm --dir frontend/miniapp dev`. The admin serves its appearance preview through this dev server. Both frontends accept `PAPILIO_API_ORIGIN` when the API runs on a different local port.
 
-Use `pnpm --dir frontend/miniapp build` for production. Serve the resulting `dist/` at `/mini-app/` on the admin's HTTPS origin and forward `/api/telegram/` to the backend with the `/api` prefix removed. In the bot’s profile settings, enter the launch URL shown in the Mini App appearance tab.
+Use `pnpm --dir frontend/miniapp build` for production. Serve the resulting `dist/` at `/mini-app/` on the admin's HTTPS origin and forward `/api/telegram/` to the backend with the `/api` prefix removed. In the bot’s profile settings, enter the launch URL shown in the Mini App appearance tab. The installed web app links back to its bot for Telegram sign-in and shows a reconnect screen when offline.
 
 ## Releases
 
