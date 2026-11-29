@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import { PhMoon, PhSun } from '@phosphor-icons/vue'
 import { ref, watch } from 'vue'
-import { defaultLogo, type Locale, type Theme } from '../appearance/branding'
+import { defaultLogo, type Theme } from '../appearance/branding'
+import { languages, readLocale, type Locale } from './locales'
 
-import englishFlag from './flags/gb.webp'
-import persianFlag from './flags/ir-lion-and-sun.webp'
-
-const props = defineProps<{ name: string; tagline: string | null; logo?: string; locale: Locale; theme: Theme; themeLabel: string }>()
-const emit = defineEmits<{ language: []; toggleTheme: [] }>()
+const props = defineProps<{ name: string; tagline: string | null; logo?: string; locale: Locale; theme: Theme; themeLabel: string; languageLabel: string }>()
+const emit = defineEmits<{ language: [Locale]; toggleTheme: [] }>()
 const fallback = ref(false)
 watch(() => props.logo, () => { fallback.value = false })
+
+function changeLanguage(event: Event) {
+  const language = readLocale((event.currentTarget as HTMLSelectElement).value)
+  if (language) emit('language', language)
+}
 </script>
 
 <template>
@@ -26,9 +29,12 @@ watch(() => props.logo, () => { fallback.value = false })
         <PhSun v-if="theme === 'dark'" :size="19" aria-hidden="true" />
         <PhMoon v-else :size="19" aria-hidden="true" />
       </button>
-      <button class="header-control language" type="button" :aria-label="locale === 'fa' ? 'English' : 'تغییر زبان به فارسی'" @click="emit('language')">
-        <img :src="locale === 'fa' ? englishFlag : persianFlag" width="20" height="14" alt="">
-      </button>
+      <div class="header-control language">
+        <img :src="languages[locale].flag" width="20" height="14" alt="">
+        <select :value="locale" :title="languageLabel" :aria-label="languageLabel" @change="changeLanguage">
+          <option v-for="(language, code) in languages" :key="code" :value="code" :lang="code">{{ language.label }}</option>
+        </select>
+      </div>
     </div>
   </header>
 </template>

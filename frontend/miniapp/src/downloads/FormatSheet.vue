@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { PhCaretDown, PhCaretLeft, PhCheck, PhFadersHorizontal, PhGearSix, PhX } from '@phosphor-icons/vue'
-import type { Locale } from '../appearance/branding'
+import type { Locale } from '../ui/locales'
 import type { MiniAppCopy } from '../ui/copy'
 import type { FormatInspection, FormatPreference, OutputFormat } from './contracts'
 import { formatLabel } from './formats'

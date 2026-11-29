@@ -1,4 +1,5 @@
-const cacheName = 'papilio-mini-app-offline-v1'
+const cachePrefix = 'papilio-mini-app-offline-'
+const cacheName = cachePrefix + 'v2'
 const scope = new URL(self.registration.scope)
 const offline = new URL('offline.html', scope)
 const mark = new URL('papilio.svg', scope)
@@ -8,7 +9,9 @@ self.addEventListener('install', event => {
 })
 
 self.addEventListener('activate', event => {
-  event.waitUntil(self.clients.claim())
+  event.waitUntil(caches.keys().then(names => Promise.all(names
+    .filter(name => name.startsWith(cachePrefix) && name !== cacheName)
+    .map(name => caches.delete(name)))).then(() => self.clients.claim()))
 })
 
 self.addEventListener('fetch', event => {

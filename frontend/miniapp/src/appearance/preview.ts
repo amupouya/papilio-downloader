@@ -1,12 +1,13 @@
 import { onMounted, onUnmounted, ref, shallowRef } from 'vue'
-import { defaultBrand, isTemplate, readBrand, type Locale, type Theme } from './branding'
+import { readLocale, type Locale } from '../ui/locales'
+import { defaultBrand, isTemplate, readBrand, type Theme } from './branding'
 
 export function usePreview(params: URLSearchParams) {
   const enabled = params.get('preview') === '1'
   const template = params.get('template')
   const brand = shallowRef({ ...defaultBrand, template: isTemplate(template) ? template : defaultBrand.template })
   const previewLogo = ref<string>()
-  const previewLocale = ref<Locale>(params.get('lang') === 'fa' ? 'fa' : 'en')
+  const previewLocale = ref<Locale>(readLocale(params.get('lang')) ?? 'en')
   const previewTheme = ref<Theme>(params.get('theme') === 'light' ? 'light' : 'dark')
 
   function receive(event: MessageEvent) {
@@ -18,7 +19,7 @@ export function usePreview(params: URLSearchParams) {
     brand.value = next
     previewLogo.value = typeof message.logo === 'string' && message.logo.startsWith('blob:' + window.location.origin + '/')
       ? message.logo : undefined
-    previewLocale.value = message.locale === 'fa' ? 'fa' : 'en'
+    previewLocale.value = readLocale(message.locale) ?? 'en'
     previewTheme.value = message.theme === 'light' ? 'light' : 'dark'
   }
 

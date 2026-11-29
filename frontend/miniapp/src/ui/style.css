@@ -63,6 +63,9 @@ html[lang='fa'] .brand-lockup h1 { letter-spacing: 0; }
   background: transparent;
   color: var(--muted);
 }
+.language { position: relative; }
+.language:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.language select { position: absolute; inset: 0; inline-size: 100%; opacity: 0; cursor: pointer; }
 .language img { display: block; border-radius: .22rem; box-shadow: 0 0 0 1px var(--line); }
 
 .workspace { display: grid; align-content: start; gap: .8rem; min-inline-size: 0; }

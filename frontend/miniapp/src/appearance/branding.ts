@@ -1,6 +1,5 @@
 export type Template = 'focus' | 'studio' | 'compact'
 export type Theme = 'light' | 'dark'
-export type Locale = 'en' | 'fa'
 
 export type Branding = {
   template: Template

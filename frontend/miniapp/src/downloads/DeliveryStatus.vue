@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { PhCheckCircle, PhClock, PhWarningCircle } from '@phosphor-icons/vue'
-import type { Locale } from '../appearance/branding'
+import type { Locale } from '../ui/locales'
 import type { MiniAppCopy } from '../ui/copy'
 import type { Delivery, Progress } from './contracts'
 

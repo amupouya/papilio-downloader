@@ -23,14 +23,22 @@
     <button id="retry" type="button">Try again</button>
   </main>
   <script>
-    const language = new URLSearchParams(location.search).get('lang') ?? navigator.language;
+    const translations = {
+      fa: ['اتصال اینترنت برقرار نیست', 'برای ادامه در پاپیلیو دوباره به اینترنت وصل شو.', 'تلاش دوباره'],
+      ru: ['Нет подключения', 'Подключитесь к интернету, чтобы продолжить работу в Papilio.', 'Повторить'],
+      zh: ['未连接到网络', '请重新连接网络以继续使用 Papilio。', '重试'],
+    };
+    const preferred = new URLSearchParams(location.search).get('lang')
+      ?? localStorage.getItem('papilio-downloader.miniapp.locale') ?? navigator.language;
+    const language = preferred.split('-')[0].toLowerCase();
     const retry = document.getElementById('retry');
-    if (language.startsWith('fa')) {
-      document.documentElement.lang = 'fa';
-      document.documentElement.dir = 'rtl';
-      document.getElementById('heading').textContent = 'اتصال اینترنت برقرار نیست';
-      document.getElementById('message').textContent = 'برای ادامه در پاپیلیو دوباره به اینترنت وصل شو.';
-      retry.textContent = 'تلاش دوباره';
+    if (Object.hasOwn(translations, language)) {
+      const [heading, message, action] = translations[language];
+      document.documentElement.lang = language === 'zh' ? 'zh-CN' : language;
+      document.documentElement.dir = language === 'fa' ? 'rtl' : 'ltr';
+      document.getElementById('heading').textContent = heading;
+      document.getElementById('message').textContent = message;
+      retry.textContent = action;
     }
     retry.addEventListener('click', () => location.reload());
   </script>

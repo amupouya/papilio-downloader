@@ -1,5 +1,5 @@
 import { ref, shallowRef, watch, type Ref } from 'vue'
-import type { Locale } from '../appearance/branding'
+import type { Locale } from '../ui/locales'
 import type { MiniAppCopy } from '../ui/copy'
 import type { createMiniAppAPI } from './api'
 import type { FormatInspection, FormatPreference, OutputFormat } from './contracts'

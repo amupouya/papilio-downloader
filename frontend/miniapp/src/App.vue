@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { PhInfo, PhTelegramLogo, PhUsersThree } from '@phosphor-icons/vue'
-import { brandStyle, type Locale, type Theme } from './appearance/branding'
+import { brandStyle, type Theme } from './appearance/branding'
 import { usePreview } from './appearance/preview'
 import { createMiniAppAPI } from './downloads/api'
 import type { Hit, Source } from './downloads/contracts'
@@ -17,6 +17,7 @@ import { isStandalone, telegramLaunch } from './telegram/launch'
 import { colorTelegramChrome, useTelegram } from './telegram/web-app'
 import BrandHeader from './ui/BrandHeader.vue'
 import { copy } from './ui/copy'
+import { localeKey, readLocale, type Locale } from './ui/locales'
 import TaskNavigation from './ui/TaskNavigation.vue'
 
 const params = new URLSearchParams(window.location.search)
@@ -34,7 +35,9 @@ const requests = useRequests(api, token)
 const search = useSearch(api, token)
 const { busy, membership, delivery, progress, rejected, cancelled, issue: requestIssue } = requests
 const { busy: searching, hits, issue: searchFailed } = search
-const localeChoice = ref<Locale>(params.get('lang') === 'fa' || (!params.has('lang') && navigator.language.startsWith('fa')) ? 'fa' : 'en')
+const localeChoice = ref<Locale>(
+  readLocale(params.get('lang')) ?? readLocale(localStorage.getItem(localeKey)) ?? readLocale(navigator.language) ?? 'en',
+)
 const locale = computed(() => preview && window.parent !== window ? previewLocale.value : localeChoice.value)
 const words = computed(() => copy[locale.value])
 const current = computed(() => preview ? sampleBrand.value : branding.value)
@@ -64,11 +67,12 @@ watch([locale, brandName], ([language, name]) => {
   document.title = name
 }, { immediate: true })
 
-function toggleLanguage() {
+function setLanguage(language: Locale) {
   if (preview && window.parent !== window) {
-    previewLocale.value = previewLocale.value === 'fa' ? 'en' : 'fa'
+    previewLocale.value = language
   } else {
-    localeChoice.value = localeChoice.value === 'fa' ? 'en' : 'fa'
+    localeChoice.value = language
+    if (!preview) localStorage.setItem(localeKey, language)
   }
 }
 
@@ -99,7 +103,7 @@ function reconnect() {
     <div class="layout">
       <BrandHeader :name="brandName" :tagline="current.tagline" :logo="preview ? previewLogo : logo" :locale="locale"
         :theme="colorScheme" :theme-label="colorScheme === 'dark' ? words.lightTheme : words.darkTheme"
-        @language="toggleLanguage" @toggle-theme="toggleTheme" />
+        :language-label="words.language" @language="setLanguage" @toggle-theme="toggleTheme" />
       <TaskNavigation v-if="current.template !== 'focus'" v-model="active" :copy="words" />
       <main class="workspace">
         <div class="tool-card">
