@@ -1,6 +1,7 @@
 import { AdminHttpError, isRecord } from '../../shared/http/admin'
 import type { AdminRequest, AdminTransport } from '../../shared/http/admin'
 import { isId, readRows } from '../../shared/http/pages'
+import { createMiniAppAppearanceGateway } from '../miniapp-appearance/api'
 import type { AppearanceContent, AppearanceGateway, ButtonCapability, ButtonSettings, ButtonSpec, ButtonStyle, EmojiAsset, EmojiChoice, EmojiPack, EmojiPackChange } from './contracts'
 
 const botPath = (id: number) => `/telegram/bots/${id}` as const
@@ -107,6 +108,7 @@ function assetForm(input: EmojiAsset) {
 
 export function createAppearanceGateway(request: AdminRequest, preview: AdminTransport<Blob>): AppearanceGateway {
   return {
+    ...createMiniAppAppearanceGateway(request),
     settings: id => optional(async () => readSettings((await request(`${botPath(id)}/settings`)).data)),
     async saveSettings(id, input) {
       return readSettings((await request(`${botPath(id)}/settings`, replace(input))).data)

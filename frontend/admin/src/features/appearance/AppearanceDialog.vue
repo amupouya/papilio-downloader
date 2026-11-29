@@ -4,10 +4,12 @@ import {
   DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle,
   TabsContent, TabsList, TabsRoot, TabsTrigger,
 } from 'reka-ui'
-import { PhSlidersHorizontal, PhSmiley, PhTextAa, PhUserCircle, PhX } from '@phosphor-icons/vue'
+import { PhDeviceMobile, PhSlidersHorizontal, PhSmiley, PhTextAa, PhUserCircle, PhX } from '@phosphor-icons/vue'
 import type { Locale } from '../../shared/preferences'
 import UiButton from '../../shared/ui/UiButton.vue'
 import type { BotImageGateway } from '../bot-images/api'
+import { miniAppCopy } from '../miniapp-appearance/locales'
+import MiniAppAppearanceForm from '../miniapp-appearance/MiniAppAppearanceForm.vue'
 import ButtonEditor from './ButtonEditor.vue'
 import { buttonCatalogCopy } from './button-catalog'
 import BotSettingsForm from './BotSettingsForm.vue'
@@ -28,19 +30,22 @@ const messagesDirty = ref(false)
 const buttonDirty = ref(false)
 const settingsDirty = ref(false)
 const packsDirty = ref(false)
+const miniAppDirty = ref(false)
 const savedTexts = shallowRef<Readonly<Record<string, string>>>({})
 const confirmDiscard = ref(false)
 const keepEditing = useTemplateRef('keepEditing')
 let previousFocus: HTMLElement | undefined
-const panel = ref<'messages' | 'button' | 'settings' | 'packs'>('messages')
+const panel = ref<'messages' | 'button' | 'settings' | 'packs' | 'miniapp'>('messages')
 const openedButtons = ref(false)
 const openedSettings = ref(false)
 const openedPacks = ref(false)
-const dirty = computed(() => messagesDirty.value || buttonDirty.value || settingsDirty.value || packsDirty.value)
+const openedMiniApp = ref(false)
+const dirty = computed(() => messagesDirty.value || buttonDirty.value || settingsDirty.value || packsDirty.value || miniAppDirty.value)
 watch(panel, value => {
   if (value === 'button') openedButtons.value = true
   if (value === 'settings') openedSettings.value = true
   if (value === 'packs') openedPacks.value = true
+  if (value === 'miniapp') openedMiniApp.value = true
 })
 watch(dirty, value => {
   if (!value) confirmDiscard.value = false
@@ -112,6 +117,9 @@ function restoreFocus(event: Event) {
             <TabsTrigger class="appearance-tab" value="packs" :disabled="busy">
               <PhSmiley :size="17" aria-hidden="true" />{{ locale === 'fa' ? 'بسته‌های ایموجی' : 'Emoji packs' }}
             </TabsTrigger>
+            <TabsTrigger class="appearance-tab" value="miniapp" :disabled="busy">
+              <PhDeviceMobile :size="17" aria-hidden="true" />{{ miniAppCopy[locale].tab }}
+            </TabsTrigger>
           </TabsList>
           <TabsContent value="messages" class="appearance-panel">
             <ContentForm :bot-id="botId" :bot-name="botName" :gateway="gateway" :image-gateway="imageGateway" :copy="copy" :locale="locale"
@@ -130,6 +138,10 @@ function restoreFocus(event: Event) {
           <TabsContent value="packs" class="appearance-panel">
             <EmojiPackManager v-if="openedPacks" :bot-id="botId" :gateway="gateway" :locale="locale"
               @busy="busy = $event" @dirty="packsDirty = $event" />
+          </TabsContent>
+          <TabsContent value="miniapp" class="appearance-panel">
+            <MiniAppAppearanceForm v-if="openedMiniApp" :bot-id="botId" :gateway="gateway" :locale="locale" :image-gateway="imageGateway"
+              @busy="busy = $event" @dirty="miniAppDirty = $event" />
           </TabsContent>
         </TabsRoot>
       </DialogContent>

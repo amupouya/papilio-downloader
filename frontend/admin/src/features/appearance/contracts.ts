@@ -1,3 +1,5 @@
+import type { MiniAppAppearanceGateway } from '../miniapp-appearance/api'
+
 export type AppearanceContent = { texts: Record<string, string>; images: Record<string, string> }
 export type BotSettings = { name: string; description: string | null; mini_app_url: string | null; delete_after_save: boolean }
 export type ButtonStyle = 'primary' | 'success' | 'danger'
@@ -14,7 +16,7 @@ export type EmojiPackChange = { id: number; status: 'queued' | 'running' | 'appl
 export type EmojiAsset = { file: File; fallback: string }
 export type NewEmojiPack = EmojiAsset & { name: string; title: string; kind: 'regular' | 'custom_emoji' }
 
-export type AppearanceGateway = {
+export type AppearanceGateway = MiniAppAppearanceGateway & {
   settings: (id: number) => Promise<BotSettings | null>
   saveSettings: (id: number, input: BotSettings) => Promise<BotSettings>
   content: (id: number) => Promise<AppearanceContent | null>
