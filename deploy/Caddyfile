@@ -1,0 +1,32 @@
+{
+	auto_https off
+	admin off
+}
+
+:8080 {
+	encode zstd gzip
+	root * /srv
+
+	handle /healthz {
+		respond "ok" 200
+	}
+
+	handle_path /api/* {
+		reverse_proxy api:8080
+	}
+
+	@telegram path_regexp ^/telegram/bots/[0-9]+/updates$
+	handle @telegram {
+		reverse_proxy api:8080
+	}
+
+	redir /mini-app /mini-app/ permanent
+	handle /mini-app/* {
+		file_server
+	}
+
+	handle {
+		try_files {path} /index.html
+		file_server
+	}
+}

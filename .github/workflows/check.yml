@@ -36,11 +36,18 @@ jobs:
           cd dist
           sha256sum *.whl > "$(basename -- *.whl).sha256"
           sha256sum -c *.whl.sha256
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+
+  installer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
-          name: downloader-linux-amd64
-          compression-level: 0
-          if-no-files-found: error
-          path: |
-            backend/dist/*.whl
-            backend/dist/*.whl.sha256
+          persist-credentials: false
+      - name: Package the Linux amd64 installer
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^version = "\([0-9.]*\)"$/\1/p' backend/pyproject.toml)
+          bash scripts/ci/package.sh "$version"
+      - name: Verify install and reinstall from the local bundle
+        run: bash scripts/ci/installer-smoke.sh dist/*-install.sh dist/*.tar.gz

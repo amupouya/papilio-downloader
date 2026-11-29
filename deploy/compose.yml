@@ -1,0 +1,100 @@
+x-app: &app
+  image: ${DOWNLOADER_IMAGE:?Missing release image}
+  platform: linux/amd64
+  init: true
+  restart: unless-stopped
+  logging: {driver: local}
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  volumes:
+    - type: bind
+      source: ./config/config.yml
+      target: /etc/downloader/config.yml
+      read_only: true
+      bind: {create_host_path: false}
+    - files:/var/lib/downloader
+
+services:
+  postgres:
+    image: ${DOWNLOADER_POSTGRES_IMAGE:?Missing PostgreSQL release image}
+    environment:
+      POSTGRES_DB: downloader
+      POSTGRES_USER: downloader
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Missing PostgreSQL password}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    restart: unless-stopped
+    logging: {driver: local}
+    healthcheck:
+      test: [CMD, pg_isready, -U, downloader, -d, downloader, -h, 127.0.0.1]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  nats:
+    image: nats:2.12-alpine
+    command: [-js, -sd, /data, -m, "8222"]
+    volumes:
+      - nats:/data
+    restart: unless-stopped
+    logging: {driver: local}
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8222/healthz?js-enabled-only=true"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:8-bookworm
+    command: [redis-server, --appendonly, "yes"]
+    volumes:
+      - redis:/data
+    restart: unless-stopped
+    logging: {driver: local}
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  migrate:
+    <<: *app
+    restart: "no"
+    profiles: [setup]
+    command: [/bin/sh, -ec, 'alembic upgrade head && python /opt/downloader/initialize.py']
+  api:
+    <<: *app
+    command: [uvicorn, src.entrypoints.api:app, --host, 0.0.0.0, --port, "8080"]
+    healthcheck:
+      test: [CMD, python, /opt/downloader/healthcheck.py]
+      interval: 4s
+      timeout: 4s
+      retries: 20
+  events:
+    <<: *app
+    command: [papilio_tasks, events, run, "src.entrypoints.events:app"]
+  outbox:
+    <<: *app
+    command: [faststream, run, "src.entrypoints.outbox:app"]
+  worker:
+    <<: *app
+    command: [taskiq, worker, --workers, "1", "src.entrypoints.scheduler:broker"]
+  scheduler:
+    <<: *app
+    command: [taskiq, scheduler, "src.entrypoints.scheduler:beat"]
+  web:
+    image: ${DOWNLOADER_WEB_IMAGE:?Missing web release image}
+    restart: unless-stopped
+    logging: {driver: local}
+    depends_on:
+      api: {condition: service_healthy}
+    ports:
+      - "127.0.0.1:${DOWNLOADER_PORT:?Missing panel port}:8080"
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8080/healthz"]
+      interval: 4s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  postgres:
+  files:
+  nats:
+  redis:
