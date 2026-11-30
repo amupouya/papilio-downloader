@@ -60,13 +60,20 @@ async def test_preserves_native_video_and_copies_audio_packets(
         allowed_extensions=[],
     )
     converter = FormatConversion(config, FFprobeInspector())
+    conversion_limits: list[int] = []
+
+    async def converting(timeout_seconds: int) -> None:
+        conversion_limits.append(timeout_seconds)
+
     async with converter.open(
         "original.mp4",
         "video/mp4",
         MediaBody(len(data), chunks()),
         OutputFormat.VIDEO_720,
+        on_conversion=converting,
     ) as native:
         assert b"".join([part async for part in native.body.chunks]) == data
+    assert not conversion_limits
 
     output = tmp_path / "audio.m4a"
     async with converter.open(
@@ -74,7 +81,9 @@ async def test_preserves_native_video_and_copies_audio_packets(
         "video/mp4",
         MediaBody(len(data), chunks()),
         OutputFormat.AUDIO,
+        on_conversion=converting,
     ) as audio:
+        assert len(conversion_limits) == 1 and conversion_limits[0] > 0
         assert audio.mime_type == "audio/mp4"
         output.write_bytes(
             b"".join([part async for part in audio.body.chunks])

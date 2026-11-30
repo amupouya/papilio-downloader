@@ -11,3 +11,4 @@ class TransferProgress:
     download_rate: float | None
     upload_rate: float | None
     observed_at: datetime
+    converting_until: datetime | None = None

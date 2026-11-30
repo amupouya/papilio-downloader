@@ -27,6 +27,10 @@ class ILiveProgress(Protocol):
 
 
 class IProcessObserver(Protocol):
+    async def converting(
+        self, download_id: int, position: int, timeout_seconds: int
+    ) -> None: ...
+
     async def watch(
         self, download_id: int, position: int, total_bytes: int | None
     ) -> IFileTransferObserver: ...

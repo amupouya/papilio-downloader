@@ -1,4 +1,4 @@
-from collections.abc import AsyncGenerator, AsyncIterator
+from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 from subprocess import DEVNULL
@@ -42,6 +42,7 @@ class FormatConversion:
         output_format: OutputFormat,
         *,
         resolution: int | None = None,
+        on_conversion: Callable[[int], Awaitable[None]] | None = None,
     ) -> AsyncGenerator[FormattedMedia]:
         """Borrow an original, remuxed or converted local file."""
         kind = MediaDescriptors.kind_for(filename, mime_type)
@@ -49,7 +50,7 @@ class FormatConversion:
             kind, output_format, body.resolution or resolution
         ):
             async with self._processed(
-                filename, mime_type, body, output_format
+                filename, mime_type, body, output_format, on_conversion
             ) as file:
                 yield file
         else:
@@ -62,6 +63,7 @@ class FormatConversion:
         mime_type: str,
         body: MediaBody,
         output_format: OutputFormat,
+        on_conversion: Callable[[int], Awaitable[None]] | None,
     ) -> AsyncGenerator[FormattedMedia]:
         with TemporaryDirectory(prefix="papilio-format-") as folder:
             source = Path(folder) / "source"
@@ -74,6 +76,8 @@ class FormatConversion:
                 filename = f"{Path(filename).stem}.{encoding.extension}"
                 mime_type = encoding.mime
                 source = Path(folder) / "output"
+                if on_conversion is not None:
+                    await on_conversion(self._processing_timeout_seconds)
                 size = await self._convert(source_input, encoding, source)
                 result = await self.inspector.inspect(source, filename)
                 self._verify(media, result, encoding)

@@ -15,7 +15,8 @@ class TransferTiming:
     @classmethod
     def is_live(cls, sample: TransferProgress, now: datetime) -> bool:
         """Check whether a snapshot still represents the live transfer."""
-        return now - sample.observed_at <= cls.live_for
+        deadline = sample.converting_until or sample.observed_at + cls.live_for
+        return now <= deadline
 
     @staticmethod
     def smooth_rate(

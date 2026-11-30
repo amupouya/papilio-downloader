@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from time import monotonic
 
 from anyio import Lock
@@ -105,6 +105,33 @@ class TransferMeter:
 class ProcessObserver:
     def __init__(self, samples: IProcessSamples) -> None:
         self.samples = samples
+
+    async def converting(
+        self, download_id: int, position: int, timeout_seconds: int
+    ) -> None:
+        """Publish the start of actual conversion with no estimated progress.
+
+        Args:
+            download_id: Job owning the conversion.
+            position: One-based file position.
+            timeout_seconds: Actual converter timeout in seconds, not an ETA.
+        """
+        now = datetime.now(UTC)
+        ttl = timedelta(seconds=timeout_seconds)
+        await self.samples.save(
+            download_id,
+            TransferProgress(
+                position=position,
+                total_bytes=None,
+                received_bytes=0,
+                uploaded_bytes=0,
+                download_rate=None,
+                upload_rate=None,
+                observed_at=now,
+                converting_until=now + ttl,
+            ),
+            ttl=ttl,
+        )
 
     async def watch(
         self, download_id: int, position: int, total_bytes: int | None

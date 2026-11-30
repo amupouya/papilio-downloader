@@ -1,3 +1,5 @@
+from functools import partial
+
 from anyio.streams.buffered import BufferedByteReceiveStream
 from papilio.core.config import StorageConfig
 
@@ -9,6 +11,9 @@ from src.apps.core.downloader.download.domain.results.files import (
 )
 from src.apps.core.downloader.download.domain.results.selections import (
     BorrowedFile,
+)
+from src.apps.core.downloader.process.app.interfaces.progress import (
+    IProcessObserver,
 )
 from src.apps.core.media.conversion.app.interfaces.files import (
     IFormatConverter,
@@ -28,11 +33,13 @@ class DownloadFileStorage:
         settings: StorageConfig,
         handoff: IFileHandoff,
         formats: IFormatConverter,
+        progress: IProcessObserver,
     ) -> None:
         self.uploads = uploads
         self.settings = settings
         self.handoff = handoff
         self.formats = formats
+        self.progress = progress
 
     async def store_asset(
         self,
@@ -110,12 +117,18 @@ class DownloadFileStorage:
         download_id: int | None,
         resolution: int | None = None,
     ) -> DownloadStored:
+        on_conversion = (
+            partial(self.progress.converting, download_id, position)
+            if download_id is not None
+            else None
+        )
         async with self.formats.open(
             data.original_name,
             data.mime_type,
             body,
             output_format,
             resolution=resolution,
+            on_conversion=on_conversion,
         ) as formatted:
             output = FileUpload(
                 original_name=formatted.filename,

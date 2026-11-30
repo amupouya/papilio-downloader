@@ -1,3 +1,4 @@
+from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
 from typing import Protocol
 
@@ -15,4 +16,5 @@ class IFormatConverter(Protocol):
         output_format: OutputFormat,
         *,
         resolution: int | None = None,
+        on_conversion: Callable[[int], Awaitable[None]] | None = None,
     ) -> AbstractAsyncContextManager[FormattedMedia]: ...
