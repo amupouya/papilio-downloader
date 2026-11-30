@@ -7,8 +7,8 @@ from httpx import AsyncClient
 from src.apps.telegram.connections.webhooks.app.interfaces import (
     observations as queries,
 )
-from src.apps.telegram.connections.webhooks.domain.models import (
-    observations as results,
+from src.apps.telegram.connections.webhooks.domain.enums.observation import (
+    WebhookObservationFailure,
 )
 
 from ...conftest import BotPeer, prepare_bot
@@ -39,7 +39,7 @@ async def test_webhook_status_separates_empty_and_failed_reads(
     async with app.state.dishka_container() as scope:
         query = await scope.get(queries.IWebhookObservationReaderService)
         failure = await query.current(bot_id)
-    assert failure is results.WebhookObservationFailure.UNCONFIRMED
+    assert failure is WebhookObservationFailure.UNCONFIRMED
 
     response = await client.get(path, headers=headers)
     assert response.status_code == 502
@@ -53,6 +53,6 @@ async def test_webhook_status_separates_empty_and_failed_reads(
     assert rejected.status_code == 502
     assert "data" not in rejected.json()
     assert rejected.json()["error"]["message_code"] == (
-        results.WebhookObservationFailure.REJECTED.value
+        WebhookObservationFailure.REJECTED.value
     )
     assert token not in rejected.text

@@ -12,8 +12,10 @@ from aiogram.utils.token import TokenValidationError
 from src.apps.telegram.connections.bots.domain.models.accounts import (
     TelegramBotAccess,
 )
-from src.apps.telegram.connections.webhooks.domain.models.observations import (
+from src.apps.telegram.connections.webhooks.domain.enums.observation import (
     WebhookObservationFailure,
+)
+from src.apps.telegram.connections.webhooks.domain.models.observations import (
     WebhookObservationResult,
 )
 from src.apps.telegram.connections.webhooks.infra.aiogram.mappers import (

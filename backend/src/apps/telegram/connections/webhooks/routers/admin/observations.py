@@ -7,7 +7,7 @@ from papilio.types.aliases import IdType
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
-from src.apps.telegram.connections.webhooks.domain.models.observations import (
+from src.apps.telegram.connections.webhooks.domain.enums.observation import (
     WebhookObservationFailure,
 )
 
