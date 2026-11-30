@@ -9,7 +9,7 @@ from src.apps.telegram.appearance.buttons.app.interfaces.records import (
 from src.apps.telegram.appearance.buttons.app.services.records import (
     TelegramButtons,
 )
-from src.shared.cache.redis import RedisRecordCache
+from src.shared.infra.redis.store import RedisRecordCache
 
 from .app.interfaces.cache import ITelegramButtonCache
 from .app.services.reader import TelegramButtonReaderService

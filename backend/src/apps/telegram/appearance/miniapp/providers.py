@@ -4,7 +4,7 @@ from papilio.infra.redis.client import RedisClient
 from src.apps.telegram.appearance.miniapp.domain.models.db import (
     MiniAppAppearanceModel,
 )
-from src.shared.cache.redis import RedisRecordCache
+from src.shared.infra.redis.store import RedisRecordCache
 
 from .app.interfaces.cache import IMiniAppAppearanceCache
 from .app.interfaces.records import (

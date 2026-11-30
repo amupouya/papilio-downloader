@@ -2,7 +2,7 @@ from dishka import Provider, Scope, provide
 from papilio.infra.redis.client import RedisClient
 
 from src.apps.core.users.settings.domain.models.db import UserSettingsModel
-from src.shared.cache.redis import RedisRecordCache
+from src.shared.infra.redis.store import RedisRecordCache
 
 from .app.interfaces.cache import IUserSettingsCache
 from .app.interfaces.records import (

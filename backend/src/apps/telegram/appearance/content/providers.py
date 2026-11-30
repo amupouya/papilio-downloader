@@ -30,7 +30,7 @@ from src.apps.telegram.appearance.content.infra.images.validation import (
 from src.apps.telegram.appearance.content.infra.pg.repositories.images import (
     TelegramImageRepository,
 )
-from src.shared.cache.redis import RedisRecordCache
+from src.shared.infra.redis.store import RedisRecordCache
 
 from .app.interfaces.cache import ITelegramContentCache
 from .app.services.reader import TelegramContentReaderService

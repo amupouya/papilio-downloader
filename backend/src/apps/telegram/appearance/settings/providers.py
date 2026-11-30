@@ -12,7 +12,7 @@ from src.apps.telegram.appearance.settings.app.services.records import (
 from src.apps.telegram.appearance.settings.domain.models.db import (
     TelegramSettingModel,
 )
-from src.shared.cache.redis import RedisRecordCache
+from src.shared.infra.redis.store import RedisRecordCache
 
 from .app.interfaces.cache import ITelegramSettingCache
 from .app.services.reader import TelegramSettingsReaderService
