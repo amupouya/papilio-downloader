@@ -101,6 +101,19 @@ class TelegramDeliveryExecution:
                     owner = await profiles.get_by_id(row.profile_id)
                     access = await bots.access(row.bot_id)
                     presentation = await content.find_current(row.bot_id)
+                    ready_count = 0
+                    running_job = None
+                    for job in outcomes:
+                        if job.status in (
+                            DownloadStatus.STORED,
+                            DownloadStatus.PARTIAL,
+                        ):
+                            ready_count += 1
+                        elif (
+                            running_job is None
+                            and job.status is DownloadStatus.RUNNING
+                        ):
+                            running_job = job.id
                     prepared = PendingDelivery(
                         DeliveryMessage(
                             owner.telegram_user_id,
@@ -108,20 +121,9 @@ class TelegramDeliveryExecution:
                             access,
                             presentation.texts if presentation else {},
                         ),
-                        sum(
-                            job.status
-                            in (DownloadStatus.STORED, DownloadStatus.PARTIAL)
-                            for job in outcomes
-                        ),
+                        ready_count,
                         len(row.job_ids),
-                        next(
-                            (
-                                job.id
-                                for job in outcomes
-                                if job.status is DownloadStatus.RUNNING
-                            ),
-                            None,
-                        ),
+                        running_job,
                     )
             else:
                 files = tuple(

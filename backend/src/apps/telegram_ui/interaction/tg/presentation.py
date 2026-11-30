@@ -159,15 +159,13 @@ class SearchCard:
 
     @classmethod
     def source_from_prompt(cls, text: str) -> SearchSource | None:
-        return next(
-            (
-                source
-                for source in cls.labels
-                if text.partition("\n")[0]
-                == cls.prompt(source).partition("\n")[0]
-            ),
-            None,
-        )
+        heading = text.partition("\n")[0]
+        selected = None
+        for source in cls.labels:
+            if heading == cls.prompt(source).partition("\n")[0]:
+                selected = source
+                break
+        return selected
 
     @staticmethod
     def text(

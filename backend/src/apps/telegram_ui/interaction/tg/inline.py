@@ -35,11 +35,11 @@ async def inline_search(
     source = SearchSource.YOUTUBE
     prefix, separator, remainder = text.partition(":")
     if separator:
-        selected = next(
-            (item for item in SearchSource if item == prefix.lower()), None
-        )
-        if selected is not None:
-            source, text = selected, remainder.strip()
+        prefix = prefix.lower()
+        for candidate in SearchSource:
+            if candidate == prefix:
+                source, text = candidate, remainder.strip()
+                break
     results: list[InlineQueryResultUnion] = []
     if text:
         appearance = await home.appearance(local_bot_id)

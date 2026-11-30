@@ -69,10 +69,11 @@ class TelegramEmojiGateway:
         """
         bot = self._bot(access)
         pack = await self._request(bot, GetStickerSet(name=name))
-        sticker = next(
-            (value for value in pack.stickers if value.file_unique_id == item),
-            None,
-        )
+        sticker = None
+        for candidate in pack.stickers:
+            if candidate.file_unique_id == item:
+                sticker = candidate
+                break
         if sticker is None:
             raise NotFoundException(
                 message="Telegram emoji preview is unavailable",
@@ -104,9 +105,11 @@ class TelegramEmojiGateway:
         found = await self._request(
             bot, GetCustomEmojiStickers(custom_emoji_ids=[id])
         )
-        sticker = next(
-            (item for item in found if item.custom_emoji_id == id), None
-        )
+        sticker = None
+        for candidate in found:
+            if candidate.custom_emoji_id == id:
+                sticker = candidate
+                break
         if sticker is None:
             raise NotFoundException(
                 message="Telegram custom emoji is unavailable",
