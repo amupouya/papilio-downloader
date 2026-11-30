@@ -2,6 +2,9 @@
 
 from dishka import Provider, Scope, provide
 
+from src.apps.core.storage.configs.app.interfaces.repositories import (
+    IStorageConfigRepository,
+)
 from src.apps.core.storage.configs.app.interfaces.services import (
     IStorageConfigService,
 )
@@ -16,7 +19,11 @@ from src.apps.core.storage.configs.infra.pg.repositories.storage import (
 class StorageConfigProvider(Provider):
     scope = Scope.REQUEST
 
-    repository = provide(StorageConfigRepository, scope=Scope.REQUEST)
+    repository = provide(
+        StorageConfigRepository,
+        provides=IStorageConfigRepository,
+        scope=Scope.REQUEST,
+    )
     service = provide(
         StorageConfigService,
         provides=IStorageConfigService,

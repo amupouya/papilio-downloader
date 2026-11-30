@@ -7,20 +7,20 @@ from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 
 from src.apps.core.storage.files.app.helpers.urls import file_id_from_url
+from src.apps.core.storage.files.app.interfaces.repositories import (
+    IFileRepository,
+)
 from src.apps.core.storage.files.domain.dtos.reads import (
     FileBatchRead,
     FileList,
 )
 from src.apps.core.storage.files.domain.models.db import FileModel
-from src.apps.core.storage.files.infra.pg.repositories.records import (
-    FileRepository,
-)
 
 
 class FileService(IDChecks[FileModel]):
     entity = "File"
 
-    def __init__(self, repo: FileRepository) -> None:
+    def __init__(self, repo: IFileRepository) -> None:
         """Bind file metadata persistence on the owning request's UoW.
 
         Args:

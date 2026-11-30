@@ -2,6 +2,10 @@
 
 from dishka import Provider, Scope, provide
 
+from src.apps.core.storage.providers.app.interfaces.repositories import (
+    IStorageProviderConfigRepository,
+    IStorageProviderRepository,
+)
 from src.apps.core.storage.providers.app.interfaces.services import (
     IStorageProviderConfigService,
     IStorageProviderService,
@@ -37,9 +41,15 @@ from src.apps.core.storage.providers.infra.pg.repositories.records import (
 class StorageProvider(Provider):
     scope = Scope.REQUEST
 
-    metadata = provide(StorageProviderRepository, scope=Scope.REQUEST)
+    metadata = provide(
+        StorageProviderRepository,
+        provides=IStorageProviderRepository,
+        scope=Scope.REQUEST,
+    )
     configurations = provide(
-        StorageProviderConfigRepository, scope=Scope.REQUEST
+        StorageProviderConfigRepository,
+        provides=IStorageProviderConfigRepository,
+        scope=Scope.REQUEST,
     )
     metadata_service = provide(
         StorageProviderService,

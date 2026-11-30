@@ -5,20 +5,20 @@ from papilio.errors.exceptions import NotFoundException
 from papilio.infra.db.tools.decorators import transactional
 from papilio.tools.checks import Checks
 
+from src.apps.core.storage.configs.app.interfaces.repositories import (
+    IStorageConfigRepository,
+)
 from src.apps.core.storage.configs.domain.dtos.storage import (
     StorageConfigWrite,
 )
 from src.apps.core.storage.configs.domain.enums.backends import StorageBackend
 from src.apps.core.storage.configs.domain.models.db import StorageConfigModel
-from src.apps.core.storage.configs.infra.pg.repositories.storage import (
-    StorageConfigRepository,
-)
 
 
 class StorageConfigService(Checks[StorageConfigModel]):
     entity = "StorageConfig"
 
-    def __init__(self, repo: StorageConfigRepository) -> None:
+    def __init__(self, repo: IStorageConfigRepository) -> None:
         """Bind the global settings repository on the current native UoW.
 
         Args:

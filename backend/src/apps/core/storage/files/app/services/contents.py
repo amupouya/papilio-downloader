@@ -8,16 +8,16 @@ from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 
 from src.apps.core.storage.configs.domain.enums.backends import StorageBackend
-from src.apps.core.storage.files.domain.models.db import FileContentModel
-from src.apps.core.storage.files.infra.pg.repositories.contents import (
-    FileContentRepository,
+from src.apps.core.storage.files.app.interfaces.repositories import (
+    IFileContentRepository,
 )
+from src.apps.core.storage.files.domain.models.db import FileContentModel
 
 
 class FileContentService(IDChecks[FileContentModel]):
     entity = "FileContent"
 
-    def __init__(self, repo: FileContentRepository) -> None:
+    def __init__(self, repo: IFileContentRepository) -> None:
         """Bind content persistence on the owning request's UoW.
 
         Args:

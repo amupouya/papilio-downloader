@@ -9,6 +9,9 @@ from papilio.infra.db.tools.decorators import transactional
 from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 
+from src.apps.core.storage.providers.app.interfaces.repositories import (
+    IStorageProviderRepository,
+)
 from src.apps.core.storage.providers.domain.dtos.crud import (
     StorageProviderBatchRead,
     StorageProviderCreate,
@@ -19,15 +22,12 @@ from src.apps.core.storage.providers.domain.dtos.crud import (
 from src.apps.core.storage.providers.domain.models.db import (
     StorageProviderModel,
 )
-from src.apps.core.storage.providers.infra.pg.repositories.records import (
-    StorageProviderRepository,
-)
 
 
 class StorageProviderService(IDChecks[StorageProviderModel]):
     entity = "StorageProvider"
 
-    def __init__(self, repo: StorageProviderRepository) -> None:
+    def __init__(self, repo: IStorageProviderRepository) -> None:
         """Bind metadata persistence on the current request's UoW.
 
         Args:
