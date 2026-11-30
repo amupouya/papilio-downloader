@@ -29,12 +29,10 @@ from src.apps.telegram_ui.miniapp.domain.dtos.requests import (
 from src.apps.telegram_ui.miniapp.routers.dependencies.session import (
     MiniAppUser,
 )
-from src.apps.telegram_ui.miniapp.routers.mappers.membership import (
-    MembershipMapper,
-)
 from src.apps.telegram_ui.miniapp.routers.schemas.records import (
     MiniAppAdmissionOutput,
     MiniAppDeliveryOutput,
+    membership_output,
 )
 
 router = APIRouter(
@@ -77,7 +75,7 @@ async def post_download(
             success=False,
             message_code="mini_app_membership_required",
             data=MiniAppAdmissionOutput(
-                membership=MembershipMapper.output(membership)
+                membership=membership_output(membership)
             ),
         )
     else:

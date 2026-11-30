@@ -15,8 +15,7 @@ from ...app.interfaces.records import (
     IMiniAppAppearanceService,
 )
 from ...domain.dtos.records import MiniAppAppearanceWrite
-from ..mappers.records import MiniAppAppearanceMapper
-from ..schemas.records import AdminMiniAppAppearanceOutput
+from ..schemas.records import AdminMiniAppAppearanceOutput, appearance_output
 
 router = APIRouter(
     prefix="/admin/telegram/bots/{bot_id:int}/mini-app/appearance",
@@ -35,7 +34,7 @@ async def get_appearance(
     await bots.get(bot_id)
     record = await query.get(bot_id)
     return APIResponse[AdminMiniAppAppearanceOutput, None].from_data(
-        MiniAppAppearanceMapper.admin(record)
+        appearance_output(record)
     )
 
 
@@ -48,5 +47,5 @@ async def put_appearance(
     """Replace the bot's Mini App branding."""
     record = await appearance.save(bot_id, data)
     return APIResponse[AdminMiniAppAppearanceOutput, None].from_data(
-        MiniAppAppearanceMapper.admin(record)
+        appearance_output(record)
     )

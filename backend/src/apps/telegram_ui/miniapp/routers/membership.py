@@ -9,11 +9,9 @@ from src.apps.telegram.audience.memberships.app.interfaces.records import (
 from src.apps.telegram_ui.miniapp.routers.dependencies.session import (
     MiniAppUser,
 )
-from src.apps.telegram_ui.miniapp.routers.mappers.membership import (
-    MembershipMapper,
-)
 from src.apps.telegram_ui.miniapp.routers.schemas.records import (
     MiniAppMembershipOutput,
+    membership_output,
 )
 
 router = APIRouter(
@@ -37,5 +35,5 @@ async def post_check(
     )
     response.headers["Cache-Control"] = "no-store"
     return APIResponse[MiniAppMembershipOutput, None].from_data(
-        MembershipMapper.output(result)
+        membership_output(result)
     )
