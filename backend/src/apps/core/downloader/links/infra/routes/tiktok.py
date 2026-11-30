@@ -24,24 +24,32 @@ class TikTokLinkParser:
     @classmethod
     def parse(cls, address: LinkAddress) -> LinkTarget:
         channel = DownloadChannel.TIKTOK
-        variant = user = None
+        user = None
         match address.host, address.parts:
-            case ("vm.tiktok.com" | "vt.tiktok.com") as short, [code]:
-                operation, variant = Op.SHORT_LINK, short[:2]
+            case (("vm.tiktok.com" | "vt.tiktok.com"), [code]):
+                operation = Op.REDIRECT
                 key = LinkIdentity.require(code, r"[A-Za-z0-9_]{1,48}")
             case (("vm.tiktok.com" | "vt.tiktok.com"), _):
                 raise LinkError("unsupported_tiktok_link")
             case _, ["t", code]:
-                operation, variant = Op.SHORT_LINK, "web"
+                operation = Op.REDIRECT
                 key = LinkIdentity.require(code, r"[A-Za-z0-9_]{1,48}")
             case _, [owner, ("video" | "photo") as kind, code] if (
                 owner.startswith("@")
             ):
-                user = LinkIdentity.require(owner[1:], r"[A-Za-z0-9_.]{1,40}")
-                operation, key = (
-                    Op.PHOTO if kind == "photo" else Op.VIDEO,
-                    LinkIdentity.require(code, cls._VIDEO),
-                )
+                if owner.startswith("@MS4wLjABAAAA"):
+                    LinkIdentity.require(
+                        owner[1:], r"MS4wLjABAAAA[A-Za-z0-9_-]{1,128}"
+                    )
+                elif owner != "@":
+                    user = LinkIdentity.require(
+                        owner[1:], r"[A-Za-z0-9_.]{1,40}"
+                    )
+                key = LinkIdentity.require(code, cls._VIDEO)
+                if kind == "photo":
+                    operation = Op.PHOTO
+                else:
+                    operation = Op.VIDEO if user else Op.VIDEO_SHARE
             case _, ["share", "photo", code]:
                 operation, key = (
                     Op.PHOTO,
@@ -49,6 +57,7 @@ class TikTokLinkParser:
                 )
             case _, (
                 ["share", "video", code]
+                | ["player", "v1", code]
                 | ["embed", "v2", code]
                 | ["embed", code]
             ):
@@ -65,5 +74,4 @@ class TikTokLinkParser:
             address.url,
             key,
             owner=user,
-            short_variant=variant,
         )

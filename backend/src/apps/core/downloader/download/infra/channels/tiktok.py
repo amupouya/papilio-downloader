@@ -49,17 +49,8 @@ class TikTokDownloadSource:
                         identity, max_height=max_height
                     )
                 case LinkOperation.PHOTO:
-                    result = await self.photos.post(target.url)
-                case LinkOperation.SHORT_LINK:
-                    variant = target.short_variant
-                    if variant not in ("vm", "vt", "web"):
-                        raise DownloadRouteError(
-                            "invalid_download_short_variant"
-                        )
-                    result = await self.videos.short_link(
-                        identity,
-                        host=variant,
-                        max_height=max_height,
+                    result = await self.photos.post(
+                        identity, owner=target.owner
                     )
                 case _:
                     raise DownloadRouteError("unsupported_download_operation")
@@ -67,7 +58,7 @@ class TikTokDownloadSource:
             if target.operation is LinkOperation.PHOTO:
                 raise
             try:
-                result = await self.photos.post(target.url)
+                result = await self.photos.post(identity, owner=target.owner)
             except MediaSourceError:
                 raise video_error from None
         for asset in result.items:

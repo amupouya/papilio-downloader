@@ -9,16 +9,21 @@ class TikTokPhotoCatalogue:
     def __init__(self, catalogue: TikTokGallery) -> None:
         self.catalogue = catalogue
 
-    async def post(self, url: str) -> MediaCollection:
+    async def post(
+        self, identity: str, *, owner: str | None = None
+    ) -> MediaCollection:
         """Read every slide in source order and the optional original audio.
 
         Args:
-            url: Validated public photo post or supported TikTok share URL.
+            identity: Validated numeric public post identity.
+            owner: Creator handle when the incoming link includes it.
         Returns:
             An ordered collection with at least one photo.
         Raises:
             MediaSourceError: The public photo post cannot be read completely.
         """
-        result = await self.catalogue.read(url)
+        result = await self.catalogue.read(
+            f"https://www.tiktok.com/@{owner or ''}/photo/{identity}"
+        )
         TikTokPhotoSelection.check(result)
         return result

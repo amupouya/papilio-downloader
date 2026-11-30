@@ -113,6 +113,7 @@ def test_youtube_playlist_links_with_alternative_paths(
         "https://www.tiktok.com/@creator/photo/7684712891978665249",
         "https://m.tiktok.com/@creator/photo/7684712891978665249?_r=1",
         "https://www.tiktok.com/share/photo/7684712891978665249",
+        "https://www.tiktok.com/@/photo/7684712891978665249",
     ],
 )
 def test_tiktok_photo_formats(links: LinkQueries, url: str) -> None:
@@ -120,6 +121,50 @@ def test_tiktok_photo_formats(links: LinkQueries, url: str) -> None:
     assert target.channel is Channel.TIKTOK
     assert target.operation is Op.PHOTO
     assert target.identity == "7684712891978665249"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://www.tiktok.com/player/v1/6718335390845095173?controls=0",
+        "https://www.tiktok.com/@/video/6718335390845095173",
+        "https://www.tiktok.com/embed/v2/6718335390845095173",
+    ],
+)
+def test_tiktok_aliases_without_creator(links: LinkQueries, url: str) -> None:
+    target = links.resolve(url)
+    assert target.channel is Channel.TIKTOK
+    assert target.operation is Op.VIDEO_SHARE
+    assert target.identity == "6718335390845095173"
+    assert target.owner is None
+
+
+def test_tiktok_share_with_an_opaque_creator_alias(links: LinkQueries) -> None:
+    target = links.resolve(
+        "https://www.tiktok.com/@MS4wLjABAAAATh8Vewkn0LYM7Fo03iec3qKdeCUOcBIouRk1mkiag6h3o_pQu_dUXvZ2EZlGST7_/video/7042692929109986561"
+    )
+    assert target.channel is Channel.TIKTOK
+    assert target.operation is Op.VIDEO_SHARE
+    assert target.identity == "7042692929109986561"
+    assert target.owner is None
+
+
+async def test_tiktok_short_link_resolves_to_the_photo_route() -> None:
+    share = "https://vt.tiktok.com/sample123/"
+    photo = "https://www.tiktok.com/@/photo/7684712891978665249"
+    redirects = RedirectFixture({share: photo})
+    target = await _queries(redirects).resolve_final(share)
+    assert redirects.calls == [share]
+    assert target.channel is Channel.TIKTOK
+    assert target.operation is Op.PHOTO
+    assert target.identity == "7684712891978665249"
+
+
+async def test_tiktok_short_link_cannot_fall_back_to_generic_source() -> None:
+    share = "https://vm.tiktok.com/sample123/"
+    redirects = RedirectFixture({share: "https://example.com/media.mp4"})
+    with pytest.raises(LinkError, match="unexpected_short_link_destination"):
+        await _queries(redirects).resolve_final(share)
 
 
 @pytest.mark.parametrize(
@@ -308,13 +353,13 @@ def test_tiktok_photo_formats(links: LinkQueries, url: str) -> None:
         (
             "https://vm.tiktok.com/ZTR45GpSF/",
             Channel.TIKTOK,
-            Op.SHORT_LINK,
+            Op.REDIRECT,
             "ZTR45GpSF",
         ),
         (
             "https://www.tiktok.com/t/ZTRC5xgJp",
             Channel.TIKTOK,
-            Op.SHORT_LINK,
+            Op.REDIRECT,
             "ZTRC5xgJp",
         ),
         (
