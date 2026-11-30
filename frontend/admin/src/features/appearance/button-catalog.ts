@@ -9,6 +9,8 @@ const names: Record<string, readonly [string, string]> = {
   settings_audio: ['Audio format', 'فرمت صدا'],
   help: ['Help', 'راهنما'],
   mini_app: ['Mini app', 'مینی‌اپ'],
+  add_to_group: ['Add to group', 'افزودن به گروه'],
+  add_to_channel: ['Add to channel', 'افزودن به کانال'],
   back: ['Main menu', 'منوی اصلی'],
   search_youtube: ['YouTube', 'YouTube'],
   search_soundcloud: ['SoundCloud', 'SoundCloud'],

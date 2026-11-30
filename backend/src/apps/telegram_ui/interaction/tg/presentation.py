@@ -93,6 +93,24 @@ class Menu:
             )
         )
         rows.append(actions)
+        if home.bot_username:
+            bot_url = f"https://t.me/{home.bot_username}"
+            rows.append(
+                [
+                    ButtonRenderer.inline(
+                        home.appearance,
+                        ButtonKey.ADD_TO_GROUP,
+                        "Add to group",
+                        url=f"{bot_url}?startgroup",
+                    ),
+                    ButtonRenderer.inline(
+                        home.appearance,
+                        ButtonKey.ADD_TO_CHANNEL,
+                        "Add to channel",
+                        url=f"{bot_url}?startchannel&admin=post_messages",
+                    ),
+                ]
+            )
         return InlineKeyboardMarkup(inline_keyboard=rows)
 
     @staticmethod

@@ -29,4 +29,9 @@ def registered_seeds() -> dict[str, Callable[[PGUnitOfWork], Awaitable[int]]]:
             key="preferences",
             data=load_localized("preferences.json"),
         ),
+        "telegram.shared_chats": partial(
+            seed_preset,
+            key="shared_chats",
+            data=load_localized("shared_chats.json"),
+        ),
     }

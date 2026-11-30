@@ -77,6 +77,7 @@ async def test_admin_replaces_saved_bot_appearance(
         "telegram.interaction": 1,
         "telegram.presentation": 1,
         "telegram.preferences": 1,
+        "telegram.shared_chats": 1,
     }
     seeded = await client.get(content_path, headers=headers)
     assert seeded.status_code == 200
@@ -212,6 +213,7 @@ async def test_admin_replaces_saved_bot_appearance(
         "telegram.interaction": 0,
         "telegram.presentation": 0,
         "telegram.preferences": 0,
+        "telegram.shared_chats": 0,
     }
     repeated = await client.post(
         "/admin/telegram/bots",
@@ -241,6 +243,9 @@ async def test_admin_replaces_saved_bot_appearance(
         if button.callback_data == "padsp:overview"
     ]
     assert settings_button.style == "success"
+    assert (
+        russian.appearance.texts["button_add_to_group"] == "Добавить в группу"
+    )
     assert (await client.get(path, headers=headers)).json()["data"] == updated
     other = await client.post(
         "/admin/telegram/bots",

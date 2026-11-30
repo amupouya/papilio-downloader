@@ -142,7 +142,9 @@ class TestRouter(Router):
         assert sorted(router.name for router in dispatcher.sub_routers) == [
             "fixture",
             "papilio.downloader",
+            "papilio.downloader.shared-chats",
             "papilio.memberships",
+            "papilio.telegram.chat-installations",
         ]
 
         events = import_module("bootstrap_fixture.group.sample.tg").events

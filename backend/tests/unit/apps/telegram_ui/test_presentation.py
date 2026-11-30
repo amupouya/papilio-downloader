@@ -145,6 +145,20 @@ def test_start_keeps_help_and_settings_with_or_without_mini_app() -> None:
         )
 
 
+def test_home_links_allow_a_user_to_add_the_bot() -> None:
+    home = Home("Bot", None, None, None, None, None, bot_username="media_bot")
+    links = [
+        button.url
+        for row in Menu.keys(home).inline_keyboard
+        for button in row
+        if button.url
+    ]
+    assert links == [
+        "https://t.me/media_bot?startgroup",
+        "https://t.me/media_bot?startchannel&admin=post_messages",
+    ]
+
+
 def test_provider_buttons_keep_routing_and_independent_appearance() -> None:
     keyboard = SearchCard.pick(
         BotAppearance(

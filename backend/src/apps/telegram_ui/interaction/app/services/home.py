@@ -122,4 +122,5 @@ class TelegramHome:
             appearance,
             welcome_markdown=welcome is not None,
             help_markdown=help_text is not None,
+            bot_username=account.username,
         )

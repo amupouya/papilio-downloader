@@ -1,0 +1,9 @@
+{
+  "locales": {
+    "fa": {"button_add_to_group": "افزودن به گروه", "button_add_to_channel": "افزودن به کانال"},
+    "en": {"button_add_to_group": "Add to group", "button_add_to_channel": "Add to channel"},
+    "ru": {"button_add_to_group": "Добавить в группу", "button_add_to_channel": "Добавить в канал"},
+    "zh": {"button_add_to_group": "添加到群组", "button_add_to_channel": "添加到频道"}
+  },
+  "buttons": {}
+}

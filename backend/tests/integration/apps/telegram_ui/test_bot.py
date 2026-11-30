@@ -110,13 +110,26 @@ async def test_webhook_search_and_links_deliver_originals_once(
     source_path = tmp_path / "original"
     source_path.write_bytes(payload)
     actor = {"id": 671123894, "is_bot": False, "first_name": "Reader"}
-    bot_user = {"id": 123454321, "is_bot": True, "first_name": "Test bot"}
+    bot_user = {
+        "id": 123454321,
+        "is_bot": True,
+        "first_name": "Test bot",
+        "username": "test_downloader_bot",
+    }
     chat = {"id": actor["id"], "type": "private"}
+    group = {
+        "id": -1001234111101,
+        "type": "supergroup",
+        "title": "Group",
+        "is_forum": True,
+    }
+    channel = {"id": -1001234111102, "type": "channel", "title": "Channel"}
     sent: list[tuple[str, str]] = []
     edits: list[tuple[int, str]] = []
     uploads: list[bytes] = []
     photos: list[str] = []
     sent_documents: list[dict[str, object]] = []
+    shared_documents: list[tuple[int, str | None, int]] = []
     deleted_documents: list[int] = []
     downloaded: list[str] = []
     selected_formats: list[OutputFormat] = []
@@ -277,6 +290,8 @@ async def test_webhook_search_and_links_deliver_originals_once(
                 assert set(loads(str(form["allowed_updates"]))) == {
                     "callback_query",
                     "chat_member",
+                    "my_chat_member",
+                    "channel_post",
                     "inline_query",
                     "message",
                 }
@@ -286,7 +301,13 @@ async def test_webhook_search_and_links_deliver_originals_once(
                 {"ok": False, "error_code": 500, "description": token},
                 status=500,
             )
-        assert int(str(form["chat_id"])) == actor["id"]
+        destination = int(str(form["chat_id"]))
+        assert destination in (chat["id"], group["id"], channel["id"])
+        response["chat"] = next(
+            item
+            for item in (chat, group, channel)
+            if item["id"] == destination
+        )
         if action == "deleteMessage":
             deleted_documents.append(int(str(form["message_id"])))
             return web.json_response({"ok": True, "result": True})
@@ -314,7 +335,17 @@ async def test_webhook_search_and_links_deliver_originals_once(
                 "file_id": "confirmed-file",
                 "file_unique_id": "unique",
             }
-            response["reply_markup"] = loads(str(form["reply_markup"]))
+            if destination == actor["id"]:
+                response["reply_markup"] = loads(str(form["reply_markup"]))
+            else:
+                assert "reply_markup" not in form
+                reply = loads(str(form["reply_parameters"]))["message_id"]
+                thread = (
+                    str(form["message_thread_id"])
+                    if "message_thread_id" in form
+                    else None
+                )
+                shared_documents.append((destination, thread, reply))
             sent_documents.append(response)
         elif action in {"sendMessage", "editMessageText"}:
             sent.append((str(form["text"]), str(form.get("reply_markup", ""))))
@@ -557,6 +588,10 @@ async def test_webhook_search_and_links_deliver_originals_once(
         ] == ["youtube: ", "soundcloud: ", "pinterest: "]
         assert home_keys[3][0]["callback_data"] == "padsp:overview"
         assert home_keys[3][0]["style"] == "success"
+        assert [button["url"] for button in home_keys[-1]] == [
+            "https://t.me/test_downloader_bot?startgroup",
+            "https://t.me/test_downloader_bot?startchannel&admin=post_messages",
+        ]
         await post({"update_id": 102, "message": message("/settings")})
         assert "تنظیمات من" in sent[-1][0]
         assert "720p" in sent[-1][0]
@@ -967,6 +1002,168 @@ async def test_webhook_search_and_links_deliver_originals_once(
         assert sent[-2][0] == "rich"
         assert "<b>دانلود</b> · فایل اصلی" in sent[-1][0]
         assert '<tg-emoji emoji-id="5368324170671202286">' in sent[-1][0]
+
+        member = {
+            "id": 671123895,
+            "is_bot": False,
+            "first_name": "Group Reader",
+        }
+        installer = {
+            "id": 671123896,
+            "is_bot": False,
+            "first_name": "Channel Admin",
+        }
+        shared = {
+            "update_id": 147,
+            "message": {
+                "message_id": 27,
+                "date": 2000000000,
+                "chat": group,
+                "from": member,
+                "message_thread_id": 21,
+                "is_topic_message": True,
+                "caption": "Video",
+                "caption_entities": [
+                    {
+                        "type": "text_link",
+                        "offset": 0,
+                        "length": 5,
+                        "url": source_url,
+                    }
+                ],
+            },
+        }
+        await post(shared)
+        await post(shared)
+
+        channel_post = {
+            "channel_post": {
+                "message_id": 28,
+                "date": 2000000000,
+                "chat": channel,
+                "sender_chat": channel,
+                "text": source_url,
+            }
+        }
+        replies = len(sent)
+        await post({"update_id": 148, **channel_post})
+        assert len(sent) == replies
+        left = {"status": "left", "user": bot_user}
+        promoted = {
+            "status": "administrator",
+            "user": bot_user,
+            "can_be_edited": False,
+            "is_anonymous": False,
+            "can_manage_chat": True,
+            "can_post_messages": True,
+            "can_delete_messages": False,
+            "can_manage_video_chats": False,
+            "can_restrict_members": False,
+            "can_promote_members": False,
+            "can_change_info": False,
+            "can_invite_users": False,
+            "can_post_stories": False,
+            "can_edit_stories": False,
+            "can_delete_stories": False,
+            "can_send_welcome_messages": False,
+        }
+        added = {
+            "update_id": 149,
+            "my_chat_member": {
+                "chat": channel,
+                "from": installer,
+                "date": 2000000000,
+                "old_chat_member": left,
+                "new_chat_member": promoted,
+            },
+        }
+        await post(added)
+        await post({"update_id": 150, **channel_post})
+        async with timeout(20):
+            while len(shared_documents) < 2:
+                await beat.on_ready(schedules, task)
+                await sleep(0.2)
+        assert set(shared_documents) == {
+            (group["id"], "21", 27),
+            (channel["id"], None, 28),
+        }
+        assert uploads[-2:] == [payload, payload]
+
+        connected = added["my_chat_member"]
+        await post(
+            {
+                "update_id": 151,
+                "my_chat_member": {
+                    **connected,
+                    "old_chat_member": promoted,
+                    "new_chat_member": left,
+                },
+            }
+        )
+        await post(added)
+        replies = len(sent)
+        await post({"update_id": 152, **channel_post})
+        assert len(sent) == replies
+        await post(
+            {
+                "update_id": 153,
+                "my_chat_member": {
+                    **connected,
+                    "chat": group,
+                    "new_chat_member": {"status": "member", "user": bot_user},
+                },
+            }
+        )
+        chat_post = {
+            "message_id": 29,
+            "date": 2000000000,
+            "chat": group,
+            "sender_chat": group,
+            "text": source_url,
+            "message_thread_id": 21,
+            "is_topic_message": True,
+        }
+        await post({"update_id": 154, "message": chat_post})
+        async with timeout(20):
+            while len(shared_documents) < 3:
+                await beat.on_ready(schedules, task)
+                await sleep(0.2)
+        assert shared_documents[-1] == (group["id"], "21", 29)
+        replies = len(sent)
+        await post(
+            {
+                "update_id": 155,
+                "message": {
+                    **chat_post,
+                    "is_automatic_forward": True,
+                    "sender_chat": channel,
+                },
+            }
+        )
+        assert len(sent) == replies
+
+        for user, credited in ((member, 1), (installer, 0)):
+            profile = await client.get(
+                "/admin/bot-users",
+                headers=admin_headers,
+                params={"telegram_user_id": user["id"]},
+            )
+            (observed,) = profile.json()["data"]
+            assert observed["last_started_at"] is None
+            async with timeout(10):
+                while True:
+                    usage = await client.get(
+                        f"/admin/bot-users/{observed['id']}/stats",
+                        headers=admin_headers,
+                    )
+                    assert usage.status_code == 200, usage.text
+                    actual = sum(
+                        item["download_count"]
+                        for item in usage.json().get("data", [])
+                    )
+                    if actual == credited:
+                        break
+                    await sleep(0.1)
 
         unavailable = True
         failed_reply = await client.post(

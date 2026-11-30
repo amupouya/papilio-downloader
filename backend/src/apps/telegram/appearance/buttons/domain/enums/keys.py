@@ -13,6 +13,8 @@ class ButtonKey(StrEnum):
     SETTINGS_AUDIO = "settings_audio"
     HELP = "help"
     MINI_APP = "mini_app"
+    ADD_TO_GROUP = "add_to_group"
+    ADD_TO_CHANNEL = "add_to_channel"
     BACK = "back"
     SEARCH_YOUTUBE = "search_youtube"
     SEARCH_SOUNDCLOUD = "search_soundcloud"
@@ -50,6 +52,8 @@ class ButtonCatalog:
         ButtonSpec(ButtonKey.SETTINGS_AUDIO, "menu"),
         ButtonSpec(ButtonKey.HELP, "menu"),
         ButtonSpec(ButtonKey.MINI_APP, "menu"),
+        ButtonSpec(ButtonKey.ADD_TO_GROUP, "menu"),
+        ButtonSpec(ButtonKey.ADD_TO_CHANNEL, "menu"),
         ButtonSpec(ButtonKey.BACK, "menu"),
         ButtonSpec(ButtonKey.SEARCH_YOUTUBE, "search"),
         ButtonSpec(ButtonKey.SEARCH_SOUNDCLOUD, "search"),

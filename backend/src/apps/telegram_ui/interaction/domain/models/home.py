@@ -16,3 +16,4 @@ class Home:
     appearance: BotAppearance = field(default_factory=BotAppearance)
     welcome_markdown: bool = False
     help_markdown: bool = False
+    bot_username: str | None = None
