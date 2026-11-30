@@ -7,6 +7,9 @@ from papilio.infra.db.tools.decorators import transactional
 from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 
+from src.apps.core.access.users.app.interfaces.repositories import (
+    IUserRepository,
+)
 from src.apps.core.access.users.app.validators.profile import protect_owner
 from src.apps.core.access.users.domain.dtos.crud import (
     UserBatchRead,
@@ -17,15 +20,12 @@ from src.apps.core.access.users.domain.dtos.crud import (
 from src.apps.core.access.users.domain.dtos.profile import UserProfileUpdate
 from src.apps.core.access.users.domain.models.access import UserAccess
 from src.apps.core.access.users.domain.models.db import UserModel
-from src.apps.core.access.users.infra.pg.repositories.crud import (
-    UserRepository,
-)
 
 
 class UserService(IDChecks[UserModel]):
     entity = "User"
 
-    def __init__(self, repo: UserRepository) -> None:
+    def __init__(self, repo: IUserRepository) -> None:
         """Bind the current request's user repository.
 
         Args:

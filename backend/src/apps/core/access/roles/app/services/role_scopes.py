@@ -7,21 +7,21 @@ from papilio.infra.db.tools.decorators import transactional
 from papilio.schemas.results import PagedType
 from papilio.tools.checks import Checks
 
+from src.apps.core.access.roles.app.interfaces.repositories import (
+    IRoleScopeRepository,
+)
 from src.apps.core.access.roles.domain.dtos.role_scopes import (
     RoleScopeCreate,
     RoleScopeList,
     RoleScopeUpdate,
 )
 from src.apps.core.access.roles.domain.models.db import RoleScopeModel
-from src.apps.core.access.roles.infra.pg.repositories.role_scopes import (
-    RoleScopeRepository,
-)
 
 
 class RoleScopeService(Checks[RoleScopeModel]):
     entity = "RoleScope"
 
-    def __init__(self, repo: RoleScopeRepository) -> None:
+    def __init__(self, repo: IRoleScopeRepository) -> None:
         """Bind the current request's assignment repository.
 
         Args:

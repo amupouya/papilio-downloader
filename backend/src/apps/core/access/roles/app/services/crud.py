@@ -7,6 +7,9 @@ from papilio.infra.db.tools.decorators import transactional
 from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 
+from src.apps.core.access.roles.app.interfaces.repositories import (
+    IRoleRepository,
+)
 from src.apps.core.access.roles.domain.dtos.crud import (
     RoleBatchRead,
     RoleCreate,
@@ -14,15 +17,12 @@ from src.apps.core.access.roles.domain.dtos.crud import (
     RoleUpdate,
 )
 from src.apps.core.access.roles.domain.models.db import RoleModel
-from src.apps.core.access.roles.infra.pg.repositories.crud import (
-    RoleRepository,
-)
 
 
 class RoleService(IDChecks[RoleModel]):
     entity = "Role"
 
-    def __init__(self, repo: RoleRepository) -> None:
+    def __init__(self, repo: IRoleRepository) -> None:
         """Bind this request's role repository.
 
         Args:

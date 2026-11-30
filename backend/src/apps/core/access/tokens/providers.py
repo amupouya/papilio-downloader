@@ -6,6 +6,9 @@ from papilio.core.config import JWTConfig, Settings
 from src.apps.core.access.tokens.app.interfaces.refresh import (
     IRefreshUseService,
 )
+from src.apps.core.access.tokens.app.interfaces.repositories import (
+    IRefreshUseRepository,
+)
 from src.apps.core.access.tokens.app.interfaces.services import ITokenService
 from src.apps.core.access.tokens.app.services.refresh import RefreshUseService
 from src.apps.core.access.tokens.app.services.tokens import TokenService
@@ -26,7 +29,11 @@ class TokensProvider(Provider):
 
     codec = provide(JWTCodec, scope=Scope.APP)
     tokens = provide(TokenService, provides=ITokenService, scope=Scope.APP)
-    refresh_repo = provide(RefreshUseRepository, scope=Scope.REQUEST)
+    refresh_repo = provide(
+        RefreshUseRepository,
+        provides=IRefreshUseRepository,
+        scope=Scope.REQUEST,
+    )
     refresh_use = provide(
         RefreshUseService, provides=IRefreshUseService, scope=Scope.REQUEST
     )

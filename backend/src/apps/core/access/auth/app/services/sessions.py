@@ -6,6 +6,9 @@ from uuid import UUID
 from papilio.infra.db.tools.decorators import transactional
 from papilio.schemas.results import PagedType
 
+from src.apps.core.access.auth.app.interfaces.repositories import (
+    ISessionRepository,
+)
 from src.apps.core.access.auth.app.validators.identity import (
     session_unavailable,
 )
@@ -13,13 +16,10 @@ from src.apps.core.access.auth.domain.dtos.sessions import SessionList
 from src.apps.core.access.auth.domain.models.db import SessionModel
 from src.apps.core.access.auth.domain.models.identity import AdminIdentity
 from src.apps.core.access.auth.domain.models.session import SessionResult
-from src.apps.core.access.auth.infra.pg.repositories.sessions import (
-    SessionRepository,
-)
 
 
 class SessionService:
-    def __init__(self, repo: SessionRepository) -> None:
+    def __init__(self, repo: ISessionRepository) -> None:
         """Bind the session repository on the native request UoW.
 
         Args:

@@ -3,18 +3,18 @@
 from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 
+from src.apps.core.access.roles.app.interfaces.repositories import IRoleReader
 from src.apps.core.access.roles.domain.dtos.crud import RoleBatchRead, RoleList
 from src.apps.core.access.roles.domain.models.details import (
     RoleAccess,
     RoleDetailsResult,
 )
-from src.apps.core.access.roles.infra.pg.repositories.reader import RoleReader
 
 
 class RoleReaderService(IDChecks[RoleDetailsResult]):
     entity = "Role"
 
-    def __init__(self, reader: RoleReader) -> None:
+    def __init__(self, reader: IRoleReader) -> None:
         """Bind the request's reader without owning sessions or clients.
 
         Args:

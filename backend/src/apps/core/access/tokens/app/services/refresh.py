@@ -4,18 +4,18 @@ from datetime import UTC, datetime
 
 from papilio.infra.db.tools.decorators import transactional
 
+from src.apps.core.access.tokens.app.interfaces.repositories import (
+    IRefreshUseRepository,
+)
 from src.apps.core.access.tokens.app.validators.refresh import (
     validate_refresh_consumption,
 )
 from src.apps.core.access.tokens.domain.models.db import RefreshUseModel
 from src.apps.core.access.tokens.domain.models.tokens import VerifiedToken
-from src.apps.core.access.tokens.infra.pg.repositories.refresh import (
-    RefreshUseRepository,
-)
 
 
 class RefreshUseService:
-    def __init__(self, repo: RefreshUseRepository) -> None:
+    def __init__(self, repo: IRefreshUseRepository) -> None:
         """Bind the request's refresh-consumption repository.
 
         Args:

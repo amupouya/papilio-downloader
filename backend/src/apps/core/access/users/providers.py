@@ -2,6 +2,9 @@
 
 from dishka import Provider, Scope, provide
 
+from src.apps.core.access.users.app.interfaces.repositories import (
+    IUserRepository,
+)
 from src.apps.core.access.users.app.interfaces.services import (
     IUserProfileService,
     IUserService,
@@ -31,7 +34,7 @@ from src.apps.core.access.users.infra.pg.repositories.crud import (
 class UserProvider(Provider):
     scope = Scope.REQUEST
 
-    repository = provide(UserRepository)
+    repository = provide(UserRepository, provides=IUserRepository)
     owner = provide(OwnerSetupService)
     service = provide(UserService, provides=IUserService)
     profile = provide(UserProfileService, provides=IUserProfileService)
