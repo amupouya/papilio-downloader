@@ -1,5 +1,3 @@
-from typing import cast
-
 from papilio.infra.db.tools.conflicts import handle_conflicts
 from papilio.infra.db.tools.decorators import transactional
 from papilio_tasks.apps.outbox import OutboxWriter
@@ -40,6 +38,10 @@ class WebhookChangeService:
         self.credentials = credentials
         self.outbox = outbox
 
+    @staticmethod
+    def _event(record: TelegramWebhookChangeModel) -> WebhookChangeRequested:
+        return WebhookChangeRequested.model_construct(id=record.id)
+
     @transactional
     @handle_conflicts(
         entity="TelegramWebhookChange",
@@ -48,9 +50,7 @@ class WebhookChangeService:
     )
     @outbox.publish(
         webhook_change_requested,
-        select=lambda record: WebhookChangeRequested.model_construct(
-            id=cast(TelegramWebhookChangeModel, record).id
-        ),
+        select=_event,
     )
     async def submit(
         self, bot_id: int, target: WebhookTarget | None
