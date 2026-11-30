@@ -6,6 +6,7 @@ from anyio.abc import ByteReceiveStream
 from papilio.infra.db.transaction import active_transaction
 
 from src.apps.core.storage.configs.domain.enums.backends import StorageBackend
+from src.apps.core.storage.files.app.helpers.content import s3_content
 from src.apps.core.storage.files.app.interfaces.local import ILocalFileStorage
 from src.apps.core.storage.files.app.interfaces.progress import (
     IFileTransferObserver,
@@ -15,7 +16,6 @@ from src.apps.core.storage.files.app.interfaces.uploads import (
     IFileStager,
     IFileUploadExecution,
 )
-from src.apps.core.storage.files.app.mappers.uploads import UploadedContent
 from src.apps.core.storage.files.domain.dtos.uploads import FileUpload
 from src.apps.core.storage.files.domain.models.contents import FileContentModel
 from src.apps.core.storage.files.domain.results.staging import StagedFile
@@ -97,5 +97,5 @@ class FileUploadPipeline:
             if key is None:
                 result = None
             else:
-                result = UploadedContent.s3(staged, connection, key)
+                result = s3_content(staged, connection, key)
         return result

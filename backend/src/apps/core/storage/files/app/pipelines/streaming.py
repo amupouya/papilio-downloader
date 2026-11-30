@@ -1,6 +1,7 @@
 from anyio.abc import ByteReceiveStream
 from papilio.infra.db.transaction import active_transaction
 
+from src.apps.core.storage.files.app.helpers.content import s3_content
 from src.apps.core.storage.files.app.interfaces.multipart import IS3Multipart
 from src.apps.core.storage.files.app.interfaces.progress import (
     IFileTransferObserver,
@@ -9,7 +10,6 @@ from src.apps.core.storage.files.app.interfaces.uploads import (
     IFileUpload,
     IFileUploadExecution,
 )
-from src.apps.core.storage.files.app.mappers.uploads import UploadedContent
 from src.apps.core.storage.files.domain.dtos.uploads import FileUpload
 from src.apps.core.storage.files.domain.results.uploads import FileUploadResult
 
@@ -66,7 +66,7 @@ class StreamingFileUpload:
                 content = prepared.content
                 if not await self.execution.exists(content.fingerprint):
                     await prepared.complete()
-                    published = UploadedContent.s3(
+                    published = s3_content(
                         content, connection, content.storage_key
                     )
             result = await self.execution.complete(

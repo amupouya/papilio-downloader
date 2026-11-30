@@ -20,11 +20,9 @@ from src.apps.core.storage.providers.domain.dtos.configs import S3Config
 from src.apps.core.storage.providers.domain.dtos.records import (
     StorageProviderBatchRead,
 )
-from src.apps.core.storage.providers.routers.mappers.records import (
-    StorageProviderConfigMapper,
-)
 from src.apps.core.storage.providers.routers.schemas.configs import (
     StorageProviderConfigOutput,
+    config_output,
 )
 
 router = APIRouter(
@@ -53,9 +51,7 @@ async def get_config_batch(
         Missing parents/configurations omit; ordering is unspecified.
     """
     configurations = await service.get_by_provider_ids(query)
-    output = [
-        StorageProviderConfigMapper.to_output(row) for row in configurations
-    ]
+    output = [config_output(row) for row in configurations]
     return APIResponse[StorageProviderConfigOutput, None].from_data(output)
 
 
@@ -81,7 +77,7 @@ async def get_config(
         NotFoundException: The configuration record is absent.
     """
     configuration = await service.get_by_provider_id(id)
-    output = StorageProviderConfigMapper.to_output(configuration)
+    output = config_output(configuration)
     return APIResponse[StorageProviderConfigOutput, None].from_data(output)
 
 
@@ -108,5 +104,5 @@ async def put_config(
         NotFoundException: The parent or its configuration is absent.
     """
     configuration = await command.update(id, data)
-    output = StorageProviderConfigMapper.to_output(configuration)
+    output = config_output(configuration)
     return APIResponse[StorageProviderConfigOutput, None].from_data(output)
