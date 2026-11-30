@@ -14,6 +14,7 @@ class PinterestLinkParser:
     hosts = (
         "pinterest.com",
         "pin.it",
+        "api.pinterest.com",
         "pinterest.co.uk",
         "pinterest.ca",
         "pinterest.de",
@@ -46,10 +47,13 @@ class PinterestLinkParser:
     def parse(cls, address: LinkAddress) -> LinkTarget:
         channel = DownloadChannel.PINTEREST
         match address.host, address.parts:
-            case "pin.it", [code]:
+            case ("pin.it", [code]) | (
+                "api.pinterest.com",
+                ["url_shortener", code, "redirect"],
+            ):
                 operation = Op.SHORT_LINK
                 key = LinkIdentity.require(code, cls._CODE)
-            case "pin.it", _:
+            case (("pin.it" | "api.pinterest.com"), _):
                 raise LinkError("unsupported_pinterest_link")
             case _, (["pin", code] | ["pin", code, "sent"]):
                 operation, key = Op.PIN, LinkIdentity.require(code, cls._CODE)

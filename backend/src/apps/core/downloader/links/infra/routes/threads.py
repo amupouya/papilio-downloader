@@ -13,20 +13,27 @@ class ThreadsLinkParser:
 
     @classmethod
     def parse(cls, address: LinkAddress) -> LinkTarget:
-        """Keep the post code across long, short, and embed links."""
+        """Classify a Threads post or an opaque share code."""
+        operation = LinkOperation.POST
         match address.parts:
-            case [owner, "post", code] | [owner, "post", code, "embed"] if (
-                owner.startswith("@")
-            ):
+            case [owner, "post", code] | [
+                owner,
+                "post",
+                code,
+                "embed" | "media",
+            ] if owner.startswith("@"):
                 LinkIdentity.require(owner, r"@[A-Za-z0-9._]{1,30}")
             case ["t", code] | ["t", code, "embed"]:
                 pass
+            case ["share", code]:
+                operation = LinkOperation.REDIRECT
             case _:
                 raise LinkError("unsupported_threads_link")
         identity = LinkIdentity.require(code, r"[A-Za-z0-9_-]{1,32}")
+        path = "share" if operation is LinkOperation.REDIRECT else "t"
         return LinkTarget(
             DownloadChannel.THREADS,
-            LinkOperation.POST,
-            f"https://www.threads.com/t/{identity}",
+            operation,
+            f"https://www.threads.com/{path}/{identity}",
             identity,
         )

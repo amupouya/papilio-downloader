@@ -25,6 +25,7 @@ class URLParser:
         if spotify := SpotifyLinkParser.uri_parts(value):
             value = f"https://open.spotify.com/{spotify[0]}/{spotify[1]}"
         elif "://" not in value:
+            value = value.removeprefix("//")
             host = value.partition("/")[0].lower().removeprefix("www.")
             if host in self.hosts:
                 value = f"https://{value}"
@@ -59,13 +60,17 @@ class URLParser:
 class TextLinkParser:
     _MAX_TEXT = 64 * 1024
     _MAX_LINKS = 100
-    _LINK_CHAR = r'[^\s<>"«»،؛\u200e\u200f]'
+    _LINK_CHAR = (
+        r'[^\s<>"«»“”‘’〈〉【】،؛؟'
+        r"\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]"
+    )
 
     def __init__(self, hosts: frozenset[str]) -> None:
+        self.hosts = hosts
         domains = "|".join(re.escape(host) for host in sorted(hosts))
         self.pattern = re.compile(
             rf"(?<![\w@./])(?:https?://{self._LINK_CHAR}+"
-            rf"|(?:www\.)?(?:{domains})/{self._LINK_CHAR}*"
+            rf"|(?://)?(?:www\.)?(?:{domains})/{self._LINK_CHAR}*"
             rf"|{SpotifyLinkParser.URI_PATTERN}(?!\w))",
             re.IGNORECASE,
         )
@@ -77,6 +82,9 @@ class TextLinkParser:
             if index >= self._MAX_LINKS:
                 raise LinkError("too_many_links")
             value = match[0]
+            authority = value.split("://", 1)[-1].lstrip("/").partition("/")[0]
+            if authority.lower().removeprefix("www.") in self.hosts:
+                value = value.rstrip(".,;!")
             for opening, closing in (("(", ")"), ("[", "]"), ("{", "}")):
                 while value.endswith(closing) and (
                     value.count(closing) > value.count(opening)

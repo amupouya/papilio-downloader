@@ -52,7 +52,9 @@ class LinkRouter:
     _ROUTES: dict[str, Callable[[LinkAddress], LinkTarget]] = {
         host: parser.parse for parser in _PARSERS for host in parser.hosts
     }
-    _SHORTENERS = frozenset({"t.co", "bit.ly", "tinyurl.com"})
+    _SHORTENERS = frozenset(
+        {"t.co", "bit.ly", "tinyurl.com", "is.gd", "v.gd", "ow.ly", "buff.ly"}
+    )
     hosts = frozenset(_ROUTES) | _SHORTENERS
 
     @classmethod

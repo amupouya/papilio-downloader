@@ -38,19 +38,26 @@ class LinkInspectionService:
     async def resolve_final(self, url: str) -> LinkTarget:
         """Classify one input and follow it only if it is an opaque link."""
         current = self.resolve(url)
-        channel = current.channel
+        channel = None
         seen: set[str] = set()
         for _ in range(self.routing.opaque_redirects):
             if current.operation is not LinkOperation.REDIRECT:
                 break
-            if current.url in seen:
+            if current.channel is not DownloadChannel.PH:
+                channel = current.channel
+            request_url = current.url.partition("#")[0]
+            if request_url in seen:
                 raise LinkError("short_link_cycle")
-            seen.add(current.url)
+            seen.add(request_url)
             location = await self.redirects.location(current.url)
             current = self.resolve(location)
             if (
-                channel is not DownloadChannel.PH
+                channel is not None
                 and current.channel is not channel
+                and (
+                    current.channel is not DownloadChannel.PH
+                    or current.operation is not LinkOperation.REDIRECT
+                )
             ):
                 raise LinkError("unexpected_short_link_destination")
         if current.operation is LinkOperation.REDIRECT:

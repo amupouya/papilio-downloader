@@ -22,6 +22,7 @@ class LinkIdentity:
 
     @staticmethod
     def parameter(address: LinkAddress, name: str) -> str | None:
-        """Read a query parameter only when it occurs exactly once."""
-        values = [value for key, value in address.query if name == key]
+        """Read one query value, including names from copied HTML snippets."""
+        keys = {name, f"amp;{name}"}
+        values = [value for key, value in address.query if key in keys]
         return values[0] if len(values) == 1 else None

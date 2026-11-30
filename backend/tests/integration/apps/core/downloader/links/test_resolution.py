@@ -48,8 +48,11 @@ async def test_link_resolution_publishes_only_the_resolved_target(
 
     class RedirectFixture:
         async def location(self, url: str) -> str:
-            assert url == "https://t.co/post"
-            return "https://www.instagram.com/p/DfkkknjD6vm/"
+            return {
+                "https://t.co/post": "https://www.instagram.com/share/Published",
+                "https://www.instagram.com/share/Published": "https://bit.ly/post",
+                "https://bit.ly/post": "https://www.instagram.com/p/DfkkknjD6vm/",
+            }[url]
 
     class RedirectFixtureProvider(Provider):
         redirects = provide(

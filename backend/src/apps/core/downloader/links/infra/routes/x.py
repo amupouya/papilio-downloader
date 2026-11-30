@@ -14,7 +14,11 @@ class XLinkParser:
     hosts = (
         "x.com",
         "twitter.com",
+        "m.twitter.com",
         "mobile.twitter.com",
+        "m.x.com",
+        "mobile.x.com",
+        "platform.twitter.com",
         "fxtwitter.com",
         "vxtwitter.com",
         "fixupx.com",
@@ -24,17 +28,20 @@ class XLinkParser:
     @classmethod
     def parse(cls, address: LinkAddress) -> LinkTarget:
         channel = DownloadChannel.X
-        match address.parts:
-            case ["i", "spaces", space]:
+        match address.host, address.parts:
+            case "platform.twitter.com", ["embed", "Tweet.html"]:
+                post_id = LinkIdentity.parameter(address, "id")
+                key = LinkIdentity.require(post_id, r"[0-9]{1,24}")
+                operation = Op.POST
+            case "platform.twitter.com", _:
+                raise LinkError("unsupported_x_link")
+            case _, ["i", "spaces", space]:
                 key = LinkIdentity.require(space, r"[A-Za-z0-9]{13}")
                 operation = Op.SPACE
-            case [_, ("status" | "statuses"), code, *tail] | [
-                "i",
-                "web",
-                "status",
-                code,
-                *tail,
-            ]:
+            case _, (
+                [_, ("status" | "statuses"), code, *tail]
+                | ["i", "web", "status", code, *tail]
+            ):
                 if tail and (
                     len(tail) != 2 or tail[0] not in {"photo", "video"}
                 ):

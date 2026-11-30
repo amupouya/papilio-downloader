@@ -31,6 +31,8 @@ class TikTokLinkParser:
                 key = LinkIdentity.require(code, r"[A-Za-z0-9_]{1,48}")
             case (("vm.tiktok.com" | "vt.tiktok.com"), _):
                 raise LinkError("unsupported_tiktok_link")
+            case _, [] if LinkIdentity.parameter(address, "_r") is not None:
+                raise LinkError("short_link_unavailable")
             case _, ["t", code]:
                 operation = Op.REDIRECT
                 key = LinkIdentity.require(code, r"[A-Za-z0-9_]{1,48}")
@@ -59,6 +61,7 @@ class TikTokLinkParser:
                 ["share", "video", code]
                 | ["player", "v1", code]
                 | ["embed", "v2", code]
+                | ["embed", "video", code]
                 | ["embed", code]
             ):
                 operation = Op.VIDEO_SHARE

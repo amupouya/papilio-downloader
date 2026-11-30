@@ -19,6 +19,7 @@ class YouTubeLinkParser:
         "music.youtube.com",
         "youtu.be",
         "youtube-nocookie.com",
+        "youtube.googleapis.com",
         "gaming.youtube.com",
     )
 
@@ -50,24 +51,24 @@ class YouTubeLinkParser:
                     LinkIdentity.require(playlist, cls._LIST),
                     Op.PLAYLIST,
                 )
-            case _, ["watch"] if playlist is not None:
-                key, operation = (
-                    LinkIdentity.require(playlist, cls._LIST),
-                    Op.PLAYLIST,
-                )
-                if video := LinkIdentity.parameter(address, "v"):
-                    seed = LinkIdentity.require(video, cls._ID)
+            case _, [] | [
+                "watch" | "watch_popup" | "watch.php" | "watch_popup.php"
+            ]:
+                video = LinkIdentity.parameter(address, "v")
+                if playlist is not None:
+                    key = LinkIdentity.require(playlist, cls._LIST)
+                    operation = Op.PLAYLIST
+                    if video is not None:
+                        seed = LinkIdentity.require(video, cls._ID)
+                else:
+                    key = LinkIdentity.require(video, cls._ID)
+                    operation = Op.VIDEO
             case "music.youtube.com", ["browse", code] if code.startswith(
                 ("VL", "MPRE")
             ):
                 identity = code[2:] if code.startswith("VL") else code
                 key = LinkIdentity.require(identity, cls._LIST)
                 operation = Op.PLAYLIST
-            case _, ["watch"]:
-                key = LinkIdentity.require(
-                    LinkIdentity.parameter(address, "v"), cls._ID
-                )
-                operation = Op.VIDEO
             case _, ["attribution_link"]:
                 try:
                     nested = urlsplit(
@@ -94,7 +95,7 @@ class YouTubeLinkParser:
                         LinkIdentity.require(video, cls._ID),
                         Op.VIDEO,
                     )
-            case _, [("embed" | "v" | "live" | "shorts"), code] if (
+            case _, [("embed" | "e" | "v" | "live" | "shorts"), code] if (
                 playlist is not None
             ):
                 seed = LinkIdentity.require(code, cls._ID)
@@ -104,7 +105,7 @@ class YouTubeLinkParser:
                 )
             case _, ["shorts", code]:
                 key, operation = LinkIdentity.require(code, cls._ID), Op.SHORTS
-            case _, [("embed" | "v" | "live"), code]:
+            case _, [("embed" | "e" | "v" | "live"), code]:
                 key, operation = LinkIdentity.require(code, cls._ID), Op.VIDEO
             case _, ["results"]:
                 key = LinkIdentity.search_query(

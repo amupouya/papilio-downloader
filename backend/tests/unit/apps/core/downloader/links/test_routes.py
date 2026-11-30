@@ -47,12 +47,166 @@ def links() -> LinkInspectionService:
 
 
 @pytest.mark.parametrize(
+    ("url", "channel", "operation", "identity"),
+    [
+        ("//youtu.be/jNQXAC9IVRw", Channel.YOUTUBE, Op.VIDEO, "jNQXAC9IVRw"),
+        (
+            "https://youtube.com/watch_popup?v=jNQXAC9IVRw",
+            Channel.YOUTUBE,
+            Op.VIDEO,
+            "jNQXAC9IVRw",
+        ),
+        (
+            "https://youtube.googleapis.com/e/jNQXAC9IVRw",
+            Channel.YOUTUBE,
+            Op.VIDEO,
+            "jNQXAC9IVRw",
+        ),
+        (
+            "https://www.youtube.com/?v=jNQXAC9IVRw",
+            Channel.YOUTUBE,
+            Op.VIDEO,
+            "jNQXAC9IVRw",
+        ),
+        (
+            "https://www.tiktok.com/embed/video/6718335390845095173",
+            Channel.TIKTOK,
+            Op.VIDEO_SHARE,
+            "6718335390845095173",
+        ),
+        (
+            "https://api.pinterest.com/url_shortener/2bUVPWy/redirect/",
+            Channel.PINTEREST,
+            Op.SHORT_LINK,
+            "2bUVPWy",
+        ),
+        (
+            "https://mobile.x.com/NASA/status/2041557036274475228",
+            Channel.X,
+            Op.POST,
+            "2041557036274475228",
+        ),
+        (
+            "https://platform.twitter.com/embed/Tweet.html?id=2041557036274475228",
+            Channel.X,
+            Op.POST,
+            "2041557036274475228",
+        ),
+    ],
+)
+def test_provider_link_aliases(
+    links: LinkInspectionService,
+    url: str,
+    channel: Channel,
+    operation: Op,
+    identity: str,
+) -> None:
+    target = links.resolve(url)
+    assert (target.channel, target.operation, target.identity) == (
+        channel,
+        operation,
+        identity,
+    )
+    assert links.resolve(target.url) == target
+
+
+def test_scan_recognizes_copied_and_wrapped_links(
+    links: LinkInspectionService,
+) -> None:
+    text = (
+        "«//youtu.be/jNQXAC9IVRw»، سپس \u2068youtu.be/evDhdIVfzXY\u2069. "
+        "https://example.org/file?sig=a%2Fb+Z!"
+    )
+    first, second, signed = links.scan(text)
+    assert first.offset == text.index("//")
+    assert first.target and first.target.identity == "jNQXAC9IVRw"
+    assert second.target and second.target.identity == "evDhdIVfzXY"
+    assert (
+        signed.target
+        and signed.target.url == "https://example.org/file?sig=a%2Fb+Z!"
+    )
+
+
+def test_scan_trims_english_sentence_punctuation(
+    links: LinkInspectionService,
+) -> None:
+    first, second = links.scan(
+        "See youtu.be/jNQXAC9IVRw. Next (bit.ly/abc), thanks."
+    )
+    assert first.target and first.target.identity == "jNQXAC9IVRw"
+    assert second.target and second.target.identity == "abc"
+
+
+async def test_provider_short_link_can_cross_neutral_shortener() -> None:
+    source = "https://spotify.link/example1"
+    intermediate = "https://t.co/music"
+    destination = "https://open.spotify.com/track/6qYkmqFsXbj8CQjAdbYz07"
+    redirects = RedirectFixture(
+        {source: intermediate, intermediate: destination}
+    )
+    target = await _queries(redirects).resolve_final(source)
+    assert target.channel is Channel.SPOTIFY
+    assert target.operation is Op.TRACK
+    assert redirects.calls == [source, intermediate]
+
+
+async def test_neutral_link_keeps_provider_once_encountered() -> None:
+    start = "https://t.co/start"
+    source = "https://spotify.link/example1"
+    destination = "https://bit.ly/other"
+    redirects = RedirectFixture(
+        {
+            start: source,
+            source: destination,
+            destination: "https://youtu.be/jNQXAC9IVRw",
+        }
+    )
+    with pytest.raises(LinkError, match="unexpected_short_link_destination"):
+        await _queries(redirects).resolve_final(start)
+    assert redirects.calls == [start, source, destination]
+
+
+@pytest.mark.parametrize("host", ["is.gd", "v.gd", "ow.ly", "buff.ly"])
+def test_generic_short_hosts_are_recognized_in_messages(
+    links: LinkInspectionService, host: str
+) -> None:
+    (match,) = links.scan(f"Shared: {host}/OpenCode")
+    assert match.target and match.target.channel is Channel.PH
+    assert match.target.operation is Op.REDIRECT
+    assert match.target.identity == "OpenCode"
+
+
+async def test_threads_share_uses_the_redirected_post_code() -> None:
+    share = "https://www.threads.com/share/_srJIVx6G"
+    post = "https://www.threads.com/@hunterreesepena/post/Dbrbb0Ujh2w"
+    redirects = RedirectFixture({share: post})
+    service = _queries(redirects)
+    opaque = service.resolve("threads.net/share/_srJIVx6G/")
+    assert opaque.operation is Op.REDIRECT
+    result = await service.resolve_final(opaque.url)
+    assert result.channel is Channel.THREADS
+    assert result.operation is Op.POST
+    assert result.identity == "Dbrbb0Ujh2w"
+    assert redirects.calls == [share]
+
+
+def test_copied_html_embed_attributes_keep_query_parameters(
+    links: LinkInspectionService,
+) -> None:
+    (match,) = links.scan(
+        '<iframe src="https://youtube.com/watch_popup?feature=share&amp;v=jNQXAC9IVRw">'
+    )
+    assert match.target and match.target.identity == "jNQXAC9IVRw"
+
+
+@pytest.mark.parametrize(
     "url",
     [
         "https://www.threads.com/@alvinfoo/post/DJULD4lpPsY?xmt=tracking",
         "https://threads.net/@alvinfoo/post/DJULD4lpPsY/",
         "threads.com/t/DJULD4lpPsY",
         "https://www.threads.com/t/DJULD4lpPsY/embed",
+        "https://www.threads.com/@alvinfoo/post/DJULD4lpPsY/media",
     ],
 )
 def test_threads_post_variants_use_one_canonical_target(
@@ -189,6 +343,13 @@ async def test_tiktok_short_link_cannot_fall_back_to_generic_source() -> None:
     share = "https://vm.tiktok.com/sample123/"
     redirects = RedirectFixture({share: "https://example.com/media.mp4"})
     with pytest.raises(LinkError, match="unexpected_short_link_destination"):
+        await _queries(redirects).resolve_final(share)
+
+
+async def test_tiktok_short_link_to_homepage_is_unavailable() -> None:
+    share = "https://vm.tiktok.com/sample123/"
+    redirects = RedirectFixture({share: "https://www.tiktok.com/?_r=1"})
+    with pytest.raises(LinkError, match="short_link_unavailable"):
         await _queries(redirects).resolve_final(share)
 
 
@@ -499,6 +660,14 @@ async def test_redirect_cycle_and_source_mismatch_are_distinct() -> None:
         await links.resolve_final(a)
     with pytest.raises(LinkError, match="unexpected_short_link_destination"):
         await links.resolve_final(source)
+
+
+async def test_fragment_only_redirect_is_a_cycle() -> None:
+    source = "https://t.co/a"
+    redirect = RedirectFixture({source: f"{source}#other"})
+    with pytest.raises(LinkError, match="short_link_cycle"):
+        await _queries(redirect).resolve_final(source)
+    assert redirect.calls == [source]
 
 
 async def test_stops_before_following_more_than_configured_hops() -> None:
