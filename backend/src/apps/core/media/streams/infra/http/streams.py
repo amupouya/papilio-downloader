@@ -21,6 +21,7 @@ from src.shared.infra.http.client import PublicHTTPClient
 from src.shared.infra.http.errors import HTTPFailure, PublicHTTPError
 from src.shared.infra.http.media import HTML_TYPES
 from src.shared.infra.http.streams import body_chunks
+from src.shared.media.errors import MediaSourceError
 
 _MAX_MANIFEST_BYTES = 1024 * 1024
 
@@ -43,28 +44,31 @@ class ManifestTransfer:
             Parsed tracks or variants in source order.
         Raises:
             ManifestError: Invalid or unsupported manifest.
-            PublicHTTPError: Invalid public destination, response, or body.
+            MediaSourceError: Invalid public destination, response, or body.
         """
-        async with self.http.open(
-            url, follow_redirects=True, user_agent=user_agent
-        ) as response:
-            if response.status != 200:
-                raise PublicHTTPError(
-                    HTTPFailure.HTTP_ERROR, status=response.status
-                )
-            origin = response.url
-            data = b"".join(
-                [
-                    chunk
-                    async for chunk in body_chunks(
-                        response, max_bytes=_MAX_MANIFEST_BYTES
+        try:
+            async with self.http.open(
+                url, follow_redirects=True, user_agent=user_agent
+            ) as response:
+                if response.status != 200:
+                    raise PublicHTTPError(
+                        HTTPFailure.HTTP_ERROR, status=response.status
                     )
-                ]
-            )
-        if kind is ManifestFormat.HLS:
-            result = HLSManifestReader.read(data, origin, self.http.urls)
-        else:
-            result = self.dash.read(data, origin)
+                origin = response.url
+                data = b"".join(
+                    [
+                        chunk
+                        async for chunk in body_chunks(
+                            response, max_bytes=_MAX_MANIFEST_BYTES
+                        )
+                    ]
+                )
+            if kind is ManifestFormat.HLS:
+                result = HLSManifestReader.read(data, origin, self.http.urls)
+            else:
+                result = self.dash.read(data, origin)
+        except PublicHTTPError as error:
+            raise MediaSourceError(error.code.value) from None
         return result
 
     @asynccontextmanager
@@ -85,7 +89,7 @@ class ManifestTransfer:
             A bounded iterator covering all segments, in source order.
         Raises:
             ManifestError: Empty track, invalid segment, or incomplete range.
-            PublicHTTPError: The public transfer failed or exceeded the limit.
+            MediaSourceError: The transfer failed or exceeded the limit.
             ValueError: The byte limit is nonpositive.
         """
         if max_bytes < 1:
@@ -130,6 +134,8 @@ class ManifestTransfer:
                         remaining -= received
         except TimeoutError:
             raise ManifestError("stream_timeout") from None
+        except PublicHTTPError as error:
+            raise MediaSourceError(error.code.value) from None
 
     @staticmethod
     def _check_segment(

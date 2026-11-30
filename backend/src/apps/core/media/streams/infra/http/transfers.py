@@ -5,6 +5,7 @@ from papilio.core.config import StorageConfig
 
 from src.shared.enums.media import MediaKind
 from src.shared.infra.http.client import PublicHTTPClient
+from src.shared.infra.http.errors import PublicHTTPError
 from src.shared.infra.http.streams import body_chunks
 from src.shared.media.errors import MediaSourceError
 from src.shared.media.results import MediaAsset, MediaBody
@@ -39,30 +40,39 @@ class MediaTransfer:
                 asset.url, follow_redirects=True, user_agent=asset.user_agent
             )
         )
-        async with source as response:
-            if response.status != 200:
-                raise MediaSourceError(f"media_http_{response.status}")
-            if (
-                response.content_type != "application/octet-stream"
-                and not response.content_type.startswith(_PREFIXES[asset.kind])
-            ):
-                raise MediaSourceError("unexpected_media_type")
-            size = response.content_length
-            expected = asset.size_bytes
-            if expected is not None and size not in {None, expected}:
-                raise MediaSourceError("incomplete_media")
-            chunks = body_chunks(response, max_bytes=limit)
-            if size is None and expected is not None:
-                chunks = self._complete(chunks, expected)
-            yield MediaBody(expected or size, chunks)
+        try:
+            async with source as response:
+                if response.status != 200:
+                    raise MediaSourceError(f"media_http_{response.status}")
+                if (
+                    response.content_type != "application/octet-stream"
+                    and not response.content_type.startswith(
+                        _PREFIXES[asset.kind]
+                    )
+                ):
+                    raise MediaSourceError("unexpected_media_type")
+                size = response.content_length
+                expected = asset.size_bytes
+                if expected is not None and size not in {None, expected}:
+                    raise MediaSourceError("incomplete_media")
+                chunks = self._chunks(
+                    body_chunks(response, max_bytes=limit),
+                    expected=expected if size is None else None,
+                )
+                yield MediaBody(expected or size, chunks)
+        except PublicHTTPError as error:
+            raise MediaSourceError(error.code.value) from None
 
     @staticmethod
-    async def _complete(
-        body: AsyncGenerator[bytes], expected: int
+    async def _chunks(
+        body: AsyncGenerator[bytes], *, expected: int | None
     ) -> AsyncGenerator[bytes]:
         received = 0
-        async for chunk in body:
-            received += len(chunk)
-            yield chunk
-        if received != expected:
+        try:
+            async for chunk in body:
+                received += len(chunk)
+                yield chunk
+        except PublicHTTPError as error:
+            raise MediaSourceError(error.code.value) from None
+        if expected is not None and received != expected:
             raise MediaSourceError("incomplete_media")

@@ -13,7 +13,6 @@ from src.apps.core.media.streams.app.interfaces.manifests import (
 from src.apps.core.media.streams.domain.errors import ManifestError
 from src.apps.core.media.streams.domain.selection import MediaSelection
 from src.shared.enums.manifests import ManifestFormat
-from src.shared.infra.http.errors import PublicHTTPError
 from src.shared.media.errors import MediaSourceError
 from src.shared.media.results import MediaAsset, MediaBody
 
@@ -103,5 +102,3 @@ class MediaStreams:
                     )
         except ManifestError as error:
             raise MediaSourceError(str(error)) from None
-        except PublicHTTPError as error:
-            raise MediaSourceError(error.code.value) from None
