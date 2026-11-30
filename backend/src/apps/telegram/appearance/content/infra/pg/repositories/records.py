@@ -8,12 +8,19 @@ from src.apps.telegram.appearance.content.domain.models.records import (
     TelegramContentModel,
 )
 from src.apps.telegram.appearance.content.infra.pg.tables import (
+    TelegramContentPresetTable,
     TelegramContentTable,
 )
 
 
 class TelegramContentRepository(PGPersistenceRepository[TelegramContentModel]):
     table = TelegramContentTable
+
+    async def find_welcome(self) -> dict[str, str] | None:
+        table = TelegramContentPresetTable
+        stmt = select(col(table.texts)).where(col(table.key) == "welcome")
+        result = await self.uow.execute(stmt)
+        return result.scalar_one_or_none()
 
     async def find_current(self, bot_id: int) -> TelegramContentModel | None:
         """Read the saved content, or None if it is absent."""

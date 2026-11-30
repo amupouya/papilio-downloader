@@ -15,6 +15,7 @@ class TelegramBotModel(PersistenceEntity):
     telegram_id: int = BigIntField(unique=True)
     name: str = TextField()
     username: str | None = TextField(default=None, nullable=True)
+    inline_queries: bool = BoolField(default=False, server_default="false")
     owner_telegram_id: int | None = BigIntField(default=None, nullable=True)
     owner_premium: bool | None = BoolField(default=None, nullable=True)
     connected: bool | None = BoolField(default=None, nullable=True)

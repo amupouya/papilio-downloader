@@ -56,11 +56,12 @@ dev = [
 include-package-data = false
 
 [tool.setuptools.packages.find]
-include = ["src", "src.*"]
+include = ["src", "src.*", "scripts", "scripts.seed", "scripts.seed.*"]
 namespaces = false
 
 [tool.setuptools.package-data]
 "src.apps.core.storage.files.infra.native" = ["*.pyi"]
+"scripts.seed.telegram" = ["data/*.json"]
 
 [tool.setuptools.data-files]
 "share/papilio-downloader" = ["alembic.ini", "config.yml.sample"]

@@ -1,5 +1,4 @@
-from papilio.infra.db.tools.decorators import transactional
-from papilio.tools.checks import Checks
+from papilio.infra.db.transaction import active_transaction, transaction
 
 from src.apps.telegram.appearance.content.app.interfaces.images import (
     ITelegramImages,
@@ -17,43 +16,22 @@ from src.apps.telegram.connections.bots.app.interfaces.accounts import (
     ITelegramBots,
 )
 
+from ..interfaces.cache import ITelegramContentCache
 
-class TelegramContent(Checks[TelegramContentModel]):
-    entity = "TelegramContent"
 
+class TelegramContent:
     def __init__(
         self,
         records: ITelegramContentRecords,
         bots: ITelegramBots,
         images: ITelegramImages,
+        cache: ITelegramContentCache,
     ) -> None:
         self.records = records
         self.bots = bots
         self.images = images
+        self.cache = cache
 
-    async def find_current(self, bot_id: int) -> TelegramContentModel | None:
-        """Read optional design settings for the selected bot.
-
-        Args:
-            bot_id: Registered bot's local identity.
-        Returns:
-            Saved record, or None if the bot uses defaults.
-        """
-        result = await self.records.find_current(bot_id)
-        return result
-
-    async def current(self, bot_id: int) -> TelegramContentModel:
-        """Require the saved bot message content.
-
-        Returns:
-            The named texts and image references.
-        Raises:
-            NotFoundException: No content has been saved.
-        """
-        record = await self.find_current(bot_id)
-        return self._check_for_existence("bot_id", bot_id, record)
-
-    @transactional
     async def save(
         self, bot_id: int, data: TelegramContentWrite
     ) -> TelegramContentModel:
@@ -64,13 +42,18 @@ class TelegramContent(Checks[TelegramContentModel]):
         Returns:
             The committed content record.
         """
-        await self.bots.get(bot_id)
-        images = {key: str(url) for key, url in data.images.items()}
-        await self.images.check_paths(bot_id, list(images.values()))
-        record = TelegramContentModel(
-            bot_id=bot_id,
-            texts=data.texts,
-            images=images,
-        )
-        saved = await self.records.save(record)
+        owns_transaction = active_transaction() is None
+        async with transaction():
+            await self.bots.get(bot_id)
+            images = {key: str(url) for key, url in data.images.items()}
+            await self.images.check_paths(bot_id, list(images.values()))
+            saved = await self.records.save(
+                TelegramContentModel(
+                    bot_id=bot_id,
+                    texts=data.texts,
+                    images=images,
+                )
+            )
+        if owns_transaction:
+            await self.cache.forget(bot_id)
         return saved

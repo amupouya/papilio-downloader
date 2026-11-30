@@ -37,6 +37,7 @@ class TelegramBotProbe:
         connected = None
         premium = None
         name, username = record.name, record.username
+        inline_queries = record.inline_queries
         try:
             access = TelegramBotAccess(
                 self.credentials.open(record.ciphertext),
@@ -52,6 +53,7 @@ class TelegramBotProbe:
             elif identity is not None and identity.id == record.telegram_id:
                 connected = True
                 name, username = identity.name, identity.username
+                inline_queries = identity.inline_queries
                 premium = await self.gateway.owner_premium(access)
         return TelegramBotObservation(
             record.id,
@@ -61,4 +63,5 @@ class TelegramBotProbe:
             premium,
             connected,
             datetime.now(UTC),
+            inline_queries=inline_queries,
         )

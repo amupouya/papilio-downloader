@@ -53,6 +53,7 @@ class BotRegistrationCompletion:
                         telegram_id=identity.id,
                         name=identity.name,
                         username=identity.username,
+                        inline_queries=identity.inline_queries,
                         owner_telegram_id=attempt.owner_telegram_id,
                         owner_premium=premium,
                         connected=True,

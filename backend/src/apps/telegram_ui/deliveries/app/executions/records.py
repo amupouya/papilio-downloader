@@ -22,7 +22,7 @@ from src.apps.telegram.appearance.buttons.domain.results.appearance import (
     TelegramButtonAppearance,
 )
 from src.apps.telegram.appearance.content.app.interfaces.records import (
-    ITelegramContent,
+    ITelegramContentQuery,
 )
 from src.apps.telegram.appearance.settings.app.interfaces.records import (
     ITelegramSettings,
@@ -82,7 +82,7 @@ class TelegramDeliveryExecution:
         jobs: IDownloadJobStatus = Inject(),
         profiles: IUserProfiles = Inject(),
         bots: ITelegramBots = Inject(),
-        content: ITelegramContent = Inject(),
+        content: ITelegramContentQuery = Inject(),
         settings: ITelegramSettings = Inject(),
         buttons: ITelegramButtons = Inject(),
     ) -> DeliveryPreparation | None:

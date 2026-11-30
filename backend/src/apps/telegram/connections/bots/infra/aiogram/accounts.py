@@ -48,7 +48,10 @@ class TelegramAccountGateway:
             )
             if result.is_bot:
                 identity = TelegramBotIdentity(
-                    result.id, result.first_name, result.username
+                    result.id,
+                    result.first_name,
+                    result.username,
+                    inline_queries=result.supports_inline_queries is True,
                 )
                 check = TelegramBotIdentityCheck(identity, None)
         return check

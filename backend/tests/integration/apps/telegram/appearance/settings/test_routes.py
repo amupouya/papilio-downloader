@@ -1,20 +1,43 @@
 from collections.abc import Awaitable, Callable
+from os import environ
 
 import pytest
 from fastapi import FastAPI
 from httpx import AsyncClient
+from papilio.core.config import RedisConfig
 
+from scripts.seed.registry import registered_seeds
+from scripts.seed.run import run_seeds
+from src.apps.telegram.appearance.content.app.interfaces.cache import (
+    ITelegramContentCache,
+)
 from src.apps.telegram_ui.interaction.app.interfaces.views import ITelegramHome
 from src.apps.telegram_ui.interaction.tg.presentation import Menu
+from src.bootstrap.api import create_api_app
+from src.settings.config import DownloaderSettings
 
-from ...conftest import complete_registration
+from ...conftest import BotPeer, complete_registration
 
 pytestmark = pytest.mark.integration
+
+
+@pytest.fixture
+def app(pg: DownloaderSettings, bot_peer: BotPeer) -> FastAPI:
+    if redis := environ.get("PAPILIO_TEST_REDIS_URL"):
+        pg.redis = RedisConfig(
+            url=redis,
+            max_connections=4,
+            socket_timeout=3,
+            socket_connect_timeout=3,
+            health_check_interval=0,
+        )
+    return create_api_app(pg, providers=(bot_peer.provider(),))
 
 
 async def test_admin_replaces_saved_bot_appearance(
     app: FastAPI,
     client: AsyncClient,
+    pg: DownloaderSettings,
     authorize_admin: Callable[
         [FastAPI, AsyncClient, str, bool], Awaitable[dict[str, str]]
     ],
@@ -34,6 +57,17 @@ async def test_admin_replaces_saved_bot_appearance(
     path = f"/admin/telegram/bots/{bot_id}/settings"
     content_path = f"/admin/telegram/bots/{bot_id}/content"
     assert (await client.get(path, headers=headers)).status_code == 404
+    assert (await client.get(content_path, headers=headers)).status_code == 404
+    assert pg.db is not None
+    assert await run_seeds(pg.db, registered_seeds()) == {
+        "telegram.welcome": 1
+    }
+    seeded = await client.get(content_path, headers=headers)
+    assert seeded.status_code == 200
+    assert "| قابلیت |" in seeded.json()["data"]["texts"]["welcome_markdown"]
+    cache = await app.state.dishka_container.get(ITelegramContentCache)
+    if pg.redis is not None:
+        assert await cache.find(bot_id) is not None
 
     payload = {
         "name": "Papilio Downloader",
@@ -80,6 +114,23 @@ async def test_admin_replaces_saved_bot_appearance(
     saved = await client.put(content_path, json=content, headers=headers)
     assert saved.status_code == 200
     assert saved.json()["data"] == content
+    assert await cache.find(bot_id) is None
+    assert await run_seeds(pg.db, registered_seeds()) == {
+        "telegram.welcome": 0
+    }
+    repeated = await client.post(
+        "/admin/telegram/bots",
+        headers=headers,
+        json={"token": "123456701:test-token"},
+    )
+    assert repeated.status_code == 202
+    assert (
+        await complete_registration(app, repeated.json()["data"]["id"])
+        == bot_id
+    )
+    assert (await client.get(content_path, headers=headers)).json()[
+        "data"
+    ] == content
     async with app.state.dishka_container() as scope:
         home = await scope.get(ITelegramHome)
         view = await home.read(bot_id)
@@ -94,4 +145,6 @@ async def test_admin_replaces_saved_bot_appearance(
     assert other.status_code == 202
     other_id = await complete_registration(app, other.json()["data"]["id"])
     separate = f"/admin/telegram/bots/{other_id}/content"
-    assert (await client.get(separate, headers=headers)).status_code == 404
+    assert (await client.get(separate, headers=headers)).json()[
+        "data"
+    ] == seeded.json()["data"]

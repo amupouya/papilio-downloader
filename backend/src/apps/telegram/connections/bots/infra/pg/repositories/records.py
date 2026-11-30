@@ -40,6 +40,7 @@ class TelegramBotRepository(PGPersistenceRepository[TelegramBotModel]):
             update_columns=[
                 cols.name,
                 cols.username,
+                cols.inline_queries,
                 cols.owner_telegram_id,
                 cols.owner_premium,
                 cols.connected,
@@ -75,6 +76,7 @@ class TelegramBotRepository(PGPersistenceRepository[TelegramBotModel]):
                     "ciphertext": item.ciphertext,
                     "name": item.name,
                     "username": item.username,
+                    "inline_queries": item.inline_queries,
                     "owner_premium": item.owner_premium,
                     "connected": item.connected,
                     "checked_at": item.checked_at,
@@ -86,6 +88,7 @@ class TelegramBotRepository(PGPersistenceRepository[TelegramBotModel]):
             update_columns=[
                 cols.name,
                 cols.username,
+                cols.inline_queries,
                 cols.owner_premium,
                 cols.connected,
                 cols.checked_at,

@@ -13,6 +13,7 @@ class TelegramBotIdentity:
     id: int
     name: str
     username: str | None
+    inline_queries: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,3 +37,4 @@ class TelegramBotObservation:
     owner_premium: bool | None
     connected: bool | None
     checked_at: datetime
+    inline_queries: bool

@@ -1,6 +1,6 @@
 from papilio.infra.db.dialects.postgresql import JSONBField
 from papilio.infra.db.schema.entity import PersistenceEntity
-from papilio.infra.db.schema.fields import ForeignKeyField
+from papilio.infra.db.schema.fields import ForeignKeyField, TextField
 from papilio.infra.db.schema.postgresql import PermutedBigIntField
 
 
@@ -11,3 +11,9 @@ class TelegramContentModel(PersistenceEntity):
     )
     texts: dict[str, str] = JSONBField()
     images: dict[str, str] = JSONBField()
+
+
+class TelegramContentPresetModel(PersistenceEntity):
+    id: int = PermutedBigIntField(primary_key=True)
+    key: str = TextField(unique=True)
+    texts: dict[str, str] = JSONBField()

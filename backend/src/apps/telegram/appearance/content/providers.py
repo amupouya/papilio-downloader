@@ -13,6 +13,7 @@ from src.apps.telegram.appearance.content.app.interfaces.photos import (
 )
 from src.apps.telegram.appearance.content.app.interfaces.records import (
     ITelegramContent,
+    ITelegramContentQuery,
     ITelegramContentRecords,
 )
 from src.apps.telegram.appearance.content.app.services.images import (
@@ -29,9 +30,12 @@ from src.apps.telegram.appearance.content.infra.pg.repositories.images import (
     TelegramImageRepository,
 )
 
+from .app.interfaces.cache import ITelegramContentCache
+from .app.queries.records import TelegramContentQuery
 from .infra.pg.repositories.records import (
     TelegramContentRepository,
 )
+from .infra.redis.repositories.records import TelegramContentCache
 
 
 class TelegramContentProvider(Provider):
@@ -41,6 +45,10 @@ class TelegramContentProvider(Provider):
         TelegramContentRepository, provides=ITelegramContentRecords
     )
     content = provide(TelegramContent, provides=ITelegramContent)
+    query = provide(TelegramContentQuery, provides=ITelegramContentQuery)
+    cache = provide(
+        TelegramContentCache, provides=ITelegramContentCache, scope=Scope.APP
+    )
     image_records = provide(
         TelegramImageRepository, provides=ITelegramImageRecords
     )
