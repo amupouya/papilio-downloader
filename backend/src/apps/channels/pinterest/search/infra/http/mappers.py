@@ -65,19 +65,16 @@ class PinterestPageMapper:
                 continue
             image = cls.image(pin.thumbnail)
             link = cls.link(pin, pin.id, image)
-            title = next(
-                (
-                    value.strip()
-                    for value in (
-                        pin.title,
-                        pin.grid_title,
-                        pin.description,
-                        pin.seo_alt_text,
-                    )
-                    if value and value.strip()
-                ),
-                None,
-            )
+            title = None
+            for value in (
+                pin.title,
+                pin.grid_title,
+                pin.description,
+                pin.seo_alt_text,
+            ):
+                if value and (label := value.strip()):
+                    title = label
+                    break
             if link is None or title is None:
                 continue
             items.append(

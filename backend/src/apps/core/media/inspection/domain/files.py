@@ -61,12 +61,10 @@ class MediaDescriptors:
             if mime_type == "application/octet-stream"
             else (mime_type, None)
         )
-        result = next(
-            (
-                kind
-                for kind, prefix in cls._prefix.items()
-                if mime and mime.startswith(prefix)
-            ),
-            None,
-        )
+        result = None
+        if mime:
+            for kind, prefix in cls._prefix.items():
+                if mime.startswith(prefix):
+                    result = kind
+                    break
         return result

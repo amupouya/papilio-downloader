@@ -19,17 +19,18 @@ class MediaInspection:
 
     @property
     def video(self) -> MediaTrack | None:
-        return next(
-            (
-                track
-                for track in self.tracks
-                if track.kind == "video" and not track.attached_picture
-            ),
-            None,
-        )
+        selected = None
+        for track in self.tracks:
+            if track.kind == "video" and not track.attached_picture:
+                selected = track
+                break
+        return selected
 
     @property
     def audio(self) -> MediaTrack | None:
-        return next(
-            (track for track in self.tracks if track.kind == "audio"), None
-        )
+        selected = None
+        for track in self.tracks:
+            if track.kind == "audio":
+                selected = track
+                break
+        return selected

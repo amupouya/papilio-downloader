@@ -140,14 +140,11 @@ class TikTokPlayback:
                 address = variant.address
                 if min(address.width, address.height) > max_height:
                     continue
-                url = next(
-                    (
-                        item
-                        for item in address.urls
-                        if self._is_playback_url(item)
-                    ),
-                    None,
-                )
+                url = None
+                for candidate in address.urls:
+                    if self._is_playback_url(candidate):
+                        url = candidate
+                        break
                 if url is not None:
                     result = video.model_copy(
                         update={

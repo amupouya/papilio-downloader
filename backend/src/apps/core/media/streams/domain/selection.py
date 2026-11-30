@@ -95,17 +95,16 @@ class MediaSelection:
                     fits,
                     key=lambda item: (item.resolution or 0, item.bandwidth),
                 )
+        result = variant.url
         if kind is MediaKind.AUDIO:
-            result = next(
-                (item.url for item in variant.audio if item.url is not None),
-                variant.url,
-            )
-        else:
-            if variant.audio and all(
-                item.url is not None for item in variant.audio
-            ):
-                raise MediaSourceError("separate_audio_requires_merge")
-            result = variant.url
+            for item in variant.audio:
+                if item.url is not None:
+                    result = item.url
+                    break
+        elif variant.audio and all(
+            item.url is not None for item in variant.audio
+        ):
+            raise MediaSourceError("separate_audio_requires_merge")
         return result, variant.resolution if kind is MediaKind.VIDEO else None
 
     @staticmethod
