@@ -46,7 +46,6 @@ from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.bootstrap.api import create_api_app
 from src.bootstrap.events import create_events_app
-from src.bootstrap.relay import create_relay_app
 from src.settings.config import DownloaderSettings, NatsConfig
 from src.shared.enums.media import MediaKind
 from src.shared.media.results import MediaAsset, MediaBody
@@ -115,7 +114,6 @@ async def test_progress_is_visible_before_source_eof(
                 return NatsFileHandoff(source_broker)
 
         api = create_api_app(pg)
-        relay = create_relay_app(pg)
         worker = create_events_app(pg, providers=(Fixtures(),))
         async with api.router.lifespan_context(api):
             container = api.state.dishka_container
@@ -135,7 +133,6 @@ async def test_progress_is_visible_before_source_eof(
                         url="https://www.instagram.com/p/abc123/",
                     )
                 )
-            await relay.start()
             try:
                 await worker.start()
                 async with timeout(8):
@@ -182,4 +179,3 @@ async def test_progress_is_visible_before_source_eof(
             finally:
                 release_source.set()
                 await worker.stop()
-                await relay.stop()

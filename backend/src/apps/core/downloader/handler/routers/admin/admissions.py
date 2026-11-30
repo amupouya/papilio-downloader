@@ -36,7 +36,7 @@ async def post_job(
     data: DownloadRequest,
     handler: FromDishka[IDownloadJobAdmission],
 ) -> APIResponse[DownloadAcceptedOutput, None]:
-    """Accept one job durably without waiting for the broker."""
+    """Commit one job and pass it to the broker without waiting for an ACK."""
     try:
         download_id = await handler.submit(data)
     except (LinkError, DownloadRouteError) as error:

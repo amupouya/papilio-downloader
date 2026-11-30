@@ -24,7 +24,7 @@ from src.apps.core.downloader.download.domain.results.files import (
     DownloadStored,
 )
 from src.apps.core.downloader.handler.app.interfaces.jobs import (
-    IDownloadJobAdmission,
+    IDownloadJobRegistration,
     IDownloadJobRunner,
     IDownloadJobStatus,
 )
@@ -114,9 +114,9 @@ async def test_records_final_results_once_and_queries_utc_buckets(
                 telegram_user_id=8_000_000_000_431, first_name="Stats"
             )
         )
-        admissions = await scope.get(IDownloadJobAdmission)
+        admissions = await scope.get(IDownloadJobRegistration)
         jobs = [
-            await admissions.submit(
+            await admissions.register(
                 DownloadRequest(profile_id=user.id, url=url)
             )
             for url in (

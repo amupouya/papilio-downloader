@@ -84,6 +84,26 @@ class DownloadJobRepository(PGPersistenceRepository[DownloadJobModel]):
         result = await self.uow.execute(select(eligible.exists()))
         return result.scalar_one()
 
+    async def mark_unqueued(self, ids: Sequence[int]) -> None:
+        """Fail refused publications without overwriting a worker's claim.
+
+        Args:
+            ids: Job IDs the local publisher could not hand off.
+        """
+        stmt = (
+            update(self.table)
+            .where(
+                col(self.table.id).in_(ids),
+                col(self.table.status) == DownloadStatus.READY,
+            )
+            .values(
+                status=DownloadStatus.FAILED,
+                failure="download_queue_unavailable",
+                updated_at=func.now(),
+            )
+        )
+        await self.uow.execute(stmt)
+
     async def claim(self, download_id: int) -> ClaimedDownload | None:
         """Claim a ready job and return its immutable inputs."""
         stmt = (

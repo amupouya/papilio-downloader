@@ -39,6 +39,16 @@ class IDownloadJobAdmission(Protocol):
         self, profile_id: int, download_id: int
     ) -> bool: ...
 
+    async def dispatch(self, ids: tuple[int, ...]) -> None: ...
+
+
+class IDownloadJobRegistration(Protocol):
+    async def register(self, request: DownloadRequest) -> int: ...
+
+    async def register_text(
+        self, request: DownloadTextRequest
+    ) -> tuple[DownloadSubmission, ...]: ...
+
 
 class IDownloadJobStatus(Protocol):
     async def list_owned(
@@ -89,6 +99,8 @@ class IDownloadJobRecords(Protocol):
     async def is_owned_ready(
         self, profile_id: int, download_id: int
     ) -> bool: ...
+
+    async def mark_unqueued(self, ids: Sequence[int]) -> None: ...
 
     async def cancel_ready(
         self, profile_id: int, download_id: int

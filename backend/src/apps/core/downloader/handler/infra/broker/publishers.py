@@ -8,5 +8,6 @@ download_ready = publisher(
     subject=BrokerConfig.ready_subject,
     stream=BrokerConfig.stream,
     name=BrokerConfig.ready_subject,
+    # Drain download intents written by releases that used the relay.
     outbox_key=BrokerConfig.ready_subject,
 )

@@ -25,6 +25,7 @@ class DeliveryAccepted:
     id: int
     accepted: int
     rejected: int
+    new_jobs: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

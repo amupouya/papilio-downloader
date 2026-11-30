@@ -1,5 +1,7 @@
 """Compose separate native NATS producer and download worker roles."""
 
+from copy import deepcopy
+
 from dishka import Provider
 from faststream.nats import NatsBroker as NativeNatsBroker
 from papilio.core.bootstrap import Bootstrapper
@@ -11,14 +13,35 @@ from papilio_tasks.infra.faststream.brokers.backends.nats import NatsBroker
 from src.apps.core.downloader.download.infra.broker.transfers import (
     upload_ready,
 )
+from src.apps.core.downloader.handler.infra.broker.config import (
+    BrokerConfig as DownloadBrokerConfig,
+)
+from src.apps.core.downloader.handler.infra.broker.queue import (
+    direct_download_ready,
+)
 from src.bootstrap.providers.infrastructure import infrastructure_providers
 from src.settings.config import DownloaderSettings
+
+
+def create_download_producer(
+    broker: NativeNatsBroker,
+) -> Application:
+    """Bind the no-ACK sender and declare the stream that captures it."""
+    broker.publisher(
+        subject=DownloadBrokerConfig.ready_subject,
+        stream=deepcopy(DownloadBrokerConfig.stream),
+    )
+    producer = create_app(
+        registrar=JetRegistrar(NatsBroker(broker)),
+        publishers=(direct_download_ready,),
+    )
+    return producer
 
 
 def create_events_producer(settings: DownloaderSettings) -> Application:
     """Compose the native producer for forwarding stored events."""
     return create_app(
-        registrar=JetRegistrar(NatsBroker(_broker(settings))),
+        registrar=JetRegistrar(NatsBroker(create_nats_broker(settings))),
         publishers=settings.app.modules,
     )
 
@@ -30,7 +53,7 @@ def create_events_app(
     discovery = Bootstrapper(
         settings.app.modules, tables_path=settings.app.tables_path
     )
-    broker = _broker(settings)
+    broker = create_nats_broker(settings)
     return create_app(
         registrar=JetRegistrar(NatsBroker(broker)),
         publishers=(upload_ready,),
@@ -44,7 +67,8 @@ def create_events_app(
     )
 
 
-def _broker(settings: DownloaderSettings) -> NativeNatsBroker:
+def create_nats_broker(settings: DownloaderSettings) -> NativeNatsBroker:
+    """Construct a native NATS broker from application settings."""
     nats = settings.nats
     if nats is None:
         raise ValueError("Configure nats.servers to start the event worker")

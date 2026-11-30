@@ -69,7 +69,7 @@ storage:
 #   opaque_redirects: 5
 #   source_redirects: 5
 
-# Enable the links event producer with a JetStream-enabled NATS server.
+# Configure JetStream for direct download dispatch and background workers.
 # nats:
 #   servers: [nats://127.0.0.1:4222]
 #   connect_timeout: 2.0

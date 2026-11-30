@@ -1,6 +1,7 @@
 from papilio.infra.db.tools.decorators import transactional
 
 from src.apps.core.downloader.handler.app.interfaces.jobs import (
+    IDownloadJobAdmission,
     IDownloadJobStatus,
 )
 from src.apps.core.downloader.handler.domain.dtos.requests import (
@@ -31,11 +32,13 @@ class TelegramRequests:
         self,
         records: ITelegramDeliveryRecords,
         admission: TelegramAdmission,
+        downloads: IDownloadJobAdmission,
         jobs: IDownloadJobStatus,
         memberships: ITelegramMemberships,
     ) -> None:
         self.records = records
         self.admission = admission
+        self.downloads = downloads
         self.jobs = jobs
         self.memberships = memberships
 
@@ -54,6 +57,8 @@ class TelegramRequests:
             accepted = await self.admission.admit(
                 bot_id, profile.id, key, text, output_format=output_format
             )
+            if accepted is not None and accepted.new_jobs:
+                await self.downloads.dispatch(accepted.new_jobs)
             result = DeliverySubmission(admission=accepted)
         else:
             result = DeliverySubmission(membership=access)

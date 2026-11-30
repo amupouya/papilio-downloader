@@ -1,11 +1,14 @@
-from asyncio import gather
+from asyncio import gather, sleep, timeout
 from json import loads
+from os import environ
 
+import nats
 import pytest
 from dishka import Provider, Scope, provide
 from papilio.infra.db.connection import DBConnection
+from papilio.infra.db.transaction import transaction
 from papilio.infra.db.uow import PGUnitOfWork
-from sqlalchemy import delete, event, select
+from sqlalchemy import event, select
 from sqlmodel import col
 
 from src.apps.core.downloader.handler.app.interfaces.jobs import (
@@ -32,14 +35,22 @@ from src.apps.core.media.formats.domain.options import OutputFormat
 from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.bootstrap.api import create_api_app
-from src.bootstrap.outbox import pending
-from src.settings.config import DownloaderSettings
+from src.settings.config import DownloaderSettings, NatsConfig
 
 pytestmark = pytest.mark.integration
 
 
+@pytest.fixture
+def pg_nats(pg: DownloaderSettings) -> DownloaderSettings:
+    server = environ.get("PAPILIO_TEST_NATS_URL")
+    if not server:
+        pytest.skip("Requires isolated JetStream")
+    pg.nats = NatsConfig(servers=[server])
+    return pg
+
+
 async def test_admits_independent_links_and_exposes_only_owned_statuses(
-    pg: DownloaderSettings,
+    pg_nats: DownloaderSettings,
 ) -> None:
     original = "https://www.instagram.com/p/abc123/"
     invalid = "https://www.youtube.com/watch?v=invalid"
@@ -59,10 +70,12 @@ async def test_admits_independent_links_and_exposes_only_owned_statuses(
             Redirects, provides=ILinkRedirect, scope=Scope.APP, override=True
         )
 
-    app = create_api_app(pg, providers=(Fixtures(),))
+    assert pg_nats.nats is not None
+    app = create_api_app(pg_nats, providers=(Fixtures(),))
     async with (
         app.router.lifespan_context(app),
         app.state.dishka_container() as request,
+        await nats.connect(pg_nats.nats.servers) as peer,
     ):
         container = app.state.dishka_container
         async with container() as scope:
@@ -75,6 +88,9 @@ async def test_admits_independent_links_and_exposes_only_owned_statuses(
             )
             preferences = await scope.get(IFormatPreferences)
             await preferences.save(owner.id, OutputFormat.AUDIO)
+        jetstream = peer.jetstream()
+        stream = BrokerConfig.stream.name
+        before = (await jetstream.stream_info(stream)).state.last_seq
         handler = await request.get(IDownloadJobAdmission)
         statuses = await request.get(IDownloadJobStatus)
         jobs = await container.get(IDownloadJobExecution)
@@ -98,12 +114,10 @@ async def test_admits_independent_links_and_exposes_only_owned_statuses(
             result = await handler.submit_text(
                 DownloadTextRequest(profile_id=owner.id, text=text)
             )
-            assert len(statements) == 5
+            assert len(statements) == 3
             assert "FROM tbl_format_preferences" in statements[0]
             assert "FROM tbl_user_profiles" in statements[1]
             assert statements[2].startswith("INSERT INTO tbl_download_jobs")
-            assert statements[3].startswith("INSERT INTO event_outbox ")
-            assert statements[4].startswith("SELECT pg_notify")
             statements.clear()
             assert (
                 await handler.submit_text(
@@ -167,23 +181,18 @@ async def test_admits_independent_links_and_exposes_only_owned_statuses(
             event.remove(
                 database.engine.sync_engine, "before_cursor_execute", record
             )
-        async with database.engine.begin() as connection:
-            events = await connection.execute(
-                select(pending.c.id, pending.c.payload)
-                .where(pending.c.queue == BrokerConfig.ready_subject)
-                .order_by(pending.c.id)
-            )
-            owned_events = {
-                key: loads(payload)["event"]
-                for key, payload in events.tuples()
-                if loads(payload)["event"]["download_id"] in ids
-            }
-            assert list(owned_events.values()) == [
-                {"download_id": id} for id in ids
-            ]
-            await connection.execute(
-                delete(pending).where(pending.c.id.in_(list(owned_events)))
-            )
+        async with timeout(2):
+            while (await jetstream.stream_info(stream)).state.last_seq < (
+                before + len(ids)
+            ):
+                await sleep(0.01)
+        sent = [
+            loads((await jetstream.get_msg(stream, seq=seq)).data or b"{}")
+            for seq in range(before + 1, before + len(ids) + 1)
+        ]
+        assert {message["download_id"] for message in sent} == set(ids)
+        assert all(set(message) == {"download_id"} for message in sent)
+        await jetstream.purge_stream(stream, seq=before + len(ids) + 1)
 
         assert await handler.cancel_ready(owner.id, ids[0])
         assert await jobs.claim(ids[0]) is None
@@ -216,14 +225,16 @@ async def test_admits_independent_links_and_exposes_only_owned_statuses(
             assert claim.source_url == original
 
 
-async def test_rolls_back_the_job_when_outbox_insert_fails(
-    pg: DownloaderSettings,
+async def test_does_not_dispatch_inside_an_outer_transaction(
+    pg_nats: DownloaderSettings,
 ) -> None:
     source = "https://t.co/rollback"
-    app = create_api_app(pg)
+    assert pg_nats.nats is not None
+    app = create_api_app(pg_nats)
     async with (
         app.router.lifespan_context(app),
         app.state.dishka_container() as request,
+        await nats.connect(pg_nats.nats.servers) as peer,
     ):
         container = app.state.dishka_container
         async with container() as scope:
@@ -233,27 +244,16 @@ async def test_rolls_back_the_job_when_outbox_insert_fails(
             )
         handler = await request.get(IDownloadJobAdmission)
         database = await container.get(DBConnection[PGUnitOfWork])
-
-        def reject_insert(
-            _connection: object,
-            _cursor: object,
-            statement: str,
-            _parameters: object,
-            _context: object,
-            _executemany: bool,
-        ) -> None:
-            if statement.startswith("INSERT INTO event_outbox "):
-                raise RuntimeError("outbox test failure")
-
-        engine = database.engine.sync_engine
-        event.listen(engine, "before_cursor_execute", reject_insert)
-        try:
-            with pytest.raises(RuntimeError, match="outbox test failure"):
+        await request.get(PGUnitOfWork)
+        stream = BrokerConfig.stream.name
+        jetstream = peer.jetstream()
+        before = (await jetstream.stream_info(stream)).state.last_seq
+        with pytest.raises(RuntimeError, match="after commit"):
+            async with transaction():
                 await handler.submit(
                     DownloadRequest(profile_id=profile.id, url=source)
                 )
-        finally:
-            event.remove(engine, "before_cursor_execute", reject_insert)
+        assert (await jetstream.stream_info(stream)).state.last_seq == before
         async with database.engine.connect() as connection:
             found = await connection.execute(
                 select(col(DownloadJobTable.id)).where(
@@ -262,3 +262,26 @@ async def test_rolls_back_the_job_when_outbox_insert_fails(
                 )
             )
             assert found.scalar_one_or_none() is None
+
+
+async def test_unavailable_queue_does_not_leave_jobs_waiting(
+    pg: DownloaderSettings,
+) -> None:
+    app = create_api_app(pg)
+    async with (
+        app.router.lifespan_context(app),
+        app.state.dishka_container() as request,
+    ):
+        profiles = await request.get(IUserStart)
+        profile = await profiles.register(
+            BotUserStart(telegram_user_id=67532113, first_name="Owner")
+        )
+        handler = await request.get(IDownloadJobAdmission)
+        jobs = await request.get(IDownloadJobStatus)
+        id = await handler.submit(
+            DownloadRequest(profile_id=profile.id, url="https://t.co/offline")
+        )
+        job = await jobs.find_owned(profile.id, id)
+        assert job is not None
+        assert job.status is DownloadStatus.FAILED
+        assert job.failure == "download_queue_unavailable"

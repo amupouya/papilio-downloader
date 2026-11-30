@@ -1,6 +1,7 @@
 """Compose the HTTP application using Papilio's native lifecycle."""
 
-from collections.abc import Sequence
+from collections.abc import AsyncGenerator, Sequence
+from contextlib import asynccontextmanager
 
 from dishka import Provider
 from fastapi import APIRouter, FastAPI, Request
@@ -8,7 +9,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from papilio.api.application import create_app
 from papilio.api.responses.envelope import APIResponse
+from papilio_tasks.apps.lifecycle import Producers
 
+from src.bootstrap.events import create_download_producer, create_nats_broker
 from src.bootstrap.providers.infrastructure import infrastructure_providers
 from src.settings.config import DownloaderSettings
 
@@ -41,11 +44,27 @@ def create_api_app(
     Returns:
         The ASGI application with Papilio-owned dependency cleanup.
     """
+    broker = (
+        create_nats_broker(settings) if settings.nats is not None else None
+    )
+    producer = create_download_producer(broker) if broker is not None else None
+    producers = Producers(producer) if producer is not None else Producers()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
+        async with producers(app):
+            if producer is not None:
+                await producer.start()
+            yield
 
     app = create_app(
         settings,
-        providers=(*infrastructure_providers(settings), *providers),
+        providers=(
+            *infrastructure_providers(settings, broker=broker),
+            *providers,
+        ),
         routers=routers,
+        lifespan=lifespan,
         middleware=[],
         exception_handlers={RequestValidationError: _validation_error},
         docs_url=None,

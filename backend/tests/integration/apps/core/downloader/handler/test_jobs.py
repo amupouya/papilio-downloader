@@ -41,7 +41,6 @@ from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.bootstrap.api import create_api_app
 from src.bootstrap.events import create_events_app
-from src.bootstrap.relay import create_relay_app
 from src.settings.config import DownloaderSettings, NatsConfig
 from src.shared.enums.media import MediaKind
 from src.shared.media.results import MediaAsset, MediaBody
@@ -139,9 +138,7 @@ async def test_jetstream_stores_one_owned_job_even_on_duplicate_delivery(
             assert await current.find_owned(other.id, download_id) is None
             assert not await handler.enqueue_ready(other.id, download_id)
             assert await handler.enqueue_ready(owner.id, download_id)
-        relay = create_relay_app(pg)
         worker = create_events_app(pg, providers=(FixtureProviders(),))
-        await relay.start()
         try:
             async with timeout(8):
                 while True:
@@ -190,4 +187,3 @@ async def test_jetstream_stores_one_owned_job_even_on_duplicate_delivery(
                     assert original == payload(seen[item["position"] - 1])
         finally:
             await worker.stop()
-            await relay.stop()

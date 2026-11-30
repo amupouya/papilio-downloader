@@ -4,6 +4,7 @@ from nats.js.api import RetentionPolicy
 
 class BrokerConfig:
     ready_subject = "downloader.jobs.ready.v1"
+    publish_timeout = 0.25
     durable = "download-storage"
     stream = JStream(
         "PAPILIO_DOWNLOAD_JOBS",

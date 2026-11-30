@@ -1,6 +1,7 @@
 from asyncio import gather
 from hmac import digest
 from json import dumps
+from os import environ
 from time import time
 from urllib.parse import urlencode
 
@@ -51,7 +52,7 @@ from src.apps.telegram_ui.interaction.domain.search import (
     SearchSource,
 )
 from src.bootstrap.api import create_api_app
-from src.settings.config import DownloaderSettings
+from src.settings.config import DownloaderSettings, NatsConfig
 
 from ...telegram.conftest import prepare_bot
 
@@ -172,6 +173,10 @@ async def test_mini_app_uses_bot_bound_identity_and_shared_admission(
             Search, provides=ITelegramSearch, scope=Scope.APP, override=True
         )
 
+    server = environ.get("PAPILIO_TEST_NATS_URL")
+    if not server:
+        pytest.skip("Requires isolated JetStream")
+    pg.nats = NatsConfig(servers=[server])
     app = create_api_app(pg, providers=(Fixtures(),))
     async with (
         app.router.lifespan_context(app),

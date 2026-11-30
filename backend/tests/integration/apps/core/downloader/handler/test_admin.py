@@ -23,7 +23,6 @@ from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.bootstrap.api import create_api_app
 from src.bootstrap.events import create_events_app
-from src.bootstrap.relay import create_relay_app
 from src.settings.config import DownloaderSettings, NatsConfig
 
 pytestmark = [pytest.mark.integration, pytest.mark.api]
@@ -38,7 +37,7 @@ async def test_admin_admission_defers_short_links_and_reports_queue_status(
         pytest.skip(
             "Set PAPILIO_TEST_NATS_URL to an isolated JetStream server"
         )
-    pg.nats = NatsConfig(servers=["nats://127.0.0.1:1"], connect_timeout=0.05)
+    pg.nats = NatsConfig(servers=[server])
 
     short = "https://t.co/expired"
     calls: list[str] = []
@@ -201,10 +200,7 @@ async def test_admin_admission_defers_short_links_and_reports_queue_status(
         assert cancelled.status_code == 204
         replay = await client.post(queue, headers=headers, params=params)
         assert replay.status_code == 409
-    pg.nats = NatsConfig(servers=[server])
-    relay = create_relay_app(pg)
     worker = create_events_app(pg, providers=(Fixtures(),))
-    await relay.start()
     try:
         await worker.start()
         async with timeout(6):
@@ -222,7 +218,6 @@ async def test_admin_admission_defers_short_links_and_reports_queue_status(
         assert calls == [short]
     finally:
         await worker.stop()
-        await relay.stop()
 
 
 async def _verify_companion_routes(
