@@ -31,14 +31,14 @@
 在 Linux amd64 服务器上通过 SSH 运行指定版本的安装程序。它会校验发布包、执行数据库迁移并启动所有服务。在受支持的 Linux 发行版上，如果缺少 Docker，安装程序可以安装 Docker Engine 和 Compose。
 
 ```bash
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.1.0/papilio-downloader-1.1.0-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f"; else sudo bash "$f"; fi)
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.2.0/papilio-downloader-1.2.0-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f"; else sudo bash "$f"; fi)
 ```
 
 <details>
 <summary>无需交互确认的安装</summary>
 
 ```bash
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.1.0/papilio-downloader-1.1.0-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f" --yes; else sudo bash "$f" --yes; fi)
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.2.0/papilio-downloader-1.2.0-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f" --yes; else sudo bash "$f" --yes; fi)
 ```
 
 </details>
@@ -66,6 +66,7 @@ Webhook 设置中填写 HTTPS 站点地址。小程序入口链接可在对应�
 | --- | --- |
 | **YouTube** | 视频、Shorts、播放列表、音频和搜索。 |
 | **Instagram** | 照片、视频、按原顺序下载多图帖子、Reels、快拍和精选。 |
+| **Threads** | 公开帖子的照片、视频和按原顺序排列的轮播内容。 |
 | **X 和 Pinterest** | X 帖子和 Spaces 回放，Pinterest 图钉和搜索。 |
 | **SoundCloud、Spotify 和 Radio Javan** | 音频和受支持的合集，支持 SoundCloud 搜索和为 Spotify 曲目匹配完整录音。 |
 | **TikTok 和公开媒体** | TikTok 帖子、直链文件、公开页面以及受支持的 HLS/DASH 流。 |
@@ -79,7 +80,7 @@ Webhook 设置中填写 HTTPS 站点地址。小程序入口链接可在对应�
 ## 开发
 
 参阅[后端指南](backend/README.md#development)和[管理面板指南](frontend/admin/README.md)。
-在仓库根目录运行 `bash scripts/ci/package.sh 1.1.0` 可构建完整安装包。
+在仓库根目录运行 `bash scripts/ci/package.sh 1.2.0` 可构建完整安装包。
 
 <a name="releases"></a>
 

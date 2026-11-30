@@ -31,14 +31,14 @@
 On a Linux amd64 server, run the versioned installer over SSH. It verifies the release archive, applies migrations and starts the complete stack. On supported Linux hosts, it can install Docker Engine and Compose when missing.
 
 ```bash
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.1.0/papilio-downloader-1.1.0-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f"; else sudo bash "$f"; fi)
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.2.0/papilio-downloader-1.2.0-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f"; else sudo bash "$f"; fi)
 ```
 
 <details>
 <summary>Install without prompts</summary>
 
 ```bash
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.1.0/papilio-downloader-1.1.0-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f" --yes; else sudo bash "$f" --yes; fi)
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.2.0/papilio-downloader-1.2.0-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f" --yes; else sudo bash "$f" --yes; fi)
 ```
 
 </details>
@@ -80,10 +80,11 @@ for the full offline archive, manual Compose, native installation and upgrades.
 | --- | --- |
 | **YouTube** | Videos, Shorts, playlists, audio and search. |
 | **Instagram** | Photos, videos, ordered carousels, Reels, stories and highlights. |
+| **Threads** | Photos, videos and ordered carousels from public posts. |
 | **X and Pinterest** | X posts and recorded Spaces, Pinterest pins and search. |
 | **SoundCloud, Spotify and Radio Javan** | Audio and supported collections, with SoundCloud search and catalogue-to-audio matching for Spotify. |
 | **TikTok and public media** | TikTok posts, direct files, public pages and supported HLS/DASH streams. |
-| **Telegram** | Multi-bot setup, per-bot appearance, search, quality preferences, progress, membership gates and confirmed delivery reports. |
+| **Telegram** | Multi-bot setup, per-bot appearance, search, quality preferences, progress, membership gates, group and channel downloads, and confirmed delivery reports. |
 | **Telegram Mini App** | Three dark-first mobile layouts, home-screen installation, per-bot branding, format inspection and download progress. |
 
 Downloads run through PostgreSQL, a transactional outbox and NATS JetStream.
@@ -105,7 +106,7 @@ pnpm --dir frontend/miniapp dev
 ```
 
 Both frontends accept `PAPILIO_API_ORIGIN`. Build the complete install bundle
-from the repository root with `bash scripts/ci/package.sh 1.1.0`.
+from the repository root with `bash scripts/ci/package.sh 1.2.0`.
 
 <a name="releases"></a>
 

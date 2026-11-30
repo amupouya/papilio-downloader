@@ -31,14 +31,14 @@
 روی سرور لینوکس amd64 این فرمان را از طریق SSH اجرا کن. نصاب بسته را بررسی می‌کند، مایگریشن‌ها را اجرا می‌کند و سرویس‌ها را بالا می‌آورد. روی توزیع‌های پشتیبانی‌شده، در صورت نبود Docker، خود Docker Engine و Compose را نصب می‌کند.
 
 ```bash
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.1.0/papilio-downloader-1.1.0-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f"; else sudo bash "$f"; fi)
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.2.0/papilio-downloader-1.2.0-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f"; else sudo bash "$f"; fi)
 ```
 
 <details>
 <summary>نصب بدون پرسش</summary>
 
 ```bash
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.1.0/papilio-downloader-1.1.0-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f" --yes; else sudo bash "$f" --yes; fi)
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.2.0/papilio-downloader-1.2.0-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f" --yes; else sudo bash "$f" --yes; fi)
 ```
 
 </details>
@@ -68,6 +68,7 @@ HTTPS به پراکسی روی همین پورت وصل کن. در بخش بات
 | --- | --- |
 | **YouTube** | ویدیو، شورت، پلی‌لیست، صدا و جست‌وجو. |
 | **Instagram** | عکس، ویدیو، پست اسلایدی به‌ترتیب، ریلز، استوری و هایلایت. |
+| **Threads** | عکس، ویدیو و پست‌های اسلایدی به‌ترتیب، از پست‌های عمومی. |
 | **X و Pinterest** | پست و اسپیس ضبط‌شدهٔ X و پین‌ها و جست‌وجوی Pinterest. |
 | **SoundCloud، Spotify و Radio Javan** | صوت و مجموعه‌های قابل پشتیبانی، جست‌وجوی SoundCloud و پیدا کردن فایل صوت متناظر با قطعهٔ Spotify. |
 | **TikTok و رسانهٔ عمومی** | پست‌های TikTok، فایل مستقیم، صفحه‌های عمومی و پخش HLS/DASH پشتیبانی‌شده. |
@@ -84,7 +85,7 @@ HTTPS به پراکسی روی همین پورت وصل کن. در بخش بات
 
 برای اجرای محلی و تست‌ها، [راهنمای بک‌اند](backend/README.md#development) و
 [راهنمای پنل](frontend/admin/README.md) را ببین. بستهٔ کامل از ریشهٔ
-مخزن با `bash scripts/ci/package.sh 1.1.0` ساخته می‌شود.
+مخزن با `bash scripts/ci/package.sh 1.2.0` ساخته می‌شود.
 
 <a name="releases"></a>
 

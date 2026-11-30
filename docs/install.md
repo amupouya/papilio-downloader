@@ -35,7 +35,7 @@ again, and records the last run in `install.log`.
 Place the versioned installer, full archive and archive checksum together.
 
 ```bash
-version=1.1.0
+version=1.2.0
 bundle="papilio-downloader-$version-linux-amd64"
 sha256sum -c "$bundle-install.sh.sha256"
 sudo bash "$bundle-install.sh" --archive "$bundle.tar.gz" --yes
@@ -48,7 +48,7 @@ Hub. Choose the full archive and load its images when it cannot. Run the
 following in a new location for the installation.
 
 ```bash
-version=1.1.0
+version=1.2.0
 bundle="papilio-downloader-$version-linux-amd64-compose.tar.gz"
 # For offline Compose, use:
 # bundle="papilio-downloader-$version-linux-amd64.tar.gz"
@@ -111,6 +111,13 @@ If the revision changed or cannot be verified, the installer stops the
 application. Repair the new deployment or restore the backup before
 restarting. The installer never automatically downgrades PostgreSQL data
 or Alembic migrations.
+
+After upgrading to 1.2.0, submit the webhook settings again for each existing
+bot so Telegram sends group membership changes and channel posts. Users can
+add the bot to their groups and channels from its `/start` menu. To handle
+ordinary messages containing links in a group, the bot must be a group admin
+or have privacy mode disabled in BotFather. Telegram requires re-adding the
+bot to the group after disabling privacy mode.
 
 Extract the new full archive into a clean directory for a native upgrade.
 Stop the old processes and back up PostgreSQL. Move or point the new setup
