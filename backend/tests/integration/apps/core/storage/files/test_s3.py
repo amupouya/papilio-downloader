@@ -5,7 +5,7 @@ import pytest
 from anyio import EndOfStream
 from botocore.exceptions import ClientError
 
-from src.apps.core.storage.files.domain.results.staging import StagedFile
+from src.apps.core.storage.files.domain.models.staging import StagedFile
 from src.apps.core.storage.files.infra.s3.client import S3Clients
 from src.apps.core.storage.files.infra.s3.storage import S3FileStorage
 from src.apps.core.storage.providers.domain.dtos.configs import S3Config

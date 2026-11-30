@@ -1,5 +1,4 @@
 from papilio.infra.db.tools.decorators import transactional
-from papilio.infra.db.transaction import active_transaction
 from papilio.security.crypto import decrypt, encrypt
 from pydantic import SecretStr
 
@@ -29,8 +28,6 @@ class YouTubeCredentials:
 
     async def register(self, source: SecretStr) -> int:
         """Encrypt filtered cookies and replace the record atomically."""
-        if active_transaction() is not None:
-            raise CredentialError("credential_requires_own_transaction")
         selected = YouTubeCookies.select(source)
         ciphertext = encrypt(selected.get_secret_value(), self._require_key())
         identifier = await self._save(ciphertext)
@@ -54,8 +51,7 @@ class YouTubeCredentials:
     async def find(self) -> SecretStr | None:
         """Return the registered cookie snapshot, or None when absent."""
         key = self._require_key()
-        use_cache = active_transaction() is None
-        cached = await self.cache.find() if use_cache else None
+        cached = await self.cache.find()
         value = None
         if cached is not None:
             try:
@@ -71,8 +67,7 @@ class YouTubeCredentials:
                     raise CredentialError(
                         "youtube_cookies_unreadable"
                     ) from None
-                if use_cache:
-                    await self.cache.store(ciphertext, self.ttl)
+                await self.cache.store(ciphertext, self.ttl)
         return value
 
     async def registered(self) -> bool:

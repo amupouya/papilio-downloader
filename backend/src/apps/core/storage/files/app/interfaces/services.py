@@ -6,12 +6,14 @@ from typing import Protocol
 from papilio.schemas.results import PagedType
 
 from src.apps.core.storage.configs.domain.enums.backends import StorageBackend
-from src.apps.core.storage.files.domain.dtos.records import (
+from src.apps.core.storage.files.domain.dtos.reads import (
     FileBatchRead,
     FileList,
 )
-from src.apps.core.storage.files.domain.models.contents import FileContentModel
-from src.apps.core.storage.files.domain.models.records import FileModel
+from src.apps.core.storage.files.domain.models.db import (
+    FileContentModel,
+    FileModel,
+)
 
 
 class IFileContentService(Protocol):

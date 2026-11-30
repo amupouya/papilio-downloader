@@ -3,7 +3,7 @@ from papilio.tools.checks import Checks
 from src.apps.telegram.connections.bots.app.interfaces.registration import (
     IBotRegistrationRecords,
 )
-from src.apps.telegram.connections.bots.domain.models.registration import (
+from src.apps.telegram.connections.bots.domain.models.db import (
     BotRegistrationModel,
 )
 

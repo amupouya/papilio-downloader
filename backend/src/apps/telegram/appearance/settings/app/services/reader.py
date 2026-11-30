@@ -1,6 +1,9 @@
 from papilio.tools.checks import Checks
 
-from ...domain.models.records import TelegramSettingModel
+from src.apps.telegram.appearance.settings.domain.models.db import (
+    TelegramSettingModel,
+)
+
 from ..decorators.records import cache
 from ..interfaces.cache import ITelegramSettingCache
 from ..interfaces.records import ITelegramSettingRecords

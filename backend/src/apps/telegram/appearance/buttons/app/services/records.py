@@ -3,10 +3,10 @@ from papilio.infra.db.tools.decorators import transactional
 from src.apps.telegram.appearance.buttons.app.interfaces.records import (
     ITelegramButtonRecords,
 )
-from src.apps.telegram.appearance.buttons.domain.dtos.records import (
+from src.apps.telegram.appearance.buttons.domain.dtos.write import (
     TelegramButtonWrite,
 )
-from src.apps.telegram.appearance.buttons.domain.models.records import (
+from src.apps.telegram.appearance.buttons.domain.models.db import (
     TelegramButtonModel,
 )
 from src.apps.telegram.connections.bots.app.interfaces.accounts import (

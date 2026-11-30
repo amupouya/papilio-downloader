@@ -1,7 +1,9 @@
 from pathlib import Path
 from typing import Protocol
 
-from src.apps.core.media.inspection.domain.results import MediaInspection
+from src.apps.core.media.inspection.domain.models.inspection import (
+    MediaInspection,
+)
 
 
 class IMediaInspector(Protocol):

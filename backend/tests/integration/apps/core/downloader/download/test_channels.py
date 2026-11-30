@@ -30,7 +30,7 @@ from src.apps.channels.x.spaces.app.interfaces.reads import IXSpaces
 from src.apps.core.downloader.download.app.interfaces.preparation import (
     IDownloadPreparation,
 )
-from src.apps.core.downloader.download.domain.results.selections import (
+from src.apps.core.downloader.download.domain.models.selections import (
     SelectedAsset,
 )
 from src.apps.core.downloader.links.app.interfaces.links import (

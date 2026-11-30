@@ -2,16 +2,16 @@ from pathlib import Path
 
 from papilio.schemas.inputs import BaseDTO
 
-from src.apps.telegram.appearance.buttons.domain.dtos.records import (
+from src.apps.telegram.appearance.buttons.domain.dtos.write import (
     TelegramButtonWrite,
 )
 from src.apps.telegram.appearance.buttons.domain.enums.keys import ButtonKey
-from src.apps.telegram.appearance.content.domain.dtos.records import (
-    BotText,
-    BotTextKey,
-)
 from src.apps.telegram.appearance.content.domain.dtos.snapshots import (
     TelegramContentDefaults,
+)
+from src.apps.telegram.appearance.content.domain.dtos.write import (
+    BotText,
+    BotTextKey,
 )
 from src.apps.telegram.appearance.content.domain.locales import content_key
 from src.shared.enums.locales import TelegramLocale

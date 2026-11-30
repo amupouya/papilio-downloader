@@ -1,6 +1,6 @@
 from typing import Protocol
 
-from src.apps.core.access.tokens.domain.results.issued import IssuedToken
+from src.apps.core.access.tokens.domain.models.issued import IssuedToken
 
 
 class IProcessAccess(Protocol):

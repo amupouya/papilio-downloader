@@ -2,8 +2,8 @@ from typing import Literal
 
 from aiogram.filters.callback_data import CallbackData
 
-from src.apps.core.media.formats.domain.options import OutputFormat
-from src.apps.telegram_ui.interaction.domain.search import SearchSource
+from src.apps.core.media.formats.domain.enums.format import OutputFormat
+from src.apps.telegram_ui.interaction.domain.enums.search import SearchSource
 
 
 class MenuAction(CallbackData, prefix="pad"):

@@ -2,7 +2,7 @@ from typing import Literal, Protocol
 
 from pydantic import SecretStr
 
-from src.apps.channels.spotify.catalogue.domain.results.tracks import (
+from src.apps.channels.spotify.catalogue.domain.models.tracks import (
     SpotifyPage,
 )
 

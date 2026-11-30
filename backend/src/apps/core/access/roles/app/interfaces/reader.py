@@ -4,11 +4,8 @@ from typing import Protocol
 
 from papilio.schemas.results import PagedType
 
-from src.apps.core.access.roles.domain.dtos.records import (
-    RoleBatchRead,
-    RoleList,
-)
-from src.apps.core.access.roles.domain.results.details import (
+from src.apps.core.access.roles.domain.dtos.crud import RoleBatchRead, RoleList
+from src.apps.core.access.roles.domain.models.details import (
     RoleAccess,
     RoleDetailsResult,
 )

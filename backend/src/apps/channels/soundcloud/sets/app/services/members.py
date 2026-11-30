@@ -9,7 +9,7 @@ from src.apps.channels.soundcloud.sets.app.interfaces.catalogues import (
 from src.apps.channels.soundcloud.sets.domain.identities import (
     check_set_identity,
 )
-from src.apps.channels.soundcloud.sets.domain.members import (
+from src.apps.channels.soundcloud.sets.domain.models.members import (
     SoundCloudMember,
     SoundCloudRecording,
     SoundCloudUnavailable,

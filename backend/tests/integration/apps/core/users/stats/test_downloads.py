@@ -11,7 +11,7 @@ from src.apps.core.users.profiles.app.interfaces.writes import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.apps.core.users.stats.app.interfaces.reads import IUserStats
 from src.apps.core.users.stats.app.interfaces.writes import IConfirmedDownloads
-from src.apps.core.users.stats.domain.dtos.downloads import ConfirmedDownload
+from src.apps.core.users.stats.domain.models.events import ConfirmedDownload
 from src.apps.core.users.totals.app.interfaces.services import IUserTotals
 from src.shared.enums.channels import DownloadChannel
 

@@ -7,7 +7,7 @@ from yarl import URL
 from src.apps.channels.soundcloud.sets.app.services.members import (
     SoundCloudSets,
 )
-from src.apps.channels.soundcloud.sets.domain.members import (
+from src.apps.channels.soundcloud.sets.domain.models.members import (
     SoundCloudUnavailable,
 )
 from src.apps.channels.soundcloud.sets.infra.http.catalogue import (

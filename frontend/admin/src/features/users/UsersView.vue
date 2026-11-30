@@ -100,7 +100,10 @@ onMounted(() => { heading.value?.focus(); void load(selected.value) })
                 <small v-if="user.usage" class="user-mobile-volume">{{ formatBytes(user.usage.bytes, locale) }}</small>
               </td>
               <td class="panel-wide">{{ user.usage ? formatBytes(user.usage.bytes, locale) : copy.unavailableValue }}</td>
-              <td class="panel-wide"><time :datetime="user.lastStart">{{ dates.format(new Date(user.lastStart)) }}</time></td>
+              <td class="panel-wide">
+                <time v-if="user.lastStart" :datetime="user.lastStart">{{ dates.format(new Date(user.lastStart)) }}</time>
+                <span v-else>{{ copy.unavailableValue }}</span>
+              </td>
               <td><div class="user-row-actions">
                 <a class="panel-link" :href="'#/downloads/' + user.id">{{ copy.jobs }}<PhArrowRight class="directional-icon" :size="13" aria-hidden="true" /></a>
                 <button type="button" class="panel-link user-usage-button" :aria-expanded="usage?.id === user.id" @click="usage = usage?.id === user.id ? undefined : user">{{ copy.usage }}</button>

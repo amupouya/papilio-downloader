@@ -12,7 +12,7 @@ from anyio.streams.file import FileReadStream
 from papilio.infra.files.reader import FileReader
 from papilio.infra.files.writer import FileWriter
 
-from src.apps.core.storage.files.domain.results.staging import StagedFile
+from src.apps.core.storage.files.domain.models.staging import StagedFile
 
 CHUNK_SIZE = 1024 * 1024
 

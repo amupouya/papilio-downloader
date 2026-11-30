@@ -13,7 +13,8 @@ from sqlmodel import col
 
 from src.apps.core.downloader.handler.app.interfaces.jobs import (
     IDownloadJobAdmission,
-    IDownloadJobExecution,
+    IDownloadJobLifecycleService,
+    IDownloadJobRegistration,
     IDownloadJobStatus,
 )
 from src.apps.core.downloader.handler.domain.dtos.requests import (
@@ -21,18 +22,20 @@ from src.apps.core.downloader.handler.domain.dtos.requests import (
     DownloadRequest,
     DownloadTextRequest,
 )
-from src.apps.core.downloader.handler.domain.status import DownloadStatus
+from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
 from src.apps.core.downloader.handler.infra.broker.config import BrokerConfig
 from src.apps.core.downloader.handler.infra.pg.tables import DownloadJobTable
 from src.apps.core.downloader.links.app.interfaces.redirects import (
     ILinkRedirect,
 )
 from src.apps.core.downloader.links.domain.errors import LinkError
-from src.apps.core.media.formats.domain.options import OutputFormat
+from src.apps.core.media.formats.domain.enums.format import OutputFormat
 from src.apps.core.users.profiles.app.interfaces.writes import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.apps.core.users.settings.app.interfaces.records import IUserSettings
-from src.apps.core.users.settings.domain.dtos.records import UserSettingsPatch
+from src.apps.core.users.settings.domain.dtos.preferences import (
+    UserSettingsPatch,
+)
 from src.bootstrap.api import create_api_app
 from src.settings.config import DownloaderSettings, NatsConfig
 
@@ -94,7 +97,7 @@ async def test_admits_independent_links_and_exposes_only_owned_statuses(
         before = (await jetstream.stream_info(stream)).state.last_seq
         handler = await request.get(IDownloadJobAdmission)
         statuses = await request.get(IDownloadJobStatus)
-        jobs = await container.get(IDownloadJobExecution)
+        jobs = await container.get(IDownloadJobLifecycleService)
         database = await container.get(DBConnection[PGUnitOfWork])
         statements: list[str] = []
 
@@ -228,7 +231,7 @@ async def test_admits_independent_links_and_exposes_only_owned_statuses(
             assert claim.source_url == original
 
 
-async def test_does_not_dispatch_inside_an_outer_transaction(
+async def test_rolled_back_registration_is_not_dispatched(
     pg_nats: DownloaderSettings,
 ) -> None:
     source = "https://t.co/rollback"
@@ -245,17 +248,18 @@ async def test_does_not_dispatch_inside_an_outer_transaction(
             profile = await profiles.register(
                 BotUserStart(telegram_user_id=67532112, first_name="Owner")
             )
-        handler = await request.get(IDownloadJobAdmission)
+        registration = await request.get(IDownloadJobRegistration)
         database = await container.get(DBConnection[PGUnitOfWork])
         await request.get(PGUnitOfWork)
         stream = BrokerConfig.stream.name
         jetstream = peer.jetstream()
         before = (await jetstream.stream_info(stream)).state.last_seq
-        with pytest.raises(RuntimeError, match="after commit"):
+        with pytest.raises(RuntimeError, match="abort registration"):
             async with transaction():
-                await handler.submit(
+                await registration.register(
                     DownloadRequest(profile_id=profile.id, url=source)
                 )
+                raise RuntimeError("abort registration")
         assert (await jetstream.stream_info(stream)).state.last_seq == before
         async with database.engine.connect() as connection:
             found = await connection.execute(

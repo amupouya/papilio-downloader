@@ -3,7 +3,7 @@
 from papilio.infra.db.table import BaseTable
 from sqlalchemy import UniqueConstraint
 
-from src.apps.core.access.tokens.domain.models.refresh import RefreshUseModel
+from src.apps.core.access.tokens.domain.models.db import RefreshUseModel
 
 
 class RefreshUseTable(RefreshUseModel, BaseTable, table=True):

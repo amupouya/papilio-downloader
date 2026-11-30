@@ -2,10 +2,8 @@ from typing import Protocol
 
 from pydantic import SecretStr
 
-from src.apps.channels.spotify.tracks.domain.results.matches import (
-    SpotifyMatch,
-)
-from src.apps.channels.spotify.tracks.domain.results.tracks import SpotifyTrack
+from src.apps.channels.spotify.tracks.domain.models.matches import SpotifyMatch
+from src.apps.channels.spotify.tracks.domain.models.tracks import SpotifyTrack
 
 
 class ISpotifyMatching(Protocol):

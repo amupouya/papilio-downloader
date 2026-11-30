@@ -5,10 +5,10 @@ from papilio.infra.db.tools.decorators import transactional
 from src.apps.core.storage.providers.app.interfaces.services import (
     IStorageProviderService,
 )
-from src.apps.core.storage.providers.domain.dtos.records import (
+from src.apps.core.storage.providers.domain.dtos.crud import (
     StorageProviderActivityUpdate,
 )
-from src.apps.core.storage.providers.domain.models.records import (
+from src.apps.core.storage.providers.domain.models.db import (
     StorageProviderModel,
 )
 

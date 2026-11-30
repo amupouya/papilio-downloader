@@ -1,7 +1,7 @@
 from collections.abc import Iterator
 from typing import Protocol
 
-from src.apps.core.downloader.links.domain.results.addresses import LinkAddress
+from src.apps.core.downloader.links.domain.models.addresses import LinkAddress
 
 
 class IURLParser(Protocol):

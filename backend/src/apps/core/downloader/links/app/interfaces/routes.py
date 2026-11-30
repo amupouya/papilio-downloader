@@ -1,7 +1,7 @@
 from typing import Protocol
 
-from src.apps.core.downloader.links.domain.results.addresses import LinkAddress
-from src.apps.core.downloader.links.domain.results.targets import LinkTarget
+from src.apps.core.downloader.links.domain.models.addresses import LinkAddress
+from src.apps.core.downloader.links.domain.models.events import LinkTarget
 
 
 class ILinkRouter(Protocol):

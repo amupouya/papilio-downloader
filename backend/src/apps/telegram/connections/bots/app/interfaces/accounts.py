@@ -5,16 +5,14 @@ from typing import Protocol
 from papilio.schemas.results import PagedType
 from pydantic import Secret, SecretStr
 
-from src.apps.telegram.connections.bots.domain.dtos.records import (
-    TelegramBotPage,
-)
-from src.apps.telegram.connections.bots.domain.models.records import (
-    TelegramBotModel,
-)
-from src.apps.telegram.connections.bots.domain.results.accounts import (
+from src.apps.telegram.connections.bots.domain.dtos.bots import TelegramBotPage
+from src.apps.telegram.connections.bots.domain.models.accounts import (
     TelegramBotAccess,
     TelegramBotIdentityCheck,
     TelegramBotObservation,
+)
+from src.apps.telegram.connections.bots.domain.models.db import (
+    TelegramBotModel,
 )
 
 

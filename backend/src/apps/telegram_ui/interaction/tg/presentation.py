@@ -10,18 +10,19 @@ from aiogram.types import (
 )
 
 from src.apps.telegram.appearance.buttons.domain.enums.keys import ButtonKey
-from src.apps.telegram_ui.deliveries.domain.results.records import (
+from src.apps.telegram_ui.deliveries.domain.enums.status import DeliveryStatus
+from src.apps.telegram_ui.deliveries.domain.models.delivery import (
     DeliveryAccepted,
     DeliveryCheck,
 )
-from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
-from src.apps.telegram_ui.interaction.domain.appearance import BotAppearance
-from src.apps.telegram_ui.interaction.domain.copy import CopyKey
-from src.apps.telegram_ui.interaction.domain.home import Home
-from src.apps.telegram_ui.interaction.domain.search import (
-    SearchResult,
-    SearchSource,
+from src.apps.telegram_ui.interaction.app.helper.copy import BotCopy
+from src.apps.telegram_ui.interaction.domain.enums.copy import CopyKey
+from src.apps.telegram_ui.interaction.domain.enums.search import SearchSource
+from src.apps.telegram_ui.interaction.domain.models.appearance import (
+    BotAppearance,
 )
+from src.apps.telegram_ui.interaction.domain.models.home import Home
+from src.apps.telegram_ui.interaction.domain.models.search import SearchResult
 from src.apps.telegram_ui.interaction.tg.bindings import (
     DeliveryPick,
     MenuAction,
@@ -102,7 +103,8 @@ class Menu:
             TelegramMarkdown.render(markdown, 4000)
             if markdown
             else escape(
-                plain or appearance.label(ButtonKey.SOURCES, "Sources")
+                plain
+                or BotCopy.label(appearance, ButtonKey.SOURCES, "Sources")
             )
         )
 
@@ -119,7 +121,9 @@ class Menu:
             if home.help_markdown
             else escape(help_text[:4000])
         )
-        title = escape(home.appearance.text(CopyKey.HELP_HEADING)[:80])
+        title = escape(
+            BotCopy.text(home.appearance, CopyKey.HELP_HEADING)[:80]
+        )
         return f"<b>{title}</b>\n\n{body}"
 
     @staticmethod
@@ -185,7 +189,7 @@ class SearchCard:
         copy = appearance or BotAppearance()
         return (
             f"🔎 {cls.labels[source]}\n"
-            + copy.text(CopyKey.SEARCH_PROMPT)[:3700]
+            + BotCopy.text(copy, CopyKey.SEARCH_PROMPT)[:3700]
         )
 
     @classmethod
@@ -205,8 +209,8 @@ class SearchCard:
         appearance: BotAppearance | None = None,
     ) -> str:
         copy = appearance or BotAppearance()
-        heading = copy.text(
-            CopyKey.SEARCH_RESULTS, variables={"source": source}
+        heading = BotCopy.text(
+            copy, CopyKey.SEARCH_RESULTS, variables={"source": source}
         )
         lines = [f"<b>{escape(heading[:160])}</b>", ""]
         for index, hit in enumerate(hits, 1):
@@ -269,22 +273,28 @@ class DeliveryCard:
     @staticmethod
     def accepted(result: DeliveryAccepted, appearance: BotAppearance) -> str:
         if not result.accepted:
-            outcome = escape(appearance.text(CopyKey.REQUEST_EMPTY)[:3600])
+            outcome = escape(
+                BotCopy.text(appearance, CopyKey.REQUEST_EMPTY)[:3600]
+            )
         else:
-            first = appearance.text(
+            first = BotCopy.text(
+                appearance,
                 CopyKey.REQUEST_ACCEPTED,
                 variables={"count": str(result.accepted)},
             )
             skipped = (
-                appearance.text(
+                BotCopy.text(
+                    appearance,
                     CopyKey.REQUEST_SKIPPED,
                     variables={"count": str(result.rejected)},
                 )
                 if result.rejected
                 else ""
             )
-            title = escape(appearance.text(CopyKey.REQUEST_HEADING)[:140])
-            tracking = escape(appearance.text(CopyKey.TRACKING)[:140])
+            title = escape(
+                BotCopy.text(appearance, CopyKey.REQUEST_HEADING)[:140]
+            )
+            tracking = escape(BotCopy.text(appearance, CopyKey.TRACKING)[:140])
             outcome = (
                 f"📥 <b>{title}</b>\n\n"
                 f"{escape(first[:1900])}\n{escape(skipped[:900])}\n"
@@ -308,9 +318,10 @@ class DeliveryCard:
 
     @classmethod
     def status(cls, check: DeliveryCheck, appearance: BotAppearance) -> str:
-        progress = appearance.text(
+        progress = BotCopy.text(
+            appearance,
             CopyKey.STATUS_PROGRESS,
             variables={"ready": str(check.ready), "total": str(check.total)},
         )
-        label = appearance.text(cls.labels[check.status])
+        label = BotCopy.text(appearance, cls.labels[check.status])
         return f"{label} · {progress}"[:200]

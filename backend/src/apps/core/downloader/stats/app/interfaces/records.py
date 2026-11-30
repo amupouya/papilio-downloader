@@ -1,9 +1,10 @@
 from datetime import datetime
 from typing import Protocol
 
-from src.apps.core.downloader.handler.domain.status import DownloadStatus
-
-from ...domain.results.records import DownloadMeasurements
+from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
+from src.apps.core.downloader.stats.domain.models.measurements import (
+    DownloadMeasurements,
+)
 
 
 class IDownloadStatsRecorder(Protocol):

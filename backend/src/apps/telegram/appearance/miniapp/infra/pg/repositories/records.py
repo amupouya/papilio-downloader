@@ -3,7 +3,10 @@ from papilio.infra.db.repositories.backends.postgresql import (
 )
 from sqlalchemy import func
 
-from ....domain.models.records import MiniAppAppearanceModel
+from src.apps.telegram.appearance.miniapp.domain.models.db import (
+    MiniAppAppearanceModel,
+)
+
 from ..tables import MiniAppAppearanceTable
 
 

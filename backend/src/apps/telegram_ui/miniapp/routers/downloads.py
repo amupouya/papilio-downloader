@@ -22,7 +22,9 @@ from src.apps.core.downloader.process.routers.schemas.progress import (
 from src.apps.telegram_ui.deliveries.app.interfaces.records import (
     ITelegramRequests,
 )
-from src.apps.telegram_ui.deliveries.domain.requests import DeliveryRequestKey
+from src.apps.telegram_ui.deliveries.domain.models.admission import (
+    DeliveryRequestKey,
+)
 from src.apps.telegram_ui.miniapp.domain.dtos.requests import (
     MiniAppDownloadRequest,
 )

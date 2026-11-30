@@ -2,12 +2,12 @@ from datetime import datetime
 
 from dishka import AsyncContainer
 from papilio.core.logger import logger
-from papilio.infra.db.transaction import transaction
+from papilio.infra.db.tools.decorators import transactional
 from papilio.infra.scopes import Inject, request_scoped
 from papilio_tasks.apps.outbox import OutboxWriter
 from sqlalchemy.exc import DBAPIError, TimeoutError
 
-from src.apps.telegram_ui.deliveries.domain.requests import (
+from src.apps.telegram_ui.deliveries.domain.models.events import (
     TelegramMessageExpiry,
 )
 from src.apps.telegram_ui.deliveries.infra.broker.publishers import (
@@ -35,13 +35,18 @@ class TelegramExpiryTimer:
             writer: Native outbox handle in this independent request scope.
         """
         try:
-            async with transaction():
-                await writer.runtime.native.publish(
-                    {"event": expiry, "options": {}},
-                    queue=writer.runtime.key(file_expired),
-                    session=writer.session,
-                    activate_at=at,
-                    timer_id=f"{expiry.bot_id}:{expiry.chat_id}:{expiry.message_id}",
-                )
+            await self._schedule(expiry, at, writer)
         except (DBAPIError, TimeoutError):
             logger.warning("Could not persist the Telegram file expiry timer")
+
+    @transactional
+    async def _schedule(
+        self, expiry: TelegramMessageExpiry, at: datetime, writer: OutboxWriter
+    ) -> None:
+        await writer.runtime.native.publish(
+            {"event": expiry, "options": {}},
+            queue=writer.runtime.key(file_expired),
+            session=writer.session,
+            activate_at=at,
+            timer_id=f"{expiry.bot_id}:{expiry.chat_id}:{expiry.message_id}",
+        )

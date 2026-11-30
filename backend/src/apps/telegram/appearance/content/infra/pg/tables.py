@@ -1,11 +1,9 @@
 from papilio.infra.db.table import BaseTable
 
-from src.apps.telegram.appearance.content.domain.models.images import (
-    TelegramImageModel,
-)
-from src.apps.telegram.appearance.content.domain.models.records import (
+from src.apps.telegram.appearance.content.domain.models.db import (
     TelegramContentModel,
     TelegramContentPresetModel,
+    TelegramImageModel,
 )
 
 

@@ -8,14 +8,14 @@ from src.apps.channels.youtube.search.app.interfaces.reads import (
     IYouTubeSearch,
 )
 from src.apps.channels.youtube.search.domain.dtos.queries import SearchRequest
-from src.apps.channels.youtube.search.domain.results.pages import (
+from src.apps.channels.youtube.search.domain.models.pages import (
     SearchFailure as YouTubeSearchFailure,
 )
-from src.apps.telegram_ui.interaction.domain.search import (
+from src.apps.telegram_ui.interaction.domain.enums.search import (
     SearchFailure,
-    SearchResult,
     SearchSource,
 )
+from src.apps.telegram_ui.interaction.domain.models.search import SearchResult
 from src.shared.media.errors import MediaSourceError
 from src.shared.media.search import MediaSearchRequest
 

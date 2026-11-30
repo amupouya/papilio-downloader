@@ -9,21 +9,21 @@ from sqlalchemy import func, insert, select
 from sqlmodel import col
 from taskiq.receiver import Receiver
 
-from src.apps.core.downloader.download.domain.results.files import (
+from src.apps.core.downloader.download.domain.models.files import (
     DownloadFailed,
 )
 from src.apps.core.downloader.handler.app.interfaces.jobs import (
     IDownloadJobAdmission,
-    IDownloadJobExecution,
+    IDownloadJobLifecycleService,
     IDownloadJobStatus,
 )
 from src.apps.core.downloader.handler.domain.dtos.requests import (
     DownloadRecovery,
 )
-from src.apps.core.downloader.handler.domain.results.jobs import (
+from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
+from src.apps.core.downloader.handler.domain.models.work import (
     DownloadJobCompletion,
 )
-from src.apps.core.downloader.handler.domain.status import DownloadStatus
 from src.apps.core.downloader.handler.infra.broker.tasks import recover_jobs
 from src.apps.core.downloader.handler.infra.pg.tables import DownloadJobTable
 from src.apps.core.users.profiles.app.interfaces.writes import IUserStart
@@ -96,7 +96,7 @@ async def test_scheduler_recovers_interrupted_downloads(
                 snapshot = dict(result.tuples().all())
             return snapshot
 
-        jobs = await container.get(IDownloadJobExecution)
+        jobs = await container.get(IDownloadJobLifecycleService)
         assert (
             await jobs.recover_running(
                 DownloadRecovery(older_than_seconds=3600, limit=1)

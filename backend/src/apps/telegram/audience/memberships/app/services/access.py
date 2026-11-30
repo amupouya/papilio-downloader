@@ -10,16 +10,16 @@ from src.apps.telegram.audience.memberships.app.interfaces.records import (
 from src.apps.telegram.audience.memberships.app.services.refresh import (
     MembershipRefresh,
 )
-from src.apps.telegram.audience.memberships.domain.models.records import (
-    TelegramMembershipModel,
-)
-from src.apps.telegram.audience.memberships.domain.results.access import (
+from src.apps.telegram.audience.memberships.domain.models.access import (
     PromotionMembership,
+)
+from src.apps.telegram.audience.memberships.domain.models.db import (
+    TelegramMembershipModel,
 )
 from src.apps.telegram.audience.promotions.app.interfaces.records import (
     IPromotionReaderService,
 )
-from src.apps.telegram.audience.promotions.domain.models.records import (
+from src.apps.telegram.audience.promotions.domain.models.db import (
     TelegramPromotionModel,
 )
 

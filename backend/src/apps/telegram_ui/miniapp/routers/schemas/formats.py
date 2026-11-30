@@ -2,7 +2,7 @@ from typing import Literal
 
 from papilio.schemas.outputs import BaseOutput
 
-from src.apps.core.media.formats.domain.options import OutputFormat
+from src.apps.core.media.formats.domain.enums.format import OutputFormat
 
 
 class MiniAppFormatOptionsOutput(BaseOutput):

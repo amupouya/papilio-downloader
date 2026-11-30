@@ -22,29 +22,29 @@ from taskiq.receiver import Receiver
 from scripts.seed.registry import registered_seeds
 from scripts.seed.run import run_seeds
 from src.apps.core.access.roles.app.interfaces.services import IRoleService
-from src.apps.core.access.roles.domain.dtos.records import RoleCreate
+from src.apps.core.access.roles.domain.dtos.crud import RoleCreate
 from src.apps.core.access.users.app.interfaces.writes import IUserCreateService
-from src.apps.core.access.users.domain.dtos.records import UserCreate
+from src.apps.core.access.users.domain.dtos.crud import UserCreate
 from src.apps.core.downloader.download.app.interfaces.downloads import (
     IDownload,
 )
 from src.apps.core.downloader.download.app.interfaces.preparation import (
     IDownloadPreparation,
 )
-from src.apps.core.downloader.download.domain.results.files import (
+from src.apps.core.downloader.download.domain.models.files import (
     DownloadStored,
 )
-from src.apps.core.downloader.download.domain.results.selections import (
+from src.apps.core.downloader.download.domain.models.selections import (
     SelectedAsset,
 )
-from src.apps.core.downloader.links.domain.results.targets import LinkTarget
+from src.apps.core.downloader.links.domain.models.events import LinkTarget
 from src.apps.core.downloader.process.app.interfaces.progress import (
     IProcessSamples,
 )
-from src.apps.core.downloader.process.domain.results.samples import (
+from src.apps.core.downloader.process.domain.models.samples import (
     TransferProgress,
 )
-from src.apps.core.media.formats.domain.options import OutputFormat
+from src.apps.core.media.formats.domain.enums.format import OutputFormat
 from src.apps.core.storage.configs.app.interfaces.services import (
     IStorageConfigService,
 )
@@ -58,7 +58,7 @@ from src.apps.telegram.appearance.buttons.domain.enums.keys import ButtonKey
 from src.apps.telegram.appearance.content.app.interfaces.records import (
     ITelegramContent,
 )
-from src.apps.telegram.appearance.content.domain.dtos.records import (
+from src.apps.telegram.appearance.content.domain.dtos.write import (
     TelegramContentWrite,
 )
 from src.apps.telegram.connections.webhooks.app.interfaces.changes import (
@@ -69,10 +69,8 @@ from src.apps.telegram_ui.deliveries.infra.broker.tasks import deliver_files
 from src.apps.telegram_ui.interaction.app.interfaces.views import (
     ITelegramSearch,
 )
-from src.apps.telegram_ui.interaction.domain.search import (
-    SearchResult,
-    SearchSource,
-)
+from src.apps.telegram_ui.interaction.domain.enums.search import SearchSource
+from src.apps.telegram_ui.interaction.domain.models.search import SearchResult
 from src.apps.telegram_ui.interaction.tg.bindings import (
     DefaultFormatPick,
     DownloadFormatInspect,

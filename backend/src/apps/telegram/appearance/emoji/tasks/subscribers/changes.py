@@ -6,7 +6,7 @@ from papilio_tasks.apps.events.routers.nats import NatsRouter
 from src.apps.telegram.appearance.emoji.app.interfaces.changes import (
     IEmojiChangePipeline,
 )
-from src.apps.telegram.appearance.emoji.domain.dtos.changes import (
+from src.apps.telegram.appearance.emoji.domain.models.events import (
     EmojiChangeRequested,
 )
 from src.apps.telegram.appearance.emoji.infra.broker.config import BrokerConfig

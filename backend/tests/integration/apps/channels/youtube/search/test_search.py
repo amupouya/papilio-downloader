@@ -12,7 +12,7 @@ from src.apps.channels.youtube.search.app.services.search import (
     YouTubeSearchService,
 )
 from src.apps.channels.youtube.search.domain.dtos.queries import SearchRequest
-from src.apps.channels.youtube.search.domain.results.pages import (
+from src.apps.channels.youtube.search.domain.models.pages import (
     SearchFailure,
     SearchPage,
 )

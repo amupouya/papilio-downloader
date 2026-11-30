@@ -1,6 +1,6 @@
 from papilio_tasks.apps.events.publishers.jetstream import publisher
 
-from src.apps.core.downloader.download.domain.dtos.transfers import (
+from src.apps.core.downloader.download.domain.models.events import (
     UploadTransfer,
 )
 from src.apps.core.downloader.download.infra.broker.config import BrokerConfig

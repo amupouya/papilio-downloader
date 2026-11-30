@@ -4,7 +4,7 @@ from papilio_tasks.apps.events.routers.nats import NatsRouter
 from src.apps.core.downloader.handler.app.interfaces.jobs import (
     IDownloadJobRunner,
 )
-from src.apps.core.downloader.handler.domain.dtos.requests import DownloadReady
+from src.apps.core.downloader.handler.domain.models.events import DownloadReady
 from src.apps.core.downloader.handler.infra.broker.config import BrokerConfig
 from src.apps.core.downloader.handler.infra.broker.publishers import (
     download_ready,

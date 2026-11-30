@@ -11,17 +11,15 @@ from src.apps.core.downloader.handler.domain.dtos.requests import (
     DownloadRequest,
     DownloadTextRequest,
 )
-from src.apps.core.downloader.handler.domain.models.jobs import (
-    DownloadJobModel,
-)
-from src.apps.core.downloader.handler.domain.results.jobs import (
+from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
+from src.apps.core.downloader.handler.domain.models.db import DownloadJobModel
+from src.apps.core.downloader.handler.domain.models.work import (
     ClaimedDownload,
     DownloadJobCompletion,
     DownloadJobSummary,
     DownloadJobView,
     DownloadSubmission,
 )
-from src.apps.core.downloader.handler.domain.status import DownloadStatus
 
 
 class IDownloadJobAdmission(Protocol):
@@ -119,7 +117,7 @@ class IDownloadJobRecords(Protocol):
     ) -> datetime | None: ...
 
 
-class IDownloadJobExecution(Protocol):
+class IDownloadJobLifecycleService(Protocol):
     async def claim(self, download_id: int) -> ClaimedDownload | None: ...
 
     async def recover_running(self, query: DownloadRecovery) -> int: ...

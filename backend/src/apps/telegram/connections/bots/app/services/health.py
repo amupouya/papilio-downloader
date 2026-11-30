@@ -6,11 +6,11 @@ from papilio.infra.db.tools.decorators import transactional
 from src.apps.telegram.connections.bots.app.interfaces.accounts import (
     ITelegramBotRecords,
 )
-from src.apps.telegram.connections.bots.domain.models.records import (
-    TelegramBotModel,
-)
-from src.apps.telegram.connections.bots.domain.results.accounts import (
+from src.apps.telegram.connections.bots.domain.models.accounts import (
     TelegramBotObservation,
+)
+from src.apps.telegram.connections.bots.domain.models.db import (
+    TelegramBotModel,
 )
 
 

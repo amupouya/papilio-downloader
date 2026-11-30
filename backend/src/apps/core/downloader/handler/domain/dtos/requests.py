@@ -8,8 +8,8 @@ from papilio.types.aliases import (
 )
 from pydantic import Field, PositiveInt
 
-from src.apps.core.downloader.handler.domain.status import DownloadStatus
-from src.apps.core.media.formats.domain.options import OutputFormat
+from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
+from src.apps.core.media.formats.domain.enums.format import OutputFormat
 
 
 class DownloadRequest(BaseDTO):
@@ -26,10 +26,6 @@ class DownloadTextRequest(BaseDTO):
 
 class DownloadJobBatch(BaseDTO):
     ids: ListIdType
-
-
-class DownloadReady(BaseDTO):
-    download_id: IdType
 
 
 class DownloadJobPage(BaseDTO):

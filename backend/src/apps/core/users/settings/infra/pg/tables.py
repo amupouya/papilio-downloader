@@ -1,6 +1,6 @@
 from papilio.infra.db.table import BaseTable
 
-from ...domain.models.records import UserSettingsModel
+from src.apps.core.users.settings.domain.models.db import UserSettingsModel
 
 
 class UserSettingsTable(UserSettingsModel, BaseTable, table=True):

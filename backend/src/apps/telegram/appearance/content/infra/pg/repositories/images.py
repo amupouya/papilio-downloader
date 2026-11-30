@@ -2,7 +2,10 @@ from papilio.infra.db.repositories.backends.postgresql import PGRepository
 from sqlalchemy import select
 from sqlmodel import col
 
-from ....domain.models.images import TelegramImageModel
+from src.apps.telegram.appearance.content.domain.models.db import (
+    TelegramImageModel,
+)
+
 from ..tables import TelegramImageTable
 
 

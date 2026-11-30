@@ -4,13 +4,11 @@ from contextlib import aclosing
 from papilio.core.config import StorageConfig
 
 from src.apps.channels.ph.files.app.interfaces.sources import IFileSource
-from src.apps.channels.ph.files.domain.results.sources import (
-    RemoteFile,
-)
+from src.apps.channels.ph.files.domain.models.sources import RemoteFile
 from src.apps.channels.ph.pages.app.interfaces.extractors import IPageExtractor
-from src.apps.channels.ph.pages.domain.results.media import PageReadFailure
+from src.apps.channels.ph.pages.domain.models.media import PageReadFailure
 from src.apps.core.downloader.download.domain.errors import DownloadRouteError
-from src.apps.core.downloader.download.domain.results.selections import (
+from src.apps.core.downloader.download.domain.models.selections import (
     BorrowedFile,
     DownloadMember,
     RedirectDownload,
@@ -21,8 +19,8 @@ from src.apps.core.downloader.download.domain.results.selections import (
 from src.apps.core.downloader.links.domain.enums.operations import (
     LinkOperation,
 )
-from src.apps.core.downloader.links.domain.results.targets import LinkTarget
-from src.apps.core.media.formats.domain.options import OutputFormat
+from src.apps.core.downloader.links.domain.models.events import LinkTarget
+from src.apps.core.media.formats.domain.enums.format import OutputFormat
 from src.shared.enums.channels import DownloadChannel
 from src.shared.enums.manifests import ManifestFormat
 from src.shared.enums.media import MediaKind

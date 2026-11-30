@@ -1,4 +1,4 @@
-from src.apps.core.media.streams.domain.results.manifests import (
+from src.apps.core.media.streams.domain.models.manifests import (
     HLSVariant,
     StreamTrack,
 )

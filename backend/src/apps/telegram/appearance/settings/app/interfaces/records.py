@@ -1,9 +1,9 @@
 from typing import Protocol
 
-from src.apps.telegram.appearance.settings.domain.dtos.records import (
+from src.apps.telegram.appearance.settings.domain.dtos.write import (
     TelegramSettingWrite,
 )
-from src.apps.telegram.appearance.settings.domain.models.records import (
+from src.apps.telegram.appearance.settings.domain.models.db import (
     TelegramSettingModel,
 )
 

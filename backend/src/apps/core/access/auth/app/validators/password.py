@@ -2,9 +2,9 @@
 
 from papilio.errors.exceptions import UnAuthorizedException
 
-from src.apps.core.access.roles.domain.results.details import RoleAccess
-from src.apps.core.access.users.domain.models.records import UserModel
-from src.apps.core.access.users.domain.results.access import UserAccess
+from src.apps.core.access.roles.domain.models.details import RoleAccess
+from src.apps.core.access.users.domain.models.access import UserAccess
+from src.apps.core.access.users.domain.models.db import UserModel
 
 
 def require_active_user[T: (UserModel, UserAccess)](user: T | None) -> T:

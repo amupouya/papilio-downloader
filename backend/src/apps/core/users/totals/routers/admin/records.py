@@ -10,9 +10,9 @@ from papilio.types.aliases import IdType
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
+from src.apps.core.users.totals.domain.dtos.batch import UserTotalsBatch
 
 from ...app.interfaces.services import IUserTotals
-from ...domain.dtos.records import UserTotalsBatch
 from ..schemas.records import UserTotalOutput
 
 router = APIRouter(

@@ -9,7 +9,7 @@ from src.apps.telegram.connections.bots.app.interfaces.accounts import (
 from src.apps.telegram_ui.deliveries.app.interfaces.expirations import (
     ITelegramMessageRemoval,
 )
-from src.apps.telegram_ui.deliveries.domain.requests import (
+from src.apps.telegram_ui.deliveries.domain.models.events import (
     TelegramMessageExpiry,
 )
 from src.apps.telegram_ui.deliveries.infra.broker.config import BrokerConfig

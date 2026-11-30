@@ -3,8 +3,10 @@
 from papilio.infra.db.table import BaseTable
 from sqlmodel import Relationship
 
-from src.apps.core.storage.files.domain.models.contents import FileContentModel
-from src.apps.core.storage.files.domain.models.records import FileModel
+from src.apps.core.storage.files.domain.models.db import (
+    FileContentModel,
+    FileModel,
+)
 
 
 class FileContentTable(FileContentModel, BaseTable, table=True):

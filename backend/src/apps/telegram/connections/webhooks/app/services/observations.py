@@ -1,8 +1,10 @@
 from src.apps.telegram.connections.bots.app.interfaces.accounts import (
     ITelegramBots,
 )
+from src.apps.telegram.connections.webhooks.domain.models.observations import (
+    WebhookObservationResult,
+)
 
-from ...domain.results.observations import WebhookObservationResult
 from ..interfaces.observations import ITelegramWebhookReader
 
 

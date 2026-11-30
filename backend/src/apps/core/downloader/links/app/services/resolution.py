@@ -3,7 +3,7 @@ from papilio_tasks.apps.events.publishers.base import publish
 from src.apps.core.downloader.links.app.interfaces.links import (
     ILinkInspectionService,
 )
-from src.apps.core.downloader.links.domain.results.targets import LinkTarget
+from src.apps.core.downloader.links.domain.models.events import LinkTarget
 from src.apps.core.downloader.links.infra.broker.publishers import (
     link_resolved,
 )

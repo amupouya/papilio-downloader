@@ -7,11 +7,14 @@ from src.apps.core.downloader.handler.app.interfaces.jobs import (
 from src.apps.core.downloader.handler.domain.dtos.requests import (
     DownloadJobBatch,
 )
-from src.apps.core.downloader.handler.domain.status import DownloadStatus
-from src.apps.core.media.formats.domain.options import OutputFormat
-from src.apps.core.users.profiles.domain.models.records import UserProfileModel
+from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
+from src.apps.core.media.formats.domain.enums.format import OutputFormat
+from src.apps.core.users.profiles.domain.models.db import UserProfileModel
 from src.apps.core.users.settings.app.interfaces.records import (
     IUserSettingsReaderService,
+)
+from src.apps.telegram.audience.memberships.app.helper.access import (
+    PromotionAccess,
 )
 from src.apps.telegram.audience.memberships.app.interfaces.records import (
     ITelegramMemberships,
@@ -22,12 +25,15 @@ from src.apps.telegram_ui.deliveries.app.interfaces.records import (
 from src.apps.telegram_ui.deliveries.app.services.admission import (
     TelegramAdmission,
 )
-from src.apps.telegram_ui.deliveries.domain.requests import DeliveryRequestKey
-from src.apps.telegram_ui.deliveries.domain.results.records import (
+from src.apps.telegram_ui.deliveries.domain.enums.status import DeliveryStatus
+from src.apps.telegram_ui.deliveries.domain.models.admission import (
+    DeliveryRequestKey,
+    SharedDeliveryTarget,
+)
+from src.apps.telegram_ui.deliveries.domain.models.delivery import (
     DeliveryCheck,
     DeliverySubmission,
 )
-from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
 from src.shared.enums.locales import TelegramLocale
 
 
@@ -57,10 +63,11 @@ class TelegramRequests:
         *,
         output_format: OutputFormat | None = None,
         locale: TelegramLocale | None = None,
+        target: SharedDeliveryTarget | None = None,
     ) -> DeliverySubmission:
         """Check eligibility before creating a delivery and Core jobs."""
         access = await self.memberships.check(bot_id, profile.telegram_user_id)
-        if access.allowed:
+        if PromotionAccess.allowed(access):
             if locale is None:
                 saved = await self.settings.read(profile.id)
                 locale = saved.language or TelegramLocale.PERSIAN
@@ -71,6 +78,7 @@ class TelegramRequests:
                 text,
                 output_format=output_format,
                 locale=locale,
+                target=target,
             )
             if accepted is not None and accepted.new_jobs:
                 await self.downloads.dispatch(accepted.new_jobs)

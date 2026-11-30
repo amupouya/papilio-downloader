@@ -12,14 +12,14 @@ from src.apps.core.storage.providers.app.helpers.records import (
     prepare_connection,
 )
 from src.apps.core.storage.providers.domain.dtos.configs import S3Config
-from src.apps.core.storage.providers.domain.dtos.records import (
+from src.apps.core.storage.providers.domain.dtos.crud import (
     StorageProviderBatchRead,
 )
-from src.apps.core.storage.providers.domain.models.records import (
-    StorageProviderConfigModel,
-)
-from src.apps.core.storage.providers.domain.results.records import (
+from src.apps.core.storage.providers.domain.models.connection import (
     StorageProviderConnection,
+)
+from src.apps.core.storage.providers.domain.models.db import (
+    StorageProviderConfigModel,
 )
 from src.apps.core.storage.providers.infra.pg.repositories.configs import (
     StorageProviderConfigRepository,

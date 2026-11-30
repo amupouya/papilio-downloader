@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import JsonValue
 
-from src.apps.core.access.roles.domain.results.details import RoleAccess
+from src.apps.core.access.roles.domain.models.details import RoleAccess
 from src.apps.core.access.tokens.domain.models.tokens import TokenIdentity
 
 

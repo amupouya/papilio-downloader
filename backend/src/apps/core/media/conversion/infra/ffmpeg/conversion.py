@@ -8,16 +8,21 @@ from anyio import AsyncFile, fail_after, open_file, run_process
 from anyio import Path as AsyncPath
 from papilio.core.config import StorageConfig
 
-from src.apps.core.media.conversion.domain.results import FormattedMedia
+from src.apps.core.media.conversion.domain.models.conversion import (
+    FormattedMedia,
+)
 from src.apps.core.media.conversion.domain.selection import ConversionPolicy
 from src.apps.core.media.conversion.infra.ffmpeg.commands import (
     Encoding,
     FormatCommands,
 )
-from src.apps.core.media.formats.domain.options import OutputFormat
+from src.apps.core.media.formats.domain.enums.format import OutputFormat
+from src.apps.core.media.inspection.app.helper.files import MediaDescriptors
+from src.apps.core.media.inspection.app.helper.tracks import MediaTracks
 from src.apps.core.media.inspection.app.interfaces.files import IMediaInspector
-from src.apps.core.media.inspection.domain.files import MediaDescriptors
-from src.apps.core.media.inspection.domain.results import MediaInspection
+from src.apps.core.media.inspection.domain.models.inspection import (
+    MediaInspection,
+)
 from src.shared.infra.ffmpeg.inputs import MediaInputs
 from src.shared.media.chunks import CheckedMediaChunks
 from src.shared.media.errors import MediaSourceError
@@ -145,15 +150,18 @@ class FormatConversion:
         source: MediaInspection, output: MediaInspection, encoding: Encoding
     ) -> None:
         tracks = (
-            (source.audio, output.audio)
+            (MediaTracks.audio(source), MediaTracks.audio(output))
             if encoding.verify_audio
-            else (source.video, output.video)
+            else (MediaTracks.video(source), MediaTracks.video(output))
         )
         before, after = tracks
         if (
             before is None
             or after is None
-            or (source.audio is not None and output.audio is None)
+            or (
+                MediaTracks.audio(source) is not None
+                and MediaTracks.audio(output) is None
+            )
         ):
             raise MediaSourceError("incomplete_media")
         duration = before.duration or source.duration

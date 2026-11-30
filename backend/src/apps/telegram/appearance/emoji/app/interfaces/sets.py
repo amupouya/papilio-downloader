@@ -4,11 +4,11 @@ from src.apps.telegram.appearance.emoji.domain.dtos.sets import (
     EmojiAsset,
     EmojiSetCreate,
 )
-from src.apps.telegram.appearance.emoji.domain.results.sets import (
+from src.apps.telegram.appearance.emoji.domain.models.sets import (
     EmojiPreview,
     EmojiSet,
 )
-from src.apps.telegram.connections.bots.domain.results.accounts import (
+from src.apps.telegram.connections.bots.domain.models.accounts import (
     TelegramBotAccess,
 )
 from src.shared.messenger.changes import TelegramChangeStatus

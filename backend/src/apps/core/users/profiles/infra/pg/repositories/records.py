@@ -9,7 +9,8 @@ from papilio.types.constants import INT64_MAX
 from sqlalchemy import false, func, or_, select
 from sqlmodel import col
 
-from ....domain.models.records import UserProfileModel
+from src.apps.core.users.profiles.domain.models.db import UserProfileModel
+
 from ..tables import UserProfileTable
 
 ARABIC_NAME_LETTERS = "يىك"
@@ -86,11 +87,13 @@ class UserProfileRepository(PGPersistenceRepository[UserProfileModel]):
         page = await fetch_page(self.uow, stmt, limit=limit, offset=offset)
         return page
 
-    async def save_start(self, data: UserProfileModel) -> UserProfileModel:
+    async def save_observation(
+        self, data: UserProfileModel
+    ) -> UserProfileModel:
         """Insert or update the observed profile without replacing its ID.
 
         Args:
-            data: Telegram identity and profile fields from a start update.
+            data: Telegram identity, profile fields and any observed start.
 
         Returns:
             The current profile with its original ID and creation time.

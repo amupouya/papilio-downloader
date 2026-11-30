@@ -1,7 +1,7 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
-from src.apps.channels.ph.files.domain.results.sources import (
+from src.apps.channels.ph.files.domain.models.sources import (
     FileSource,
     SourceRedirect,
 )

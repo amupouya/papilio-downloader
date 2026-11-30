@@ -7,7 +7,7 @@ from httpx import AsyncClient
 from src.apps.telegram.connections.webhooks.app.interfaces import (
     observations as queries,
 )
-from src.apps.telegram.connections.webhooks.domain.results import (
+from src.apps.telegram.connections.webhooks.domain.models import (
     observations as results,
 )
 

@@ -15,7 +15,7 @@ from src.apps.core.access.auth.app.validators.password import (
 from src.apps.core.access.auth.domain.dtos.password import PasswordLogin
 from src.apps.core.access.roles.app.interfaces.reader import IRoleReaderService
 from src.apps.core.access.tokens.app.interfaces.services import ITokenService
-from src.apps.core.access.tokens.domain.results.issued import TokenPair
+from src.apps.core.access.tokens.domain.models.issued import TokenPair
 from src.apps.core.access.users.app.interfaces.services import IUserService
 
 

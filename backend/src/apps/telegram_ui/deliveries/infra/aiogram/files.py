@@ -2,7 +2,6 @@ from datetime import timedelta
 
 from aiogram import Bot
 from aiogram.client.session.base import BaseSession
-from aiogram.enums import ChatType
 from aiogram.exceptions import (
     ClientDecodeError,
     TelegramAPIError,
@@ -10,6 +9,7 @@ from aiogram.exceptions import (
     TelegramForbiddenError,
     TelegramRetryAfter,
 )
+from aiogram.types import ReplyParameters
 from papilio.errors.exceptions import NotFoundException
 from papilio.utils.dates import utc_now
 
@@ -20,15 +20,15 @@ from src.apps.telegram.appearance.content.app.interfaces.photos import (
 from src.apps.telegram_ui.deliveries.app.interfaces.expirations import (
     ITelegramExpiryTimer,
 )
-from src.apps.telegram_ui.deliveries.domain.requests import (
-    TelegramMessageExpiry,
-)
-from src.apps.telegram_ui.deliveries.domain.results.records import (
+from src.apps.telegram_ui.deliveries.domain.enums.status import DeliveryStatus
+from src.apps.telegram_ui.deliveries.domain.models.delivery import (
     ConfirmedFile,
     DeliveryOutcome,
     ReadyDelivery,
 )
-from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
+from src.apps.telegram_ui.deliveries.domain.models.events import (
+    TelegramMessageExpiry,
+)
 from src.apps.telegram_ui.deliveries.infra.aiogram.saved import (
     SavedFileKeyboard,
 )
@@ -73,6 +73,14 @@ class TelegramFileDelivery:
             if delivery.saved_file
             else None
         )
+        reply = (
+            ReplyParameters(
+                message_id=delivery.reply_to_message_id,
+                allow_sending_without_reply=True,
+            )
+            if delivery.reply_to_message_id is not None
+            else None
+        )
         for item in delivery.files:
             try:
                 async with self.downloads.open(item.file_id) as file:
@@ -91,6 +99,8 @@ class TelegramFileDelivery:
                         ),
                         request_timeout=timeout,
                         reply_markup=keyboard,
+                        message_thread_id=delivery.thread_id,
+                        reply_parameters=reply,
                         caption=(
                             item.expiry.notice[: self.max_caption_chars]
                             if item.expiry
@@ -112,7 +122,6 @@ class TelegramFileDelivery:
                 item.expiry is not None
                 and delivery.bot_id is not None
                 and message.message_id > 0
-                and message.chat.type == ChatType.PRIVATE
                 and message.chat.id == delivery.chat_id
             ):
                 await self.expiry_timer.schedule(

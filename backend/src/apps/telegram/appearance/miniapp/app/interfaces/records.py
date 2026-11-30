@@ -1,7 +1,11 @@
 from typing import Protocol
 
-from ...domain.dtos.records import MiniAppAppearanceWrite
-from ...domain.models.records import MiniAppAppearanceModel
+from src.apps.telegram.appearance.miniapp.domain.dtos.write import (
+    MiniAppAppearanceWrite,
+)
+from src.apps.telegram.appearance.miniapp.domain.models.db import (
+    MiniAppAppearanceModel,
+)
 
 
 class IMiniAppAppearanceRecords(Protocol):

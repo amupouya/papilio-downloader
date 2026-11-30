@@ -1,5 +1,8 @@
+from src.apps.telegram.appearance.miniapp.domain.models.db import (
+    MiniAppAppearanceModel,
+)
+
 from ...domain.enums.templates import MiniAppTemplate
-from ...domain.models.records import MiniAppAppearanceModel
 from ..decorators.records import cache
 from ..interfaces.cache import IMiniAppAppearanceCache
 from ..interfaces.records import IMiniAppAppearanceRecords

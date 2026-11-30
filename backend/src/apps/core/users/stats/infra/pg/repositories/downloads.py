@@ -9,10 +9,10 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlmodel import col
 
+from src.apps.core.users.stats.domain.models.channels import ChannelStats
+from src.apps.core.users.stats.domain.models.db import UserStatModel
 from src.shared.enums.channels import DownloadChannel
 
-from ....domain.models.downloads import UserStatModel
-from ....domain.results.channels import ChannelStats
 from ..tables import UserStatTable
 
 

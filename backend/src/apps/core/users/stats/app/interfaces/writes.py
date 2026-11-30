@@ -2,7 +2,7 @@
 
 from typing import Protocol
 
-from ...domain.dtos.downloads import ConfirmedDownload
+from src.apps.core.users.stats.domain.models.events import ConfirmedDownload
 
 
 class IConfirmedDownloads(Protocol):

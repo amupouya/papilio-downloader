@@ -1,8 +1,8 @@
-from src.apps.core.downloader.download.domain.results.files import DownloadItem
-from src.apps.core.downloader.handler.domain.results.jobs import (
+from src.apps.core.downloader.download.domain.models.files import DownloadItem
+from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
+from src.apps.core.downloader.handler.domain.models.work import (
     DownloadJobCompletion,
 )
-from src.apps.core.downloader.handler.domain.status import DownloadStatus
 from src.shared.enums.channels import DownloadChannel
 
 

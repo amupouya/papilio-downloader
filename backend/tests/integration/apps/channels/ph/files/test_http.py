@@ -5,7 +5,7 @@ import pytest
 from aiohttp import ClientSession, web
 from aiohttp.test_utils import BaseTestServer, TestServer
 
-from src.apps.channels.ph.files.domain.results.sources import (
+from src.apps.channels.ph.files.domain.models.sources import (
     ManifestSource,
     PageSource,
     RemoteFile,

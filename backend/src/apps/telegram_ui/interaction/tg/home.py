@@ -5,8 +5,10 @@ from aiogram.types import InlineKeyboardMarkup, InputRichMessage, Message
 from src.apps.telegram.appearance.content.app.interfaces.photos import (
     ITelegramPhoto,
 )
-from src.apps.telegram_ui.interaction.domain.appearance import BotAppearance
-from src.apps.telegram_ui.interaction.domain.home import Home
+from src.apps.telegram_ui.interaction.domain.models.appearance import (
+    BotAppearance,
+)
+from src.apps.telegram_ui.interaction.domain.models.home import Home
 from src.shared.enums.locales import TelegramLocale
 
 from .photos import send_bot_photo

@@ -1,6 +1,6 @@
 from typing import Protocol
 
-from src.apps.channels.radiojavan.shares.domain.targets import (
+from src.apps.channels.radiojavan.shares.domain.models.targets import (
     ShareKind,
     ShareTarget,
 )

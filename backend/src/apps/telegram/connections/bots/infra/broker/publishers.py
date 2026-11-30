@@ -1,6 +1,6 @@
 from papilio_tasks.apps.events.publishers.jetstream import publisher
 
-from src.apps.telegram.connections.bots.domain.dtos.registration import (
+from src.apps.telegram.connections.bots.domain.models.events import (
     BotRegistrationRequested,
 )
 from src.apps.telegram.connections.bots.infra.broker.config import BrokerConfig

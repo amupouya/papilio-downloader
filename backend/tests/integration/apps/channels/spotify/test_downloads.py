@@ -6,10 +6,8 @@ from pydantic import SecretStr
 from src.apps.channels.spotify.catalogue.app.services.downloads import (
     SpotifyDownloads,
 )
-from src.apps.channels.spotify.tracks.domain.results.matches import (
-    SpotifyMatch,
-)
-from src.apps.channels.spotify.tracks.domain.results.tracks import SpotifyTrack
+from src.apps.channels.spotify.tracks.domain.models.matches import SpotifyMatch
+from src.apps.channels.spotify.tracks.domain.models.tracks import SpotifyTrack
 from src.shared.enums.channels import DownloadChannel
 from src.shared.enums.media import MediaKind
 from src.shared.media.errors import MediaSourceError

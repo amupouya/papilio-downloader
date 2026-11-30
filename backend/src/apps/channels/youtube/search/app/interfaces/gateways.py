@@ -1,6 +1,6 @@
 from typing import Protocol
 
-from src.apps.channels.youtube.search.domain.results.pages import (
+from src.apps.channels.youtube.search.domain.models.pages import (
     SearchCursor,
     SearchFailure,
     SourcePage,

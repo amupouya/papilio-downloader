@@ -2,8 +2,11 @@ from papilio.errors.exceptions import NotFoundException, ValidationException
 from papilio.infra.db.tools.decorators import transactional
 from papilio.tools.checks import Checks
 
+from src.apps.telegram.appearance.content.domain.models.db import (
+    TelegramImageModel,
+)
+
 from ...domain.dtos.images import TelegramImageReference
-from ...domain.models.images import TelegramImageModel
 from ..interfaces.images import ITelegramImageRecords
 
 

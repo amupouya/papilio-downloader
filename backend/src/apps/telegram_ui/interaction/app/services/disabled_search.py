@@ -1,4 +1,4 @@
-from src.apps.telegram_ui.interaction.domain.search import (
+from src.apps.telegram_ui.interaction.domain.enums.search import (
     SearchFailure,
     SearchSource,
 )

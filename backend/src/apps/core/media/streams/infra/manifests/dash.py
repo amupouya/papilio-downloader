@@ -5,8 +5,7 @@ from defusedxml.ElementTree import fromstring
 from yarl import URL
 
 from src.apps.core.media.streams.domain.errors import ManifestError
-from src.apps.core.media.streams.domain.results.manifests import (
-    ByteRange,
+from src.apps.core.media.streams.domain.models.manifests import (
     Segment,
     StreamManifest,
     StreamTrack,
@@ -16,6 +15,8 @@ from src.apps.core.media.streams.infra.manifests.dash_templates import (
     DASHTemplate,
 )
 from src.shared.infra.http.network import PublicURL
+
+from .ranges import ManifestRanges
 
 
 class DASHManifestReader:
@@ -185,7 +186,7 @@ class DASHManifestReader:
         if byte_range:
             start, end = map(int, byte_range.split("-"))
             result = Segment(
-                str(destination), ByteRange(start, end - start + 1)
+                str(destination), ManifestRanges.create(start, end - start + 1)
             )
         else:
             result = Segment(str(destination))

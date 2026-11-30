@@ -8,7 +8,7 @@ from aiogram.types import (
     LinkPreviewOptions,
 )
 
-from src.apps.telegram_ui.interaction.domain.search import SearchResult
+from src.apps.telegram_ui.interaction.domain.models.search import SearchResult
 
 
 class InlineSearchResults:

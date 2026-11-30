@@ -10,7 +10,7 @@ from src.apps.channels.youtube.search.app.interfaces.reads import (
     IYouTubeSearch,
 )
 from src.apps.channels.youtube.search.domain.dtos.queries import SearchRequest
-from src.apps.channels.youtube.search.domain.results.pages import (
+from src.apps.channels.youtube.search.domain.models.pages import (
     SearchCursor,
     SearchFailure,
     SearchPage,

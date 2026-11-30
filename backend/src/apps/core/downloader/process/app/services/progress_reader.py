@@ -5,7 +5,7 @@ from src.apps.core.downloader.handler.domain.errors import job_not_found
 from src.apps.core.downloader.process.app.interfaces.progress import (
     ILiveProgress,
 )
-from src.apps.core.downloader.process.domain.results.views import (
+from src.apps.core.downloader.process.domain.models.views import (
     AdminProcess,
     PublicProcess,
 )

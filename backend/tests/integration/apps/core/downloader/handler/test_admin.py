@@ -6,13 +6,13 @@ from dishka import Provider, Scope, provide
 from httpx import ASGITransport, AsyncClient
 
 from src.apps.core.access.roles.app.interfaces.services import IRoleService
-from src.apps.core.access.roles.domain.dtos.records import RoleCreate
+from src.apps.core.access.roles.domain.dtos.crud import RoleCreate
 from src.apps.core.access.users.app.interfaces.writes import IUserCreateService
-from src.apps.core.access.users.domain.dtos.records import UserCreate
+from src.apps.core.access.users.domain.dtos.crud import UserCreate
 from src.apps.core.downloader.handler.app.interfaces.jobs import (
     IDownloadJobStatus,
 )
-from src.apps.core.downloader.handler.domain.status import DownloadStatus
+from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
 from src.apps.core.downloader.links.app.interfaces.redirects import (
     ILinkRedirect,
 )

@@ -9,9 +9,12 @@ from src.apps.core.users.settings.app.interfaces.records import (
     IUserSettings,
     IUserSettingsReaderService,
 )
-from src.apps.core.users.settings.domain.dtos.records import UserSettingsPatch
+from src.apps.core.users.settings.domain.dtos.preferences import (
+    UserSettingsPatch,
+)
+from src.apps.telegram_ui.interaction.app.helper.copy import BotCopy
 from src.apps.telegram_ui.interaction.app.interfaces.views import ITelegramHome
-from src.apps.telegram_ui.interaction.domain.copy import CopyKey
+from src.apps.telegram_ui.interaction.domain.enums.copy import CopyKey
 
 from .bindings import SettingsPage, SettingsPick
 from .ownership import private_message
@@ -38,7 +41,9 @@ async def settings_command(
             local_bot_id, language or actor.language_code
         )
         if saved is None:
-            await message.answer(appearance.text(CopyKey.START_REQUIRED))
+            await message.answer(
+                BotCopy.text(appearance, CopyKey.START_REQUIRED)
+            )
         else:
             body, keyboard = SettingsCard.overview(appearance, saved)
             await message.answer(
@@ -72,7 +77,8 @@ async def settings_page(
         )
         if saved is None:
             await callback.answer(
-                appearance.text(CopyKey.START_REQUIRED)[:200], show_alert=True
+                BotCopy.text(appearance, CopyKey.START_REQUIRED)[:200],
+                show_alert=True,
             )
         else:
             await callback.answer()
@@ -123,7 +129,8 @@ async def settings_pick(
                 local_bot_id, actor.language_code
             )
             await callback.answer(
-                appearance.text(CopyKey.START_REQUIRED)[:200], show_alert=True
+                BotCopy.text(appearance, CopyKey.START_REQUIRED)[:200],
+                show_alert=True,
             )
         else:
             saved = await settings.save(profile.id, patch)

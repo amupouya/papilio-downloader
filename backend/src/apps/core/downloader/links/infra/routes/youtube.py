@@ -4,8 +4,8 @@ from src.apps.core.downloader.links.domain.enums.operations import (
     LinkOperation as Op,
 )
 from src.apps.core.downloader.links.domain.errors import LinkError
-from src.apps.core.downloader.links.domain.results.addresses import LinkAddress
-from src.apps.core.downloader.links.domain.results.targets import LinkTarget
+from src.apps.core.downloader.links.domain.models.addresses import LinkAddress
+from src.apps.core.downloader.links.domain.models.events import LinkTarget
 from src.apps.core.downloader.links.infra.routes.identities import (
     LinkIdentity,
 )
@@ -28,7 +28,7 @@ class YouTubeLinkParser:
     @classmethod
     def parse(cls, address: LinkAddress) -> LinkTarget:
         channel = DownloadChannel.YOUTUBE
-        playlist = address.parameter("list")
+        playlist = LinkIdentity.parameter(address, "list")
         seed = None
         match address.host, address.parts:
             case "youtu.be", [code] if playlist is not None:
@@ -55,7 +55,7 @@ class YouTubeLinkParser:
                     LinkIdentity.require(playlist, cls._LIST),
                     Op.PLAYLIST,
                 )
-                if video := address.parameter("v"):
+                if video := LinkIdentity.parameter(address, "v"):
                     seed = LinkIdentity.require(video, cls._ID)
             case "music.youtube.com", ["browse", code] if code.startswith(
                 ("VL", "MPRE")
@@ -64,11 +64,15 @@ class YouTubeLinkParser:
                 key = LinkIdentity.require(identity, cls._LIST)
                 operation = Op.PLAYLIST
             case _, ["watch"]:
-                key = LinkIdentity.require(address.parameter("v"), cls._ID)
+                key = LinkIdentity.require(
+                    LinkIdentity.parameter(address, "v"), cls._ID
+                )
                 operation = Op.VIDEO
             case _, ["attribution_link"]:
                 try:
-                    nested = urlsplit(address.parameter("u") or "")
+                    nested = urlsplit(
+                        LinkIdentity.parameter(address, "u") or ""
+                    )
                 except ValueError:
                     raise LinkError("unsupported_youtube_link") from None
                 if nested.scheme or nested.netloc or nested.path != "/watch":
@@ -104,7 +108,7 @@ class YouTubeLinkParser:
                 key, operation = LinkIdentity.require(code, cls._ID), Op.VIDEO
             case _, ["results"]:
                 key = LinkIdentity.search_query(
-                    address.parameter("search_query")
+                    LinkIdentity.parameter(address, "search_query")
                 )
                 operation = Op.SEARCH
             case _:

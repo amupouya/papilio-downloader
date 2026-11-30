@@ -2,15 +2,15 @@
 
 from typing import Protocol
 
-from src.apps.core.access.auth.domain.results.identity import AdminIdentity
-from src.apps.core.access.users.domain.dtos.password import UserPasswordUpdate
-from src.apps.core.access.users.domain.dtos.profile import UserProfileUpdate
-from src.apps.core.access.users.domain.dtos.records import (
+from src.apps.core.access.auth.domain.models.identity import AdminIdentity
+from src.apps.core.access.users.domain.dtos.crud import (
     UserCreate,
     UserRoleUpdate,
 )
-from src.apps.core.access.users.domain.models.records import UserModel
-from src.apps.core.access.users.domain.results.profile import UserProfileResult
+from src.apps.core.access.users.domain.dtos.password import UserPasswordUpdate
+from src.apps.core.access.users.domain.dtos.profile import UserProfileUpdate
+from src.apps.core.access.users.domain.models.db import UserModel
+from src.apps.core.access.users.domain.models.profile import UserProfileResult
 
 
 class IUserCreateService(Protocol):

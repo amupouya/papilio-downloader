@@ -11,7 +11,7 @@ from papilio.api.responses.meta import PagerMeta, SortMeta
 from src.apps.core.access.audit.app.services.search import AuditSearchService
 from src.apps.core.access.audit.domain.dtos.search import AuditSearch
 from src.apps.core.access.audit.domain.enums.sorts import AuditSortBy
-from src.apps.core.access.audit.domain.results.filters import AuditOptions
+from src.apps.core.access.audit.domain.models.filters import AuditOptions
 from src.apps.core.access.audit.routers.schemas.records import AuditOutput
 from src.apps.core.access.audit.routers.schemas.search import (
     AuditMeta,

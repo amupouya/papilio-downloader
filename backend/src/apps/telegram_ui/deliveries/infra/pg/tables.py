@@ -1,7 +1,7 @@
 from papilio.infra.db.table import BaseTable
 from sqlalchemy import Index, UniqueConstraint
 
-from src.apps.telegram_ui.deliveries.domain.models.records import (
+from src.apps.telegram_ui.deliveries.domain.models.db import (
     TelegramDeliveryModel,
 )
 

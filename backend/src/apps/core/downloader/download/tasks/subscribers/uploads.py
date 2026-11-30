@@ -8,6 +8,8 @@ from src.apps.core.downloader.download.app.interfaces.uploads import (
 )
 from src.apps.core.downloader.download.domain.dtos.transfers import (
     UploadReceipt,
+)
+from src.apps.core.downloader.download.domain.models.events import (
     UploadTransfer,
 )
 from src.apps.core.downloader.download.infra.broker.config import BrokerConfig

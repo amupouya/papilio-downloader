@@ -3,10 +3,8 @@
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
-from papilio.infra.db.transaction import current_transaction
-
-from src.apps.core.access.audit.domain.dtos.event import AuditEvent
-from src.apps.core.access.audit.domain.models.records import AuditModel
+from src.apps.core.access.audit.domain.models.db import AuditModel
+from src.apps.core.access.audit.domain.models.events import AuditEvent
 from src.apps.core.access.audit.infra.pg.repositories.records import (
     AuditRepository,
 )
@@ -51,7 +49,6 @@ class AuditService:
         Raises:
             RuntimeError: There is no active originating transaction.
         """
-        current_transaction()
         await self.repo.create(_record(actor_id, event, datetime.now(UTC)))
 
     async def record_many(
@@ -70,7 +67,6 @@ class AuditService:
             RuntimeError: A nonempty batch has no active transaction.
         """
         if events:
-            current_transaction()
             at = datetime.now(UTC)
             await self.repo.bulk_create(
                 [_record(actor_id, event, at) for event in events]

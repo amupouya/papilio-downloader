@@ -1,7 +1,7 @@
 from papilio.infra.db.table import BaseTable
 from sqlalchemy import Index, text
 
-from src.apps.telegram.appearance.emoji.domain.models.changes import (
+from src.apps.telegram.appearance.emoji.domain.models.db import (
     TelegramEmojiChangeModel,
 )
 

@@ -8,11 +8,11 @@ from papilio.errors.exceptions import UnAuthorizedException
 from papilio.security.tokens import TokenType, create_token, decode_token
 from pydantic import JsonValue, ValidationError
 
+from src.apps.core.access.tokens.domain.models.issued import IssuedToken
 from src.apps.core.access.tokens.domain.models.tokens import (
     TokenIdentity,
     VerifiedToken,
 )
-from src.apps.core.access.tokens.domain.results.issued import IssuedToken
 from src.apps.core.access.tokens.infra.jwt.payload import PAYLOAD
 
 

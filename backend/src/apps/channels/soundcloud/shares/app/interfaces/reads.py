@@ -1,7 +1,7 @@
 from collections.abc import AsyncGenerator
 from typing import Protocol
 
-from src.apps.channels.soundcloud.sets.domain.members import (
+from src.apps.channels.soundcloud.sets.domain.models.members import (
     SoundCloudRecording,
 )
 

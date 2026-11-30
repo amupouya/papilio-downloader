@@ -1,7 +1,7 @@
 from src.apps.telegram.appearance.emoji.app.interfaces.sets import (
     ITelegramEmojiGateway,
 )
-from src.apps.telegram.appearance.emoji.domain.results.sets import (
+from src.apps.telegram.appearance.emoji.domain.models.sets import (
     EmojiPreview,
     EmojiSet,
 )

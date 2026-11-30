@@ -8,7 +8,7 @@ from papilio.schemas.results import PagedType
 from sqlalchemy import select
 from sqlmodel import col
 
-from src.apps.core.access.scopes.domain.models.records import ScopeModel
+from src.apps.core.access.scopes.domain.models.db import ScopeModel
 from src.apps.core.access.scopes.infra.pg.tables import ScopeTable
 
 

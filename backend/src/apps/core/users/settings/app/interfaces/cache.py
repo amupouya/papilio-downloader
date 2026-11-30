@@ -1,6 +1,6 @@
 from typing import Protocol
 
-from ...domain.models.records import UserSettingsModel
+from src.apps.core.users.settings.domain.models.db import UserSettingsModel
 
 
 class IUserSettingsCache(Protocol):

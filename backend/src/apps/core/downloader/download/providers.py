@@ -1,11 +1,5 @@
 from dishka import Provider, Scope, collect, provide
 
-from src.apps.core.downloader.download.app.executions.files import (
-    DownloadTransfer,
-)
-from src.apps.core.downloader.download.app.executions.uploads import (
-    ReceivedUpload,
-)
 from src.apps.core.downloader.download.app.interfaces.downloads import (
     IDownload,
 )
@@ -36,6 +30,12 @@ from src.apps.core.downloader.download.app.services.formats import (
 )
 from src.apps.core.downloader.download.app.services.selection import (
     DownloadPreparation,
+)
+from src.apps.core.downloader.download.app.services.transfer import (
+    DownloadTransfer,
+)
+from src.apps.core.downloader.download.app.services.uploads import (
+    ReceivedUpload,
 )
 from src.apps.core.downloader.download.infra.broker.handoff import (
     NatsFileHandoff,

@@ -3,7 +3,7 @@ from re import fullmatch
 from pydantic import SecretStr, ValidationError
 from yarl import URL
 
-from src.apps.channels.youtube.playlists.domain.results.members import (
+from src.apps.channels.youtube.playlists.domain.models.members import (
     PlaylistMember,
     PlaylistMembers,
 )

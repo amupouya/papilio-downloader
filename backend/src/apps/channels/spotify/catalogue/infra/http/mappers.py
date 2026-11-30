@@ -1,13 +1,11 @@
-from src.apps.channels.spotify.catalogue.domain.results.tracks import (
+from src.apps.channels.spotify.catalogue.domain.models.tracks import (
     SpotifyPage,
 )
 from src.apps.channels.spotify.catalogue.infra.http.schemas import (
     APITrack,
     PageEnvelope,
 )
-from src.apps.channels.spotify.tracks.domain.results.tracks import (
-    SpotifyTrack,
-)
+from src.apps.channels.spotify.tracks.domain.models.tracks import SpotifyTrack
 from src.shared.infra.spotify.mappers import cover
 
 

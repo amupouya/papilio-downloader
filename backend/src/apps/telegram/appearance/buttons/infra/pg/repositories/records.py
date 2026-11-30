@@ -5,7 +5,7 @@ from sqlalchemy import func, select
 from sqlmodel import col
 
 from src.apps.telegram.appearance.buttons.domain.enums.keys import ButtonKey
-from src.apps.telegram.appearance.buttons.domain.models.records import (
+from src.apps.telegram.appearance.buttons.domain.models.db import (
     TelegramButtonModel,
 )
 from src.apps.telegram.appearance.buttons.infra.pg.tables import (

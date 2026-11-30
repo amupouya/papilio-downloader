@@ -2,7 +2,7 @@ from datetime import datetime
 
 from papilio.schemas.outputs import BaseOutput
 
-from src.apps.core.downloader.handler.domain.status import DownloadStatus
+from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
 from src.apps.core.downloader.handler.routers.schemas.jobs import (
     DownloadItemOutput,
 )

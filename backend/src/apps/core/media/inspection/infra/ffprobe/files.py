@@ -4,7 +4,9 @@ from subprocess import DEVNULL
 from anyio import fail_after, run_process
 from pydantic import ValidationError
 
-from src.apps.core.media.inspection.domain.results import MediaInspection
+from src.apps.core.media.inspection.domain.models.inspection import (
+    MediaInspection,
+)
 from src.apps.core.media.inspection.infra.ffprobe.mappers import (
     InspectionMapper,
 )

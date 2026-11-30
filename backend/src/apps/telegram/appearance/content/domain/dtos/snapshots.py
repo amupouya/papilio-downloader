@@ -1,7 +1,7 @@
 from papilio.schemas.inputs import BaseDTO
 from pydantic import Field
 
-from src.apps.telegram.appearance.buttons.domain.dtos.records import (
+from src.apps.telegram.appearance.buttons.domain.dtos.write import (
     TelegramButtonWrite,
 )
 from src.apps.telegram.appearance.buttons.domain.enums.keys import ButtonKey

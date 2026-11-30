@@ -5,7 +5,7 @@ from contextlib import aclosing, asynccontextmanager
 from aiohttp import ClientResponse
 
 from src.apps.core.media.streams.domain.errors import ManifestError
-from src.apps.core.media.streams.domain.results.manifests import (
+from src.apps.core.media.streams.domain.models.manifests import (
     ByteRange,
     StreamManifest,
     StreamTrack,
@@ -108,11 +108,10 @@ class ManifestTransfer:
                     length = selected.length if selected else remaining
                     if remaining <= 0 or length > remaining:
                         raise PublicHTTPError(HTTPFailure.FILE_TOO_LARGE)
-                    header = (
-                        f"bytes={selected.start}-{selected.end}"
-                        if selected
-                        else None
-                    )
+                    header = None
+                    if selected:
+                        end = selected.start + selected.length - 1
+                        header = f"bytes={selected.start}-{end}"
                     async with self.http.open(
                         segment.url,
                         follow_redirects=True,
@@ -144,11 +143,12 @@ class ManifestTransfer:
         if response.content_type in HTML_TYPES:
             raise ManifestError("expected_media_segment")
         if selected:
+            end = selected.start + selected.length - 1
             actual, slash, total = response.headers.get(
                 "Content-Range", ""
             ).partition("/")
             if (
-                actual != f"bytes {selected.start}-{selected.end}"
+                actual != f"bytes {selected.start}-{end}"
                 or not slash
                 or not (
                     total == "*"
@@ -156,7 +156,7 @@ class ManifestTransfer:
                         len(total) <= 19
                         and total.isascii()
                         and total.isdigit()
-                        and int(total) > selected.end
+                        and int(total) > end
                     )
                 )
                 or (

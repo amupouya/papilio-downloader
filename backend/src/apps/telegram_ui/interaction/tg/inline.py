@@ -2,12 +2,13 @@ from aiogram.types import InlineQuery, InlineQueryResultUnion
 from dishka.integrations.aiogram import FromDishka, inject
 from pydantic import ValidationError
 
+from src.apps.telegram_ui.interaction.app.helper.copy import BotCopy
 from src.apps.telegram_ui.interaction.app.interfaces.views import (
     ITelegramHome,
     ITelegramSearch,
 )
-from src.apps.telegram_ui.interaction.domain.copy import CopyKey
-from src.apps.telegram_ui.interaction.domain.search import (
+from src.apps.telegram_ui.interaction.domain.enums.copy import CopyKey
+from src.apps.telegram_ui.interaction.domain.enums.search import (
     SearchFailure,
     SearchSource,
 )
@@ -41,7 +42,7 @@ async def inline_search(
             query.from_user.language_code,
             telegram_user_id=query.from_user.id,
         )
-        link_title = appearance.text(CopyKey.INLINE_LINK)
+        link_title = BotCopy.text(appearance, CopyKey.INLINE_LINK)
         try:
             hits = await search.find(source, text)
         except ValidationError:

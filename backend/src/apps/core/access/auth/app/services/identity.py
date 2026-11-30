@@ -11,7 +11,7 @@ from src.apps.core.access.auth.app.validators.password import (
     require_active_role,
     require_active_user,
 )
-from src.apps.core.access.auth.domain.results.identity import AdminIdentity
+from src.apps.core.access.auth.domain.models.identity import AdminIdentity
 from src.apps.core.access.roles.app.interfaces.reader import IRoleReaderService
 from src.apps.core.access.tokens.app.interfaces.services import ITokenService
 from src.apps.core.access.users.app.interfaces.services import IUserService

@@ -1,6 +1,6 @@
 from unicodedata import normalize
 
-from src.apps.channels.spotify.tracks.domain.results.tracks import SpotifyTrack
+from src.apps.channels.spotify.tracks.domain.models.tracks import SpotifyTrack
 
 
 def _identity(text: str) -> str:

@@ -5,7 +5,7 @@ from typing import Protocol
 
 from papilio.schemas.results import PagedType
 
-from src.apps.core.access.roles.domain.dtos.records import (
+from src.apps.core.access.roles.domain.dtos.crud import (
     RoleBatchRead,
     RoleCreate,
     RoleList,
@@ -16,7 +16,7 @@ from src.apps.core.access.roles.domain.dtos.role_scopes import (
     RoleScopeList,
     RoleScopeUpdate,
 )
-from src.apps.core.access.roles.domain.models.records import (
+from src.apps.core.access.roles.domain.models.db import (
     RoleModel,
     RoleScopeModel,
 )

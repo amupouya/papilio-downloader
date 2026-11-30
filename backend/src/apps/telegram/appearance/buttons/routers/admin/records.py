@@ -10,7 +10,7 @@ from src.apps.telegram.appearance.buttons.app.interfaces.records import (
     ITelegramButtonReaderService,
     ITelegramButtons,
 )
-from src.apps.telegram.appearance.buttons.domain.dtos.records import (
+from src.apps.telegram.appearance.buttons.domain.dtos.write import (
     TelegramButtonWrite,
 )
 from src.apps.telegram.appearance.buttons.domain.enums.keys import (

@@ -4,13 +4,13 @@ from dataclasses import replace
 
 from papilio.infra.db.tools.decorators import transactional
 
-from src.apps.core.access.auth.domain.results.identity import AdminIdentity
+from src.apps.core.access.auth.domain.models.identity import AdminIdentity
 from src.apps.core.access.users.app.interfaces.services import (
     IUserProfileService,
     IUserService,
 )
 from src.apps.core.access.users.domain.dtos.profile import UserProfileUpdate
-from src.apps.core.access.users.domain.results.profile import UserProfileResult
+from src.apps.core.access.users.domain.models.profile import UserProfileResult
 
 
 class UpdateUserProfileService:

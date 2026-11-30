@@ -5,12 +5,11 @@ from src.apps.telegram.appearance.emoji.domain.dtos.sets import (
     EmojiAsset,
     EmojiSetCreate,
 )
-from src.apps.telegram.appearance.emoji.domain.models.changes import (
+from src.apps.telegram.appearance.emoji.domain.models.db import (
     TelegramEmojiChangeModel,
 )
-from src.apps.telegram.appearance.emoji.domain.results.changes import (
+from src.apps.telegram.appearance.emoji.domain.models.progress import (
     EmojiChange,
-    EmojiClaim,
 )
 from src.shared.messenger.changes import TelegramChangeStatus
 
@@ -50,12 +49,6 @@ class IEmojiChangeRepository(Protocol):
         status: TelegramChangeStatus,
         stale_before: datetime | None = None,
     ) -> None: ...
-
-
-class IEmojiChangeExecution(Protocol):
-    async def claim(self, id: int) -> EmojiClaim: ...
-
-    async def finish(self, id: int, status: TelegramChangeStatus) -> None: ...
 
 
 class IEmojiChangePipeline(Protocol):

@@ -10,10 +10,8 @@ from src.apps.core.downloader.links.domain.enums.operations import (
     LinkOperation,
 )
 from src.apps.core.downloader.links.domain.errors import LinkError
-from src.apps.core.downloader.links.domain.results.targets import (
-    LinkMatch,
-    LinkTarget,
-)
+from src.apps.core.downloader.links.domain.models.events import LinkTarget
+from src.apps.core.downloader.links.domain.models.targets import LinkMatch
 from src.settings.config import DownloadRoutingConfig
 from src.shared.enums.channels import DownloadChannel
 

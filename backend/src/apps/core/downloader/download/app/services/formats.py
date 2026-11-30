@@ -7,7 +7,7 @@ from src.apps.core.downloader.download.app.interfaces.preparation import (
     IDownloadPreparation,
 )
 from src.apps.core.downloader.download.domain.errors import DownloadRouteError
-from src.apps.core.downloader.download.domain.results.formats import (
+from src.apps.core.downloader.download.domain.models.formats import (
     DownloadFormatInspection,
 )
 from src.apps.core.downloader.links.app.interfaces.links import (
@@ -18,8 +18,8 @@ from src.apps.core.downloader.links.domain.enums.operations import (
 )
 from src.apps.core.downloader.links.domain.errors import LinkError
 from src.apps.core.downloader.links.domain.formats import FormatChoices
-from src.apps.core.downloader.links.domain.results.targets import LinkTarget
-from src.apps.core.media.formats.domain.options import OutputFormat
+from src.apps.core.downloader.links.domain.models.events import LinkTarget
+from src.apps.core.media.formats.domain.enums.format import OutputFormat
 from src.settings.config import DownloadRoutingConfig
 from src.shared.enums.channels import DownloadChannel
 from src.shared.enums.media import MediaKind

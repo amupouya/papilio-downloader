@@ -17,11 +17,11 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
 from src.apps.core.storage.files.app.helpers.urls import FILE_ROUTE
 from src.apps.core.storage.files.app.interfaces.services import IFileService
 from src.apps.core.storage.files.app.interfaces.uploads import IFileUpload
-from src.apps.core.storage.files.domain.dtos.records import (
+from src.apps.core.storage.files.domain.dtos.reads import (
     FileBatchRead,
     FileList,
 )
-from src.apps.core.storage.files.domain.results.downloads import FileDownload
+from src.apps.core.storage.files.domain.models.downloads import FileDownload
 from src.apps.core.storage.files.routers.dependencies.records import (
     file_download,
 )

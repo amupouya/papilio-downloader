@@ -7,8 +7,8 @@ from uuid import UUID
 from papilio.schemas.results import PagedType
 
 from src.apps.core.access.auth.domain.dtos.sessions import SessionList
-from src.apps.core.access.auth.domain.results.identity import AdminIdentity
-from src.apps.core.access.auth.domain.results.sessions import SessionResult
+from src.apps.core.access.auth.domain.models.identity import AdminIdentity
+from src.apps.core.access.auth.domain.models.session import SessionResult
 
 
 class IAdminIdentityService(Protocol):

@@ -1,12 +1,19 @@
 from papilio.tools.checks import Checks
 
+from src.apps.telegram.appearance.buttons.app.helper.appearance import (
+    ButtonPresentation,
+)
+from src.apps.telegram.appearance.buttons.domain.models.appearance import (
+    TelegramButtonAppearance,
+)
+from src.apps.telegram.appearance.buttons.domain.models.db import (
+    TelegramButtonModel,
+)
 from src.apps.telegram.connections.bots.app.interfaces.accounts import (
     ITelegramBots,
 )
 
 from ...domain.dtos.snapshots import TelegramButtonSettings
-from ...domain.models.records import TelegramButtonModel
-from ...domain.results.appearance import TelegramButtonAppearance
 from ..decorators.records import cache
 from ..interfaces.cache import ITelegramButtonCache
 from ..interfaces.records import ITelegramButtonRecords
@@ -45,7 +52,7 @@ class TelegramButtonReaderService(Checks[TelegramButtonModel]):
         if records.items:
             bot = await self.account.get(bot_id)
             result = {
-                record.key: TelegramButtonAppearance.for_account(
+                record.key: ButtonPresentation.for_account(
                     record, premium=bot.owner_premium, connected=bot.connected
                 )
                 for record in records.items
@@ -58,7 +65,7 @@ class TelegramButtonReaderService(Checks[TelegramButtonModel]):
         """Require and resolve one saved button."""
         record = await self.current(bot_id, key)
         bot = await self.account.get(bot_id)
-        return TelegramButtonAppearance.for_account(
+        return ButtonPresentation.for_account(
             record, premium=bot.owner_premium, connected=bot.connected
         )
 
@@ -70,7 +77,7 @@ class TelegramButtonReaderService(Checks[TelegramButtonModel]):
         result = None
         if record is not None:
             bot = await self.account.get(bot_id)
-            result = TelegramButtonAppearance.for_account(
+            result = ButtonPresentation.for_account(
                 record, premium=bot.owner_premium, connected=bot.connected
             )
         return result

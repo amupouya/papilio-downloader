@@ -1,5 +1,4 @@
 from papilio.infra.db.tools.decorators import transactional
-from papilio.infra.db.transaction import active_transaction
 
 from src.apps.core.downloader.handler.app.interfaces.jobs import (
     IDownloadJobRecords,
@@ -12,7 +11,7 @@ from src.apps.core.downloader.handler.domain.dtos.requests import (
     DownloadRequest,
     DownloadTextRequest,
 )
-from src.apps.core.downloader.handler.domain.results.jobs import (
+from src.apps.core.downloader.handler.domain.models.work import (
     DownloadSubmission,
 )
 
@@ -65,11 +64,7 @@ class DownloadJobAdmission:
 
         Args:
             ids: Job IDs from a completed registration transaction.
-        Raises:
-            RuntimeError: An outer transaction still owns the registration.
         """
-        if active_transaction() is not None:
-            raise RuntimeError("Dispatch download jobs after commit")
         if ids:
             rejected = await self.queue.publish(ids)
             if rejected:

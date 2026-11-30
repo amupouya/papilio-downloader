@@ -9,14 +9,14 @@ from papilio.infra.db.tools.decorators import transactional
 from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 
-from src.apps.core.storage.providers.domain.dtos.records import (
+from src.apps.core.storage.providers.domain.dtos.crud import (
     StorageProviderBatchRead,
     StorageProviderCreate,
     StorageProviderKeyBatchRead,
     StorageProviderList,
     StorageProviderUpdate,
 )
-from src.apps.core.storage.providers.domain.models.records import (
+from src.apps.core.storage.providers.domain.models.db import (
     StorageProviderModel,
 )
 from src.apps.core.storage.providers.infra.pg.repositories.records import (

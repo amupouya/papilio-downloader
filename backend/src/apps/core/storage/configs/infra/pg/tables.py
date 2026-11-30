@@ -3,9 +3,7 @@
 from papilio.infra.db.table import BaseTable
 from sqlalchemy import Index, text
 
-from src.apps.core.storage.configs.domain.models.storage import (
-    StorageConfigModel,
-)
+from src.apps.core.storage.configs.domain.models.db import StorageConfigModel
 
 
 class StorageConfigTable(StorageConfigModel, BaseTable, table=True):

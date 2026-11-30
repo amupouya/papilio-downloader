@@ -8,16 +8,14 @@ from papilio.schemas.results import PagedType
 from sqlalchemy import func, literal, select, update
 from sqlmodel import col
 
-from src.apps.core.downloader.handler.domain.models.jobs import (
-    DownloadJobModel,
-)
-from src.apps.core.downloader.handler.domain.results.jobs import (
+from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
+from src.apps.core.downloader.handler.domain.models.db import DownloadJobModel
+from src.apps.core.downloader.handler.domain.models.work import (
     ClaimedDownload,
     DownloadJobCompletion,
     DownloadJobSummary,
     DownloadJobView,
 )
-from src.apps.core.downloader.handler.domain.status import DownloadStatus
 from src.apps.core.downloader.handler.infra.pg.mappers.items import (
     DownloadJobItemsMapper,
 )

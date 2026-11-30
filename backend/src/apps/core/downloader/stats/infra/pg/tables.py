@@ -1,7 +1,7 @@
 from papilio.infra.db.table import BaseTable
 from sqlalchemy import Index
 
-from ...domain.models.records import DownloadStatModel
+from src.apps.core.downloader.stats.domain.models.db import DownloadStatModel
 
 
 class DownloadStatTable(DownloadStatModel, BaseTable, table=True):

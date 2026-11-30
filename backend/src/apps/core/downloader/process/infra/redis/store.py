@@ -4,7 +4,7 @@ from papilio.infra.redis.client import RedisClient, resolve
 from pydantic import TypeAdapter, ValidationError
 from redis.exceptions import ConnectionError, OutOfMemoryError, TimeoutError
 
-from src.apps.core.downloader.process.domain.results.samples import (
+from src.apps.core.downloader.process.domain.models.samples import (
     TransferProgress,
 )
 

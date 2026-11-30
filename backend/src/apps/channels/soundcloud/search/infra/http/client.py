@@ -1,7 +1,7 @@
 from pydantic import ValidationError
 from yarl import URL
 
-from src.apps.channels.soundcloud.search.domain.results.pages import (
+from src.apps.channels.soundcloud.search.domain.models.pages import (
     SearchCursor,
 )
 from src.apps.channels.soundcloud.search.infra.http.mappers import (

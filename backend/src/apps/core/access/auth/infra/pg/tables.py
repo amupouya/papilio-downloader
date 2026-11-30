@@ -3,7 +3,7 @@
 from papilio.infra.db.table import BaseTable
 from sqlalchemy import Index
 
-from src.apps.core.access.auth.domain.models.sessions import SessionModel
+from src.apps.core.access.auth.domain.models.db import SessionModel
 
 
 class SessionTable(SessionModel, BaseTable, table=True):

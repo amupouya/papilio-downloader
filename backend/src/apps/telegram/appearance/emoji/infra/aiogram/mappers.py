@@ -1,7 +1,7 @@
 from aiogram.types import BufferedInputFile, InputSticker, Sticker, StickerSet
 
 from src.apps.telegram.appearance.emoji.domain.dtos.sets import EmojiAsset
-from src.apps.telegram.appearance.emoji.domain.results.sets import (
+from src.apps.telegram.appearance.emoji.domain.models.sets import (
     EmojiMediaFormat,
     EmojiPreview,
     EmojiSet,

@@ -3,7 +3,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlmodel import col
 
-from src.apps.core.downloader.credentials.domain.models.records import (
+from src.apps.core.downloader.credentials.domain.models.db import (
     SourceCredentialModel,
 )
 from src.apps.core.downloader.credentials.infra.pg.tables import (

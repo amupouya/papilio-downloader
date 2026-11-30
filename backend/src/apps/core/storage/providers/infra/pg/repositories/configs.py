@@ -9,11 +9,11 @@ from pydantic import JsonValue
 from sqlalchemy import update
 from sqlmodel import col
 
-from src.apps.core.storage.providers.domain.models.records import (
-    StorageProviderConfigModel,
-)
-from src.apps.core.storage.providers.domain.results.records import (
+from src.apps.core.storage.providers.domain.models.connection import (
     StorageProviderConfigSnapshot,
+)
+from src.apps.core.storage.providers.domain.models.db import (
+    StorageProviderConfigModel,
 )
 from src.apps.core.storage.providers.infra.pg.mappers.records import (
     StorageProviderMapper,

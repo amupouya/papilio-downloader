@@ -3,7 +3,7 @@
 from papilio.infra.db.table import BaseTable
 from sqlalchemy import Index
 
-from src.apps.core.access.audit.domain.models.records import AuditModel
+from src.apps.core.access.audit.domain.models.db import AuditModel
 
 
 class AuditTable(AuditModel, BaseTable, table=True):

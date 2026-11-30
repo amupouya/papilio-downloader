@@ -1,4 +1,4 @@
-from src.apps.core.media.inspection.domain.results import (
+from src.apps.core.media.inspection.domain.models.inspection import (
     MediaInspection,
     MediaTrack,
 )

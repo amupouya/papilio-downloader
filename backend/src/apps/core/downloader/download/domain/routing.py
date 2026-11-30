@@ -2,7 +2,7 @@ from src.apps.core.downloader.download.domain.errors import DownloadRouteError
 from src.apps.core.downloader.links.domain.enums.operations import (
     LinkOperation,
 )
-from src.apps.core.downloader.links.domain.results.targets import LinkTarget
+from src.apps.core.downloader.links.domain.models.events import LinkTarget
 
 
 class DownloadRouting:

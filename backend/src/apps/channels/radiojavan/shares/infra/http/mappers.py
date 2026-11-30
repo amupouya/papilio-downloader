@@ -1,7 +1,7 @@
 from src.apps.channels.radiojavan.catalogue.domain.identities import (
     check_identity,
 )
-from src.apps.channels.radiojavan.shares.domain.targets import (
+from src.apps.channels.radiojavan.shares.domain.models.targets import (
     ShareTarget,
     TargetKind,
 )

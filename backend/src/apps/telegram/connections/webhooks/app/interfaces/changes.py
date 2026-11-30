@@ -1,11 +1,10 @@
 from datetime import datetime
 from typing import Protocol
 
-from src.apps.telegram.connections.webhooks.domain.models.changes import (
+from src.apps.telegram.connections.webhooks.domain.models.db import (
     TelegramWebhookChangeModel,
 )
-from src.apps.telegram.connections.webhooks.domain.results.changes import (
-    WebhookClaim,
+from src.apps.telegram.connections.webhooks.domain.models.progress import (
     WebhookTarget,
 )
 from src.shared.messenger.changes import TelegramChangeStatus
@@ -46,12 +45,6 @@ class IWebhookChangeRepository(Protocol):
         status: TelegramChangeStatus,
         stale_before: datetime | None = None,
     ) -> None: ...
-
-
-class IWebhookChangeExecution(Protocol):
-    async def claim(self, id: int) -> WebhookClaim: ...
-
-    async def finish(self, id: int, status: TelegramChangeStatus) -> None: ...
 
 
 class IWebhookChangePipeline(Protocol):

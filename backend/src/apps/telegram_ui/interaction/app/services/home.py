@@ -2,13 +2,13 @@ from src.apps.core.users.profiles.app.interfaces.reads import IUserProfiles
 from src.apps.core.users.settings.app.interfaces.records import (
     IUserSettingsReaderService,
 )
+from src.apps.telegram.appearance.buttons.app.helper.appearance import (
+    ButtonPresentation,
+)
 from src.apps.telegram.appearance.buttons.app.interfaces.records import (
     ITelegramButtonReaderService,
 )
 from src.apps.telegram.appearance.buttons.domain.enums.keys import ButtonKey
-from src.apps.telegram.appearance.buttons.domain.results.appearance import (
-    TelegramButtonAppearance,
-)
 from src.apps.telegram.appearance.content.app.interfaces.records import (
     ITelegramContentReaderService,
 )
@@ -19,8 +19,10 @@ from src.apps.telegram.appearance.settings.app.interfaces.records import (
 from src.apps.telegram.connections.bots.app.interfaces.accounts import (
     ITelegramBots,
 )
-from src.apps.telegram_ui.interaction.domain.appearance import BotAppearance
-from src.apps.telegram_ui.interaction.domain.home import Home
+from src.apps.telegram_ui.interaction.domain.models.appearance import (
+    BotAppearance,
+)
+from src.apps.telegram_ui.interaction.domain.models.home import Home
 from src.shared.enums.locales import TelegramLocale
 
 
@@ -74,7 +76,7 @@ class TelegramHome:
         texts = localized_copy(content.texts if content else {}, locale)
         return BotAppearance(
             {
-                key: TelegramButtonAppearance.effective(
+                key: ButtonPresentation.effective(
                     defaults.get(key), overrides.get(key)
                 )
                 for key in ButtonKey

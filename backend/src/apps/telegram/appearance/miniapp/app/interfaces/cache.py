@@ -1,6 +1,8 @@
 from typing import Protocol
 
-from ...domain.models.records import MiniAppAppearanceModel
+from src.apps.telegram.appearance.miniapp.domain.models.db import (
+    MiniAppAppearanceModel,
+)
 
 
 class IMiniAppAppearanceCache(Protocol):

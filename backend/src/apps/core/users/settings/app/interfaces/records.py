@@ -1,7 +1,9 @@
 from typing import Protocol
 
-from ...domain.dtos.records import UserSettingsPatch
-from ...domain.models.records import UserSettingsModel
+from src.apps.core.users.settings.domain.dtos.preferences import (
+    UserSettingsPatch,
+)
+from src.apps.core.users.settings.domain.models.db import UserSettingsModel
 
 
 class IUserSettingsRecords(Protocol):

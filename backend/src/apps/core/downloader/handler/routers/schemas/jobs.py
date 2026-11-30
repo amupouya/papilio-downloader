@@ -4,7 +4,7 @@ from papilio.types.aliases import IdType
 from src.apps.core.downloader.handler.domain.dtos.requests import (
     DownloadJobBatch,
 )
-from src.apps.core.downloader.handler.domain.status import DownloadStatus
+from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
 
 
 class DownloadAcceptedOutput(BaseOutput):

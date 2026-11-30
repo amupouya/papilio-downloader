@@ -12,12 +12,12 @@ from src.apps.telegram.connections.bots.domain.enums.registration import (
 from src.apps.telegram.connections.bots.domain.errors import (
     TelegramAccountError,
 )
-from src.apps.telegram.connections.bots.domain.models.records import (
-    TelegramBotModel,
-)
-from src.apps.telegram.connections.bots.domain.results.accounts import (
+from src.apps.telegram.connections.bots.domain.models.accounts import (
     TelegramBotAccess,
     TelegramBotObservation,
+)
+from src.apps.telegram.connections.bots.domain.models.db import (
+    TelegramBotModel,
 )
 
 

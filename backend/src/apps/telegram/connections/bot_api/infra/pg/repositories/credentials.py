@@ -4,7 +4,7 @@ from papilio.infra.db.repositories.backends.postgresql import (
 from sqlalchemy import func, literal_column, select
 from sqlmodel import col
 
-from src.apps.telegram.connections.bot_api.domain.models.credentials import (
+from src.apps.telegram.connections.bot_api.domain.models.db import (
     BotAPISettingsModel,
 )
 from src.apps.telegram.connections.bot_api.infra.pg.tables import (

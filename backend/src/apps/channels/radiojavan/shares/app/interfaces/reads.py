@@ -2,7 +2,7 @@ from typing import Protocol
 
 from pydantic import SecretStr
 
-from src.apps.channels.radiojavan.shares.domain.targets import ShareKind
+from src.apps.channels.radiojavan.shares.domain.models.targets import ShareKind
 from src.shared.media.results import MediaCollection
 
 

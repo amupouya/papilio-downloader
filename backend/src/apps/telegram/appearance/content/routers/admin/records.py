@@ -10,7 +10,7 @@ from src.apps.telegram.appearance.content.app.interfaces.records import (
     ITelegramContent,
     ITelegramContentReaderService,
 )
-from src.apps.telegram.appearance.content.domain.dtos.records import (
+from src.apps.telegram.appearance.content.domain.dtos.write import (
     TelegramContentWrite,
 )
 from src.apps.telegram.appearance.content.routers.schemas.records import (

@@ -4,7 +4,7 @@ from contextlib import aclosing
 from src.apps.channels.soundcloud.sets.app.interfaces.reads import (
     ISoundCloudSets,
 )
-from src.apps.channels.soundcloud.sets.domain.members import (
+from src.apps.channels.soundcloud.sets.domain.models.members import (
     SoundCloudRecording,
 )
 from src.apps.channels.soundcloud.shares.app.interfaces.links import (

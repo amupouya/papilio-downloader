@@ -5,8 +5,8 @@ from uuid import UUID
 
 from src.apps.core.access.auth.domain.dtos.password import PasswordLogin
 from src.apps.core.access.auth.domain.dtos.refresh import TokenRefresh
-from src.apps.core.access.auth.domain.results.identity import AdminIdentity
-from src.apps.core.access.tokens.domain.results.issued import TokenPair
+from src.apps.core.access.auth.domain.models.identity import AdminIdentity
+from src.apps.core.access.tokens.domain.models.issued import TokenPair
 
 
 class ITokenRefreshService(Protocol):

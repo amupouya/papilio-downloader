@@ -2,7 +2,7 @@ from src.apps.core.downloader.links.app.interfaces.links import (
     ILinkInspectionService,
 )
 from src.apps.core.downloader.links.domain.formats import FormatChoices
-from src.apps.core.downloader.links.domain.results.formats import FormatOffer
+from src.apps.core.downloader.links.domain.models.formats import FormatOffer
 
 
 class FormatOptions:

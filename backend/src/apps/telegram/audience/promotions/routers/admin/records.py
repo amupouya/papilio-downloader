@@ -13,7 +13,7 @@ from src.apps.telegram.audience.promotions.app.interfaces.records import (
     IPromotionReaderService,
     ITelegramPromotions,
 )
-from src.apps.telegram.audience.promotions.domain.dtos.records import (
+from src.apps.telegram.audience.promotions.domain.dtos.crud import (
     PromotionPage,
     PromotionPatch,
     PromotionWrite,

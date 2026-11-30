@@ -18,7 +18,7 @@ from src.apps.core.downloader.credentials.app.interfaces.cookies import (
 )
 from src.apps.core.downloader.credentials.domain.errors import CredentialError
 from src.apps.core.downloader.download.domain.errors import DownloadRouteError
-from src.apps.core.downloader.download.domain.results.selections import (
+from src.apps.core.downloader.download.domain.models.selections import (
     SelectedAsset,
     UnavailableAsset,
 )
@@ -26,8 +26,8 @@ from src.apps.core.downloader.download.domain.routing import DownloadRouting
 from src.apps.core.downloader.links.domain.enums.operations import (
     LinkOperation,
 )
-from src.apps.core.downloader.links.domain.results.targets import LinkTarget
-from src.apps.core.media.formats.domain.options import OutputFormat
+from src.apps.core.downloader.links.domain.models.events import LinkTarget
+from src.apps.core.media.formats.domain.enums.format import OutputFormat
 from src.shared.enums.channels import DownloadChannel
 from src.shared.enums.media import MediaKind
 from src.shared.media.errors import MediaSourceError

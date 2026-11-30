@@ -1,7 +1,7 @@
 from contextlib import AbstractAsyncContextManager
 from typing import Protocol
 
-from src.apps.channels.ph.files.domain.results.sources import FileSource
+from src.apps.channels.ph.files.domain.models.sources import FileSource
 
 
 class IFileSource(Protocol):

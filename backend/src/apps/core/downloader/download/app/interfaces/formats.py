@@ -1,6 +1,6 @@
 from typing import Protocol
 
-from src.apps.core.downloader.download.domain.results.formats import (
+from src.apps.core.downloader.download.domain.models.formats import (
     DownloadFormatInspection,
 )
 

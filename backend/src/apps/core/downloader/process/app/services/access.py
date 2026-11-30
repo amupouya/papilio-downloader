@@ -4,8 +4,8 @@ from papilio.types.aliases import IdType
 from pydantic import TypeAdapter
 
 from src.apps.core.access.tokens.app.interfaces.services import ITokenService
+from src.apps.core.access.tokens.domain.models.issued import IssuedToken
 from src.apps.core.access.tokens.domain.models.tokens import TokenIdentity
-from src.apps.core.access.tokens.domain.results.issued import IssuedToken
 from src.apps.core.downloader.handler.app.interfaces.jobs import (
     IDownloadJobStatus,
 )

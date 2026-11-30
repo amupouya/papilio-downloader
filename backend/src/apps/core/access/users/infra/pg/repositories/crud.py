@@ -8,8 +8,8 @@ from papilio.schemas.results import PagedType
 from sqlalchemy import func, or_, select, update
 from sqlmodel import col
 
-from src.apps.core.access.users.domain.models.records import UserModel
-from src.apps.core.access.users.domain.results.access import UserAccess
+from src.apps.core.access.users.domain.models.access import UserAccess
+from src.apps.core.access.users.domain.models.db import UserModel
 from src.apps.core.access.users.infra.pg.tables import UserTable
 
 

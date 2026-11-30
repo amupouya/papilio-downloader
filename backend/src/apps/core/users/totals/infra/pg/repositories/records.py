@@ -7,7 +7,8 @@ from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlmodel import col
 
-from ....domain.models.records import UserTotalModel
+from src.apps.core.users.totals.domain.models.db import UserTotalModel
+
 from ..tables import UserTotalTable
 
 

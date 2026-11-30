@@ -1,6 +1,6 @@
 from typing import Protocol
 
-from src.apps.core.downloader.process.domain.results.views import (
+from src.apps.core.downloader.process.domain.models.views import (
     AdminProcess,
     PublicProcess,
 )

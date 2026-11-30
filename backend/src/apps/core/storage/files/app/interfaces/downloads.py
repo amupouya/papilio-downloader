@@ -5,10 +5,7 @@ from typing import Protocol
 
 from anyio.abc import ByteReceiveStream
 
-from src.apps.core.storage.files.domain.results.downloads import (
-    FileDownload,
-    PreparedFileDownload,
-)
+from src.apps.core.storage.files.domain.models.downloads import FileDownload
 
 
 class IStoredFileReader(Protocol):
@@ -20,23 +17,6 @@ class IStoredFileReader(Protocol):
         size_bytes: int,
         expected_sha256: str,
     ) -> ByteReceiveStream: ...
-
-
-class IFileDownloadExecution(Protocol):
-    async def prepare(self, id: int) -> PreparedFileDownload:
-        """Resolve trusted logical/content records in a short SQL request.
-
-        Args:
-            id: Internal logical file identity, authorized by the consumer.
-        Returns:
-            Materialized metadata plus S3 access configuration when required;
-            no live database resources leave preparation.
-        Raises:
-            NotFoundException: A file/content record or original provider
-                configuration is absent.
-            ValidationException: Recorded S3 location/configuration is invalid.
-        """
-        ...
 
 
 class IFileDownload(Protocol):

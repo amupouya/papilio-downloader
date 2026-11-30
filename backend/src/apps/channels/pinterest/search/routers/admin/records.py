@@ -9,9 +9,7 @@ from pydantic import TypeAdapter
 from src.apps.channels.pinterest.search.app.interfaces.reads import (
     IPinterestSearch,
 )
-from src.apps.channels.pinterest.search.domain.results.pages import (
-    SearchCursor,
-)
+from src.apps.channels.pinterest.search.domain.models.pages import SearchCursor
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )

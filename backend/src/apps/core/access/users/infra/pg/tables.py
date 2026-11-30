@@ -2,7 +2,7 @@
 
 from papilio.infra.db.table import BaseTable
 
-from src.apps.core.access.users.domain.models.records import UserModel
+from src.apps.core.access.users.domain.models.db import UserModel
 
 
 class UserTable(UserModel, BaseTable, table=True):

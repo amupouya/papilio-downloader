@@ -7,8 +7,8 @@ from papilio.infra.db.tools.decorators import transactional
 from papilio.schemas.results import BatchResultType
 
 from src.apps.core.access.audit.app.interfaces.records import IAuditWriter
-from src.apps.core.access.audit.domain.dtos.event import AuditEvent
 from src.apps.core.access.audit.domain.enums.actions import AuditAction
+from src.apps.core.access.audit.domain.models.events import AuditEvent
 from src.apps.core.access.roles.app.interfaces.services import (
     IRoleScopeService,
     IRoleService,
@@ -22,7 +22,7 @@ from src.apps.core.access.roles.domain.dtos.role_scopes import (
     RoleScopeCreate,
     RoleScopeUpdate,
 )
-from src.apps.core.access.roles.domain.models.records import RoleScopeModel
+from src.apps.core.access.roles.domain.models.db import RoleScopeModel
 from src.apps.core.access.scopes.app.interfaces.services import IScopeService
 
 

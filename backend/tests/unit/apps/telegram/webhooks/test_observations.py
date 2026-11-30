@@ -6,10 +6,10 @@ from aiogram import Bot
 from aiogram.client.session.aiohttp import AiohttpSession
 from pydantic import SecretStr
 
-from src.apps.telegram.connections.bots.domain.results.accounts import (
+from src.apps.telegram.connections.bots.domain.models.accounts import (
     TelegramBotAccess,
 )
-from src.apps.telegram.connections.webhooks.domain.results import (
+from src.apps.telegram.connections.webhooks.domain.models import (
     observations as results,
 )
 from src.apps.telegram.connections.webhooks.infra.aiogram.observations import (

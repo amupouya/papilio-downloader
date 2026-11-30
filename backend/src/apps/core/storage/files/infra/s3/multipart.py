@@ -18,7 +18,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 from src.apps.core.storage.files.app.interfaces.progress import (
     IFileTransferObserver,
 )
-from src.apps.core.storage.files.domain.results.content import PreparedContent
+from src.apps.core.storage.files.domain.models.content import PreparedContent
 from src.apps.core.storage.files.infra.content.masking import (
     FileMask,
     MaskedFileStream,

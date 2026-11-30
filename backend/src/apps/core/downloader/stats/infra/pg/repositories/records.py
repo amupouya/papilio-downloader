@@ -1,11 +1,17 @@
 from papilio.infra.db.repositories.backends.postgresql import PGRepository
 from sqlalchemy import insert
 
+from src.apps.core.downloader.stats.domain.models.db import DownloadStatModel
+from src.apps.core.downloader.stats.domain.models.series import (
+    DownloadStatsPoint,
+    DownloadStatsTotals,
+)
+from src.apps.core.downloader.stats.domain.models.sources import (
+    DownloadSourceStats,
+)
+
 from ....domain.dtos.series import DownloadStatsRange
 from ....domain.dtos.sources import DownloadSourceRange
-from ....domain.models.records import DownloadStatModel
-from ....domain.results.series import DownloadStatsPoint, DownloadStatsTotals
-from ....domain.results.sources import DownloadSourceStats
 from ..sql.reports import DownloadStatsSQL
 from ..tables import DownloadStatTable
 

@@ -2,7 +2,7 @@ from urllib.parse import urlsplit
 
 from src.apps.channels.youtube.videos.domain.dtos.downloads import VideoRequest
 from src.apps.channels.youtube.videos.domain.errors import VideoDownloadError
-from src.apps.channels.youtube.videos.domain.results.downloads import (
+from src.apps.channels.youtube.videos.domain.models.downloads import (
     VideoDetails,
     VideoSource,
 )

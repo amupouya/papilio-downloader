@@ -6,10 +6,10 @@ from papilio.core.config import StorageConfig
 from src.apps.core.downloader.download.app.interfaces.handoff import (
     IFileHandoff,
 )
-from src.apps.core.downloader.download.domain.results.files import (
+from src.apps.core.downloader.download.domain.models.files import (
     DownloadStored,
 )
-from src.apps.core.downloader.download.domain.results.selections import (
+from src.apps.core.downloader.download.domain.models.selections import (
     BorrowedFile,
 )
 from src.apps.core.downloader.process.app.interfaces.progress import (
@@ -18,8 +18,8 @@ from src.apps.core.downloader.process.app.interfaces.progress import (
 from src.apps.core.media.conversion.app.interfaces.files import (
     IFormatConverter,
 )
-from src.apps.core.media.formats.domain.options import OutputFormat
-from src.apps.core.media.inspection.domain.files import MediaDescriptors
+from src.apps.core.media.formats.domain.enums.format import OutputFormat
+from src.apps.core.media.inspection.app.helper.files import MediaDescriptors
 from src.apps.core.storage.files.app.interfaces.uploads import IFileUpload
 from src.apps.core.storage.files.domain.dtos.uploads import FileUpload
 from src.shared.media.chunks import CheckedMediaChunks

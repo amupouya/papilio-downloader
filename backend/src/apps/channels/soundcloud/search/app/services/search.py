@@ -1,7 +1,7 @@
 from src.apps.channels.soundcloud.search.app.interfaces.gateway import (
     ISoundCloudSearchGateway,
 )
-from src.apps.channels.soundcloud.search.domain.results.pages import (
+from src.apps.channels.soundcloud.search.domain.models.pages import (
     SearchCursor,
 )
 from src.shared.media.errors import MediaSourceError

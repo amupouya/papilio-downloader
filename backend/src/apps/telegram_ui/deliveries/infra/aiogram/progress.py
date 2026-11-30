@@ -14,18 +14,21 @@ from aiogram.exceptions import (
 from aiogram.types import InlineKeyboardMarkup
 from anyio import Lock
 
-from src.apps.core.downloader.process.domain.results.samples import (
+from src.apps.core.downloader.process.domain.models.samples import (
     TransferProgress,
 )
 from src.apps.core.downloader.process.domain.timing import TransferTiming
 from src.apps.telegram.appearance.buttons.domain.enums.keys import ButtonKey
-from src.apps.telegram_ui.deliveries.domain.results.progress import (
+from src.apps.telegram_ui.deliveries.domain.enums.status import DeliveryStatus
+from src.apps.telegram_ui.deliveries.domain.models.progress import (
     DeliveryMessage,
     PendingDelivery,
 )
-from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
-from src.apps.telegram_ui.interaction.domain.appearance import BotAppearance
-from src.apps.telegram_ui.interaction.domain.copy import CopyKey
+from src.apps.telegram_ui.interaction.app.helper.copy import BotCopy
+from src.apps.telegram_ui.interaction.domain.enums.copy import CopyKey
+from src.apps.telegram_ui.interaction.domain.models.appearance import (
+    BotAppearance,
+)
 from src.apps.telegram_ui.interaction.tg.presentation import DeliveryCard
 
 
@@ -43,7 +46,7 @@ class TelegramProgressCards:
         self.session = session
         self.frames: OrderedDict[
             tuple[int, int, int],
-            tuple[DeliveryStatus, str, InlineKeyboardMarkup],
+            tuple[DeliveryStatus, str, InlineKeyboardMarkup | None],
         ] = OrderedDict()
         self.edits: WeakValueDictionary[tuple[int, int, int], Lock] = (
             WeakValueDictionary()
@@ -60,9 +63,10 @@ class TelegramProgressCards:
             if delivery.running_job is not None
             else CopyKey.STATUS_WAITING
         )
-        heading = copy.text(label)
+        heading = BotCopy.text(copy, label)
         lines = [
-            copy.text(
+            BotCopy.text(
+                copy,
                 CopyKey.STATUS_PROGRESS,
                 variables={
                     "ready": str(delivery.ready),
@@ -72,7 +76,8 @@ class TelegramProgressCards:
         ]
         eta = None
         if sample is not None and sample.converting_until is not None:
-            heading = copy.text(
+            heading = BotCopy.text(
+                copy,
                 CopyKey.STATUS_CONVERTING,
                 variables={"position": str(sample.position)},
             )
@@ -83,8 +88,10 @@ class TelegramProgressCards:
             if seconds is not None:
                 deadline = sample.observed_at + timedelta(seconds=seconds)
                 if deadline > datetime.now(UTC):
-                    label = copy.text(
-                        CopyKey.STATUS_ETA, variables={"seconds": str(seconds)}
+                    label = BotCopy.text(
+                        copy,
+                        CopyKey.STATUS_ETA,
+                        variables={"seconds": str(seconds)},
                     )
                     eta = (label, int(deadline.timestamp()))
         await self._edit(
@@ -101,7 +108,7 @@ class TelegramProgressCards:
         await self._edit(
             message,
             DeliveryStatus.SENDING,
-            copy.text(CopyKey.STATUS_SENDING),
+            BotCopy.text(copy, CopyKey.STATUS_SENDING),
             (),
         )
 
@@ -113,14 +120,16 @@ class TelegramProgressCards:
         key = self._final[status]
         lines = (
             (
-                copy.text(
-                    CopyKey.STATUS_SENT_FILES, variables={"count": str(count)}
+                BotCopy.text(
+                    copy,
+                    CopyKey.STATUS_SENT_FILES,
+                    variables={"count": str(count)},
                 ),
             )
             if count
             else ()
         )
-        await self._edit(message, status, copy.text(key), lines)
+        await self._edit(message, status, BotCopy.text(copy, key), lines)
 
     async def _edit(
         self,
@@ -138,14 +147,18 @@ class TelegramProgressCards:
         text = f"<b>{escape(heading[:180])}</b>"
         if details:
             text = f"{text}\n\n{details}"
-        keyboard = DeliveryCard.key(
-            message.delivery_id,
-            BotAppearance(
-                buttons={ButtonKey.DOWNLOAD_STATUS: message.status_button}
-                if message.status_button is not None
-                else {},
-                texts=message.texts,
-            ),
+        keyboard = (
+            DeliveryCard.key(
+                message.delivery_id,
+                BotAppearance(
+                    buttons={ButtonKey.DOWNLOAD_STATUS: message.status_button}
+                    if message.status_button is not None
+                    else {},
+                    texts=message.texts,
+                ),
+            )
+            if message.show_status_button
+            else None
         )
         key = (bot.id, message.chat_id, message.message_id)
         lock = self.edits.get(key)
@@ -167,7 +180,7 @@ class TelegramProgressCards:
         bot: Bot,
         message: DeliveryMessage,
         status: DeliveryStatus,
-        keyboard: InlineKeyboardMarkup,
+        keyboard: InlineKeyboardMarkup | None,
         text: str,
         eta: tuple[str, int] | None,
     ) -> None:
@@ -225,8 +238,8 @@ class TelegramProgressCards:
                 else CopyKey.STATUS_TRANSFERRED
             )
             transferred = sample.uploaded_bytes
-        heading = copy.text(
-            phase, variables={"position": str(sample.position)}
+        heading = BotCopy.text(
+            copy, phase, variables={"position": str(sample.position)}
         )
         lines = []
         if total:
@@ -234,14 +247,16 @@ class TelegramProgressCards:
             filled = percent // 10
             lines.append(f"{'━' * filled}{'─' * (10 - filled)}  {percent}٪")
         lines.append(
-            copy.text(
+            BotCopy.text(
+                copy,
                 CopyKey.STATUS_DOWNLOAD_BYTES,
                 variables={"size": cls._size(sample.received_bytes, total)},
             )
         )
         if sample.uploaded_bytes or phase is CopyKey.STATUS_UPLOADING:
             lines.append(
-                copy.text(
+                BotCopy.text(
+                    copy,
                     CopyKey.STATUS_UPLOAD_BYTES,
                     variables={
                         "size": cls._size(sample.uploaded_bytes, total)

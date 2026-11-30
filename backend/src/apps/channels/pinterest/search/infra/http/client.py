@@ -3,9 +3,7 @@ from json import dumps
 from pydantic import ValidationError
 from yarl import URL
 
-from src.apps.channels.pinterest.search.domain.results.pages import (
-    SearchCursor,
-)
+from src.apps.channels.pinterest.search.domain.models.pages import SearchCursor
 from src.apps.channels.pinterest.search.infra.http.mappers import (
     PinterestPageMapper,
 )

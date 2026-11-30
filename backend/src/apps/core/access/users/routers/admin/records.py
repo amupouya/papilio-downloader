@@ -8,7 +8,7 @@ from papilio.api.responses.envelope import APIResponse
 from papilio.api.responses.meta import PagerMeta
 from papilio.types.aliases import IdType
 
-from src.apps.core.access.auth.domain.results.identity import AdminIdentity
+from src.apps.core.access.auth.domain.models.identity import AdminIdentity
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
@@ -21,13 +21,13 @@ from src.apps.core.access.users.app.interfaces.writes import (
     IUserPasswordService,
     IUserRoleService,
 )
-from src.apps.core.access.users.domain.dtos.password import UserPasswordUpdate
-from src.apps.core.access.users.domain.dtos.records import (
+from src.apps.core.access.users.domain.dtos.crud import (
     UserCreate,
     UserList,
     UserRoleUpdate,
     UserUpdate,
 )
+from src.apps.core.access.users.domain.dtos.password import UserPasswordUpdate
 from src.apps.core.access.users.routers.dependencies.account import (
     current_account,
     user_profile_patch,

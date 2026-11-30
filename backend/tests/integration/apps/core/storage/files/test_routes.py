@@ -20,12 +20,12 @@ from src.apps.core.access.roles.app.interfaces.services import (
     IRoleScopeService,
     IRoleService,
 )
-from src.apps.core.access.roles.domain.dtos.records import RoleCreate
+from src.apps.core.access.roles.domain.dtos.crud import RoleCreate
 from src.apps.core.access.roles.domain.dtos.role_scopes import RoleScopeCreate
 from src.apps.core.access.scopes.app.interfaces.services import IScopeService
-from src.apps.core.access.scopes.domain.dtos.records import ScopeCreate
+from src.apps.core.access.scopes.domain.dtos.crud import ScopeCreate
 from src.apps.core.access.users.app.interfaces.writes import IUserCreateService
-from src.apps.core.access.users.domain.dtos.records import UserCreate
+from src.apps.core.access.users.domain.dtos.crud import UserCreate
 from src.apps.core.storage.configs.infra.pg.tables import StorageConfigTable
 from src.apps.core.storage.files.app.interfaces.progress import (
     IFileTransferObserver,

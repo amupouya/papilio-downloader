@@ -8,8 +8,8 @@ from sqlmodel import col
 
 from src.apps.core.access.audit.domain.dtos.search import AuditSearch
 from src.apps.core.access.audit.domain.enums.actions import AuditAction
-from src.apps.core.access.audit.domain.models.records import AuditModel
-from src.apps.core.access.audit.domain.results.filters import AuditOptions
+from src.apps.core.access.audit.domain.models.db import AuditModel
+from src.apps.core.access.audit.domain.models.filters import AuditOptions
 from src.apps.core.access.audit.infra.pg.sql.search import (
     match,
     select_records,

@@ -5,8 +5,8 @@ from papilio.security.passwords import PasswordHasher
 
 from src.apps.core.access.roles.app.interfaces.services import IRoleService
 from src.apps.core.access.users.app.interfaces.services import IUserService
-from src.apps.core.access.users.domain.dtos.records import UserCreate
-from src.apps.core.access.users.domain.models.records import UserModel
+from src.apps.core.access.users.domain.dtos.crud import UserCreate
+from src.apps.core.access.users.domain.models.db import UserModel
 
 
 class UserCreateService:

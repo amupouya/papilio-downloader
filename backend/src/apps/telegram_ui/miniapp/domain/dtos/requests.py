@@ -4,8 +4,8 @@ from papilio.schemas.inputs import BaseDTO
 from papilio.types.aliases import IdType
 from pydantic import Field, SecretStr, StringConstraints
 
-from src.apps.core.media.formats.domain.options import OutputFormat
-from src.apps.telegram_ui.interaction.domain.search import SearchSource
+from src.apps.core.media.formats.domain.enums.format import OutputFormat
+from src.apps.telegram_ui.interaction.domain.enums.search import SearchSource
 
 
 class MiniAppSessionRequest(BaseDTO):

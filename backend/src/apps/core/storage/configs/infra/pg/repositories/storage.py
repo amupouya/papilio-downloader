@@ -7,9 +7,7 @@ from sqlalchemy import func, literal_column, select
 from sqlmodel import col
 
 from src.apps.core.storage.configs.domain.enums.backends import StorageBackend
-from src.apps.core.storage.configs.domain.models.storage import (
-    StorageConfigModel,
-)
+from src.apps.core.storage.configs.domain.models.db import StorageConfigModel
 from src.apps.core.storage.configs.infra.pg.tables import StorageConfigTable
 
 

@@ -7,11 +7,11 @@ from src.apps.core.downloader.handler.domain.dtos.requests import (
     DownloadJobBatch,
     DownloadJobPage,
 )
-from src.apps.core.downloader.handler.domain.results.jobs import (
+from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
+from src.apps.core.downloader.handler.domain.models.work import (
     DownloadJobSummary,
     DownloadJobView,
 )
-from src.apps.core.downloader.handler.domain.status import DownloadStatus
 
 
 class DownloadJobReaderService:

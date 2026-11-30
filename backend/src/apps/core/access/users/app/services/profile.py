@@ -1,11 +1,11 @@
 """Self-profile composition with current administrator permissions."""
 
-from src.apps.core.access.auth.domain.results.identity import AdminIdentity
+from src.apps.core.access.auth.domain.models.identity import AdminIdentity
 from src.apps.core.access.users.app.interfaces.services import IUserService
 from src.apps.core.access.users.app.validators.profile import (
     require_active_user,
 )
-from src.apps.core.access.users.domain.results.profile import UserProfileResult
+from src.apps.core.access.users.domain.models.profile import UserProfileResult
 
 
 class UserProfileService:

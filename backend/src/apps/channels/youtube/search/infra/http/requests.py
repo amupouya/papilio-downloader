@@ -2,7 +2,7 @@ from json import dumps
 
 from yarl import URL
 
-from src.apps.channels.youtube.search.domain.results.pages import SearchCursor
+from src.apps.channels.youtube.search.domain.models.pages import SearchCursor
 
 _ORIGIN = URL("https://www.youtube.com")
 _HEADERS = {

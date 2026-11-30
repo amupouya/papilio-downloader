@@ -5,17 +5,17 @@ from typing import Protocol
 
 from papilio.schemas.results import PagedType
 
-from src.apps.core.access.auth.domain.results.identity import AdminIdentity
-from src.apps.core.access.users.domain.dtos.profile import UserProfileUpdate
-from src.apps.core.access.users.domain.dtos.records import (
+from src.apps.core.access.auth.domain.models.identity import AdminIdentity
+from src.apps.core.access.users.domain.dtos.crud import (
     UserBatchRead,
     UserList,
     UserRoleUpdate,
     UserUpdate,
 )
-from src.apps.core.access.users.domain.models.records import UserModel
-from src.apps.core.access.users.domain.results.access import UserAccess
-from src.apps.core.access.users.domain.results.profile import UserProfileResult
+from src.apps.core.access.users.domain.dtos.profile import UserProfileUpdate
+from src.apps.core.access.users.domain.models.access import UserAccess
+from src.apps.core.access.users.domain.models.db import UserModel
+from src.apps.core.access.users.domain.models.profile import UserProfileResult
 
 
 class IUserService(Protocol):

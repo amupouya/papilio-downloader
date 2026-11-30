@@ -1,6 +1,6 @@
 from papilio.infra.db.table import BaseTable
 
-from src.apps.core.downloader.credentials.domain.models.records import (
+from src.apps.core.downloader.credentials.domain.models.db import (
     SourceCredentialModel,
 )
 

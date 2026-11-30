@@ -12,7 +12,7 @@ from src.apps.channels.radiojavan.playlists.app.interfaces.reads import (
 from src.apps.channels.radiojavan.shares.app.interfaces.links import (
     IRadioJavanShareLinks,
 )
-from src.apps.channels.radiojavan.shares.domain.targets import ShareKind
+from src.apps.channels.radiojavan.shares.domain.models.targets import ShareKind
 from src.shared.media.results import MediaCollection
 
 

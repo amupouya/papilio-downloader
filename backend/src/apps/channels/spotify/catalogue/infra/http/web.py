@@ -7,7 +7,7 @@ from src.apps.channels.spotify.catalogue.app.interfaces.gateway import (
 from src.apps.channels.spotify.catalogue.domain.identities import (
     check_spotify_id,
 )
-from src.apps.channels.spotify.catalogue.domain.results.tracks import (
+from src.apps.channels.spotify.catalogue.domain.models.tracks import (
     SpotifyPage,
 )
 from src.apps.channels.spotify.catalogue.infra.http.web_schemas import (
@@ -16,7 +16,7 @@ from src.apps.channels.spotify.catalogue.infra.http.web_schemas import (
     WebState,
     WebTrack,
 )
-from src.apps.channels.spotify.tracks.domain.results.tracks import SpotifyTrack
+from src.apps.channels.spotify.tracks.domain.models.tracks import SpotifyTrack
 from src.shared.infra.spotify.mappers import cover
 from src.shared.media.errors import MediaSourceError
 

@@ -3,7 +3,7 @@
 from papilio.errors.exceptions import ForbiddenException
 
 from src.apps.core.access.auth.domain.enums.permissions import AdminPermission
-from src.apps.core.access.auth.domain.results.identity import AdminIdentity
+from src.apps.core.access.auth.domain.models.identity import AdminIdentity
 
 
 def validate_admin_permission(

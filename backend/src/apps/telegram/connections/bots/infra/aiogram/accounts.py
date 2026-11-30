@@ -10,7 +10,7 @@ from aiogram.methods import GetChatMember, GetMe
 from src.apps.telegram.connections.bots.domain.enums.registration import (
     BotRegistrationError,
 )
-from src.apps.telegram.connections.bots.domain.results.accounts import (
+from src.apps.telegram.connections.bots.domain.models.accounts import (
     TelegramBotAccess,
     TelegramBotIdentity,
     TelegramBotIdentityCheck,

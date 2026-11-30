@@ -2,8 +2,12 @@ from datetime import timedelta
 
 from papilio.errors.exceptions import ValidationException
 
+from src.apps.core.downloader.stats.domain.models.series import (
+    DownloadStatsReport,
+    DownloadStatsTotals,
+)
+
 from ...domain.dtos.series import DownloadStatsRange
-from ...domain.results.series import DownloadStatsReport, DownloadStatsTotals
 from ...infra.pg.repositories.records import DownloadStatRepository
 
 

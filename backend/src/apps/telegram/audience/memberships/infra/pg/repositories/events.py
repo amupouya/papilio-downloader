@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlmodel import col
 
-from src.apps.telegram.audience.memberships.domain.models.records import (
+from src.apps.telegram.audience.memberships.domain.models.db import (
     TelegramMembershipEventModel,
 )
 from src.apps.telegram.audience.memberships.infra.pg.tables import (

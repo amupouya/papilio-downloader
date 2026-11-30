@@ -7,8 +7,9 @@ from papilio.errors.exceptions import NotFoundException
 from papilio.infra.db.tools.decorators import transactional
 from papilio.tools.checks import Checks
 
-from ...domain.dtos.records import UserTotalsBatch
-from ...domain.models.records import UserTotalModel
+from src.apps.core.users.totals.domain.dtos.batch import UserTotalsBatch
+from src.apps.core.users.totals.domain.models.db import UserTotalModel
+
 from ...infra.pg.repositories.records import UserTotalRepository
 
 

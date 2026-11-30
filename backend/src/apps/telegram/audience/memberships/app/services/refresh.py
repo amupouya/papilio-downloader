@@ -8,10 +8,10 @@ from src.apps.telegram.audience.memberships.app.interfaces.records import (
 from src.apps.telegram.audience.memberships.app.services.records import (
     MembershipRecords,
 )
-from src.apps.telegram.audience.memberships.domain.models.records import (
+from src.apps.telegram.audience.memberships.domain.models.db import (
     TelegramMembershipModel,
 )
-from src.apps.telegram.audience.promotions.domain.models.records import (
+from src.apps.telegram.audience.promotions.domain.models.db import (
     TelegramPromotionModel,
 )
 from src.apps.telegram.connections.bots.app.interfaces.accounts import (

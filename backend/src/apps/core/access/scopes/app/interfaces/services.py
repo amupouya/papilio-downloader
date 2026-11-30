@@ -5,12 +5,12 @@ from typing import Protocol
 
 from papilio.schemas.results import PagedType
 
-from src.apps.core.access.scopes.domain.dtos.records import (
+from src.apps.core.access.scopes.domain.dtos.crud import (
     ScopeCreate,
     ScopeList,
     ScopeUpdate,
 )
-from src.apps.core.access.scopes.domain.models.records import ScopeModel
+from src.apps.core.access.scopes.domain.models.db import ScopeModel
 
 
 class IScopeService(Protocol):

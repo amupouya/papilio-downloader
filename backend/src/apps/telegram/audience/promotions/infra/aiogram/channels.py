@@ -13,10 +13,10 @@ from aiogram.methods.base import TelegramMethod
 from src.apps.telegram.audience.promotions.domain.errors import (
     PromotionChannelError,
 )
-from src.apps.telegram.audience.promotions.domain.results.channels import (
+from src.apps.telegram.audience.promotions.domain.models.channels import (
     PromotionChannel,
 )
-from src.apps.telegram.connections.bots.domain.results.accounts import (
+from src.apps.telegram.connections.bots.domain.models.accounts import (
     TelegramBotAccess,
 )
 

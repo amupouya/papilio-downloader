@@ -1,5 +1,4 @@
 from anyio.abc import ByteReceiveStream
-from papilio.infra.db.transaction import active_transaction
 
 from src.apps.core.storage.files.app.helpers.content import s3_content
 from src.apps.core.storage.files.app.interfaces.multipart import IS3Multipart
@@ -7,11 +6,11 @@ from src.apps.core.storage.files.app.interfaces.progress import (
     IFileTransferObserver,
 )
 from src.apps.core.storage.files.app.interfaces.uploads import (
+    IFileRegistrationService,
     IFileUpload,
-    IFileUploadExecution,
 )
 from src.apps.core.storage.files.domain.dtos.uploads import FileUpload
-from src.apps.core.storage.files.domain.results.uploads import FileUploadResult
+from src.apps.core.storage.files.domain.models.uploads import FileUploadResult
 
 
 class StreamingFileUpload:
@@ -19,7 +18,7 @@ class StreamingFileUpload:
         self,
         staged: IFileUpload,
         multipart: IS3Multipart,
-        execution: IFileUploadExecution,
+        execution: IFileRegistrationService,
     ) -> None:
         self.staged = staged
         self.multipart = multipart
@@ -43,11 +42,8 @@ class StreamingFileUpload:
         Returns:
             The committed logical file and its authenticated URL.
         Raises:
-            RuntimeError: An outer SQL transaction is already active.
             Exception: The source, destination or final registration failed.
         """
-        if active_transaction() is not None:
-            raise RuntimeError("Upload requires its own SQL transaction")
         connection = await self.execution.streaming_connection()
         if connection is None:
             result = await self.staged.upload(

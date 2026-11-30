@@ -2,8 +2,7 @@ from m3u8 import M3U8
 from yarl import URL
 
 from src.apps.core.media.streams.domain.errors import ManifestError
-from src.apps.core.media.streams.domain.results.manifests import (
-    ByteRange,
+from src.apps.core.media.streams.domain.models.manifests import (
     HLSRendition,
     HLSVariant,
     Segment,
@@ -11,6 +10,8 @@ from src.apps.core.media.streams.domain.results.manifests import (
     StreamTrack,
 )
 from src.shared.infra.http.network import PublicURL
+
+from .ranges import ManifestRanges
 
 
 class HLSManifestReader:
@@ -137,8 +138,8 @@ class HLSManifestReader:
                     or previous.url != url
                 ):
                     raise ManifestError("invalid_hls_range")
-                offset = previous.byte_range.end + 1
+                offset = previous.byte_range.start + previous.byte_range.length
             else:
                 offset = int(start)
-            result = Segment(url, ByteRange(offset, int(length)))
+            result = Segment(url, ManifestRanges.create(offset, int(length)))
         return result

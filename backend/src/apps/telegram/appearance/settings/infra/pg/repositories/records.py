@@ -4,7 +4,7 @@ from papilio.infra.db.repositories.backends.postgresql import (
 from sqlalchemy import func, select
 from sqlmodel import col
 
-from src.apps.telegram.appearance.settings.domain.models.records import (
+from src.apps.telegram.appearance.settings.domain.models.db import (
     TelegramSettingModel,
 )
 from src.apps.telegram.appearance.settings.infra.pg.tables import (

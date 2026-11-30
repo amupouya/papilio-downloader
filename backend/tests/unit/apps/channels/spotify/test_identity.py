@@ -1,7 +1,7 @@
 import pytest
 
 from src.apps.channels.spotify.tracks.domain.identity import same_title
-from src.apps.channels.spotify.tracks.domain.results.tracks import SpotifyTrack
+from src.apps.channels.spotify.tracks.domain.models.tracks import SpotifyTrack
 
 pytestmark = pytest.mark.unit
 

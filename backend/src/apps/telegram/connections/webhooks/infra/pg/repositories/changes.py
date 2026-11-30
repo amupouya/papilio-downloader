@@ -7,7 +7,7 @@ from papilio.utils.dates import utc_now
 from sqlalchemy import update
 from sqlmodel import col
 
-from src.apps.telegram.connections.webhooks.domain.models.changes import (
+from src.apps.telegram.connections.webhooks.domain.models.db import (
     TelegramWebhookChangeModel,
 )
 from src.apps.telegram.connections.webhooks.infra.pg.tables import (

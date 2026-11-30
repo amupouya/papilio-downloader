@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from src.apps.core.downloader.process.domain.results.samples import (
+from src.apps.core.downloader.process.domain.models.samples import (
     TransferProgress,
 )
 from src.apps.core.downloader.process.domain.timing import TransferTiming

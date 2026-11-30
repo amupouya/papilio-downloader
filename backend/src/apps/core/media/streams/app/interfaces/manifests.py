@@ -2,7 +2,7 @@ from collections.abc import AsyncIterator
 from contextlib import AbstractAsyncContextManager
 from typing import Protocol
 
-from src.apps.core.media.streams.domain.results.manifests import (
+from src.apps.core.media.streams.domain.models.manifests import (
     StreamManifest,
     StreamTrack,
 )

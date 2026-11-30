@@ -1,5 +1,3 @@
-from papilio.infra.db.transaction import active_transaction
-
 from src.apps.telegram.connections.bot_api.app.interfaces.cache import (
     IBotAPISettingsCache,
 )
@@ -18,11 +16,10 @@ class BotAPISettingsReaderService:
         self.cache = cache
 
     async def api_id(self) -> int | None:
-        """Read the saved ID, using Redis outside existing transactions."""
-        use_cache = active_transaction() is None
-        api_id = await self.cache.find() if use_cache else None
+        """Read the saved application ID through its cache."""
+        api_id = await self.cache.find()
         if api_id is None:
             api_id = await self.records.api_id()
-            if api_id is not None and use_cache:
+            if api_id is not None:
                 await self.cache.store(api_id, self.ttl)
         return api_id

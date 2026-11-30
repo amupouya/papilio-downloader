@@ -3,7 +3,7 @@ from papilio.tools.checks import Checks
 from src.apps.telegram.connections.webhooks.app.interfaces.changes import (
     IWebhookChangeRepository,
 )
-from src.apps.telegram.connections.webhooks.domain.models.changes import (
+from src.apps.telegram.connections.webhooks.domain.models.db import (
     TelegramWebhookChangeModel,
 )
 

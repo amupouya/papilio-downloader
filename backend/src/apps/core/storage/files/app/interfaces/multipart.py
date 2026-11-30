@@ -6,7 +6,7 @@ from anyio.abc import ByteReceiveStream
 from src.apps.core.storage.files.app.interfaces.progress import (
     IFileTransferObserver,
 )
-from src.apps.core.storage.files.domain.results.content import PreparedContent
+from src.apps.core.storage.files.domain.models.content import PreparedContent
 from src.apps.core.storage.providers.domain.dtos.configs import S3Config
 
 

@@ -6,7 +6,7 @@ from yarl import URL
 from src.apps.channels.spotify.catalogue.app.interfaces.gateway import (
     CollectionKind,
 )
-from src.apps.channels.spotify.catalogue.domain.results.tracks import (
+from src.apps.channels.spotify.catalogue.domain.models.tracks import (
     SpotifyPage,
 )
 from src.apps.channels.spotify.catalogue.infra.http.mappers import (

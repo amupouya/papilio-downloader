@@ -1,7 +1,10 @@
 from aiogram.types import InlineKeyboardButton, WebAppInfo
 
 from src.apps.telegram.appearance.buttons.domain.enums.keys import ButtonKey
-from src.apps.telegram_ui.interaction.domain.appearance import BotAppearance
+from src.apps.telegram_ui.interaction.app.helper.copy import BotCopy
+from src.apps.telegram_ui.interaction.domain.models.appearance import (
+    BotAppearance,
+)
 
 
 class ButtonRenderer:
@@ -22,7 +25,7 @@ class ButtonRenderer:
         style = saved.style if saved is not None else None
         icon = saved.icon_custom_emoji_id if saved is not None else None
         emoji = saved.emoji if saved is not None else None
-        caption = appearance.label(key, label or key.value)
+        caption = BotCopy.label(appearance, key, label or key.value)
         if key is ButtonKey.SEARCH_PICK and caption != label:
             caption = (
                 caption.replace("{number}", label)

@@ -7,14 +7,14 @@ from src.apps.telegram.audience.memberships.domain.dtos.events import (
     MembershipHistoryPage,
     TelegramMembershipUpdate,
 )
-from src.apps.telegram.audience.memberships.domain.models.records import (
+from src.apps.telegram.audience.memberships.domain.models.access import (
+    PromotionMembership,
+)
+from src.apps.telegram.audience.memberships.domain.models.db import (
     TelegramMembershipEventModel,
     TelegramMembershipModel,
 )
-from src.apps.telegram.audience.memberships.domain.results.access import (
-    PromotionMembership,
-)
-from src.apps.telegram.connections.bots.domain.results.accounts import (
+from src.apps.telegram.connections.bots.domain.models.accounts import (
     TelegramBotAccess,
 )
 

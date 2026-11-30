@@ -10,7 +10,7 @@ from papilio.types.aliases import IdType
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
-from src.apps.core.storage.files.domain.results.downloads import FileDownload
+from src.apps.core.storage.files.domain.models.downloads import FileDownload
 from src.apps.core.storage.files.routers.streams import RequestBodyStream
 
 from ...app.services.uploads import TelegramImageUpload

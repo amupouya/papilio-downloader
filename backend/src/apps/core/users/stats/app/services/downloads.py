@@ -3,10 +3,10 @@
 from papilio.errors.exceptions import ConflictException
 from papilio.infra.db.tools.decorators import transactional
 
+from src.apps.core.users.stats.domain.models.db import UserStatModel
+from src.apps.core.users.stats.domain.models.events import ConfirmedDownload
 from src.apps.core.users.totals.app.interfaces.services import IUserTotals
 
-from ...domain.dtos.downloads import ConfirmedDownload
-from ...domain.models.downloads import UserStatModel
 from ...infra.pg.repositories.downloads import UserStatRepository
 
 

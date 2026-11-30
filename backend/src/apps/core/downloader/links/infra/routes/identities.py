@@ -1,6 +1,7 @@
 import re
 
 from src.apps.core.downloader.links.domain.errors import LinkError
+from src.apps.core.downloader.links.domain.models.addresses import LinkAddress
 
 
 class LinkIdentity:
@@ -18,3 +19,9 @@ class LinkIdentity:
         if not query or len(query) > 200:
             raise LinkError("invalid_search_query")
         return query
+
+    @staticmethod
+    def parameter(address: LinkAddress, name: str) -> str | None:
+        """Read a query parameter only when it occurs exactly once."""
+        values = [value for key, value in address.query if name == key]
+        return values[0] if len(values) == 1 else None

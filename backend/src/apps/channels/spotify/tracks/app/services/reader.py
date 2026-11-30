@@ -4,7 +4,7 @@ from src.apps.channels.spotify.catalogue.domain.identities import (
 from src.apps.channels.spotify.tracks.app.interfaces.gateways import (
     ISpotifyTrackGateway,
 )
-from src.apps.channels.spotify.tracks.domain.results.tracks import SpotifyTrack
+from src.apps.channels.spotify.tracks.domain.models.tracks import SpotifyTrack
 
 
 class SpotifyTracks:

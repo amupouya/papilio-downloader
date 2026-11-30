@@ -2,20 +2,22 @@ from collections.abc import Sequence
 from datetime import datetime
 from typing import Protocol
 
-from src.apps.core.media.formats.domain.options import OutputFormat
-from src.apps.core.users.profiles.domain.models.records import UserProfileModel
-from src.apps.telegram_ui.deliveries.domain.models.records import (
+from src.apps.core.media.formats.domain.enums.format import OutputFormat
+from src.apps.core.users.profiles.domain.models.db import UserProfileModel
+from src.apps.telegram_ui.deliveries.domain.enums.status import DeliveryStatus
+from src.apps.telegram_ui.deliveries.domain.models.admission import (
+    DeliveryRequestKey,
+    SharedDeliveryTarget,
+)
+from src.apps.telegram_ui.deliveries.domain.models.db import (
     TelegramDeliveryModel,
 )
-from src.apps.telegram_ui.deliveries.domain.requests import DeliveryRequestKey
-from src.apps.telegram_ui.deliveries.domain.results.records import (
+from src.apps.telegram_ui.deliveries.domain.models.delivery import (
     DeliveryCheck,
     DeliveryOutcome,
-    DeliveryPreparation,
     DeliverySubmission,
     ReadyDelivery,
 )
-from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
 from src.shared.enums.locales import TelegramLocale
 
 
@@ -29,6 +31,7 @@ class ITelegramRequests(Protocol):
         *,
         output_format: OutputFormat | None = None,
         locale: TelegramLocale | None = None,
+        target: SharedDeliveryTarget | None = None,
     ) -> DeliverySubmission: ...
 
     async def check(
@@ -72,16 +75,6 @@ class ITelegramDeliveryRecords(Protocol):
     async def finish(self, id: int, status: DeliveryStatus) -> bool: ...
 
     async def recover(self, cutoff: datetime, limit: int) -> None: ...
-
-
-class ITelegramDeliveryExecution(Protocol):
-    async def due(self, limit: int) -> Sequence[int]: ...
-
-    async def prepare(self, id: int) -> DeliveryPreparation | None: ...
-
-    async def finish(
-        self, delivery: ReadyDelivery, outcome: DeliveryOutcome
-    ) -> int | None: ...
 
 
 class ITelegramDeliveryWorker(Protocol):

@@ -10,7 +10,7 @@ from papilio.core.config import StorageConfig
 from src.apps.core.media.conversion.infra.ffmpeg.conversion import (
     FormatConversion,
 )
-from src.apps.core.media.formats.domain.options import OutputFormat
+from src.apps.core.media.formats.domain.enums.format import OutputFormat
 from src.apps.core.media.inspection.infra.ffprobe.files import FFprobeInspector
 from src.shared.media.results import MediaBody
 

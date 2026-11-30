@@ -4,7 +4,7 @@ from typing import Literal
 
 from papilio.schemas.outputs import BaseOutput
 
-from src.apps.core.storage.providers.domain.models.records import (
+from src.apps.core.storage.providers.domain.models.db import (
     StorageProviderConfigModel,
 )
 

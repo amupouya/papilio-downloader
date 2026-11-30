@@ -1,9 +1,6 @@
 from dishka import Provider, Scope, provide
 from papilio.core.config import Settings
 
-from src.apps.core.downloader.credentials.app.executions.sessions import (
-    YouTubeSession,
-)
 from src.apps.core.downloader.credentials.app.interfaces.cache import (
     IYouTubeCredentialCache,
 )
@@ -16,6 +13,9 @@ from src.apps.core.downloader.credentials.app.interfaces.records import (
 )
 from src.apps.core.downloader.credentials.app.services.cookies import (
     YouTubeCredentials,
+)
+from src.apps.core.downloader.credentials.app.services.sessions import (
+    YouTubeSession,
 )
 
 from .infra.pg.repositories.records import CredentialRepository

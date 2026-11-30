@@ -1,7 +1,10 @@
 from dataclasses import dataclass
 
-from src.apps.core.media.formats.domain.options import OutputFormat
-from src.apps.core.media.inspection.domain.results import MediaInspection
+from src.apps.core.media.formats.domain.enums.format import OutputFormat
+from src.apps.core.media.inspection.app.helper.tracks import MediaTracks
+from src.apps.core.media.inspection.domain.models.inspection import (
+    MediaInspection,
+)
 from src.shared.media.errors import MediaSourceError
 
 
@@ -40,7 +43,7 @@ class FormatCommands:
     def _audio(
         cls, media: MediaInspection, output: OutputFormat
     ) -> Encoding | None:
-        track = media.audio
+        track = MediaTracks.audio(media)
         if track is None:
             raise MediaSourceError("download_audio_unavailable")
         bitrate = output.bitrate
@@ -50,14 +53,14 @@ class FormatCommands:
             )
             encoding = (
                 cls._audio_command(*audio, ("-c:a", "copy"))
-                if media.video
+                if MediaTracks.video(media)
                 else None
             )
         elif (
             track.codec == "mp3"
             and track.bit_rate is not None
             and track.bit_rate <= bitrate * 1000
-            and media.video is None
+            and MediaTracks.video(media) is None
         ):
             encoding = None
         else:
@@ -80,7 +83,7 @@ class FormatCommands:
 
     @classmethod
     def _video(cls, media: MediaInspection, height: int) -> Encoding | None:
-        track = media.video
+        track = MediaTracks.video(media)
         if track is None or track.height is None or track.width is None:
             raise MediaSourceError("download_video_unavailable")
         encoding = None
@@ -89,7 +92,8 @@ class FormatCommands:
                 f"scale='if(gte(iw,ih),-2,{height})':"
                 f"'if(gte(iw,ih),{height},-2)':flags=lanczos"
             )
-            mp4 = media.audio is None or media.audio.codec in {
+            audio = MediaTracks.audio(media)
+            mp4 = audio is None or audio.codec in {
                 "aac",
                 "mp3",
                 "alac",

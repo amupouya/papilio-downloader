@@ -8,13 +8,13 @@ from src.apps.core.access.auth.app.validators.password import (
     require_password_hash,
     validate_password_match,
 )
-from src.apps.core.access.auth.domain.results.identity import AdminIdentity
+from src.apps.core.access.auth.domain.models.identity import AdminIdentity
 from src.apps.core.access.users.app.interfaces.services import (
     IUserProfileService,
     IUserService,
 )
 from src.apps.core.access.users.domain.dtos.password import UserPasswordUpdate
-from src.apps.core.access.users.domain.models.records import UserModel
+from src.apps.core.access.users.domain.models.db import UserModel
 
 
 class UserPasswordService:

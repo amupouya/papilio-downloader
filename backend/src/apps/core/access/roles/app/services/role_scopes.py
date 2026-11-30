@@ -12,7 +12,7 @@ from src.apps.core.access.roles.domain.dtos.role_scopes import (
     RoleScopeList,
     RoleScopeUpdate,
 )
-from src.apps.core.access.roles.domain.models.records import RoleScopeModel
+from src.apps.core.access.roles.domain.models.db import RoleScopeModel
 from src.apps.core.access.roles.infra.pg.repositories.role_scopes import (
     RoleScopeRepository,
 )

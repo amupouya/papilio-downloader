@@ -1,6 +1,8 @@
 from typing import Protocol
 
-from ...domain.models.records import TelegramSettingModel
+from src.apps.telegram.appearance.settings.domain.models.db import (
+    TelegramSettingModel,
+)
 
 
 class ITelegramSettingCache(Protocol):

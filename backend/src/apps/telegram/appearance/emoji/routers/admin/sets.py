@@ -33,8 +33,10 @@ from src.apps.telegram.appearance.emoji.domain.dtos.sets import (
     SetName,
     SetTitle,
 )
-from src.apps.telegram.appearance.emoji.domain.results.sets import EmojiPreview
-from src.apps.telegram.appearance.emoji.domain.standard import StandardEmoji
+from src.apps.telegram.appearance.emoji.domain.models.sets import EmojiPreview
+from src.apps.telegram.appearance.emoji.domain.models.standard import (
+    StandardEmoji,
+)
 from src.apps.telegram.appearance.emoji.routers.schemas.changes import (
     EmojiChangeOutput,
 )

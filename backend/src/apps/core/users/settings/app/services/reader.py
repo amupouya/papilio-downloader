@@ -1,4 +1,5 @@
-from ...domain.models.records import UserSettingsModel
+from src.apps.core.users.settings.domain.models.db import UserSettingsModel
+
 from ..decorators.records import cache
 from ..interfaces.cache import IUserSettingsCache
 from ..interfaces.records import IUserSettingsRecords

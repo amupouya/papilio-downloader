@@ -1,6 +1,6 @@
 from papilio.schemas.outputs import BaseOutput
 
-from src.apps.telegram.appearance.emoji.domain.results.sets import (
+from src.apps.telegram.appearance.emoji.domain.models.sets import (
     EmojiMediaFormat,
 )
 

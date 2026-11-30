@@ -2,8 +2,10 @@ from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
 from typing import Protocol
 
-from src.apps.core.media.conversion.domain.results import FormattedMedia
-from src.apps.core.media.formats.domain.options import OutputFormat
+from src.apps.core.media.conversion.domain.models.conversion import (
+    FormattedMedia,
+)
+from src.apps.core.media.formats.domain.enums.format import OutputFormat
 from src.shared.media.results import MediaBody
 
 

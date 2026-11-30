@@ -6,7 +6,7 @@ from src.apps.core.access.roles.app.interfaces.services import IRoleService
 from src.apps.core.access.roles.app.validators.remove import (
     validate_role_removal,
 )
-from src.apps.core.access.roles.domain.models.records import RoleModel
+from src.apps.core.access.roles.domain.models.db import RoleModel
 from src.apps.core.access.users.app.interfaces.services import IUserService
 
 

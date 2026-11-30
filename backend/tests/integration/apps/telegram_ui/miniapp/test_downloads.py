@@ -17,25 +17,25 @@ from sqlmodel import col
 from src.apps.core.downloader.download.app.interfaces.formats import (
     IDownloadFormatInspection,
 )
-from src.apps.core.downloader.download.domain.results.formats import (
+from src.apps.core.downloader.download.domain.models.formats import (
     DownloadFormatInspection,
 )
-from src.apps.core.media.formats.domain.options import OutputFormat
+from src.apps.core.media.formats.domain.enums.format import OutputFormat
 from src.apps.core.users.profiles.app.interfaces.writes import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.apps.telegram.audience.memberships.app.interfaces.records import (
     ITelegramMemberships,
 )
-from src.apps.telegram.audience.memberships.domain.results.access import (
+from src.apps.telegram.audience.memberships.domain.models.access import (
     PromotionMembership,
 )
-from src.apps.telegram.audience.promotions.domain.models.records import (
+from src.apps.telegram.audience.promotions.domain.models.db import (
     TelegramPromotionModel,
 )
 from src.apps.telegram.connections.bots.app.interfaces.accounts import (
     ITelegramAccountGateway,
 )
-from src.apps.telegram.connections.bots.domain.results.accounts import (
+from src.apps.telegram.connections.bots.domain.models.accounts import (
     TelegramBotAccess,
     TelegramBotIdentity,
     TelegramBotIdentityCheck,
@@ -46,11 +46,11 @@ from src.apps.telegram_ui.deliveries.infra.pg.tables import (
 from src.apps.telegram_ui.interaction.app.interfaces.views import (
     ITelegramSearch,
 )
-from src.apps.telegram_ui.interaction.domain.search import (
+from src.apps.telegram_ui.interaction.domain.enums.search import (
     SearchFailure,
-    SearchResult,
     SearchSource,
 )
+from src.apps.telegram_ui.interaction.domain.models.search import SearchResult
 from src.bootstrap.api import create_api_app
 from src.settings.config import DownloaderSettings, NatsConfig
 
@@ -219,6 +219,21 @@ async def test_mini_app_uses_bot_bound_identity_and_shared_admission(
                 json={"init_data": launch(token, user_id + 5)},
             )
         ).status_code == 403
+        async with app.state.dishka_container() as scope:
+            users = await scope.get(IUserStart)
+            await users.observe(
+                BotUserStart(
+                    telegram_user_id=user_id + 5, first_name="Group user"
+                )
+            )
+        group_session = await client.post(
+            f"{base}/session", json={"init_data": launch(token, user_id + 5)}
+        )
+        assert group_session.status_code == 403
+        assert (
+            group_session.json()["error"]["message_code"]
+            == "mini_app_start_required"
+        )
 
         async def authorize(data: str) -> dict[str, str]:
             response = await client.post(

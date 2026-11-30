@@ -7,7 +7,7 @@ from pydantic import SecretStr
 from src.apps.channels.youtube.playlists.app.interfaces.catalogues import (
     IYouTubePlaylists,
 )
-from src.apps.channels.youtube.playlists.domain.results.members import (
+from src.apps.channels.youtube.playlists.domain.models.members import (
     PlaylistMember,
     PlaylistMembers,
 )
@@ -17,7 +17,7 @@ from src.apps.channels.youtube.videos.app.interfaces.downloads import (
 from src.apps.channels.youtube.videos.domain.dtos.downloads import VideoRequest
 from src.apps.channels.youtube.videos.domain.enums.pages import VideoPage
 from src.apps.channels.youtube.videos.domain.errors import VideoDownloadError
-from src.apps.channels.youtube.videos.domain.results.downloads import (
+from src.apps.channels.youtube.videos.domain.models.downloads import (
     VideoDetails,
     VideoSource,
 )

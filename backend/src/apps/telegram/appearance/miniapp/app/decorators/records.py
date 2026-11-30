@@ -2,9 +2,10 @@ from collections.abc import Awaitable, Callable, Coroutine
 from functools import wraps
 from typing import Any, Concatenate
 
-from papilio.infra.db.transaction import active_transaction
+from src.apps.telegram.appearance.miniapp.domain.models.db import (
+    MiniAppAppearanceModel,
+)
 
-from ...domain.models.records import MiniAppAppearanceModel
 from ..interfaces.cache import IMiniAppAppearanceCacheOwner
 
 
@@ -23,14 +24,11 @@ class cache:
         async def wrapped(
             self: Owner, bot_id: int
         ) -> MiniAppAppearanceModel | None:
-            if active_transaction() is not None:
+            record = await self.cache.find(bot_id)
+            if record is None:
                 record = await read(self, bot_id)
-            else:
-                record = await self.cache.find(bot_id)
-                if record is None:
-                    record = await read(self, bot_id)
-                    if record is not None:
-                        await self.cache.store(bot_id, record, cache.ttl)
+                if record is not None:
+                    await self.cache.store(bot_id, record, cache.ttl)
             return record
 
         return wrapped
@@ -51,10 +49,8 @@ class forget:
         async def wrapped(
             self: Owner, *args: P.args, **kwargs: P.kwargs
         ) -> MiniAppAppearanceModel:
-            nested = active_transaction() is not None
             record = await write(self, *args, **kwargs)
-            if not nested:
-                await self.cache.forget(record.id)
+            await self.cache.forget(record.id)
             return record
 
         return wrapped

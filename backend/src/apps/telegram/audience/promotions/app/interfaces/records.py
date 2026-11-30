@@ -3,18 +3,18 @@ from typing import Protocol
 
 from papilio.schemas.results import PagedType
 
-from src.apps.telegram.audience.promotions.domain.dtos.records import (
+from src.apps.telegram.audience.promotions.domain.dtos.crud import (
     PromotionPage,
     PromotionPatch,
     PromotionWrite,
 )
-from src.apps.telegram.audience.promotions.domain.models.records import (
-    TelegramPromotionModel,
-)
-from src.apps.telegram.audience.promotions.domain.results.channels import (
+from src.apps.telegram.audience.promotions.domain.models.channels import (
     PromotionChannel,
 )
-from src.apps.telegram.connections.bots.domain.results.accounts import (
+from src.apps.telegram.audience.promotions.domain.models.db import (
+    TelegramPromotionModel,
+)
+from src.apps.telegram.connections.bots.domain.models.accounts import (
     TelegramBotAccess,
 )
 

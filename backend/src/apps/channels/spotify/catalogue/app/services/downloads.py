@@ -5,14 +5,14 @@ from pydantic import SecretStr
 from src.apps.channels.spotify.catalogue.app.interfaces.reads import (
     ISpotifyCatalogue,
 )
-from src.apps.channels.spotify.catalogue.domain.results.recordings import (
+from src.apps.channels.spotify.catalogue.domain.models.recordings import (
     CollectionRecording,
     UnavailableRecording,
 )
 from src.apps.channels.spotify.tracks.app.interfaces.matching import (
     ISpotifyMatching,
 )
-from src.apps.channels.spotify.tracks.domain.results.tracks import SpotifyTrack
+from src.apps.channels.spotify.tracks.domain.models.tracks import SpotifyTrack
 from src.shared.media.errors import MediaSourceError
 
 

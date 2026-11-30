@@ -1,7 +1,7 @@
 from collections.abc import Awaitable, Callable
 from typing import Protocol
 
-from src.apps.telegram.connections.bots.domain.results.accounts import (
+from src.apps.telegram.connections.bots.domain.models.accounts import (
     TelegramBotAccess,
 )
 

@@ -8,7 +8,7 @@ from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 
 from src.apps.core.storage.configs.domain.enums.backends import StorageBackend
-from src.apps.core.storage.files.domain.models.contents import FileContentModel
+from src.apps.core.storage.files.domain.models.db import FileContentModel
 from src.apps.core.storage.files.infra.pg.repositories.contents import (
     FileContentRepository,
 )

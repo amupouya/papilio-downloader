@@ -2,7 +2,7 @@ from urllib.parse import urlencode
 
 from pydantic import ValidationError
 
-from src.apps.channels.radiojavan.shares.domain.targets import (
+from src.apps.channels.radiojavan.shares.domain.models.targets import (
     ShareKind,
     ShareTarget,
 )

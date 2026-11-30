@@ -10,9 +10,9 @@ from src.apps.core.access.auth.app.validators.identity import (
     session_unavailable,
 )
 from src.apps.core.access.auth.domain.dtos.sessions import SessionList
-from src.apps.core.access.auth.domain.models.sessions import SessionModel
-from src.apps.core.access.auth.domain.results.identity import AdminIdentity
-from src.apps.core.access.auth.domain.results.sessions import SessionResult
+from src.apps.core.access.auth.domain.models.db import SessionModel
+from src.apps.core.access.auth.domain.models.identity import AdminIdentity
+from src.apps.core.access.auth.domain.models.session import SessionResult
 from src.apps.core.access.auth.infra.pg.repositories.sessions import (
     SessionRepository,
 )

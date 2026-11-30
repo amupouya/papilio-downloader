@@ -1,11 +1,9 @@
 from papilio.infra.db.table import BaseTable
 from sqlalchemy import Index
 
-from src.apps.telegram.connections.bots.domain.models.records import (
-    TelegramBotModel,
-)
-from src.apps.telegram.connections.bots.domain.models.registration import (
+from src.apps.telegram.connections.bots.domain.models.db import (
     BotRegistrationModel,
+    TelegramBotModel,
 )
 
 

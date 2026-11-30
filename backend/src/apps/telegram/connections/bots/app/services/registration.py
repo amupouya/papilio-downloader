@@ -8,17 +8,17 @@ from src.apps.telegram.connections.bots.app.interfaces.registration import (
 from src.apps.telegram.connections.bots.app.services.credentials import (
     TelegramCredentials,
 )
-from src.apps.telegram.connections.bots.domain.dtos.records import (
+from src.apps.telegram.connections.bots.domain.dtos.bots import (
     TelegramBotWrite,
-)
-from src.apps.telegram.connections.bots.domain.dtos.registration import (
-    BotRegistrationRequested,
 )
 from src.apps.telegram.connections.bots.domain.enums.registration import (
     BotRegistrationStatus,
 )
-from src.apps.telegram.connections.bots.domain.models.registration import (
+from src.apps.telegram.connections.bots.domain.models.db import (
     BotRegistrationModel,
+)
+from src.apps.telegram.connections.bots.domain.models.events import (
+    BotRegistrationRequested,
 )
 from src.apps.telegram.connections.bots.infra.broker.publishers import (
     registration_requested,
@@ -38,7 +38,10 @@ class BotRegistrationService:
 
     @transactional
     @outbox.publish(
-        registration_requested, select=BotRegistrationRequested.from_record
+        registration_requested,
+        select=lambda record: BotRegistrationRequested.model_construct(
+            id=record.id
+        ),
     )
     async def register(self, data: TelegramBotWrite) -> BotRegistrationModel:
         """Store the candidate and register its durable verification event.

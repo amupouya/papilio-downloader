@@ -6,6 +6,9 @@ from papilio.types.aliases import IdType
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
+from src.apps.telegram.appearance.miniapp.domain.dtos.write import (
+    MiniAppAppearanceWrite,
+)
 from src.apps.telegram.connections.bots.app.interfaces.accounts import (
     ITelegramBots,
 )
@@ -14,7 +17,6 @@ from ...app.interfaces.records import (
     IMiniAppAppearanceReaderService,
     IMiniAppAppearanceService,
 )
-from ...domain.dtos.records import MiniAppAppearanceWrite
 from ..schemas.records import AdminMiniAppAppearanceOutput, appearance_output
 
 router = APIRouter(

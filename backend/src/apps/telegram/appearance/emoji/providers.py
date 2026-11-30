@@ -1,10 +1,6 @@
 from dishka import Provider, Scope, provide
 
-from src.apps.telegram.appearance.emoji.app.executions.changes import (
-    EmojiChangeExecution,
-)
 from src.apps.telegram.appearance.emoji.app.interfaces.changes import (
-    IEmojiChangeExecution,
     IEmojiChangePipeline,
     IEmojiChangeRepository,
     IEmojiChangeService,
@@ -35,7 +31,6 @@ class TelegramEmojiAppProvider(Provider):
     scope = Scope.APP
 
     gateway = provide(TelegramEmojiGateway, provides=ITelegramEmojiGateway)
-    execution = provide(EmojiChangeExecution, provides=IEmojiChangeExecution)
     pipeline = provide(EmojiChangePipeline, provides=IEmojiChangePipeline)
 
 

@@ -1,11 +1,11 @@
 from collections.abc import AsyncGenerator
 from typing import Protocol
 
-from src.apps.core.downloader.download.domain.results.selections import (
+from src.apps.core.downloader.download.domain.models.selections import (
     DownloadMember,
 )
-from src.apps.core.downloader.links.domain.results.targets import LinkTarget
-from src.apps.core.media.formats.domain.options import OutputFormat
+from src.apps.core.downloader.links.domain.models.events import LinkTarget
+from src.apps.core.media.formats.domain.enums.format import OutputFormat
 
 
 class IDownloadPreparation(Protocol):

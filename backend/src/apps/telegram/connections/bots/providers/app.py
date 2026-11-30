@@ -1,14 +1,10 @@
 from dishka import Provider, Scope, alias, provide
 
-from src.apps.telegram.connections.bots.app.executions.registration import (
-    BotRegistrationExecution,
-)
 from src.apps.telegram.connections.bots.app.interfaces.accounts import (
     ITelegramAccountGateway,
     ITelegramCredentials,
 )
 from src.apps.telegram.connections.bots.app.interfaces.registration import (
-    IBotRegistrationExecution,
     IBotRegistrationPipeline,
 )
 from src.apps.telegram.connections.bots.app.pipelines.registration import (
@@ -34,9 +30,6 @@ class TelegramBotAppProvider(Provider):
         TelegramCredentials, provides=ITelegramCredentials
     )
     probe = provide(TelegramBotProbe)
-    execution = provide(
-        BotRegistrationExecution, provides=IBotRegistrationExecution
-    )
     registrations = provide(
         BotRegistrationPipeline, provides=IBotRegistrationPipeline
     )

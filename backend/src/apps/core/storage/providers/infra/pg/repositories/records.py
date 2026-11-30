@@ -10,7 +10,7 @@ from papilio.schemas.results import PagedType
 from sqlalchemy import select
 from sqlmodel import col
 
-from src.apps.core.storage.providers.domain.models.records import (
+from src.apps.core.storage.providers.domain.models.db import (
     StorageProviderModel,
 )
 from src.apps.core.storage.providers.infra.pg.tables import (

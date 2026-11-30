@@ -4,8 +4,8 @@ from src.apps.core.downloader.links.domain.enums.operations import (
     LinkOperation,
 )
 from src.apps.core.downloader.links.domain.formats import FormatChoices
-from src.apps.core.downloader.links.domain.results.targets import LinkTarget
-from src.apps.core.media.formats.domain.options import OutputFormat
+from src.apps.core.downloader.links.domain.models.events import LinkTarget
+from src.apps.core.media.formats.domain.enums.format import OutputFormat
 from src.shared.enums.channels import DownloadChannel
 
 pytestmark = pytest.mark.unit

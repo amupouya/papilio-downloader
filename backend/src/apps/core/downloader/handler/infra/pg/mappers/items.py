@@ -1,5 +1,5 @@
-from src.apps.core.downloader.download.domain.results.files import DownloadItem
-from src.apps.core.downloader.handler.domain.results.jobs import JobItem
+from src.apps.core.downloader.download.domain.models.files import DownloadItem
+from src.apps.core.downloader.handler.domain.models.work import JobItem
 from src.shared.enums.channels import DownloadChannel
 
 

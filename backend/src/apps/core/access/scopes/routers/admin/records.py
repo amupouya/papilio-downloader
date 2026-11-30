@@ -12,7 +12,7 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
 from src.apps.core.access.scopes.app.interfaces.services import IScopeService
-from src.apps.core.access.scopes.domain.dtos.records import (
+from src.apps.core.access.scopes.domain.dtos.crud import (
     ScopeCreate,
     ScopeList,
     ScopeUpdate,

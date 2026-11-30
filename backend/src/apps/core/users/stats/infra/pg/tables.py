@@ -1,6 +1,6 @@
 from papilio.infra.db.table import BaseTable
 
-from ...domain.models.downloads import UserStatModel
+from src.apps.core.users.stats.domain.models.db import UserStatModel
 
 
 class UserStatTable(UserStatModel, BaseTable, table=True):

@@ -8,10 +8,10 @@ from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlmodel import col
 
-from src.apps.telegram_ui.deliveries.domain.models.records import (
+from src.apps.telegram_ui.deliveries.domain.enums.status import DeliveryStatus
+from src.apps.telegram_ui.deliveries.domain.models.db import (
     TelegramDeliveryModel,
 )
-from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
 from src.apps.telegram_ui.deliveries.infra.pg.tables import (
     TelegramDeliveryTable,
 )

@@ -2,7 +2,7 @@ from re import fullmatch
 
 from yarl import URL
 
-from src.apps.channels.soundcloud.sets.domain.members import (
+from src.apps.channels.soundcloud.sets.domain.models.members import (
     SoundCloudMember,
     SoundCloudSet,
 )

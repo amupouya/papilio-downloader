@@ -2,7 +2,7 @@ import pytest
 from aiohttp import ClientSession, web
 from aiohttp.test_utils import TestServer
 
-from src.apps.channels.ph.pages.domain.results.media import PageReadFailure
+from src.apps.channels.ph.pages.domain.models.media import PageReadFailure
 from src.apps.channels.ph.pages.infra.http.extractors import HTMLMediaExtractor
 from src.shared.enums.manifests import ManifestFormat
 from src.shared.infra.http.client import PublicHTTPClient

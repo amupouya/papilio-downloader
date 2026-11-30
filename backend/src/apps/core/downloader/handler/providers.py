@@ -1,11 +1,8 @@
 from dishka import Provider, Scope, provide
 
-from src.apps.core.downloader.handler.app.executions.jobs import (
-    DownloadJobExecution,
-)
 from src.apps.core.downloader.handler.app.interfaces.jobs import (
     IDownloadJobAdmission,
-    IDownloadJobExecution,
+    IDownloadJobLifecycleService,
     IDownloadJobRecords,
     IDownloadJobRegistration,
     IDownloadJobRunner,
@@ -22,6 +19,9 @@ from src.apps.core.downloader.handler.app.services.admissions import (
 )
 from src.apps.core.downloader.handler.app.services.jobs import (
     DownloadJobReaderService,
+)
+from src.apps.core.downloader.handler.app.services.lifecycle import (
+    DownloadJobLifecycleService,
 )
 from src.apps.core.downloader.handler.app.services.registration import (
     DownloadJobRegistration,
@@ -53,7 +53,9 @@ class DownloadHandlerProvider(Provider):
         provides=IDownloadJobAdmission,
         scope=Scope.REQUEST,
     )
-    jobs = provide(DownloadJobExecution, provides=IDownloadJobExecution)
+    jobs = provide(
+        DownloadJobLifecycleService, provides=IDownloadJobLifecycleService
+    )
     status = provide(
         DownloadJobReaderService,
         provides=IDownloadJobStatus,

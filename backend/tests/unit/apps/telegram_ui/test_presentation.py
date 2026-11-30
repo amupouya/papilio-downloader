@@ -2,15 +2,15 @@ import pytest
 from aiogram.enums import ButtonStyle, MessageEntityType
 from aiogram.types import MessageEntity
 
-from src.apps.telegram.appearance.buttons.domain.results.appearance import (
+from src.apps.telegram.appearance.buttons.domain.models.appearance import (
     TelegramButtonAppearance,
 )
-from src.apps.telegram_ui.interaction.domain.appearance import BotAppearance
-from src.apps.telegram_ui.interaction.domain.home import Home
-from src.apps.telegram_ui.interaction.domain.search import (
-    SearchResult,
-    SearchSource,
+from src.apps.telegram_ui.interaction.domain.enums.search import SearchSource
+from src.apps.telegram_ui.interaction.domain.models.appearance import (
+    BotAppearance,
 )
+from src.apps.telegram_ui.interaction.domain.models.home import Home
+from src.apps.telegram_ui.interaction.domain.models.search import SearchResult
 from src.apps.telegram_ui.interaction.tg.markdown import TelegramMarkdown
 from src.apps.telegram_ui.interaction.tg.presentation import Menu, SearchCard
 from src.shared.messenger.webhooks import WebhookSecret

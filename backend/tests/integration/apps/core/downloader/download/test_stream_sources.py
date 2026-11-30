@@ -6,7 +6,7 @@ import pytest
 from dishka import Provider, Scope, provide
 
 from src.apps.channels.ph.files.app.interfaces.sources import IFileSource
-from src.apps.channels.ph.files.domain.results.sources import (
+from src.apps.channels.ph.files.domain.models.sources import (
     FileSource,
     RemoteFile,
     SourceRedirect,
@@ -14,14 +14,12 @@ from src.apps.channels.ph.files.domain.results.sources import (
 from src.apps.channels.spotify.catalogue.app.interfaces.downloads import (
     ISpotifyDownloads,
 )
-from src.apps.channels.spotify.catalogue.domain.results.recordings import (
+from src.apps.channels.spotify.catalogue.domain.models.recordings import (
     CollectionRecording,
     UnavailableRecording,
 )
-from src.apps.channels.spotify.tracks.domain.results.matches import (
-    SpotifyMatch,
-)
-from src.apps.channels.spotify.tracks.domain.results.tracks import SpotifyTrack
+from src.apps.channels.spotify.tracks.domain.models.matches import SpotifyMatch
+from src.apps.channels.spotify.tracks.domain.models.tracks import SpotifyTrack
 from src.apps.core.downloader.credentials.app.interfaces.cookies import (
     IYouTubeSession,
 )
@@ -29,7 +27,7 @@ from src.apps.core.downloader.download.app.interfaces.preparation import (
     IDownloadPreparation,
 )
 from src.apps.core.downloader.download.domain.errors import DownloadRouteError
-from src.apps.core.downloader.download.domain.results.selections import (
+from src.apps.core.downloader.download.domain.models.selections import (
     SelectedAsset,
     UnavailableAsset,
 )

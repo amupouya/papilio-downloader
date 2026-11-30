@@ -2,8 +2,8 @@ from typing import Protocol
 
 from pydantic import SecretStr
 
-from src.apps.core.access.tokens.domain.results.issued import IssuedToken
-from src.apps.core.users.profiles.domain.models.records import UserProfileModel
+from src.apps.core.access.tokens.domain.models.issued import IssuedToken
+from src.apps.core.users.profiles.domain.models.db import UserProfileModel
 
 
 class IMiniAppProof(Protocol):

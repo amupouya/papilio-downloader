@@ -7,7 +7,7 @@ from src.apps.telegram.audience.memberships.app.interfaces.records import (
 from src.apps.telegram.audience.memberships.domain.dtos.events import (
     TelegramMembershipUpdate,
 )
-from src.apps.telegram.audience.memberships.domain.models.records import (
+from src.apps.telegram.audience.memberships.domain.models.db import (
     TelegramMembershipEventModel,
     TelegramMembershipModel,
 )

@@ -10,7 +10,7 @@ from src.apps.core.access.roles.domain.dtos.role_scopes import (
     RoleScopeCreate,
     RoleScopeUpdate,
 )
-from src.apps.core.access.roles.domain.models.records import RoleScopeModel
+from src.apps.core.access.roles.domain.models.db import RoleScopeModel
 
 
 class RoleScopeChecks(Checks[RoleScopeModel]):

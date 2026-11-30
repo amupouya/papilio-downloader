@@ -4,7 +4,7 @@ from dishka.integrations.fastapi import FromDishka, inject
 from papilio.types.aliases import IdType
 
 from src.apps.core.storage.files.app.interfaces.downloads import IFileDownload
-from src.apps.core.storage.files.domain.results.downloads import FileDownload
+from src.apps.core.storage.files.domain.models.downloads import FileDownload
 
 from ...app.interfaces.images import ITelegramImages
 

@@ -7,7 +7,7 @@ from aiohttp.test_utils import TestServer
 from dishka import Provider, Scope, provide
 
 from src.apps.core.media.conversion.infra.ffmpeg.mux import MP4TrackMuxer
-from src.apps.core.media.inspection.domain.files import MediaDescriptors
+from src.apps.core.media.inspection.app.helper.files import MediaDescriptors
 from src.apps.core.media.streams.app.interfaces.downloads import (
     IMediaStreams,
 )

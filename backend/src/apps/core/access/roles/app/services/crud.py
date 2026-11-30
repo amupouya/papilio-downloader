@@ -7,13 +7,13 @@ from papilio.infra.db.tools.decorators import transactional
 from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 
-from src.apps.core.access.roles.domain.dtos.records import (
+from src.apps.core.access.roles.domain.dtos.crud import (
     RoleBatchRead,
     RoleCreate,
     RoleList,
     RoleUpdate,
 )
-from src.apps.core.access.roles.domain.models.records import RoleModel
+from src.apps.core.access.roles.domain.models.db import RoleModel
 from src.apps.core.access.roles.infra.pg.repositories.crud import (
     RoleRepository,
 )

@@ -4,8 +4,8 @@ from src.apps.core.downloader.links.domain.enums.operations import (
     LinkOperation as Op,
 )
 from src.apps.core.downloader.links.domain.errors import LinkError
-from src.apps.core.downloader.links.domain.results.addresses import LinkAddress
-from src.apps.core.downloader.links.domain.results.targets import LinkTarget
+from src.apps.core.downloader.links.domain.models.addresses import LinkAddress
+from src.apps.core.downloader.links.domain.models.events import LinkTarget
 from src.apps.core.downloader.links.infra.routes.identities import (
     LinkIdentity,
 )
@@ -44,7 +44,7 @@ class InstagramLinkParser:
 
     @classmethod
     def _member(cls, address: LinkAddress) -> str | None:
-        member = address.parameter("story_media_id")
+        member = LinkIdentity.parameter(address, "story_media_id")
         return (
             LinkIdentity.require(member, cls._NUMBER)
             if member is not None

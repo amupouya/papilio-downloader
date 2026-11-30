@@ -9,7 +9,7 @@ from papilio.errors.exceptions import NotFoundException
 from papilio.types.aliases import IdType
 
 from src.apps.core.storage.files.app.interfaces.downloads import IFileDownload
-from src.apps.core.storage.files.domain.results.downloads import FileDownload
+from src.apps.core.storage.files.domain.models.downloads import FileDownload
 from src.apps.telegram.appearance.content.app.interfaces.images import (
     ITelegramImages,
 )

@@ -8,7 +8,7 @@ from anyio.abc import ByteReceiveStream
 from src.apps.core.storage.files.app.interfaces.progress import (
     IFileTransferObserver,
 )
-from src.apps.core.storage.files.domain.results.content import PreparedContent
+from src.apps.core.storage.files.domain.models.content import PreparedContent
 from src.apps.core.storage.files.infra.content.reader import CHUNK_SIZE
 from src.apps.core.storage.files.infra.native.xor import NONCE_BYTES, xor_chunk
 

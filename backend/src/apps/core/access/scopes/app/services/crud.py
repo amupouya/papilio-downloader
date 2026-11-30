@@ -7,12 +7,12 @@ from papilio.infra.db.tools.decorators import transactional
 from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 
-from src.apps.core.access.scopes.domain.dtos.records import (
+from src.apps.core.access.scopes.domain.dtos.crud import (
     ScopeCreate,
     ScopeList,
     ScopeUpdate,
 )
-from src.apps.core.access.scopes.domain.models.records import ScopeModel
+from src.apps.core.access.scopes.domain.models.db import ScopeModel
 from src.apps.core.access.scopes.infra.pg.repositories.crud import (
     ScopeRepository,
 )

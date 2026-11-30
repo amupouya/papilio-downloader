@@ -3,7 +3,7 @@ from collections.abc import Iterator
 from urllib.parse import unquote
 
 from src.apps.core.downloader.links.domain.errors import LinkError
-from src.apps.core.downloader.links.domain.results.addresses import LinkAddress
+from src.apps.core.downloader.links.domain.models.addresses import LinkAddress
 from src.apps.core.downloader.links.infra.routes.spotify import (
     SpotifyLinkParser,
 )

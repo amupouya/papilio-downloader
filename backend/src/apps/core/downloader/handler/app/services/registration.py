@@ -14,18 +14,18 @@ from src.apps.core.downloader.handler.domain.dtos.requests import (
     DownloadRequest,
     DownloadTextRequest,
 )
-from src.apps.core.downloader.handler.domain.models.jobs import (
-    DownloadJobModel,
-)
-from src.apps.core.downloader.handler.domain.results.jobs import (
+from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
+from src.apps.core.downloader.handler.domain.models.db import DownloadJobModel
+from src.apps.core.downloader.handler.domain.models.work import (
     DownloadSubmission,
 )
 from src.apps.core.downloader.links.app.interfaces.links import (
     ILinkInspectionService,
 )
 from src.apps.core.downloader.links.domain.formats import FormatChoices
-from src.apps.core.media.formats.domain.options import OutputFormat
+from src.apps.core.media.formats.domain.enums.format import OutputFormat
 from src.apps.core.users.profiles.app.interfaces.reads import IUserProfiles
+from src.apps.core.users.settings.app.helper.formats import SettingsFormat
 from src.apps.core.users.settings.app.interfaces.records import (
     IUserSettingsReaderService,
 )
@@ -63,11 +63,10 @@ class DownloadJobRegistration:
         await self.profiles.get_by_id(request.profile_id)
         preferred = request.output_format
         if preferred is None:
-            preferred = (
-                await self.preferences.read(request.profile_id)
-            ).output_format
+            settings = await self.preferences.read(request.profile_id)
+            preferred = SettingsFormat.resolve(settings)
         saved = await self.records.create(
-            DownloadJobModel.ready(
+            self._ready(
                 request.profile_id,
                 target.url,
                 FormatChoices.default(target, preferred),
@@ -94,11 +93,10 @@ class DownloadJobRegistration:
         if request.output_format is None and any(
             match.target is not None for match in matches
         ):
-            preferred = (
-                await self.preferences.read(request.profile_id)
-            ).output_format
+            settings = await self.preferences.read(request.profile_id)
+            preferred = SettingsFormat.resolve(settings)
         jobs = [
-            DownloadJobModel.ready(
+            self._ready(
                 request.profile_id,
                 match.target.url,
                 FormatChoices.default(match.target, preferred),
@@ -122,4 +120,16 @@ class DownloadJobRegistration:
                 error=match.error,
             )
             for match in matches
+        )
+
+    @staticmethod
+    def _ready(
+        profile_id: int, url: str, output_format: OutputFormat
+    ) -> DownloadJobModel:
+        """Build a new download job awaiting its first claim."""
+        return DownloadJobModel(
+            profile_id=profile_id,
+            source_url=url,
+            output_format=output_format,
+            status=DownloadStatus.READY,
         )

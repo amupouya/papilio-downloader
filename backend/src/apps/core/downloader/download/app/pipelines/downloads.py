@@ -7,10 +7,10 @@ from src.apps.core.downloader.download.app.interfaces.preparation import (
 from src.apps.core.downloader.download.app.interfaces.storage import (
     IDownloadTransfer,
 )
-from src.apps.core.downloader.download.domain.results.files import DownloadItem
-from src.apps.core.downloader.links.domain.results.targets import LinkTarget
-from src.apps.core.media.formats.domain.options import OutputFormat
-from src.apps.core.media.inspection.domain.files import MediaDescriptors
+from src.apps.core.downloader.download.domain.models.files import DownloadItem
+from src.apps.core.downloader.links.domain.models.events import LinkTarget
+from src.apps.core.media.formats.domain.enums.format import OutputFormat
+from src.apps.core.media.inspection.app.helper.files import MediaDescriptors
 from src.shared.enums.media import MediaKind
 from src.shared.media.errors import MediaSourceError
 

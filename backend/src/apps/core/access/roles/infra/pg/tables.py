@@ -4,7 +4,7 @@ from papilio.infra.db.table import BaseTable
 from sqlalchemy import UniqueConstraint
 from sqlmodel import Relationship
 
-from src.apps.core.access.roles.domain.models.records import (
+from src.apps.core.access.roles.domain.models.db import (
     RoleModel,
     RoleScopeModel,
 )

@@ -18,7 +18,7 @@ from src.apps.core.access.tokens.app.interfaces.refresh import (
     IRefreshUseService,
 )
 from src.apps.core.access.tokens.app.interfaces.services import ITokenService
-from src.apps.core.access.tokens.domain.results.issued import TokenPair
+from src.apps.core.access.tokens.domain.models.issued import TokenPair
 from src.apps.core.access.users.app.interfaces.services import IUserService
 
 

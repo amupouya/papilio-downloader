@@ -4,10 +4,10 @@ from papilio.types.aliases import IdType
 from pydantic import SecretStr, TypeAdapter
 
 from src.apps.core.access.tokens.app.interfaces.services import ITokenService
+from src.apps.core.access.tokens.domain.models.issued import IssuedToken
 from src.apps.core.access.tokens.domain.models.tokens import TokenIdentity
-from src.apps.core.access.tokens.domain.results.issued import IssuedToken
 from src.apps.core.users.profiles.app.interfaces.reads import IUserProfiles
-from src.apps.core.users.profiles.domain.models.records import UserProfileModel
+from src.apps.core.users.profiles.domain.models.db import UserProfileModel
 from src.apps.telegram.connections.bots.app.interfaces.accounts import (
     ITelegramBots,
 )
@@ -46,7 +46,7 @@ class MiniAppSessions:
         access = await self.bots.access(bot_id)
         user_id = self.proof.verify(access.token, init_data)
         profile = await self.profiles.find_by_telegram_id(user_id)
-        if profile is None:
+        if profile is None or profile.last_started_at is None:
             raise ForbiddenException(
                 message="Start the Telegram bot before opening its Mini App",
                 message_code="mini_app_start_required",

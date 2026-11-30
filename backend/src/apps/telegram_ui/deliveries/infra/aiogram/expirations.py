@@ -12,10 +12,10 @@ from aiogram.exceptions import (
 )
 from papilio.utils.dates import utc_now
 
-from src.apps.telegram.connections.bots.domain.results.accounts import (
+from src.apps.telegram.connections.bots.domain.models.accounts import (
     TelegramBotAccess,
 )
-from src.apps.telegram_ui.deliveries.domain.requests import (
+from src.apps.telegram_ui.deliveries.domain.models.events import (
     TelegramMessageExpiry,
 )
 

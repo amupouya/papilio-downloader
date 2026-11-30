@@ -1,7 +1,7 @@
 from aiogram.filters.callback_data import CallbackData
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
-from src.apps.telegram_ui.deliveries.domain.results.notices import (
+from src.apps.telegram_ui.deliveries.domain.models.notices import (
     SavedFileAction,
 )
 

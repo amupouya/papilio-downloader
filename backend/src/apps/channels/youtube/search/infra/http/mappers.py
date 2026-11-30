@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 
 from pydantic import ValidationError
 
-from src.apps.channels.youtube.search.domain.results.pages import (
+from src.apps.channels.youtube.search.domain.models.pages import (
     SearchItem,
     SourcePage,
 )

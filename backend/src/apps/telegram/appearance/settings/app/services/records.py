@@ -3,10 +3,10 @@ from papilio.infra.db.tools.decorators import transactional
 from src.apps.telegram.appearance.settings.app.interfaces.records import (
     ITelegramSettingRecords,
 )
-from src.apps.telegram.appearance.settings.domain.dtos.records import (
+from src.apps.telegram.appearance.settings.domain.dtos.write import (
     TelegramSettingWrite,
 )
-from src.apps.telegram.appearance.settings.domain.models.records import (
+from src.apps.telegram.appearance.settings.domain.models.db import (
     TelegramSettingModel,
 )
 from src.apps.telegram.connections.bots.app.interfaces.accounts import (

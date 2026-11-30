@@ -1,6 +1,6 @@
 from typing import Protocol
 
-from src.apps.channels.soundcloud.search.domain.results.pages import (
+from src.apps.channels.soundcloud.search.domain.models.pages import (
     SearchCursor,
 )
 from src.shared.media.search import MediaSearchPage

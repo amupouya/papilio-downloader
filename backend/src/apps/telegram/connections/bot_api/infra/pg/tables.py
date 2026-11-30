@@ -1,7 +1,7 @@
 from papilio.infra.db.table import BaseTable
 from sqlalchemy import Index, text
 
-from src.apps.telegram.connections.bot_api.domain.models.credentials import (
+from src.apps.telegram.connections.bot_api.domain.models.db import (
     BotAPISettingsModel,
 )
 

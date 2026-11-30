@@ -1,6 +1,6 @@
 from yarl import URL
 
-from src.apps.channels.ph.pages.domain.results.media import (
+from src.apps.channels.ph.pages.domain.models.media import (
     PageMedia,
     PageReadFailure,
 )

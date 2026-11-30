@@ -2,7 +2,7 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 from src.apps.channels.youtube.videos.domain.errors import VideoDownloadError
-from src.apps.channels.youtube.videos.domain.results.downloads import (
+from src.apps.channels.youtube.videos.domain.models.downloads import (
     VideoDownload,
     VideoSource,
 )

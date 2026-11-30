@@ -3,14 +3,15 @@ from html import escape
 from aiogram.enums import ButtonStyle
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
-from src.apps.core.media.formats.domain.options import OutputFormat
-from src.apps.core.users.settings.domain.models.records import (
-    UserSettingsModel,
-)
-from src.apps.core.users.settings.domain.options import DownloadMode
+from src.apps.core.media.formats.domain.enums.format import OutputFormat
+from src.apps.core.users.settings.domain.enums.mode import DownloadMode
+from src.apps.core.users.settings.domain.models.db import UserSettingsModel
 from src.apps.telegram.appearance.buttons.domain.enums.keys import ButtonKey
-from src.apps.telegram_ui.interaction.domain.appearance import BotAppearance
-from src.apps.telegram_ui.interaction.domain.copy import CopyKey
+from src.apps.telegram_ui.interaction.app.helper.copy import BotCopy
+from src.apps.telegram_ui.interaction.domain.enums.copy import CopyKey
+from src.apps.telegram_ui.interaction.domain.models.appearance import (
+    BotAppearance,
+)
 from src.shared.enums.locales import TelegramLocale
 
 from .bindings import SettingsField, SettingsPage, SettingsPick
@@ -41,7 +42,9 @@ class SettingsCard:
             case _:
                 output = OutputFormat(value)
                 label = (
-                    appearance.label(ButtonKey.DOWNLOAD_FORMAT_AUDIO, "Audio")
+                    BotCopy.label(
+                        appearance, ButtonKey.DOWNLOAD_FORMAT_AUDIO, "Audio"
+                    )
                     if output is OutputFormat.AUDIO
                     else f"MP3 · {output.bitrate} kbps"
                 )
@@ -68,13 +71,16 @@ class SettingsCard:
     ) -> tuple[str, InlineKeyboardMarkup]:
         """Show saved settings and the four available controls."""
         title = escape(
-            appearance.label(ButtonKey.SETTINGS, ButtonKey.SETTINGS.value)
+            BotCopy.label(
+                appearance, ButtonKey.SETTINGS, ButtonKey.SETTINGS.value
+            )
         )
         labels = {
             field: cls.label(appearance, field, cls.value(settings, field))
             for field in cls.fields
         }
-        summary = appearance.text(
+        summary = BotCopy.text(
+            appearance,
             CopyKey.SETTINGS_SUMMARY,
             variables={
                 "language": labels["language"],
@@ -149,6 +155,6 @@ class SettingsCard:
         )
         button = cls.fields[field]
         return (
-            f"<b>{escape(appearance.label(button, field))}</b>",
+            f"<b>{escape(BotCopy.label(appearance, button, field))}</b>",
             InlineKeyboardMarkup(inline_keyboard=rows),
         )

@@ -2,7 +2,7 @@ from typing import Protocol
 
 from anyio.abc import ByteReceiveStream
 
-from src.apps.core.downloader.download.domain.dtos.transfers import (
+from src.apps.core.downloader.download.domain.models.events import (
     UploadTransfer,
 )
 

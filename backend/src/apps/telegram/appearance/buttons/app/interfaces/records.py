@@ -1,13 +1,13 @@
 from typing import Protocol
 
-from src.apps.telegram.appearance.buttons.domain.dtos.records import (
+from src.apps.telegram.appearance.buttons.domain.dtos.write import (
     TelegramButtonWrite,
 )
-from src.apps.telegram.appearance.buttons.domain.models.records import (
-    TelegramButtonModel,
-)
-from src.apps.telegram.appearance.buttons.domain.results.appearance import (
+from src.apps.telegram.appearance.buttons.domain.models.appearance import (
     TelegramButtonAppearance,
+)
+from src.apps.telegram.appearance.buttons.domain.models.db import (
+    TelegramButtonModel,
 )
 
 

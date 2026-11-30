@@ -2,9 +2,10 @@ from collections.abc import Awaitable, Callable, Coroutine
 from functools import wraps
 from typing import Any, Concatenate
 
-from papilio.infra.db.transaction import active_transaction
+from src.apps.telegram.appearance.settings.domain.models.db import (
+    TelegramSettingModel,
+)
 
-from ...domain.models.records import TelegramSettingModel
 from ..interfaces.cache import ITelegramSettingCacheOwner
 
 
@@ -17,20 +18,17 @@ class cache:
     ) -> Callable[
         [Owner, int], Coroutine[Any, Any, TelegramSettingModel | None]
     ]:
-        """Read through Redis only outside a database transaction."""
+        """Read through the profile cache."""
 
         @wraps(read)
         async def wrapped(
             self: Owner, bot_id: int
         ) -> TelegramSettingModel | None:
-            if active_transaction() is not None:
+            record = await self.cache.find(bot_id)
+            if record is None:
                 record = await read(self, bot_id)
-            else:
-                record = await self.cache.find(bot_id)
-                if record is None:
-                    record = await read(self, bot_id)
-                    if record is not None:
-                        await self.cache.store(bot_id, record, cache.ttl)
+                if record is not None:
+                    await self.cache.store(bot_id, record, cache.ttl)
             return record
 
         return wrapped
@@ -51,10 +49,8 @@ class forget:
         async def wrapped(
             self: Owner, *args: P.args, **kwargs: P.kwargs
         ) -> TelegramSettingModel:
-            nested = active_transaction() is not None
             record = await write(self, *args, **kwargs)
-            if not nested:
-                await self.cache.forget(record.bot_id)
+            await self.cache.forget(record.bot_id)
             return record
 
         return wrapped

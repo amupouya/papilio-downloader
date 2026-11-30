@@ -4,8 +4,9 @@ from aiogram.types import CallbackQuery
 from dishka.integrations.aiogram import FromDishka, inject
 
 from src.apps.telegram_ui.deliveries.infra.aiogram.saved import FileSaved
+from src.apps.telegram_ui.interaction.app.helper.copy import BotCopy
 from src.apps.telegram_ui.interaction.app.interfaces.views import ITelegramHome
-from src.apps.telegram_ui.interaction.domain.copy import CopyKey
+from src.apps.telegram_ui.interaction.domain.enums.copy import CopyKey
 from src.apps.telegram_ui.interaction.tg.ownership import private_message
 
 
@@ -37,7 +38,9 @@ async def remove_saved_document(
                 telegram_user_id=callback.from_user.id,
             )
             await callback.answer(
-                appearance.text(CopyKey.FILE_DELETE_UNCONFIRMED)[:200],
+                BotCopy.text(appearance, CopyKey.FILE_DELETE_UNCONFIRMED)[
+                    :200
+                ],
                 show_alert=True,
             )
         else:

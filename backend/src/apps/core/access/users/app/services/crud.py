@@ -8,15 +8,15 @@ from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 
 from src.apps.core.access.users.app.validators.profile import protect_owner
-from src.apps.core.access.users.domain.dtos.profile import UserProfileUpdate
-from src.apps.core.access.users.domain.dtos.records import (
+from src.apps.core.access.users.domain.dtos.crud import (
     UserBatchRead,
     UserList,
     UserRoleUpdate,
     UserUpdate,
 )
-from src.apps.core.access.users.domain.models.records import UserModel
-from src.apps.core.access.users.domain.results.access import UserAccess
+from src.apps.core.access.users.domain.dtos.profile import UserProfileUpdate
+from src.apps.core.access.users.domain.models.access import UserAccess
+from src.apps.core.access.users.domain.models.db import UserModel
 from src.apps.core.access.users.infra.pg.repositories.crud import (
     UserRepository,
 )

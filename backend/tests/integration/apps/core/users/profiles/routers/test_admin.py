@@ -10,16 +10,16 @@ from src.apps.core.access.roles.app.interfaces.services import (
     IRoleScopeService,
     IRoleService,
 )
-from src.apps.core.access.roles.domain.dtos.records import RoleCreate
+from src.apps.core.access.roles.domain.dtos.crud import RoleCreate
 from src.apps.core.access.roles.domain.dtos.role_scopes import RoleScopeCreate
 from src.apps.core.access.scopes.app.interfaces.services import IScopeService
-from src.apps.core.access.scopes.domain.dtos.records import ScopeCreate
+from src.apps.core.access.scopes.domain.dtos.crud import ScopeCreate
 from src.apps.core.access.users.app.interfaces.writes import IUserCreateService
-from src.apps.core.access.users.domain.dtos.records import UserCreate
+from src.apps.core.access.users.domain.dtos.crud import UserCreate
 from src.apps.core.users.profiles.app.interfaces.writes import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.apps.core.users.stats.app.interfaces.writes import IConfirmedDownloads
-from src.apps.core.users.stats.domain.dtos.downloads import ConfirmedDownload
+from src.apps.core.users.stats.domain.models.events import ConfirmedDownload
 from src.shared.enums.channels import DownloadChannel
 
 pytestmark = [pytest.mark.integration, pytest.mark.api]

@@ -1,8 +1,8 @@
 from datetime import datetime, timedelta
 from math import ceil
 
-from src.apps.core.downloader.handler.domain.status import DownloadStatus
-from src.apps.core.downloader.process.domain.results.samples import (
+from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
+from src.apps.core.downloader.process.domain.models.samples import (
     TransferProgress,
 )
 

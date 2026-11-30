@@ -7,7 +7,7 @@ from papilio.infra.db.tools.read import fetch_page
 from papilio.schemas.results import PagedType
 from sqlmodel import col
 
-from src.apps.core.access.roles.domain.results.details import (
+from src.apps.core.access.roles.domain.models.details import (
     RoleAccess,
     RoleDetailsResult,
 )

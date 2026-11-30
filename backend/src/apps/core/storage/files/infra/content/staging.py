@@ -11,7 +11,7 @@ from anyio.streams.file import FileReadStream
 from src.apps.core.storage.files.app.interfaces.progress import (
     IFileTransferObserver,
 )
-from src.apps.core.storage.files.domain.results.staging import StagedFile
+from src.apps.core.storage.files.domain.models.staging import StagedFile
 from src.apps.core.storage.files.infra.content.masking import FileMask
 from src.apps.core.storage.files.infra.content.reader import (
     CHUNK_SIZE,

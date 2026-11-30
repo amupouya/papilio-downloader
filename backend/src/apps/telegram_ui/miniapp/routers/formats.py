@@ -5,12 +5,15 @@ from papilio.api.responses.envelope import APIResponse
 from src.apps.core.downloader.download.app.interfaces.formats import (
     IDownloadFormatInspection,
 )
-from src.apps.core.media.formats.domain.options import OutputFormat
+from src.apps.core.media.formats.domain.enums.format import OutputFormat
+from src.apps.core.users.settings.app.helper.formats import SettingsFormat
 from src.apps.core.users.settings.app.interfaces.records import (
     IUserSettings,
     IUserSettingsReaderService,
 )
-from src.apps.core.users.settings.domain.dtos.records import UserSettingsPatch
+from src.apps.core.users.settings.domain.dtos.preferences import (
+    UserSettingsPatch,
+)
 
 from ..domain.dtos.requests import (
     MiniAppFormatInspectionRequest,
@@ -58,7 +61,8 @@ async def get_preference(
     response.headers["Cache-Control"] = "no-store"
     return APIResponse[MiniAppFormatPreferenceOutput, None].from_data(
         MiniAppFormatPreferenceOutput(
-            output_format=selected.output_format, choices=tuple(OutputFormat)
+            output_format=SettingsFormat.resolve(selected),
+            choices=tuple(OutputFormat),
         )
     )
 
@@ -78,6 +82,7 @@ async def put_preference(
     )
     return APIResponse[MiniAppFormatPreferenceOutput, None].from_data(
         MiniAppFormatPreferenceOutput(
-            output_format=saved.output_format, choices=tuple(OutputFormat)
+            output_format=SettingsFormat.resolve(saved),
+            choices=tuple(OutputFormat),
         )
     )

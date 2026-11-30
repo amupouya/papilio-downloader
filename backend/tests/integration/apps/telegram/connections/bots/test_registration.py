@@ -16,7 +16,7 @@ from src.apps.telegram.connections.bots.app.interfaces.registration import (
     IBotRegistrationPipeline,
     IBotRegistrationService,
 )
-from src.apps.telegram.connections.bots.domain.dtos.records import (
+from src.apps.telegram.connections.bots.domain.dtos.bots import (
     TelegramBotWrite,
 )
 from src.apps.telegram.connections.bots.infra.pg.tables import (

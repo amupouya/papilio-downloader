@@ -3,7 +3,7 @@ from pydantic import SecretStr
 from src.apps.channels.youtube.videos.domain.dtos.downloads import VideoRequest
 from src.apps.channels.youtube.videos.domain.enums.pages import VideoPage
 from src.apps.channels.youtube.videos.domain.errors import VideoDownloadError
-from src.apps.channels.youtube.videos.domain.results.downloads import (
+from src.apps.channels.youtube.videos.domain.models.downloads import (
     VideoSource,
 )
 from src.apps.channels.youtube.videos.infra.catalogues.mappers import (

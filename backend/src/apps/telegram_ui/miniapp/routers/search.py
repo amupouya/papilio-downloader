@@ -7,7 +7,7 @@ from papilio.api.responses.envelope import APIResponse
 from src.apps.telegram_ui.interaction.app.interfaces.views import (
     ITelegramSearch,
 )
-from src.apps.telegram_ui.interaction.domain.search import SearchFailure
+from src.apps.telegram_ui.interaction.domain.enums.search import SearchFailure
 from src.apps.telegram_ui.miniapp.domain.dtos.requests import (
     MiniAppSearchRequest,
 )

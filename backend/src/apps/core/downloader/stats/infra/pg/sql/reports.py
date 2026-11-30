@@ -12,7 +12,7 @@ from sqlalchemy import (
 )
 from sqlmodel import col
 
-from src.apps.core.downloader.handler.domain.status import DownloadStatus
+from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
 from src.shared.enums.channels import DownloadChannel
 
 from ....domain.dtos.series import DownloadStatsRange, StatsBucket

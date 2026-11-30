@@ -13,7 +13,7 @@ from src.apps.channels.youtube.videos.app.interfaces.shorts import (
     IYouTubeShorts,
 )
 from src.apps.channels.youtube.videos.domain.dtos.downloads import VideoRequest
-from src.apps.channels.youtube.videos.domain.results.downloads import (
+from src.apps.channels.youtube.videos.domain.models.downloads import (
     VideoDownload,
     VideoSource,
 )

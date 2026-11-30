@@ -9,9 +9,7 @@ from src.apps.core.storage.configs.domain.dtos.storage import (
     StorageConfigWrite,
 )
 from src.apps.core.storage.configs.domain.enums.backends import StorageBackend
-from src.apps.core.storage.configs.domain.models.storage import (
-    StorageConfigModel,
-)
+from src.apps.core.storage.configs.domain.models.db import StorageConfigModel
 from src.apps.core.storage.configs.infra.pg.repositories.storage import (
     StorageConfigRepository,
 )

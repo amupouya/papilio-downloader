@@ -9,7 +9,7 @@ from pydantic import TypeAdapter
 from src.apps.channels.soundcloud.search.app.interfaces.reads import (
     ISoundCloudSearch,
 )
-from src.apps.channels.soundcloud.search.domain.results.pages import (
+from src.apps.channels.soundcloud.search.domain.models.pages import (
     SearchCursor,
 )
 from src.apps.core.access.auth.routers.dependencies.authorization import (

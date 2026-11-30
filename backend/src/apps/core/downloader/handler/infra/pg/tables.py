@@ -1,9 +1,7 @@
 from papilio.infra.db.table import BaseTable
 from sqlalchemy import Index
 
-from src.apps.core.downloader.handler.domain.models.jobs import (
-    DownloadJobModel,
-)
+from src.apps.core.downloader.handler.domain.models.db import DownloadJobModel
 
 
 class DownloadJobTable(DownloadJobModel, BaseTable, table=True):

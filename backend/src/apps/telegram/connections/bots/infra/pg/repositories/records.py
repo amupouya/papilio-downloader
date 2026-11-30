@@ -8,11 +8,11 @@ from papilio.schemas.results import PagedType
 from sqlalchemy import func, select
 from sqlmodel import col
 
-from src.apps.telegram.connections.bots.domain.models.records import (
-    TelegramBotModel,
-)
-from src.apps.telegram.connections.bots.domain.results.accounts import (
+from src.apps.telegram.connections.bots.domain.models.accounts import (
     TelegramBotObservation,
+)
+from src.apps.telegram.connections.bots.domain.models.db import (
+    TelegramBotModel,
 )
 from src.apps.telegram.connections.bots.infra.pg.tables import TelegramBotTable
 

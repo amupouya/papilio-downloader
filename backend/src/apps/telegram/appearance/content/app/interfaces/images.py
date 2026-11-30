@@ -2,8 +2,11 @@ from typing import Protocol
 
 from anyio.abc import ByteReceiveStream
 
+from src.apps.telegram.appearance.content.domain.models.db import (
+    TelegramImageModel,
+)
+
 from ...domain.dtos.images import ImageFormat, TelegramImageReference
-from ...domain.models.images import TelegramImageModel
 
 
 class ITelegramImageRecords(Protocol):

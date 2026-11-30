@@ -9,7 +9,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlmodel import col
 
-from src.apps.core.access.tokens.domain.models.refresh import RefreshUseModel
+from src.apps.core.access.tokens.domain.models.db import RefreshUseModel
 from src.apps.core.access.tokens.infra.pg.tables import RefreshUseTable
 
 

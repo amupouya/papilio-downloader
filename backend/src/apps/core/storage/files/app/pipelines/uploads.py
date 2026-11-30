@@ -3,7 +3,6 @@
 from collections.abc import Awaitable, Callable
 
 from anyio.abc import ByteReceiveStream
-from papilio.infra.db.transaction import active_transaction
 
 from src.apps.core.storage.configs.domain.enums.backends import StorageBackend
 from src.apps.core.storage.files.app.helpers.content import s3_content
@@ -13,13 +12,13 @@ from src.apps.core.storage.files.app.interfaces.progress import (
 )
 from src.apps.core.storage.files.app.interfaces.s3 import IS3FileStorage
 from src.apps.core.storage.files.app.interfaces.uploads import (
+    IFileRegistrationService,
     IFileStager,
-    IFileUploadExecution,
 )
 from src.apps.core.storage.files.domain.dtos.uploads import FileUpload
-from src.apps.core.storage.files.domain.models.contents import FileContentModel
-from src.apps.core.storage.files.domain.results.staging import StagedFile
-from src.apps.core.storage.files.domain.results.uploads import (
+from src.apps.core.storage.files.domain.models.db import FileContentModel
+from src.apps.core.storage.files.domain.models.staging import StagedFile
+from src.apps.core.storage.files.domain.models.uploads import (
     FileUploadDestination,
     FileUploadResult,
 )
@@ -31,7 +30,7 @@ class FileUploadPipeline:
         stager: IFileStager,
         local: ILocalFileStorage,
         s3: IS3FileStorage,
-        execution: IFileUploadExecution,
+        execution: IFileRegistrationService,
     ) -> None:
         self.stager = stager
         self.local = local
@@ -49,8 +48,6 @@ class FileUploadPipeline:
         | None = None,
     ) -> FileUploadResult:
         """Encrypt, publish and register a logical file in separate phases."""
-        if active_transaction() is not None:
-            raise RuntimeError("Upload requires its own SQL transaction")
         async with self.stager.stage(
             source, max_bytes=max_bytes, observer=observer
         ) as staged:

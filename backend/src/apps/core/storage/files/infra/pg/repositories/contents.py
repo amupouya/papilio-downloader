@@ -11,7 +11,7 @@ from sqlalchemy import NotNullable, select
 from sqlmodel import col
 
 from src.apps.core.storage.configs.domain.enums.backends import StorageBackend
-from src.apps.core.storage.files.domain.models.contents import FileContentModel
+from src.apps.core.storage.files.domain.models.db import FileContentModel
 from src.apps.core.storage.files.infra.pg.tables import FileContentTable
 
 

@@ -9,16 +9,15 @@ from aiogram.exceptions import (
 from aiogram.methods import GetWebhookInfo
 from aiogram.utils.token import TokenValidationError
 
-from src.apps.telegram.connections.bots.domain.results.accounts import (
+from src.apps.telegram.connections.bots.domain.models.accounts import (
     TelegramBotAccess,
+)
+from src.apps.telegram.connections.webhooks.domain.models.observations import (
+    WebhookObservationFailure,
+    WebhookObservationResult,
 )
 from src.apps.telegram.connections.webhooks.infra.aiogram.mappers import (
     WebhookMapper,
-)
-
-from ...domain.results.observations import (
-    WebhookObservationFailure,
-    WebhookObservationResult,
 )
 
 

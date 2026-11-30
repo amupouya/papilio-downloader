@@ -1,9 +1,7 @@
 import re
 from urllib.parse import urlsplit
 
-from src.apps.channels.pinterest.search.domain.results.pages import (
-    SearchCursor,
-)
+from src.apps.channels.pinterest.search.domain.models.pages import SearchCursor
 from src.apps.channels.pinterest.search.infra.http.schemas import (
     Pin,
     PinterestPage,

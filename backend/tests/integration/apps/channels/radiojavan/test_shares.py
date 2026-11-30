@@ -4,7 +4,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from src.apps.channels.radiojavan.shares.domain.targets import ShareKind
+from src.apps.channels.radiojavan.shares.domain.models.targets import ShareKind
 from src.apps.channels.radiojavan.shares.infra.http.links import (
     RadioJavanShareLinks,
 )

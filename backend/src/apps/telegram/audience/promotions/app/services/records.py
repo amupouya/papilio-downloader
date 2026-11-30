@@ -7,11 +7,11 @@ from papilio.tools.checks import Checks
 from src.apps.telegram.audience.promotions.app.interfaces.records import (
     IPromotionRecords,
 )
-from src.apps.telegram.audience.promotions.domain.dtos.records import (
+from src.apps.telegram.audience.promotions.domain.dtos.crud import (
     PromotionPage,
     PromotionPatch,
 )
-from src.apps.telegram.audience.promotions.domain.models.records import (
+from src.apps.telegram.audience.promotions.domain.models.db import (
     TelegramPromotionModel,
 )
 

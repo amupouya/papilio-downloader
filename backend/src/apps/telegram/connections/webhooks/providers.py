@@ -1,10 +1,6 @@
 from dishka import Provider, Scope, provide
 
-from src.apps.telegram.connections.webhooks.app.executions.changes import (
-    WebhookChangeExecution,
-)
 from src.apps.telegram.connections.webhooks.app.interfaces.changes import (
-    IWebhookChangeExecution,
     IWebhookChangePipeline,
     IWebhookChangeRepository,
     IWebhookChangeService,
@@ -45,9 +41,6 @@ class TelegramWebhookAppProvider(Provider):
 
     gateway = provide(TelegramWebhookGateway, provides=ITelegramWebhookGateway)
     reader = provide(TelegramWebhookReader, provides=ITelegramWebhookReader)
-    execution = provide(
-        WebhookChangeExecution, provides=IWebhookChangeExecution
-    )
     pipeline = provide(WebhookChangePipeline, provides=IWebhookChangePipeline)
 
 

@@ -21,7 +21,7 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
 from src.apps.telegram.connections.webhooks.app.interfaces.changes import (
     IWebhookChangeService,
 )
-from src.apps.telegram.connections.webhooks.domain.results.changes import (
+from src.apps.telegram.connections.webhooks.domain.models.progress import (
     WebhookTarget,
 )
 from src.apps.telegram.connections.webhooks.routers.schemas.changes import (

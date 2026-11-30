@@ -5,29 +5,29 @@ from httpx import ASGITransport, AsyncClient
 from src.apps.channels.pinterest.search.app.interfaces.gateway import (
     IPinterestSearchGateway,
 )
-from src.apps.channels.pinterest.search.domain.results.pages import (
+from src.apps.channels.pinterest.search.domain.models.pages import (
     SearchCursor as PinterestCursor,
 )
 from src.apps.channels.soundcloud.search.app.interfaces.gateway import (
     ISoundCloudSearchGateway,
 )
-from src.apps.channels.soundcloud.search.domain.results.pages import (
+from src.apps.channels.soundcloud.search.domain.models.pages import (
     SearchCursor as SoundCloudCursor,
 )
 from src.apps.channels.youtube.search.app.interfaces.gateways import (
     IYouTubeSearchGateway,
 )
-from src.apps.channels.youtube.search.domain.results.pages import (
+from src.apps.channels.youtube.search.domain.models.pages import (
     SearchCursor as YouTubeCursor,
 )
-from src.apps.channels.youtube.search.domain.results.pages import (
+from src.apps.channels.youtube.search.domain.models.pages import (
     SearchItem,
     SourcePage,
 )
 from src.apps.core.access.roles.app.interfaces.services import IRoleService
-from src.apps.core.access.roles.domain.dtos.records import RoleCreate
+from src.apps.core.access.roles.domain.dtos.crud import RoleCreate
 from src.apps.core.access.users.app.interfaces.writes import IUserCreateService
-from src.apps.core.access.users.domain.dtos.records import UserCreate
+from src.apps.core.access.users.domain.dtos.crud import UserCreate
 from src.bootstrap.api import create_api_app
 from src.settings.config import DownloaderSettings
 from src.shared.media.search import MediaHit, MediaSearchPage

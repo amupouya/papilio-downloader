@@ -2,7 +2,7 @@ from pathlib import PurePosixPath
 
 from aiohttp import ClientResponse
 
-from src.apps.channels.ph.files.domain.results.sources import (
+from src.apps.channels.ph.files.domain.models.sources import (
     FileSource,
     ManifestSource,
     PageSource,

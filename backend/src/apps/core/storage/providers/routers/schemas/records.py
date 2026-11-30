@@ -6,7 +6,7 @@ from papilio.schemas.outputs import BaseOutput
 from pydantic import Field
 
 from src.apps.core.storage.providers.domain.dtos.configs import S3Config
-from src.apps.core.storage.providers.domain.dtos.records import (
+from src.apps.core.storage.providers.domain.dtos.crud import (
     StorageProviderCreate,
 )
 

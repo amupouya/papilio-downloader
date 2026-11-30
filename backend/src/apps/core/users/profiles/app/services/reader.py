@@ -5,12 +5,13 @@ from collections.abc import Sequence
 from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 
-from ...domain.dtos.records import (
+from src.apps.core.users.profiles.domain.dtos.reads import (
     UserProfileBatch,
     UserProfilePage,
     UserProfileSearch,
 )
-from ...domain.models.records import UserProfileModel
+from src.apps.core.users.profiles.domain.models.db import UserProfileModel
+
 from ...infra.pg.repositories.records import UserProfileRepository
 
 
@@ -33,7 +34,7 @@ class UserProfileReaderService(IDChecks[UserProfileModel]):
     async def find_by_telegram_id(
         self, telegram_user_id: int
     ) -> UserProfileModel | None:
-        """Return the profile if this Telegram user has started the bot."""
+        """Return the observed profile for this Telegram user, if present."""
         profile = await self.repo.find_by_telegram_id(telegram_user_id)
         return profile
 

@@ -4,7 +4,7 @@ from papilio.errors.exceptions import ValidationException
 from pydantic import JsonValue, ValidationError
 
 from src.apps.core.storage.providers.domain.dtos.configs import S3Config
-from src.apps.core.storage.providers.domain.results.records import (
+from src.apps.core.storage.providers.domain.models.connection import (
     StorageProviderConnection,
 )
 

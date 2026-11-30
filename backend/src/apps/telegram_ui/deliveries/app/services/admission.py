@@ -7,18 +7,21 @@ from src.apps.core.downloader.handler.app.interfaces.jobs import (
 from src.apps.core.downloader.handler.domain.dtos.requests import (
     DownloadTextRequest,
 )
-from src.apps.core.media.formats.domain.options import OutputFormat
+from src.apps.core.media.formats.domain.enums.format import OutputFormat
 from src.apps.telegram_ui.deliveries.app.interfaces.records import (
     ITelegramDeliveryRecords,
 )
-from src.apps.telegram_ui.deliveries.domain.models.records import (
+from src.apps.telegram_ui.deliveries.domain.enums.status import DeliveryStatus
+from src.apps.telegram_ui.deliveries.domain.models.admission import (
+    DeliveryRequestKey,
+    SharedDeliveryTarget,
+)
+from src.apps.telegram_ui.deliveries.domain.models.db import (
     TelegramDeliveryModel,
 )
-from src.apps.telegram_ui.deliveries.domain.requests import DeliveryRequestKey
-from src.apps.telegram_ui.deliveries.domain.results.records import (
+from src.apps.telegram_ui.deliveries.domain.models.delivery import (
     DeliveryAccepted,
 )
-from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
 from src.shared.enums.locales import TelegramLocale
 
 
@@ -39,16 +42,18 @@ class TelegramAdmission:
         *,
         output_format: OutputFormat | None = None,
         locale: TelegramLocale = TelegramLocale.PERSIAN,
+        target: SharedDeliveryTarget | None = None,
     ) -> DeliveryAccepted | None:
         """Commit an eligible update and its Core jobs atomically.
 
         Args:
             bot_id: Bot that received the update.
-            profile_id: Authorized user with a saved start observation.
+            profile_id: Authorized requester or channel installer.
             key: An update ID or a Mini App key scoped to the profile and bot.
             text: Link text or the selected result URL.
             output_format: Explicit selection, or the user's saved format.
             locale: Language used for Telegram delivery messages.
+            target: Origin and reply destination for a shared chat.
         Returns:
             Admission counters, or None when Telegram replays the update.
         """
@@ -56,6 +61,10 @@ class TelegramAdmission:
             bot_id=bot_id,
             profile_id=profile_id,
             locale=locale,
+            chat_id=target.chat_id if target else None,
+            thread_id=target.thread_id if target else None,
+            reply_to_message_id=target.message_id if target else None,
+            credit_user=target.credit_user if target else True,
             update_id=key.value if key.source == "update" else None,
             mini_app_request_id=key.value
             if key.source == "mini_app"

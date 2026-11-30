@@ -10,13 +10,13 @@ from src.apps.core.storage.files.app.interfaces.progress import (
     IFileTransferObserver,
 )
 from src.apps.core.storage.files.domain.dtos.uploads import FileUpload
-from src.apps.core.storage.files.domain.models.contents import FileContentModel
-from src.apps.core.storage.files.domain.results.staging import StagedFile
-from src.apps.core.storage.files.domain.results.uploads import (
+from src.apps.core.storage.files.domain.models.db import FileContentModel
+from src.apps.core.storage.files.domain.models.staging import StagedFile
+from src.apps.core.storage.files.domain.models.uploads import (
     FileUploadDestination,
     FileUploadResult,
 )
-from src.apps.core.storage.providers.domain.results.records import (
+from src.apps.core.storage.providers.domain.models.connection import (
     StorageProviderConnection,
 )
 
@@ -35,7 +35,7 @@ class IFileStager(Protocol):
     ) -> AbstractAsyncContextManager[ByteReceiveStream]: ...
 
 
-class IFileUploadExecution(Protocol):
+class IFileRegistrationService(Protocol):
     async def prepare(self, fingerprint: str) -> FileUploadDestination | None:
         """Select a destination for content that is not registered yet."""
         ...

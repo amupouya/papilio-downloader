@@ -3,11 +3,11 @@ from typing import Protocol
 from src.apps.telegram.connections.bot_api.domain.dtos.credentials import (
     BotAPIWrite,
 )
-from src.apps.telegram.connections.bot_api.domain.models.credentials import (
-    BotAPISettingsModel,
-)
-from src.apps.telegram.connections.bot_api.domain.results.credentials import (
+from src.apps.telegram.connections.bot_api.domain.models.bot_api import (
     BotAPICredentials,
+)
+from src.apps.telegram.connections.bot_api.domain.models.db import (
+    BotAPISettingsModel,
 )
 
 

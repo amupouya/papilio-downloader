@@ -1,6 +1,6 @@
 from papilio_tasks.apps.events.publishers.jetstream import publisher
 
-from src.apps.telegram.connections.webhooks.domain.dtos.changes import (
+from src.apps.telegram.connections.webhooks.domain.models.events import (
     WebhookChangeRequested,
 )
 from src.apps.telegram.connections.webhooks.infra.broker.config import (

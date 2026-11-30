@@ -1,8 +1,5 @@
 from dishka import Provider, Scope, provide
 
-from src.apps.telegram_ui.deliveries.app.executions.records import (
-    TelegramDeliveryExecution,
-)
 from src.apps.telegram_ui.deliveries.app.interfaces.expirations import (
     ITelegramExpiryTimer,
     ITelegramMessageRemoval,
@@ -11,7 +8,6 @@ from src.apps.telegram_ui.deliveries.app.interfaces.progress import (
     ITelegramProgressCards,
 )
 from src.apps.telegram_ui.deliveries.app.interfaces.records import (
-    ITelegramDeliveryExecution,
     ITelegramDeliveryRecords,
     ITelegramDeliveryWorker,
     ITelegramFileDelivery,
@@ -57,9 +53,6 @@ class TelegramDeliveryProvider(Provider):
     )
     admission = provide(TelegramAdmission, scope=Scope.REQUEST)
     completion = provide(TelegramDeliveryCompletion, scope=Scope.REQUEST)
-    execution = provide(
-        TelegramDeliveryExecution, provides=ITelegramDeliveryExecution
-    )
     gateway = provide(TelegramFileDelivery, provides=ITelegramFileDelivery)
     progress = provide(TelegramProgressCards, provides=ITelegramProgressCards)
     worker = provide(TelegramDeliveryWorker, provides=ITelegramDeliveryWorker)

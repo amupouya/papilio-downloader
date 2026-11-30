@@ -2,7 +2,7 @@ from typing import Protocol
 
 from pydantic import SecretStr
 
-from src.apps.channels.youtube.playlists.domain.results.members import (
+from src.apps.channels.youtube.playlists.domain.models.members import (
     PlaylistMembers,
 )
 

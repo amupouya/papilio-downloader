@@ -10,13 +10,13 @@ from papilio.infra.db.uow import PGUnitOfWork
 from sqlalchemy import func, select
 
 from src.apps.core.access.roles.app.interfaces.services import IRoleService
-from src.apps.core.access.roles.domain.dtos.records import RoleCreate
+from src.apps.core.access.roles.domain.dtos.crud import RoleCreate
 from src.apps.core.access.users.app.interfaces.writes import IUserCreateService
-from src.apps.core.access.users.domain.dtos.records import UserCreate
+from src.apps.core.access.users.domain.dtos.crud import UserCreate
 from src.apps.core.downloader.download.app.interfaces.downloads import (
     IDownload,
 )
-from src.apps.core.downloader.download.domain.results.files import (
+from src.apps.core.downloader.download.domain.models.files import (
     DownloadFailed,
     DownloadItem,
     DownloadStored,
@@ -29,13 +29,13 @@ from src.apps.core.downloader.handler.app.interfaces.jobs import (
 from src.apps.core.downloader.handler.domain.dtos.requests import (
     DownloadRequest,
 )
-from src.apps.core.downloader.handler.domain.status import DownloadStatus
+from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
 from src.apps.core.downloader.links.app.interfaces.redirects import (
     ILinkRedirect,
 )
 from src.apps.core.downloader.links.domain.errors import LinkError
-from src.apps.core.downloader.links.domain.results.targets import LinkTarget
-from src.apps.core.media.formats.domain.options import OutputFormat
+from src.apps.core.downloader.links.domain.models.events import LinkTarget
+from src.apps.core.media.formats.domain.enums.format import OutputFormat
 from src.apps.core.users.profiles.app.interfaces.writes import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.bootstrap.api import create_api_app

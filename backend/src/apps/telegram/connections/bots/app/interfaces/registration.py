@@ -1,17 +1,14 @@
 from typing import Protocol
 
-from src.apps.telegram.connections.bots.domain.dtos.records import (
+from src.apps.telegram.connections.bots.domain.dtos.bots import (
     TelegramBotWrite,
 )
 from src.apps.telegram.connections.bots.domain.enums.registration import (
     BotRegistrationError,
     BotRegistrationStatus,
 )
-from src.apps.telegram.connections.bots.domain.models.registration import (
+from src.apps.telegram.connections.bots.domain.models.db import (
     BotRegistrationModel,
-)
-from src.apps.telegram.connections.bots.domain.results.accounts import (
-    TelegramBotIdentityCheck,
 )
 
 
@@ -48,11 +45,3 @@ class IBotRegistrationService(Protocol):
 
 class IBotRegistrationPipeline(Protocol):
     async def verify(self, id: int) -> None: ...
-
-
-class IBotRegistrationExecution(Protocol):
-    async def prepare(self, id: int) -> BotRegistrationModel | None: ...
-
-    async def complete(
-        self, id: int, check: TelegramBotIdentityCheck, premium: bool | None
-    ) -> None: ...

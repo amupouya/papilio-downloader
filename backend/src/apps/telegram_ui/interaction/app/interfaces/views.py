@@ -1,12 +1,14 @@
 from typing import Protocol
 
-from src.apps.telegram_ui.interaction.domain.appearance import BotAppearance
-from src.apps.telegram_ui.interaction.domain.home import Home
-from src.apps.telegram_ui.interaction.domain.search import (
+from src.apps.telegram_ui.interaction.domain.enums.search import (
     SearchFailure,
-    SearchResult,
     SearchSource,
 )
+from src.apps.telegram_ui.interaction.domain.models.appearance import (
+    BotAppearance,
+)
+from src.apps.telegram_ui.interaction.domain.models.home import Home
+from src.apps.telegram_ui.interaction.domain.models.search import SearchResult
 
 
 class ITelegramHome(Protocol):

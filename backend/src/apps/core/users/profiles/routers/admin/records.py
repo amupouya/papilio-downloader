@@ -11,9 +11,12 @@ from papilio.types.aliases import IdType
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
+from src.apps.core.users.profiles.domain.dtos.reads import (
+    UserProfileBatch,
+    UserProfileSearch,
+)
 
 from ...app.interfaces.reads import IUserProfiles
-from ...domain.dtos.records import UserProfileBatch, UserProfileSearch
 from ..schemas.records import UserProfileOutput
 
 router = APIRouter(

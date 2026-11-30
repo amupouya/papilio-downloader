@@ -2,8 +2,8 @@ from src.apps.core.downloader.links.domain.enums.operations import (
     LinkOperation as Op,
 )
 from src.apps.core.downloader.links.domain.errors import LinkError
-from src.apps.core.downloader.links.domain.results.addresses import LinkAddress
-from src.apps.core.downloader.links.domain.results.targets import LinkTarget
+from src.apps.core.downloader.links.domain.models.addresses import LinkAddress
+from src.apps.core.downloader.links.domain.models.events import LinkTarget
 from src.apps.core.downloader.links.infra.routes.identities import (
     LinkIdentity,
 )
@@ -35,7 +35,9 @@ class SoundCloudLinkParser:
                 raise LinkError("unsupported_soundcloud_link")
             case _, (["search"] | ["search", "sounds"]):
                 operation = Op.SEARCH
-                key = LinkIdentity.search_query(address.parameter("q"))
+                key = LinkIdentity.search_query(
+                    LinkIdentity.parameter(address, "q")
+                )
             case _, [account, "sets", code]:
                 operation, key = Op.SET, LinkIdentity.require(code, pattern)
                 owner = LinkIdentity.require(account, pattern)

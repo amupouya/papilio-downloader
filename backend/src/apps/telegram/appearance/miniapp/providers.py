@@ -1,6 +1,9 @@
 from dishka import Provider, Scope, provide
 from papilio.infra.redis.client import RedisClient
 
+from src.apps.telegram.appearance.miniapp.domain.models.db import (
+    MiniAppAppearanceModel,
+)
 from src.shared.cache.redis import RedisRecordCache
 
 from .app.interfaces.cache import IMiniAppAppearanceCache
@@ -11,7 +14,6 @@ from .app.interfaces.records import (
 )
 from .app.services.reader import MiniAppAppearanceReaderService
 from .app.services.records import MiniAppAppearanceService
-from .domain.models.records import MiniAppAppearanceModel
 from .infra.pg.repositories.records import MiniAppAppearanceRepository
 
 

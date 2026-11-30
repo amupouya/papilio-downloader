@@ -8,7 +8,7 @@ from papilio.schemas.results import PagedType
 from sqlalchemy import select
 from sqlmodel import col
 
-from src.apps.core.access.roles.domain.models.records import RoleModel
+from src.apps.core.access.roles.domain.models.db import RoleModel
 from src.apps.core.access.roles.infra.pg.tables import RoleTable
 
 

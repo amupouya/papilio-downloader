@@ -1,6 +1,5 @@
-from papilio.errors.exceptions import ConflictException, ValidationException
+from papilio.errors.exceptions import ValidationException
 from papilio.infra.db.tools.decorators import transactional
-from papilio.infra.db.transaction import active_transaction
 
 from src.apps.telegram.appearance.content.app.interfaces.images import (
     ITelegramImages,
@@ -8,12 +7,16 @@ from src.apps.telegram.appearance.content.app.interfaces.images import (
 from src.apps.telegram.appearance.content.domain.dtos.images import (
     TelegramImageReference,
 )
+from src.apps.telegram.appearance.miniapp.domain.dtos.write import (
+    MiniAppAppearanceWrite,
+)
+from src.apps.telegram.appearance.miniapp.domain.models.db import (
+    MiniAppAppearanceModel,
+)
 from src.apps.telegram.connections.bots.app.interfaces.accounts import (
     ITelegramBots,
 )
 
-from ...domain.dtos.records import MiniAppAppearanceWrite
-from ...domain.models.records import MiniAppAppearanceModel
 from ..decorators.records import forget
 from ..interfaces.cache import IMiniAppAppearanceCache
 from ..interfaces.records import IMiniAppAppearanceRecords
@@ -46,16 +49,9 @@ class MiniAppAppearanceService:
             The saved appearance.
 
         Raises:
-            ConflictException: The caller already owns a database transaction.
             NotFoundException: The bot or its selected upload does not exist.
             ValidationException: The logo reference addresses a different bot.
         """
-        if active_transaction() is not None:
-            raise ConflictException(
-                message="Mini App appearance requires a standalone write",
-                message_code="mini_app_appearance_requires_own_transaction",
-                unique_dict={},
-            )
         file_id = None
         if data.logo is not None:
             reference = TelegramImageReference.parse(data.logo)

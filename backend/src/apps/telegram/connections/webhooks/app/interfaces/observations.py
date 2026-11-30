@@ -1,10 +1,9 @@
 from typing import Protocol
 
-from src.apps.telegram.connections.bots.domain.results.accounts import (
+from src.apps.telegram.connections.bots.domain.models.accounts import (
     TelegramBotAccess,
 )
-
-from ...domain.results.observations import (
+from src.apps.telegram.connections.webhooks.domain.models.observations import (
     WebhookObservationResult,
 )
 

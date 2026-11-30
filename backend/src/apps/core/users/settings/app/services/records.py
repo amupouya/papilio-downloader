@@ -1,7 +1,10 @@
 from papilio.infra.db.tools.decorators import transactional
 
-from ...domain.dtos.records import UserSettingsPatch
-from ...domain.models.records import UserSettingsModel
+from src.apps.core.users.settings.domain.dtos.preferences import (
+    UserSettingsPatch,
+)
+from src.apps.core.users.settings.domain.models.db import UserSettingsModel
+
 from ..decorators.records import forget
 from ..interfaces.cache import IUserSettingsCache
 from ..interfaces.records import IUserSettingsRecords

@@ -8,11 +8,11 @@ from src.apps.telegram.connections.bots.app.services.health import (
 from src.apps.telegram.connections.bots.app.services.probe import (
     TelegramBotProbe,
 )
-from src.apps.telegram.connections.bots.domain.models.records import (
-    TelegramBotModel,
-)
-from src.apps.telegram.connections.bots.domain.results.accounts import (
+from src.apps.telegram.connections.bots.domain.models.accounts import (
     TelegramBotObservation,
+)
+from src.apps.telegram.connections.bots.domain.models.db import (
+    TelegramBotModel,
 )
 
 

@@ -1,7 +1,10 @@
 from typing import Protocol
 
+from src.apps.core.downloader.stats.domain.models.sources import (
+    DownloadSourceStats,
+)
+
 from ...domain.dtos.sources import DownloadSourceRange
-from ...domain.results.sources import DownloadSourceStats
 
 
 class IDownloadSourceStats(Protocol):

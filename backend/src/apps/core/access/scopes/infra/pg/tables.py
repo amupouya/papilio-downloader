@@ -2,7 +2,7 @@
 
 from papilio.infra.db.table import BaseTable
 
-from src.apps.core.access.scopes.domain.models.records import ScopeModel
+from src.apps.core.access.scopes.domain.models.db import ScopeModel
 
 
 class ScopeTable(ScopeModel, BaseTable, table=True):

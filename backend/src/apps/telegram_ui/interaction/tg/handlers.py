@@ -1,7 +1,7 @@
 from html import escape
 
 from aiogram import Bot
-from aiogram.enums import MessageEntityType, ParseMode
+from aiogram.enums import ParseMode
 from aiogram.filters import CommandObject
 from aiogram.types import (
     CallbackQuery,
@@ -21,21 +21,27 @@ from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.apps.telegram.appearance.content.app.interfaces.photos import (
     ITelegramPhoto,
 )
+from src.apps.telegram.audience.memberships.app.helper.access import (
+    PromotionAccess,
+)
 from src.apps.telegram.audience.memberships.app.interfaces.records import (
     ITelegramMemberships,
 )
 from src.apps.telegram_ui.deliveries.app.interfaces.records import (
     ITelegramRequests,
 )
+from src.apps.telegram_ui.interaction.app.helper.copy import BotCopy
 from src.apps.telegram_ui.interaction.app.interfaces.views import (
     ITelegramHome,
     ITelegramSearch,
 )
-from src.apps.telegram_ui.interaction.domain.appearance import BotAppearance
-from src.apps.telegram_ui.interaction.domain.copy import CopyKey
-from src.apps.telegram_ui.interaction.domain.search import (
+from src.apps.telegram_ui.interaction.domain.enums.copy import CopyKey
+from src.apps.telegram_ui.interaction.domain.enums.search import (
     SearchFailure,
     SearchSource,
+)
+from src.apps.telegram_ui.interaction.domain.models.appearance import (
+    BotAppearance,
 )
 from src.apps.telegram_ui.interaction.tg.bindings import (
     DeliveryPick,
@@ -43,7 +49,7 @@ from src.apps.telegram_ui.interaction.tg.bindings import (
     ProviderPick,
     ResultPick,
 )
-from src.apps.telegram_ui.interaction.tg.downloads import submit
+from src.apps.telegram_ui.interaction.tg.downloads import download_text, submit
 from src.apps.telegram_ui.interaction.tg.home import show_home, show_sources
 from src.apps.telegram_ui.interaction.tg.ownership import private_message
 from src.apps.telegram_ui.interaction.tg.photos import send_bot_photo
@@ -63,8 +69,8 @@ async def show_search_menu(
 ) -> None:
     if cover := buttons.images.get("search"):
         await send_bot_photo(message, bot_id, cover, photos)
-    title = escape(buttons.text(CopyKey.SEARCH_HEADING)[:160])
-    body = escape(buttons.text(CopyKey.SEARCH_MENU)[:3700])
+    title = escape(BotCopy.text(buttons, CopyKey.SEARCH_HEADING)[:160])
+    body = escape(BotCopy.text(buttons, CopyKey.SEARCH_MENU)[:3700])
     await message.answer(
         f"<b>{title}</b>\n\n{body}",
         parse_mode=ParseMode.HTML,
@@ -82,11 +88,13 @@ async def show_search(
     try:
         hits = await search.find(source, text)
     except ValidationError:
-        await message.answer(buttons.text(CopyKey.SEARCH_INVALID)[:4096])
+        await message.answer(
+            BotCopy.text(buttons, CopyKey.SEARCH_INVALID)[:4096]
+        )
     else:
         if isinstance(hits, SearchFailure):
             await message.answer(
-                buttons.text(CopyKey.SEARCH_UNAVAILABLE)[:4096],
+                BotCopy.text(buttons, CopyKey.SEARCH_UNAVAILABLE)[:4096],
                 reply_markup=SearchCard.pick(buttons),
             )
         elif hits:
@@ -98,7 +106,7 @@ async def show_search(
             )
         else:
             await message.answer(
-                buttons.text(CopyKey.SEARCH_EMPTY)[:4096],
+                BotCopy.text(buttons, CopyKey.SEARCH_EMPTY)[:4096],
                 reply_markup=SearchCard.pick(buttons),
             )
 
@@ -225,15 +233,9 @@ async def input_message(
         )
         await show_search(message, source, text, search, buttons)
     else:
-        links = [
-            item.url
-            for item in (message.entities or message.caption_entities or ())
-            if item.type == MessageEntityType.TEXT_LINK and item.url
-        ]
-        text = " ".join((text, *links))
         await submit(
             message,
-            text,
+            download_text(message),
             user.id,
             local_bot_id,
             update_id,
@@ -278,9 +280,9 @@ async def menu_action(
         buttons = await home.appearance(
             local_bot_id, language, telegram_user_id=callback.from_user.id
         )
-        if result.allowed:
+        if PromotionAccess.allowed(result):
             await message.answer(
-                buttons.text(CopyKey.MEMBERSHIP_CONFIRMED)[:3800]
+                BotCopy.text(buttons, CopyKey.MEMBERSHIP_CONFIRMED)[:3800]
             )
         else:
             await PromotionCard.show(
@@ -326,8 +328,8 @@ async def provider_pick(
         await message.answer(
             SearchCard.prompt(callback_data.source, appearance),
             reply_markup=ForceReply(
-                input_field_placeholder=appearance.text(
-                    CopyKey.SEARCH_PLACEHOLDER
+                input_field_placeholder=BotCopy.text(
+                    appearance, CopyKey.SEARCH_PLACEHOLDER
                 )[:64]
             ),
         )
@@ -359,7 +361,8 @@ async def result_pick(
             telegram_user_id=callback.from_user.id,
         )
         await callback.answer(
-            appearance.text(CopyKey.RESULT_UNAVAILABLE)[:200], show_alert=True
+            BotCopy.text(appearance, CopyKey.RESULT_UNAVAILABLE)[:200],
+            show_alert=True,
         )
         return
     await callback.answer()
@@ -407,6 +410,6 @@ async def delivery_pick(
     text = (
         DeliveryCard.status(check, appearance)
         if check
-        else appearance.text(CopyKey.REQUEST_UNAVAILABLE)[:200]
+        else BotCopy.text(appearance, CopyKey.REQUEST_UNAVAILABLE)[:200]
     )
     await callback.answer(text, show_alert=True)

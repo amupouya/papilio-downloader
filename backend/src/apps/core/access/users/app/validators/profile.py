@@ -6,8 +6,8 @@ from papilio.errors.exceptions import (
     ValidationException,
 )
 
-from src.apps.core.access.users.domain.dtos.records import UserUpdate
-from src.apps.core.access.users.domain.models.records import UserModel
+from src.apps.core.access.users.domain.dtos.crud import UserUpdate
+from src.apps.core.access.users.domain.models.db import UserModel
 
 
 def require_active_user(user: UserModel | None) -> UserModel:

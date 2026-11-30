@@ -5,7 +5,8 @@ import { isCount, isDate, isId, pageQuery, readPage, readRows } from '../../shar
 function readProfile(data: unknown) {
   if (!isRecord(data) || !isId(data.id) || !isId(data.telegram_user_id) || typeof data.first_name !== 'string'
     || (data.last_name !== null && typeof data.last_name !== 'string')
-    || (data.username !== null && typeof data.username !== 'string') || !isDate(data.last_started_at)) throw new AdminHttpError(502)
+    || (data.username !== null && typeof data.username !== 'string')
+    || (data.last_started_at !== null && !isDate(data.last_started_at))) throw new AdminHttpError(502)
   return {
     id: data.id, telegramId: data.telegram_user_id, name: [data.first_name, data.last_name].filter(Boolean).join(' '),
     username: data.username, lastStart: data.last_started_at,

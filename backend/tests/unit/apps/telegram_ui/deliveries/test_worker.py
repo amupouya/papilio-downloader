@@ -1,34 +1,39 @@
+from unittest.mock import Mock
+
 import pytest
 from anyio import Event, create_task_group, fail_after
+from dishka import AsyncContainer
 from pydantic import SecretStr
 
-from src.apps.core.downloader.handler.domain.status import DownloadStatus
-from src.apps.core.downloader.process.domain.results.samples import (
+from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
+from src.apps.core.downloader.process.domain.models.samples import (
     TransferProgress,
 )
-from src.apps.telegram.connections.bots.domain.results.accounts import (
+from src.apps.telegram.connections.bots.domain.models.accounts import (
     TelegramBotAccess,
 )
 from src.apps.telegram_ui.deliveries.app.pipelines.records import (
     TelegramDeliveryWorker,
 )
-from src.apps.telegram_ui.deliveries.domain.results.progress import (
-    DeliveryMessage,
-    PendingDelivery,
-)
-from src.apps.telegram_ui.deliveries.domain.results.records import (
+from src.apps.telegram_ui.deliveries.domain.enums.status import DeliveryStatus
+from src.apps.telegram_ui.deliveries.domain.models.delivery import (
     DeliveryFile,
     DeliveryOutcome,
     DeliveryPreparation,
     ReadyDelivery,
 )
-from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
+from src.apps.telegram_ui.deliveries.domain.models.progress import (
+    DeliveryMessage,
+    PendingDelivery,
+)
 from src.shared.enums.channels import DownloadChannel
 
 pytestmark = pytest.mark.unit
 
 
-async def test_new_tick_can_update_a_card_during_another_upload() -> None:
+async def test_new_tick_can_update_a_card_during_another_upload(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     sending = Event()
     release = Event()
     refreshed: list[int] = []
@@ -85,7 +90,13 @@ async def test_new_tick_can_update_a_card_during_another_upload() -> None:
         ) -> None:
             pass
 
-    worker = TelegramDeliveryWorker(Execution(), Files(), Samples(), Cards())
+    phases = Execution()
+    worker = TelegramDeliveryWorker(
+        Mock(spec=AsyncContainer), Files(), Samples(), Cards()
+    )
+    monkeypatch.setattr(worker, "_due", phases.due)
+    monkeypatch.setattr(worker, "_prepare", phases.prepare)
+    monkeypatch.setattr(worker, "_finish", phases.finish)
     with fail_after(2):
         async with create_task_group() as group:
             group.start_soon(worker.run, 8)

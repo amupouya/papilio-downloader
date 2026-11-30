@@ -14,7 +14,7 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
 from src.apps.core.access.roles.app.interfaces.reader import IRoleReaderService
 from src.apps.core.access.roles.app.interfaces.services import IRoleService
 from src.apps.core.access.roles.app.interfaces.writes import IRoleRemoveService
-from src.apps.core.access.roles.domain.dtos.records import (
+from src.apps.core.access.roles.domain.dtos.crud import (
     RoleCreate,
     RoleList,
     RoleUpdate,

@@ -1,7 +1,6 @@
 from papilio.core.config import Settings
 from papilio.errors.exceptions import ConflictException
 from papilio.infra.db.tools.decorators import transactional
-from papilio.infra.db.transaction import active_transaction
 from papilio.security.crypto import decrypt, encrypt
 from papilio.tools.checks import Checks
 from pydantic import SecretStr
@@ -15,11 +14,11 @@ from src.apps.telegram.connections.bot_api.app.interfaces.credentials import (
 from src.apps.telegram.connections.bot_api.domain.dtos.credentials import (
     BotAPIWrite,
 )
-from src.apps.telegram.connections.bot_api.domain.models.credentials import (
-    BotAPISettingsModel,
-)
-from src.apps.telegram.connections.bot_api.domain.results.credentials import (
+from src.apps.telegram.connections.bot_api.domain.models.bot_api import (
     BotAPICredentials,
+)
+from src.apps.telegram.connections.bot_api.domain.models.db import (
+    BotAPISettingsModel,
 )
 
 
@@ -38,12 +37,6 @@ class BotAPISettings(Checks[BotAPISettingsModel]):
 
     async def save(self, data: BotAPIWrite) -> int:
         """Replace the deployment's application ID and encrypted hash."""
-        if active_transaction() is not None:
-            raise ConflictException(
-                message="Bot API settings require a standalone write",
-                message_code="telegram_bot_api_requires_own_transaction",
-                unique_dict={},
-            )
         ciphertext = encrypt(data.api_hash.get_secret_value(), self._key())
         api_id = await self._save(data.api_id, ciphertext)
         await self.cache.forget()

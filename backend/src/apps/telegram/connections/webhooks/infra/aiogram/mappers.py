@@ -2,7 +2,7 @@ from urllib.parse import urlsplit
 
 from aiogram.types import WebhookInfo
 
-from ...domain.results.observations import (
+from src.apps.telegram.connections.webhooks.domain.models.observations import (
     TelegramWebhookObservation,
 )
 

@@ -6,7 +6,7 @@ from faststream.nats import NatsBroker
 from nats.errors import Error as NatsError
 from papilio_tasks.apps.events.publishers.nats import publisher
 
-from src.apps.core.downloader.handler.domain.dtos.requests import DownloadReady
+from src.apps.core.downloader.handler.domain.models.events import DownloadReady
 from src.apps.core.downloader.handler.infra.broker.config import BrokerConfig
 
 direct_download_ready = publisher(

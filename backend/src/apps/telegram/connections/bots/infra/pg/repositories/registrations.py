@@ -9,7 +9,7 @@ from src.apps.telegram.connections.bots.domain.enums.registration import (
     BotRegistrationError,
     BotRegistrationStatus,
 )
-from src.apps.telegram.connections.bots.domain.models.registration import (
+from src.apps.telegram.connections.bots.domain.models.db import (
     BotRegistrationModel,
 )
 from src.apps.telegram.connections.bots.infra.pg.tables import (

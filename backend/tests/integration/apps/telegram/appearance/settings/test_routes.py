@@ -19,11 +19,10 @@ from src.apps.telegram.appearance.settings.app.interfaces.cache import (
     ITelegramSettingCache,
 )
 from src.apps.telegram.appearance.settings.app.interfaces.records import (
-    ITelegramSettings,
-    ITelegramSettingsReaderService,
+    ITelegramSettingRecords,
 )
-from src.apps.telegram.appearance.settings.domain.dtos.records import (
-    TelegramSettingWrite,
+from src.apps.telegram.appearance.settings.domain.models.db import (
+    TelegramSettingModel,
 )
 from src.apps.telegram_ui.interaction.app.interfaces.views import ITelegramHome
 from src.apps.telegram_ui.interaction.tg.presentation import Menu
@@ -126,15 +125,19 @@ async def test_admin_replaces_saved_bot_appearance(
             and cached_setting.name == payload["name"]
         )
         async with app.state.dishka_container() as scope:
-            writer = await scope.get(ITelegramSettings)
-            reader = await scope.get(ITelegramSettingsReaderService)
+            records = await scope.get(ITelegramSettingRecords)
             with pytest.raises(RuntimeError, match="abort the update"):
                 async with transaction():
-                    await writer.save(
-                        bot_id, TelegramSettingWrite(name="Not committed")
+                    await records.save(
+                        TelegramSettingModel(
+                            bot_id=bot_id, name="Not committed"
+                        )
                     )
-                    observed = await reader.current(bot_id)
-                    assert observed.name == "Not committed"
+                    observed = await records.find_current(bot_id)
+                    assert (
+                        observed is not None
+                        and observed.name == "Not committed"
+                    )
                     assert await profiles.find(bot_id) == cached_setting
                     raise RuntimeError("abort the update")
         assert await profiles.find(bot_id) == cached_setting
@@ -231,7 +234,13 @@ async def test_admin_replaces_saved_bot_appearance(
     assert "<b>راهنما</b>" in Menu.help(view)
     assert russian.appearance.texts["button_sources"] == "Источники"
     assert "Источники" in (Menu.rich_sources(russian.appearance) or "")
-    assert Menu.keys(view).inline_keyboard[-2][0].style == "success"
+    (settings_button,) = [
+        button
+        for row in Menu.keys(view).inline_keyboard
+        for button in row
+        if button.callback_data == "padsp:overview"
+    ]
+    assert settings_button.style == "success"
     assert (await client.get(path, headers=headers)).json()["data"] == updated
     other = await client.post(
         "/admin/telegram/bots",

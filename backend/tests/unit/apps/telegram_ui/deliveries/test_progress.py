@@ -10,20 +10,20 @@ from aiogram.methods import EditMessageText
 from pydantic import SecretStr
 
 from scripts.seed.telegram.data import load_interaction
-from src.apps.core.downloader.process.domain.results.samples import (
+from src.apps.core.downloader.process.domain.models.samples import (
     TransferProgress,
 )
-from src.apps.telegram.appearance.buttons.domain.results.appearance import (
+from src.apps.telegram.appearance.buttons.domain.models.appearance import (
     TelegramButtonAppearance,
 )
-from src.apps.telegram.connections.bots.domain.results.accounts import (
+from src.apps.telegram.connections.bots.domain.models.accounts import (
     TelegramBotAccess,
 )
-from src.apps.telegram_ui.deliveries.domain.results.progress import (
+from src.apps.telegram_ui.deliveries.domain.enums.status import DeliveryStatus
+from src.apps.telegram_ui.deliveries.domain.models.progress import (
     DeliveryMessage,
     PendingDelivery,
 )
-from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
 from src.apps.telegram_ui.deliveries.infra.aiogram.progress import (
     TelegramProgressCards,
 )

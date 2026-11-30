@@ -1,14 +1,14 @@
 from typing import Protocol
 
-from src.apps.core.downloader.download.domain.results.files import (
+from src.apps.core.downloader.download.domain.models.files import (
     DownloadItem,
     DownloadStored,
 )
-from src.apps.core.downloader.download.domain.results.selections import (
+from src.apps.core.downloader.download.domain.models.selections import (
     BorrowedFile,
     DownloadMember,
 )
-from src.apps.core.media.formats.domain.options import OutputFormat
+from src.apps.core.media.formats.domain.enums.format import OutputFormat
 from src.shared.media.results import MediaAsset, MediaBody
 
 

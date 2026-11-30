@@ -5,7 +5,7 @@ from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from papilio.types.aliases import IdType
 
-from src.apps.core.users.profiles.domain.models.records import UserProfileModel
+from src.apps.core.users.profiles.domain.models.db import UserProfileModel
 from src.apps.telegram_ui.miniapp.app.interfaces.sessions import (
     IMiniAppSessions,
 )

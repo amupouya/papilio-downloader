@@ -7,11 +7,11 @@ from papilio.types.aliases import IdType
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
-
-from ...app.interfaces.observations import IWebhookObservationReaderService
-from ...domain.results.observations import (
+from src.apps.telegram.connections.webhooks.domain.models.observations import (
     WebhookObservationFailure,
 )
+
+from ...app.interfaces.observations import IWebhookObservationReaderService
 from ...routers.schemas.observations import (
     TelegramWebhookOutput,
 )

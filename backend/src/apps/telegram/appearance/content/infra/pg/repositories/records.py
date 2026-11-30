@@ -7,7 +7,7 @@ from sqlmodel import col
 from src.apps.telegram.appearance.content.domain.dtos.snapshots import (
     TelegramContentDefaults,
 )
-from src.apps.telegram.appearance.content.domain.models.records import (
+from src.apps.telegram.appearance.content.domain.models.db import (
     TelegramContentModel,
 )
 from src.apps.telegram.appearance.content.infra.pg.tables import (

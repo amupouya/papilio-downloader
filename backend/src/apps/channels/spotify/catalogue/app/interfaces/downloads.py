@@ -3,7 +3,7 @@ from typing import Protocol
 
 from pydantic import SecretStr
 
-from src.apps.channels.spotify.catalogue.domain.results.recordings import (
+from src.apps.channels.spotify.catalogue.domain.models.recordings import (
     CollectionRecording,
 )
 

@@ -13,7 +13,7 @@ from src.apps.core.access.auth.app.interfaces.writes import (
     ISessionRevocationService,
 )
 from src.apps.core.access.auth.domain.dtos.sessions import SessionList
-from src.apps.core.access.auth.domain.results.identity import AdminIdentity
+from src.apps.core.access.auth.domain.models.identity import AdminIdentity
 from src.apps.core.access.auth.routers.dependencies.identity import (
     current_admin,
 )

@@ -10,10 +10,10 @@ from sqlalchemy import ColumnElement, case, func, select, update
 from sqlalchemy.sql.elements import ColumnClause
 from sqlmodel import col
 
-from src.apps.telegram.audience.promotions.domain.dtos.records import (
+from src.apps.telegram.audience.promotions.domain.dtos.crud import (
     PromotionPatch,
 )
-from src.apps.telegram.audience.promotions.domain.models.records import (
+from src.apps.telegram.audience.promotions.domain.models.db import (
     TelegramPromotionModel,
 )
 from src.apps.telegram.audience.promotions.infra.pg.tables import (

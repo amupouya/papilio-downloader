@@ -1,16 +1,16 @@
-"""Reads of users who have started the bot."""
+"""Reads of Telegram users observed by the bot."""
 
 from collections.abc import Sequence
 from typing import Protocol
 
 from papilio.schemas.results import PagedType
 
-from ...domain.dtos.records import (
+from src.apps.core.users.profiles.domain.dtos.reads import (
     UserProfileBatch,
     UserProfilePage,
     UserProfileSearch,
 )
-from ...domain.models.records import UserProfileModel
+from src.apps.core.users.profiles.domain.models.db import UserProfileModel
 
 
 class IUserProfiles(Protocol):

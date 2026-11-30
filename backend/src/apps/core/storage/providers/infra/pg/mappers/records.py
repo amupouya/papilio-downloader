@@ -2,7 +2,7 @@
 
 from pydantic import JsonValue
 
-from src.apps.core.storage.providers.domain.results.records import (
+from src.apps.core.storage.providers.domain.models.connection import (
     StorageProviderConfigSnapshot,
 )
 

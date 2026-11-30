@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import Depends
 from papilio.types.aliases import IdType
 
-from src.apps.core.access.auth.domain.results.identity import AdminIdentity
+from src.apps.core.access.auth.domain.models.identity import AdminIdentity
 from src.apps.core.access.auth.routers.dependencies.identity import (
     current_admin,
 )
@@ -13,7 +13,7 @@ from src.apps.core.access.users.app.validators.profile import (
     validate_contact_fields,
     validate_self_account,
 )
-from src.apps.core.access.users.domain.dtos.records import UserUpdate
+from src.apps.core.access.users.domain.dtos.crud import UserUpdate
 
 
 async def current_account(

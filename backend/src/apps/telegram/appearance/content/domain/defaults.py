@@ -1,6 +1,9 @@
+from src.apps.telegram.appearance.content.domain.models.db import (
+    TelegramContentModel,
+)
+
 from .dtos.snapshots import TelegramContentDefaults, TelegramContentSnapshot
 from .locales import merge_copy
-from .models.records import TelegramContentModel
 
 
 def effective_content(

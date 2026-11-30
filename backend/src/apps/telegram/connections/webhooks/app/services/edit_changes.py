@@ -10,13 +10,13 @@ from src.apps.telegram.connections.bots.app.interfaces.accounts import (
 from src.apps.telegram.connections.webhooks.app.interfaces.changes import (
     IWebhookChangeRepository,
 )
-from src.apps.telegram.connections.webhooks.domain.dtos.changes import (
-    WebhookChangeRequested,
-)
-from src.apps.telegram.connections.webhooks.domain.models.changes import (
+from src.apps.telegram.connections.webhooks.domain.models.db import (
     TelegramWebhookChangeModel,
 )
-from src.apps.telegram.connections.webhooks.domain.results.changes import (
+from src.apps.telegram.connections.webhooks.domain.models.events import (
+    WebhookChangeRequested,
+)
+from src.apps.telegram.connections.webhooks.domain.models.progress import (
     WebhookTarget,
 )
 from src.apps.telegram.connections.webhooks.infra.broker.publishers import (
@@ -45,7 +45,10 @@ class WebhookChangeService:
         message_code="telegram_webhook_change_pending",
     )
     @outbox.publish(
-        webhook_change_requested, select=WebhookChangeRequested.from_record
+        webhook_change_requested,
+        select=lambda record: WebhookChangeRequested.model_construct(
+            id=record.id
+        ),
     )
     async def submit(
         self, bot_id: int, target: WebhookTarget | None

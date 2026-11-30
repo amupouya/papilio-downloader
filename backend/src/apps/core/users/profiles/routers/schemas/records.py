@@ -12,4 +12,4 @@ class UserProfileOutput(BaseOutput):
     last_name: str | None
     username: str | None
     created_at: datetime
-    last_started_at: datetime
+    last_started_at: datetime | None

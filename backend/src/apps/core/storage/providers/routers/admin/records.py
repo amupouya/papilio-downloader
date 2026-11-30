@@ -18,7 +18,7 @@ from src.apps.core.storage.providers.app.interfaces.writes import (
     IStorageProviderActivityService,
     IStorageProviderCreateService,
 )
-from src.apps.core.storage.providers.domain.dtos.records import (
+from src.apps.core.storage.providers.domain.dtos.crud import (
     StorageProviderActivityUpdate,
     StorageProviderBatchRead,
     StorageProviderKeyBatchRead,

@@ -3,9 +3,11 @@ from papilio.schemas.outputs import BaseOutput
 from src.apps.telegram.appearance.content.domain.dtos.images import (
     TelegramImageReference,
 )
+from src.apps.telegram.appearance.miniapp.domain.models.db import (
+    MiniAppAppearanceModel,
+)
 
 from ...domain.enums.templates import MiniAppTemplate
-from ...domain.models.records import MiniAppAppearanceModel
 
 
 class AdminMiniAppAppearanceOutput(BaseOutput):

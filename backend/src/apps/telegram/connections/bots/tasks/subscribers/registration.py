@@ -5,7 +5,7 @@ from papilio_tasks.apps.events.routers.nats import NatsRouter
 from src.apps.telegram.connections.bots.app.interfaces.registration import (
     IBotRegistrationPipeline,
 )
-from src.apps.telegram.connections.bots.domain.dtos.registration import (
+from src.apps.telegram.connections.bots.domain.models.events import (
     BotRegistrationRequested,
 )
 from src.apps.telegram.connections.bots.infra.broker.config import BrokerConfig

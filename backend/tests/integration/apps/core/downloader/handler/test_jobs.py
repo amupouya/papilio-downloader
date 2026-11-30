@@ -13,7 +13,7 @@ from papilio.infra.db.transaction import active_transaction
 from src.apps.core.downloader.download.app.interfaces.preparation import (
     IDownloadPreparation,
 )
-from src.apps.core.downloader.download.domain.results.selections import (
+from src.apps.core.downloader.download.domain.models.selections import (
     SelectedAsset,
 )
 from src.apps.core.downloader.handler.app.interfaces.jobs import (
@@ -23,9 +23,9 @@ from src.apps.core.downloader.handler.app.interfaces.jobs import (
 from src.apps.core.downloader.handler.domain.dtos.requests import (
     DownloadRequest,
 )
-from src.apps.core.downloader.handler.domain.status import DownloadStatus
+from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
 from src.apps.core.downloader.handler.infra.broker.config import BrokerConfig
-from src.apps.core.downloader.links.domain.results.targets import LinkTarget
+from src.apps.core.downloader.links.domain.models.events import LinkTarget
 from src.apps.core.media.streams.app.interfaces.downloads import (
     IMediaStreams,
 )

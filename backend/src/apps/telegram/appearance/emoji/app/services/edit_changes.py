@@ -10,15 +10,15 @@ from src.apps.telegram.appearance.emoji.app.interfaces.changes import (
 from src.apps.telegram.appearance.emoji.app.validators.sets import (
     require_owner,
 )
-from src.apps.telegram.appearance.emoji.domain.dtos.changes import (
-    EmojiChangeRequested,
-)
 from src.apps.telegram.appearance.emoji.domain.dtos.sets import (
     EmojiAsset,
     EmojiSetCreate,
 )
-from src.apps.telegram.appearance.emoji.domain.models.changes import (
+from src.apps.telegram.appearance.emoji.domain.models.db import (
     TelegramEmojiChangeModel,
+)
+from src.apps.telegram.appearance.emoji.domain.models.events import (
+    EmojiChangeRequested,
 )
 from src.apps.telegram.appearance.emoji.infra.broker.publishers import (
     emoji_change_requested,
@@ -78,7 +78,10 @@ class EmojiChangeService:
         message_code="telegram_emoji_change_pending",
     )
     @outbox.publish(
-        emoji_change_requested, select=EmojiChangeRequested.from_record
+        emoji_change_requested,
+        select=lambda record: EmojiChangeRequested.model_construct(
+            id=record.id
+        ),
     )
     async def _submit(
         self,

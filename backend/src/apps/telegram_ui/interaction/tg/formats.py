@@ -5,18 +5,21 @@ from dishka.integrations.aiogram import FromDishka, inject
 from src.apps.core.downloader.download.app.interfaces.formats import (
     IDownloadFormatInspection,
 )
-from src.apps.core.media.formats.domain.options import OutputFormat
+from src.apps.core.media.formats.domain.enums.format import OutputFormat
 from src.apps.core.users.profiles.app.interfaces.reads import IUserProfiles
 from src.apps.core.users.settings.app.interfaces.records import IUserSettings
-from src.apps.core.users.settings.domain.dtos.records import UserSettingsPatch
+from src.apps.core.users.settings.domain.dtos.preferences import (
+    UserSettingsPatch,
+)
 from src.apps.telegram.appearance.content.app.interfaces.photos import (
     ITelegramPhoto,
 )
 from src.apps.telegram_ui.deliveries.app.interfaces.records import (
     ITelegramRequests,
 )
+from src.apps.telegram_ui.interaction.app.helper.copy import BotCopy
 from src.apps.telegram_ui.interaction.app.interfaces.views import ITelegramHome
-from src.apps.telegram_ui.interaction.domain.copy import CopyKey
+from src.apps.telegram_ui.interaction.domain.enums.copy import CopyKey
 from src.apps.telegram_ui.interaction.tg.bindings import (
     DefaultFormatPick,
     DownloadFormatInspect,
@@ -99,7 +102,7 @@ async def format_inspect(
             telegram_user_id=callback.from_user.id,
         )
         await callback.answer(
-            appearance.text(CopyKey.DOWNLOAD_FORMAT_CHECKING)[:200]
+            BotCopy.text(appearance, CopyKey.DOWNLOAD_FORMAT_CHECKING)[:200]
         )
         result = await inspection.inspect(url)
         await FormatCard.show_checked(
@@ -121,7 +124,7 @@ async def quality_command(
         telegram_user_id=actor.id if actor else None,
     )
     await message.answer(
-        appearance.text(CopyKey.DOWNLOAD_DEFAULT_PROMPT)[:4096],
+        BotCopy.text(appearance, CopyKey.DOWNLOAD_DEFAULT_PROMPT)[:4096],
         reply_markup=FormatCard.keys(appearance, tuple(OutputFormat)),
     )
 
@@ -149,7 +152,8 @@ async def default_format_pick(
     )
     if profile is None:
         await callback.answer(
-            appearance.text(CopyKey.START_REQUIRED)[:200], show_alert=True
+            BotCopy.text(appearance, CopyKey.START_REQUIRED)[:200],
+            show_alert=True,
         )
     else:
         await preferences.save(
@@ -157,5 +161,5 @@ async def default_format_pick(
             UserSettingsPatch.from_output(callback_data.output_format),
         )
         await callback.answer(
-            appearance.text(CopyKey.DOWNLOAD_DEFAULT_SAVED)[:200]
+            BotCopy.text(appearance, CopyKey.DOWNLOAD_DEFAULT_SAVED)[:200]
         )

@@ -6,7 +6,7 @@ from anyio import Lock
 from src.apps.core.downloader.process.app.interfaces.progress import (
     IProcessSamples,
 )
-from src.apps.core.downloader.process.domain.results.samples import (
+from src.apps.core.downloader.process.domain.models.samples import (
     TransferProgress,
 )
 from src.apps.core.downloader.process.domain.timing import TransferTiming

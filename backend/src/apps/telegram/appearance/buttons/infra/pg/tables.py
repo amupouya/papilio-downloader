@@ -1,7 +1,7 @@
 from papilio.infra.db.table import BaseTable
 from sqlalchemy import UniqueConstraint
 
-from src.apps.telegram.appearance.buttons.domain.models.records import (
+from src.apps.telegram.appearance.buttons.domain.models.db import (
     TelegramButtonModel,
 )
 

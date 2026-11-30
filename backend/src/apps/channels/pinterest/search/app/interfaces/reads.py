@@ -1,8 +1,6 @@
 from typing import Protocol
 
-from src.apps.channels.pinterest.search.domain.results.pages import (
-    SearchCursor,
-)
+from src.apps.channels.pinterest.search.domain.models.pages import SearchCursor
 from src.shared.media.search import MediaSearchPage, MediaSearchRequest
 
 

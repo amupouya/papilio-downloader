@@ -9,7 +9,7 @@ from papilio.schemas.results import PagedType
 from sqlalchemy import CursorResult, delete, insert, select, update
 from sqlmodel import col
 
-from src.apps.core.access.auth.domain.models.sessions import SessionModel
+from src.apps.core.access.auth.domain.models.db import SessionModel
 from src.apps.core.access.auth.infra.pg.tables import SessionTable
 
 

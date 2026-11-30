@@ -2,9 +2,9 @@ from src.apps.core.downloader.download.app.interfaces.downloads import (
     IDownload,
 )
 from src.apps.core.downloader.download.domain.errors import DownloadRouteError
-from src.apps.core.downloader.download.domain.results.files import DownloadItem
+from src.apps.core.downloader.download.domain.models.files import DownloadItem
 from src.apps.core.downloader.handler.app.interfaces.jobs import (
-    IDownloadJobExecution,
+    IDownloadJobLifecycleService,
 )
 from src.apps.core.downloader.handler.app.policies.completion import (
     DownloadCompletionPolicy,
@@ -20,7 +20,7 @@ from src.shared.media.errors import MediaSourceError
 class DownloadJobRunner:
     def __init__(
         self,
-        jobs: IDownloadJobExecution,
+        jobs: IDownloadJobLifecycleService,
         download: IDownload,
         links: ILinkInspectionService,
     ) -> None:

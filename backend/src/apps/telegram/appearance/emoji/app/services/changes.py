@@ -3,7 +3,7 @@ from papilio.tools.checks import Checks
 from src.apps.telegram.appearance.emoji.app.interfaces.changes import (
     IEmojiChangeRepository,
 )
-from src.apps.telegram.appearance.emoji.domain.results.changes import (
+from src.apps.telegram.appearance.emoji.domain.models.progress import (
     EmojiChange,
 )
 

@@ -1,13 +1,13 @@
 from typing import Protocol
 
-from src.apps.core.downloader.process.domain.results.samples import (
+from src.apps.core.downloader.process.domain.models.samples import (
     TransferProgress,
 )
-from src.apps.telegram_ui.deliveries.domain.results.progress import (
+from src.apps.telegram_ui.deliveries.domain.enums.status import DeliveryStatus
+from src.apps.telegram_ui.deliveries.domain.models.progress import (
     DeliveryMessage,
     PendingDelivery,
 )
-from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
 
 
 class ITelegramProgressCards(Protocol):

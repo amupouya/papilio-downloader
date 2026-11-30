@@ -3,14 +3,17 @@ from html import escape
 from aiogram.enums import ParseMode
 from aiogram.types import InlineKeyboardMarkup, LinkPreviewOptions, Message
 
-from src.apps.core.downloader.download.domain.results.formats import (
+from src.apps.core.downloader.download.domain.models.formats import (
     DownloadFormatInspection,
 )
-from src.apps.core.downloader.links.domain.results.formats import FormatOffer
-from src.apps.core.media.formats.domain.options import OutputFormat
+from src.apps.core.downloader.links.domain.models.formats import FormatOffer
+from src.apps.core.media.formats.domain.enums.format import OutputFormat
 from src.apps.telegram.appearance.buttons.domain.enums.keys import ButtonKey
-from src.apps.telegram_ui.interaction.domain.appearance import BotAppearance
-from src.apps.telegram_ui.interaction.domain.copy import CopyKey
+from src.apps.telegram_ui.interaction.app.helper.copy import BotCopy
+from src.apps.telegram_ui.interaction.domain.enums.copy import CopyKey
+from src.apps.telegram_ui.interaction.domain.models.appearance import (
+    BotAppearance,
+)
 from src.apps.telegram_ui.interaction.tg.bindings import (
     DefaultFormatPick,
     DownloadFormatInspect,
@@ -68,8 +71,8 @@ class FormatCard:
 
     @staticmethod
     def _text(appearance: BotAppearance, key: CopyKey, url: str) -> str:
-        heading = escape(appearance.text(key)[:1800])
-        label = escape(appearance.text(CopyKey.INLINE_LINK)[:120])
+        heading = escape(BotCopy.text(appearance, key)[:1800])
+        label = escape(BotCopy.text(appearance, CopyKey.INLINE_LINK)[:120])
         return f'{heading}\n<a href="{escape(url, quote=True)}">{label}</a>'
 
     @classmethod

@@ -1,6 +1,4 @@
-from src.apps.channels.spotify.tracks.domain.results.tracks import (
-    SpotifyTrack,
-)
+from src.apps.channels.spotify.tracks.domain.models.tracks import SpotifyTrack
 from src.apps.channels.spotify.tracks.infra.http.schemas import EmbedTrack
 from src.shared.infra.spotify.mappers import cover
 

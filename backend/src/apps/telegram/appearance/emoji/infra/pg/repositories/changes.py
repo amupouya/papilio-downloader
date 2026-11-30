@@ -7,10 +7,10 @@ from papilio.utils.dates import utc_now
 from sqlalchemy import select, update
 from sqlmodel import col
 
-from src.apps.telegram.appearance.emoji.domain.models.changes import (
+from src.apps.telegram.appearance.emoji.domain.models.db import (
     TelegramEmojiChangeModel,
 )
-from src.apps.telegram.appearance.emoji.domain.results.changes import (
+from src.apps.telegram.appearance.emoji.domain.models.progress import (
     EmojiChange,
 )
 from src.apps.telegram.appearance.emoji.infra.pg.tables import (

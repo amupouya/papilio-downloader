@@ -1,9 +1,7 @@
 from typing import Protocol
 
-from src.apps.core.downloader.links.domain.results.targets import (
-    LinkMatch,
-    LinkTarget,
-)
+from src.apps.core.downloader.links.domain.models.events import LinkTarget
+from src.apps.core.downloader.links.domain.models.targets import LinkMatch
 
 
 class ILinkInspectionService(Protocol):

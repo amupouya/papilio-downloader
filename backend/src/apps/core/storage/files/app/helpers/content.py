@@ -1,8 +1,8 @@
 from src.apps.core.storage.configs.domain.enums.backends import StorageBackend
-from src.apps.core.storage.files.domain.models.contents import FileContentModel
-from src.apps.core.storage.files.domain.results.content import PreparedContent
-from src.apps.core.storage.files.domain.results.staging import StagedFile
-from src.apps.core.storage.providers.domain.results.records import (
+from src.apps.core.storage.files.domain.models.content import PreparedContent
+from src.apps.core.storage.files.domain.models.db import FileContentModel
+from src.apps.core.storage.files.domain.models.staging import StagedFile
+from src.apps.core.storage.providers.domain.models.connection import (
     StorageProviderConnection,
 )
 

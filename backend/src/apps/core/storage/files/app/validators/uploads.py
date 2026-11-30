@@ -2,7 +2,7 @@
 
 from papilio.errors.exceptions import ConflictException
 
-from src.apps.core.storage.files.domain.models.contents import FileContentModel
+from src.apps.core.storage.files.domain.models.db import FileContentModel
 
 
 class FileUploadValidation:

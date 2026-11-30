@@ -5,8 +5,11 @@ from sqlalchemy import func
 from sqlalchemy.dialects.postgresql import insert
 from sqlmodel import col
 
-from ....domain.dtos.records import UserSettingsPatch
-from ....domain.models.records import UserSettingsModel
+from src.apps.core.users.settings.domain.dtos.preferences import (
+    UserSettingsPatch,
+)
+from src.apps.core.users.settings.domain.models.db import UserSettingsModel
+
 from ..tables import UserSettingsTable
 
 

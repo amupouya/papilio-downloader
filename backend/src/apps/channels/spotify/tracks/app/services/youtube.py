@@ -5,13 +5,13 @@ from src.apps.channels.spotify.tracks.domain.identity import (
     same_duration,
     same_title,
 )
-from src.apps.channels.spotify.tracks.domain.results.tracks import SpotifyTrack
+from src.apps.channels.spotify.tracks.domain.models.tracks import SpotifyTrack
 from src.apps.channels.youtube.audio.app.interfaces.reads import IYouTubeAudio
 from src.apps.channels.youtube.search.app.interfaces.reads import (
     IYouTubeSearch,
 )
 from src.apps.channels.youtube.search.domain.dtos.queries import SearchRequest
-from src.apps.channels.youtube.search.domain.results.pages import (
+from src.apps.channels.youtube.search.domain.models.pages import (
     SearchFailure,
     SearchPage,
 )

@@ -3,7 +3,7 @@
 from papilio.errors.exceptions import ValidationException
 from pydantic import HttpUrl, ValidationError
 
-from src.apps.core.storage.files.domain.models.contents import FileContentModel
+from src.apps.core.storage.files.domain.models.db import FileContentModel
 from src.apps.core.storage.providers.domain.dtos.configs import S3Config
 
 

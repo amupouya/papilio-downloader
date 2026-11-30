@@ -6,18 +6,22 @@ from httpx import AsyncClient
 from papilio.core.config import RedisConfig
 from papilio.infra.db.transaction import transaction
 
-from src.apps.core.media.formats.domain.options import OutputFormat
+from src.apps.core.media.formats.domain.enums.format import OutputFormat
 from src.apps.core.users.profiles.app.interfaces.writes import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
+from src.apps.core.users.settings.app.helper.formats import SettingsFormat
 from src.apps.core.users.settings.app.interfaces.cache import (
     IUserSettingsCache,
 )
 from src.apps.core.users.settings.app.interfaces.records import (
     IUserSettings,
     IUserSettingsReaderService,
+    IUserSettingsRecords,
 )
-from src.apps.core.users.settings.domain.dtos.records import UserSettingsPatch
-from src.apps.core.users.settings.domain.options import DownloadMode
+from src.apps.core.users.settings.domain.dtos.preferences import (
+    UserSettingsPatch,
+)
+from src.apps.core.users.settings.domain.enums.mode import DownloadMode
 from src.bootstrap.api import create_api_app
 from src.settings.config import DownloaderSettings
 from src.shared.enums.locales import TelegramLocale
@@ -60,7 +64,7 @@ async def test_defaults_cache_and_choices_are_independent(
         assert initial.language is None
         assert initial.video_format is OutputFormat.VIDEO_720
         assert initial.audio_format is OutputFormat.AUDIO
-        assert initial.output_format is OutputFormat.ORIGINAL
+        assert SettingsFormat.resolve(initial) is OutputFormat.ORIGINAL
 
         if environ.get("PAPILIO_TEST_REDIS_URL"):
             assert await cache.find(user.id) is not None
@@ -82,18 +86,20 @@ async def test_defaults_cache_and_choices_are_independent(
         current = await reader.read(user.id)
         assert current.language is TelegramLocale.RUSSIAN
         assert current.video_format is OutputFormat.VIDEO_1080
-        assert current.output_format is OutputFormat.MP3_192
+        assert SettingsFormat.resolve(current) is OutputFormat.MP3_192
         assert (
-            await reader.read(other.id)
-        ).output_format is OutputFormat.ORIGINAL
+            SettingsFormat.resolve(await reader.read(other.id))
+            is OutputFormat.ORIGINAL
+        )
+        records = await scope.get(IUserSettingsRecords)
         with pytest.raises(RuntimeError, match="discard settings"):
             async with transaction():
-                await writer.save(
+                await records.save(
                     user.id, UserSettingsPatch(language=TelegramLocale.CHINESE)
                 )
-                assert (
-                    await reader.read(user.id)
-                ).language is TelegramLocale.CHINESE
+                pending = await records.find(user.id)
+                assert pending is not None
+                assert pending.language is TelegramLocale.CHINESE
                 cached = await cache.find(user.id)
                 if cached is not None:
                     assert cached.language is TelegramLocale.RUSSIAN
@@ -103,5 +109,5 @@ async def test_defaults_cache_and_choices_are_independent(
             user.id, UserSettingsPatch(mode=DownloadMode.VIDEO, language=None)
         )
         assert saved.language is None
-        assert saved.output_format is OutputFormat.VIDEO_1080
+        assert SettingsFormat.resolve(saved) is OutputFormat.VIDEO_1080
         assert saved.audio_format is OutputFormat.MP3_192

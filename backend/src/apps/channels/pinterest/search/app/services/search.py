@@ -1,9 +1,7 @@
 from src.apps.channels.pinterest.search.app.interfaces.gateway import (
     IPinterestSearchGateway,
 )
-from src.apps.channels.pinterest.search.domain.results.pages import (
-    SearchCursor,
-)
+from src.apps.channels.pinterest.search.domain.models.pages import SearchCursor
 from src.shared.media.errors import MediaSourceError
 from src.shared.media.search import MediaSearchPage, MediaSearchRequest
 

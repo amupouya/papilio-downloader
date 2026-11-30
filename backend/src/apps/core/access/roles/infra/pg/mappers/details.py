@@ -1,6 +1,6 @@
 """Explicit adaptation of loaded role rows into materialized domain results."""
 
-from src.apps.core.access.roles.domain.results.details import (
+from src.apps.core.access.roles.domain.models.details import (
     RoleDetailsResult,
     ScopePermissionResult,
 )

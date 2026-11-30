@@ -7,7 +7,7 @@ from papilio.infra.db.tools.decorators import transactional
 from src.apps.core.access.tokens.app.validators.refresh import (
     validate_refresh_consumption,
 )
-from src.apps.core.access.tokens.domain.models.refresh import RefreshUseModel
+from src.apps.core.access.tokens.domain.models.db import RefreshUseModel
 from src.apps.core.access.tokens.domain.models.tokens import VerifiedToken
 from src.apps.core.access.tokens.infra.pg.repositories.refresh import (
     RefreshUseRepository,

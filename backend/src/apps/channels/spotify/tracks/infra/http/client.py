@@ -1,6 +1,6 @@
 import re
 
-from src.apps.channels.spotify.tracks.domain.results.tracks import SpotifyTrack
+from src.apps.channels.spotify.tracks.domain.models.tracks import SpotifyTrack
 from src.apps.channels.spotify.tracks.infra.http.mappers import track_metadata
 from src.apps.channels.spotify.tracks.infra.http.schemas import EmbedDocument
 from src.shared.infra.http.catalogues import CatalogueHTTP

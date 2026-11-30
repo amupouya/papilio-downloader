@@ -2,8 +2,8 @@ from src.apps.core.downloader.links.domain.enums.operations import (
     LinkOperation as Op,
 )
 from src.apps.core.downloader.links.domain.errors import LinkError
-from src.apps.core.downloader.links.domain.results.addresses import LinkAddress
-from src.apps.core.downloader.links.domain.results.targets import LinkTarget
+from src.apps.core.downloader.links.domain.models.addresses import LinkAddress
+from src.apps.core.downloader.links.domain.models.events import LinkTarget
 from src.apps.core.downloader.links.infra.routes.identities import (
     LinkIdentity,
 )
@@ -56,7 +56,9 @@ class PinterestLinkParser:
             case _, (["search"] | ["search", "pins"]):
                 operation, key = (
                     Op.SEARCH,
-                    LinkIdentity.search_query(address.parameter("q")),
+                    LinkIdentity.search_query(
+                        LinkIdentity.parameter(address, "q")
+                    ),
                 )
             case _:
                 raise LinkError("unsupported_pinterest_link")

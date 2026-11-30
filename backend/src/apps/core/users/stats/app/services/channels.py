@@ -2,9 +2,9 @@
 
 from collections.abc import Sequence
 
+from src.apps.core.users.stats.domain.models.channels import ChannelStats
 from src.shared.enums.channels import DownloadChannel
 
-from ...domain.results.channels import ChannelStats
 from ...infra.pg.repositories.downloads import UserStatRepository
 
 

@@ -11,24 +11,24 @@ from dishka import Provider, Scope, provide
 from pydantic import SecretStr
 
 from src.apps.core.storage.files.app.interfaces.downloads import IFileDownload
-from src.apps.core.storage.files.domain.results.downloads import (
+from src.apps.core.storage.files.domain.models.downloads import (
     FileDownload,
     FileDownloadMetadata,
 )
-from src.apps.telegram.connections.bots.domain.results.accounts import (
+from src.apps.telegram.connections.bots.domain.models.accounts import (
     TelegramBotAccess,
 )
 from src.apps.telegram_ui.deliveries.app.interfaces.records import (
     ITelegramFileDelivery,
 )
-from src.apps.telegram_ui.deliveries.domain.results.notices import (
-    DeliveryNotices,
-)
-from src.apps.telegram_ui.deliveries.domain.results.records import (
+from src.apps.telegram_ui.deliveries.domain.enums.status import DeliveryStatus
+from src.apps.telegram_ui.deliveries.domain.models.delivery import (
     DeliveryFile,
     ReadyDelivery,
 )
-from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
+from src.apps.telegram_ui.deliveries.domain.models.notices import (
+    DeliveryNotices,
+)
 from src.bootstrap.api import create_api_app
 from src.settings.config import DownloaderSettings
 from src.shared.enums.channels import DownloadChannel

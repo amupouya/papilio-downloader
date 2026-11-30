@@ -2,10 +2,13 @@ from datetime import datetime
 
 from papilio.schemas.outputs import BaseOutput
 
-from src.apps.telegram.audience.memberships.domain.results.access import (
+from src.apps.telegram.audience.memberships.app.helper.access import (
+    PromotionAccess,
+)
+from src.apps.telegram.audience.memberships.domain.models.access import (
     PromotionMembership,
 )
-from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
+from src.apps.telegram_ui.deliveries.domain.enums.status import DeliveryStatus
 
 
 class MiniAppSessionOutput(BaseOutput):
@@ -49,7 +52,7 @@ class MiniAppDeliveryOutput(BaseOutput):
 def membership_output(result: PromotionMembership) -> MiniAppMembershipOutput:
     """Map the shared gate to join links and banners for the Mini App."""
     return MiniAppMembershipOutput(
-        allowed=result.allowed,
+        allowed=PromotionAccess.allowed(result),
         missing=tuple(
             MiniAppPromotionOutput(
                 title=channel.title,

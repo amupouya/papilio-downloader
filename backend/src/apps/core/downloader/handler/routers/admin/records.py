@@ -18,9 +18,7 @@ from src.apps.core.downloader.handler.domain.dtos.requests import (
     DownloadJobPage,
 )
 from src.apps.core.downloader.handler.domain.errors import job_not_found
-from src.apps.core.downloader.handler.domain.results.jobs import (
-    DownloadJobView,
-)
+from src.apps.core.downloader.handler.domain.models.work import DownloadJobView
 from src.apps.core.downloader.handler.routers.schemas.jobs import (
     DownloadAcceptedOutput,
     DownloadJobOutput,

@@ -7,7 +7,7 @@ from src.apps.core.storage.providers.app.interfaces.services import (
     IStorageProviderService,
 )
 from src.apps.core.storage.providers.domain.dtos.configs import S3Config
-from src.apps.core.storage.providers.domain.models.records import (
+from src.apps.core.storage.providers.domain.models.db import (
     StorageProviderConfigModel,
 )
 

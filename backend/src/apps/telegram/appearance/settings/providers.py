@@ -9,11 +9,13 @@ from src.apps.telegram.appearance.settings.app.interfaces.records import (
 from src.apps.telegram.appearance.settings.app.services.records import (
     TelegramSettings,
 )
+from src.apps.telegram.appearance.settings.domain.models.db import (
+    TelegramSettingModel,
+)
 from src.shared.cache.redis import RedisRecordCache
 
 from .app.interfaces.cache import ITelegramSettingCache
 from .app.services.reader import TelegramSettingsReaderService
-from .domain.models.records import TelegramSettingModel
 from .infra.pg.repositories.records import (
     TelegramSettingRepository,
 )

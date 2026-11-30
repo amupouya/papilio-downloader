@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 from typing import Protocol
 
-from src.apps.core.access.audit.domain.dtos.event import AuditEvent
+from src.apps.core.access.audit.domain.models.events import AuditEvent
 
 
 class IAuditWriter(Protocol):
