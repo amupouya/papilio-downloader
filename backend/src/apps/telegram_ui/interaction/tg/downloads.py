@@ -19,6 +19,7 @@ from src.apps.telegram_ui.deliveries.domain.requests import DeliveryRequestKey
 from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
 from src.apps.telegram_ui.interaction.app.interfaces.views import ITelegramHome
 from src.apps.telegram_ui.interaction.domain.copy import CopyKey
+from src.apps.telegram_ui.interaction.tg.drafts import DownloadDraft
 from src.apps.telegram_ui.interaction.tg.format_cards import FormatCard
 from src.apps.telegram_ui.interaction.tg.photos import send_bot_photo
 from src.apps.telegram_ui.interaction.tg.presentation import (
@@ -54,13 +55,16 @@ async def submit(
             appearance = await home.appearance(bot_id)
             await FormatCard.offer(message, offer, update_id, appearance)
             return
-        submission = await requests.submit(
-            bot_id,
-            profile,
-            DeliveryRequestKey("update", update_id),
-            text,
-            output_format=output_format,
-        )
+        async with DownloadDraft.during(
+            message, update_id, enabled=not replace_prompt
+        ):
+            submission = await requests.submit(
+                bot_id,
+                profile,
+                DeliveryRequestKey("update", update_id),
+                text,
+                output_format=output_format,
+            )
     except LinkError:
         buttons = await home.appearance(bot_id)
         await message.answer(buttons.text(CopyKey.LINKS_INVALID)[:4096])
