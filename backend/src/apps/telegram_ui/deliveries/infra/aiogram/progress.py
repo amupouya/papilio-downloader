@@ -1,14 +1,24 @@
+from collections import OrderedDict
+from datetime import UTC, datetime, timedelta
 from html import escape
+from weakref import WeakValueDictionary
 
 from aiogram import Bot
 from aiogram.client.session.base import BaseSession
 from aiogram.enums import ParseMode
-from aiogram.exceptions import ClientDecodeError, TelegramAPIError
+from aiogram.exceptions import (
+    ClientDecodeError,
+    TelegramAPIError,
+    TelegramBadRequest,
+)
+from aiogram.types import InlineKeyboardMarkup
+from anyio import Lock
 
 from src.apps.core.downloader.process.domain.results.samples import (
     TransferProgress,
 )
 from src.apps.core.downloader.process.domain.timing import TransferTiming
+from src.apps.telegram.appearance.buttons.domain.enums.keys import ButtonKey
 from src.apps.telegram_ui.deliveries.domain.results.progress import (
     DeliveryMessage,
     PendingDelivery,
@@ -16,9 +26,12 @@ from src.apps.telegram_ui.deliveries.domain.results.progress import (
 from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
 from src.apps.telegram_ui.interaction.domain.appearance import BotAppearance
 from src.apps.telegram_ui.interaction.domain.copy import CopyKey
+from src.apps.telegram_ui.interaction.tg.presentation import DeliveryCard
 
 
 class TelegramProgressCards:
+    _max_frames = 512
+    _edit_timeout = 2
     _final = {
         DeliveryStatus.SENT: ("✅", CopyKey.STATUS_SENT),
         DeliveryStatus.PARTIAL: ("◐", CopyKey.STATUS_PARTIAL),
@@ -28,6 +41,14 @@ class TelegramProgressCards:
 
     def __init__(self, session: BaseSession) -> None:
         self.session = session
+        self.frames: OrderedDict[
+            tuple[int, int, int],
+            tuple[DeliveryStatus, str, InlineKeyboardMarkup],
+        ] = OrderedDict()
+        self.edits: WeakValueDictionary[tuple[int, int, int], Lock] = (
+            WeakValueDictionary()
+        )
+        self.relative_time = True
 
     async def pending(
         self, delivery: PendingDelivery, sample: TransferProgress | None
@@ -49,15 +70,42 @@ class TelegramProgressCards:
                 },
             )
         ]
-        if sample is not None:
+        eta = None
+        if sample is not None and sample.converting_until is not None:
+            heading = copy.text(
+                CopyKey.STATUS_CONVERTING,
+                variables={"position": str(sample.position)},
+            )
+        elif sample is not None:
             heading, transfer = self._transfer(copy, sample)
             lines.extend(transfer)
-        await self._edit(delivery.message, "◷", heading, lines)
+            seconds = TransferTiming.complete_in(sample)
+            if seconds is not None:
+                deadline = sample.observed_at + timedelta(seconds=seconds)
+                if deadline > datetime.now(UTC):
+                    label = copy.text(
+                        CopyKey.STATUS_ETA, variables={"seconds": str(seconds)}
+                    )
+                    eta = (label, int(deadline.timestamp()))
+        await self._edit(
+            delivery.message,
+            DeliveryStatus.WAITING,
+            "◷",
+            heading,
+            lines,
+            eta=eta,
+        )
 
     async def sending(self, message: DeliveryMessage) -> None:
         """Show the distinct delivery stage while the file is sent."""
         copy = BotAppearance(texts=message.texts)
-        await self._edit(message, "↗", copy.text(CopyKey.STATUS_SENDING), ())
+        await self._edit(
+            message,
+            DeliveryStatus.SENDING,
+            "↗",
+            copy.text(CopyKey.STATUS_SENDING),
+            (),
+        )
 
     async def finished(
         self, message: DeliveryMessage, status: DeliveryStatus, count: int
@@ -74,14 +122,17 @@ class TelegramProgressCards:
             if count
             else ()
         )
-        await self._edit(message, icon, copy.text(key), lines)
+        await self._edit(message, status, icon, copy.text(key), lines)
 
     async def _edit(
         self,
         message: DeliveryMessage,
+        status: DeliveryStatus,
         icon: str,
         heading: str,
         lines: list[str] | tuple[str, ...],
+        *,
+        eta: tuple[str, int] | None = None,
     ) -> None:
         bot = Bot(
             message.access.token.get_secret_value(), session=self.session
@@ -90,17 +141,78 @@ class TelegramProgressCards:
         text = f"{icon} <b>{escape(heading[:180])}</b>"
         if details:
             text = f"{text}\n\n{details}"
-        try:
-            await bot.edit_message_text(
-                chat_id=message.chat_id,
-                message_id=message.message_id,
-                text=text,
-                parse_mode=ParseMode.HTML,
-                request_timeout=3,
-            )
-        except (TelegramAPIError, ClientDecodeError):
-            # A stale, unchanged or deleted card must not interrupt delivery.
-            pass
+        keyboard = DeliveryCard.key(
+            message.delivery_id,
+            BotAppearance(
+                buttons={ButtonKey.DOWNLOAD_STATUS: message.status_button}
+                if message.status_button is not None
+                else {},
+                texts=message.texts,
+            ),
+        )
+        key = (bot.id, message.chat_id, message.message_id)
+        lock = self.edits.get(key)
+        if lock is None:
+            lock = Lock()
+            self.edits[key] = lock
+        async with lock:
+            current = self.frames.get(key)
+            if (
+                current is not None
+                and status is DeliveryStatus.WAITING
+                and current[0] is not DeliveryStatus.WAITING
+            ):
+                return
+            await self._apply(bot, message, status, keyboard, text, eta)
+
+    async def _apply(
+        self,
+        bot: Bot,
+        message: DeliveryMessage,
+        status: DeliveryStatus,
+        keyboard: InlineKeyboardMarkup,
+        text: str,
+        eta: tuple[str, int] | None,
+    ) -> None:
+        frames = (text,)
+        if eta is not None:
+            label, deadline = eta
+            label = escape(label[:400])
+            plain = f"{text}\n{label}"
+            frames = (plain,)
+            if self.relative_time:
+                native = (
+                    f'{text}\n<tg-time unix="{deadline}" '
+                    f'format="r">{label}</tg-time>'
+                )
+                frames = (native, plain)
+        key = (bot.id, message.chat_id, message.message_id)
+        for frame in frames:
+            candidate = (status, frame, keyboard)
+            if self.frames.get(key) == candidate:
+                break
+            try:
+                await bot.edit_message_text(
+                    chat_id=message.chat_id,
+                    message_id=message.message_id,
+                    text=frame,
+                    parse_mode=ParseMode.HTML,
+                    reply_markup=keyboard,
+                    request_timeout=self._edit_timeout,
+                )
+            except TelegramBadRequest as error:
+                if frame != frames[-1] and "tg-time" in error.message:
+                    self.relative_time = False
+                    continue
+                if "message is not modified" not in error.message:
+                    break
+            except (TelegramAPIError, ClientDecodeError):
+                break
+            self.frames[key] = candidate
+            self.frames.move_to_end(key)
+            if len(self.frames) > self._max_frames:
+                self.frames.popitem(last=False)
+            break
 
     @classmethod
     def _transfer(
@@ -138,11 +250,6 @@ class TelegramProgressCards:
                         "size": cls._size(sample.uploaded_bytes, total)
                     },
                 )
-            )
-        eta = TransferTiming.complete_in(sample)
-        if eta is not None:
-            lines.append(
-                copy.text(CopyKey.STATUS_ETA, variables={"seconds": str(eta)})
             )
         return heading, lines
 

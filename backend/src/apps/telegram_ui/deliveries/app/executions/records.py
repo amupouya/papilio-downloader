@@ -55,7 +55,7 @@ from src.shared.enums.channels import DownloadChannel
 
 
 class TelegramDeliveryExecution:
-    recheck = timedelta(seconds=4)
+    recheck = timedelta(seconds=2)
     send_timeout = timedelta(hours=1)
 
     def __init__(self, container: AsyncContainer) -> None:
@@ -101,6 +101,9 @@ class TelegramDeliveryExecution:
                     owner = await profiles.get_by_id(row.profile_id)
                     access = await bots.access(row.bot_id)
                     presentation = await content.find_current(row.bot_id)
+                    status_button = await buttons.find_appearance(
+                        row.bot_id, ButtonKey.DOWNLOAD_STATUS
+                    )
                     ready_count = 0
                     running_job = None
                     for job in outcomes:
@@ -116,10 +119,12 @@ class TelegramDeliveryExecution:
                             running_job = job.id
                     prepared = PendingDelivery(
                         DeliveryMessage(
+                            id,
                             owner.telegram_user_id,
                             row.message_id,
                             access,
                             presentation.texts if presentation else {},
+                            status_button,
                         ),
                         ready_count,
                         len(row.job_ids),
@@ -148,6 +153,13 @@ class TelegramDeliveryExecution:
                     job.status is DownloadStatus.UNKNOWN for job in outcomes
                 )
                 presentation = await content.find_current(row.bot_id)
+                status_button = (
+                    await buttons.find_appearance(
+                        row.bot_id, ButtonKey.DOWNLOAD_STATUS
+                    )
+                    if row.message_id is not None
+                    else None
+                )
                 notices = (
                     DeliveryNotices.from_content(
                         presentation.texts, presentation.images
@@ -183,6 +195,7 @@ class TelegramDeliveryExecution:
                     saved_file=saved_file,
                     message_id=row.message_id,
                     texts=presentation.texts if presentation else {},
+                    status_button=status_button,
                 )
         return prepared
 

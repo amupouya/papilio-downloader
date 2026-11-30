@@ -656,7 +656,10 @@ async def test_webhook_search_and_links_deliver_originals_once(
                 await beat.on_ready(schedules, task)
                 await sleep(0.3)
         assert any(
-            id == 10 and "42٪" in text and "13 ثانیه" in text
+            id == 10
+            and "42٪" in text
+            and "13 ثانیه" in text
+            and '<tg-time unix="' in text
             for id, text in edits
         )
         download_complete = True

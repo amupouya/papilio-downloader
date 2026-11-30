@@ -32,6 +32,7 @@ class CopyKey(StrEnum):
     STATUS_WAITING = "status_waiting"
     STATUS_PREPARING = "status_preparing"
     STATUS_DOWNLOADING = "status_downloading"
+    STATUS_CONVERTING = "status_converting"
     STATUS_UPLOADING = "status_uploading"
     STATUS_TRANSFERRED = "status_transferred"
     STATUS_DOWNLOAD_BYTES = "status_download_bytes"
@@ -105,6 +106,7 @@ class CopyText:
         CopyKey.STATUS_WAITING: "در صف دانلود",
         CopyKey.STATUS_PREPARING: "در حال آماده‌سازی فایل از منبع",
         CopyKey.STATUS_DOWNLOADING: "در حال دانلود فایل {position}",
+        CopyKey.STATUS_CONVERTING: "در حال تبدیل فایل {position}",
         CopyKey.STATUS_UPLOADING: "در حال ذخیرهٔ فایل {position}",
         CopyKey.STATUS_TRANSFERRED: "در حال نهایی‌کردن فایل {position}",
         CopyKey.STATUS_DOWNLOAD_BYTES: "دریافت از منبع · {size}",

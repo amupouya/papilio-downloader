@@ -3,6 +3,9 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal
 
+from src.apps.telegram.appearance.buttons.domain.results.appearance import (
+    TelegramButtonAppearance,
+)
 from src.apps.telegram.audience.memberships.domain.results.access import (
     PromotionMembership,
 )
@@ -63,6 +66,7 @@ class ReadyDelivery:
     saved_file: SavedFileAction | None = None
     message_id: int | None = None
     texts: Mapping[str, str] = field(default_factory=dict)
+    status_button: TelegramButtonAppearance | None = None
     kind: Literal["ready"] = "ready"
 
 

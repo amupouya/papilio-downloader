@@ -64,10 +64,12 @@ class TelegramDeliveryWorker:
                     group.start_soon(
                         self.cards.sending,
                         DeliveryMessage(
+                            ready.id,
                             ready.chat_id,
                             ready.message_id,
                             ready.access,
                             ready.texts,
+                            ready.status_button,
                         ),
                     )
                 result = await self.gateway.send(ready)
@@ -76,7 +78,12 @@ class TelegramDeliveryWorker:
             if message_id is not None:
                 await self.cards.finished(
                     DeliveryMessage(
-                        ready.chat_id, message_id, ready.access, ready.texts
+                        ready.id,
+                        ready.chat_id,
+                        message_id,
+                        ready.access,
+                        ready.texts,
+                        ready.status_button,
                     ),
                     result.status,
                     len(result.confirmed),

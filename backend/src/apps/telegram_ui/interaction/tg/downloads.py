@@ -98,6 +98,7 @@ async def submit(
                     await card.edit_text(
                         escape(terminal_text[:180]),
                         parse_mode=ParseMode.HTML,
+                        reply_markup=keys,
                     )
                 if cover := buttons.images.get("download"):
                     await send_bot_photo(message, bot_id, cover, photos)
