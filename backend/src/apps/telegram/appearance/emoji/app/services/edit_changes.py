@@ -1,3 +1,5 @@
+from typing import cast
+
 from aiogram.enums import StickerType
 from papilio.infra.db.tools.conflicts import handle_conflicts
 from papilio.infra.db.tools.decorators import transactional
@@ -80,7 +82,7 @@ class EmojiChangeService:
     @outbox.publish(
         emoji_change_requested,
         select=lambda record: EmojiChangeRequested.model_construct(
-            id=record.id
+            id=cast(TelegramEmojiChangeModel, record).id
         ),
     )
     async def _submit(

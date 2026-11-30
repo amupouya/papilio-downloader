@@ -1,3 +1,5 @@
+from typing import cast
+
 from papilio.infra.db.tools.decorators import transactional
 from papilio_tasks.apps.outbox import OutboxWriter
 from papilio_tasks.apps.outbox import decorators as outbox
@@ -40,7 +42,7 @@ class BotRegistrationService:
     @outbox.publish(
         registration_requested,
         select=lambda record: BotRegistrationRequested.model_construct(
-            id=record.id
+            id=cast(BotRegistrationModel, record).id
         ),
     )
     async def register(self, data: TelegramBotWrite) -> BotRegistrationModel:
