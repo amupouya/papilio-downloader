@@ -1,7 +1,8 @@
 import pytest
-from aiogram.enums import ButtonStyle, MessageEntityType
+from aiogram.enums import MessageEntityType
 from aiogram.types import MessageEntity
 
+from src.apps.telegram.appearance.buttons.domain.enums.style import ButtonStyle
 from src.apps.telegram.appearance.buttons.domain.models.appearance import (
     TelegramButtonAppearance,
 )

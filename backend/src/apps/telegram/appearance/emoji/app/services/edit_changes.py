@@ -1,4 +1,3 @@
-from aiogram.enums import StickerType
 from papilio.infra.db.tools.conflicts import handle_conflicts
 from papilio.infra.db.tools.decorators import transactional
 from papilio_tasks.apps.outbox import OutboxWriter
@@ -14,6 +13,7 @@ from src.apps.telegram.appearance.emoji.domain.dtos.sets import (
     EmojiAsset,
     EmojiSetCreate,
 )
+from src.apps.telegram.appearance.emoji.domain.enums.sticker import StickerType
 from src.apps.telegram.appearance.emoji.domain.models.db import (
     TelegramEmojiChangeModel,
 )

@@ -12,15 +12,14 @@ from src.apps.telegram.connections.webhooks.app.interfaces.changes import (
 from src.apps.telegram.connections.webhooks.app.services.changes import (
     WebhookChanges,
 )
-from src.apps.telegram.connections.webhooks.domain.dtos.registration import (
-    TelegramWebhookRegistration,
-)
 from src.apps.telegram.connections.webhooks.domain.models.progress import (
     WebhookTarget,
 )
 from src.apps.telegram.connections.webhooks.routers.schemas.changes import (
     WebhookChangeOutput,
 )
+
+from ..schemas.registration import TelegramWebhookRegistration
 
 router = APIRouter(
     prefix="/admin/telegram/bots/{bot_id:int}/webhook",

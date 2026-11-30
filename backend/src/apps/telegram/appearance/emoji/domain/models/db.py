@@ -1,4 +1,3 @@
-from aiogram.enums import StickerType
 from papilio.infra.db.schema.entity import PersistenceEntity
 from papilio.infra.db.schema.fields import (
     EnumField,
@@ -9,6 +8,7 @@ from papilio.infra.db.schema.postgresql import PermutedBigIntField
 from sqlalchemy import LargeBinary
 from sqlmodel import Field
 
+from src.apps.telegram.appearance.emoji.domain.enums.sticker import StickerType
 from src.shared.messenger.changes import TelegramChangeStatus
 
 

@@ -1,7 +1,7 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from aiogram.enums import ButtonStyle
+from src.apps.telegram.appearance.buttons.domain.enums.style import ButtonStyle
 
 
 @dataclass(frozen=True, slots=True)

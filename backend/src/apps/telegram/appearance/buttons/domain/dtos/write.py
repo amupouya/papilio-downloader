@@ -1,8 +1,9 @@
 from typing import Annotated, Literal
 
-from aiogram.enums import ButtonStyle
 from papilio.schemas.inputs import BaseDTO
 from pydantic import Field
+
+from src.apps.telegram.appearance.buttons.domain.enums.style import ButtonStyle
 
 type KeyboardStyle = Literal[
     ButtonStyle.PRIMARY, ButtonStyle.SUCCESS, ButtonStyle.DANGER

@@ -1,6 +1,5 @@
 from datetime import timedelta
 
-from aiogram.enums import StickerType
 from dishka import AsyncContainer
 from papilio.infra.db.tools.decorators import transactional
 from papilio.infra.scopes import Inject, request_scoped
@@ -16,6 +15,7 @@ from src.apps.telegram.appearance.emoji.domain.dtos.sets import (
     EmojiAsset,
     EmojiSetCreate,
 )
+from src.apps.telegram.appearance.emoji.domain.enums.sticker import StickerType
 from src.apps.telegram.appearance.emoji.domain.models.db import (
     TelegramEmojiChangeModel,
 )

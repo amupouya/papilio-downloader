@@ -1,4 +1,3 @@
-from aiogram.enums import ButtonStyle
 from papilio.infra.db.schema.entity import PersistenceEntity
 from papilio.infra.db.schema.fields import (
     EnumField,
@@ -6,6 +5,8 @@ from papilio.infra.db.schema.fields import (
     TextField,
 )
 from papilio.infra.db.schema.postgresql import PermutedBigIntField
+
+from src.apps.telegram.appearance.buttons.domain.enums.style import ButtonStyle
 
 
 class TelegramButtonModel(PersistenceEntity):

@@ -4,7 +4,6 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from aiogram import Bot
 from aiogram.client.session.aiohttp import AiohttpSession
-from aiogram.enums import ButtonStyle
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.methods import EditMessageText
 from pydantic import SecretStr
@@ -13,6 +12,7 @@ from scripts.seed.telegram.data import load_interaction
 from src.apps.core.downloader.process.domain.models.samples import (
     TransferProgress,
 )
+from src.apps.telegram.appearance.buttons.domain.enums.style import ButtonStyle
 from src.apps.telegram.appearance.buttons.domain.models.appearance import (
     TelegramButtonAppearance,
 )
