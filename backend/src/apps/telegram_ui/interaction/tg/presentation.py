@@ -213,8 +213,9 @@ class SearchCard:
             title = escape(hit.title[:125])
             href = escape(hit.url, quote=True)
             line = f'{index:02d}  <a href="{href}">{title}</a>'
-            if hit.artist:
-                line += f"\n       <i>{escape(hit.artist[:80])}</i>"
+            byline = hit.artist or hit.creator
+            if byline:
+                line += f"\n       <i>{escape(byline[:80])}</i>"
             if hit.duration_seconds is not None and hit.duration_seconds >= 0:
                 minute, second = divmod(int(hit.duration_seconds), 60)
                 line += f"  ·  <code>{minute}:{second:02d}</code>"

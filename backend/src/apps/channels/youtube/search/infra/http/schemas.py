@@ -37,6 +37,12 @@ class Thumbnail(BaseModel):
 class VideoRenderer(BaseModel):
     video_id: VideoID = Field(alias="videoId")
     title: VideoText
+    channel: VideoText | None = Field(
+        default=None,
+        validation_alias=AliasChoices(
+            "ownerText", "longBylineText", "shortBylineText"
+        ),
+    )
     duration: VideoText | None = Field(default=None, alias="lengthText")
     thumbnails: tuple[Thumbnail, ...] = Field(
         default=(), validation_alias=AliasPath("thumbnail", "thumbnails")

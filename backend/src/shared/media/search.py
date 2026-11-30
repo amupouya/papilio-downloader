@@ -20,6 +20,7 @@ class MediaHit:
     artist: str | None = None
     duration_seconds: float | None = None
     thumbnail_url: str | None = None
+    creator: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

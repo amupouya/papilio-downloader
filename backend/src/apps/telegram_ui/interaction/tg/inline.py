@@ -1,14 +1,4 @@
-from hashlib import sha256
-from html import escape
-
-from aiogram.enums import ParseMode
-from aiogram.types import (
-    InlineQuery,
-    InlineQueryResultArticle,
-    InlineQueryResultUnion,
-    InputTextMessageContent,
-    LinkPreviewOptions,
-)
+from aiogram.types import InlineQuery, InlineQueryResultUnion
 from dishka.integrations.aiogram import FromDishka, inject
 from pydantic import ValidationError
 
@@ -21,6 +11,10 @@ from src.apps.telegram_ui.interaction.domain.search import (
     SearchFailure,
     SearchSource,
 )
+from src.apps.telegram_ui.interaction.tg.inline_results import (
+    InlineSearchResults,
+)
+from src.apps.telegram_ui.interaction.tg.presentation import SearchCard
 
 
 @inject
@@ -47,32 +41,16 @@ async def inline_search(
             query.from_user.language_code,
             telegram_user_id=query.from_user.id,
         )
-        link_title = escape(appearance.text(CopyKey.INLINE_LINK)[:160])
+        link_title = appearance.text(CopyKey.INLINE_LINK)
         try:
             hits = await search.find(source, text)
         except ValidationError:
             hits = ()
-        for index, item in enumerate(
-            () if isinstance(hits, SearchFailure) else hits
-        ):
-            title = item.title[:120]
-            url = escape(item.url, quote=True)
-            item_id = sha256(f"{index}:{item.url}".encode()).hexdigest()
-            results.append(
-                InlineQueryResultArticle(
-                    id=item_id,
-                    title=title,
-                    description=item.artist or source.value,
-                    input_message_content=InputTextMessageContent(
-                        message_text=(
-                            f"<b>{escape(title)}</b>\n"
-                            f'<a href="{url}">{link_title}</a>'
-                        ),
-                        parse_mode=ParseMode.HTML,
-                        link_preview_options=LinkPreviewOptions(
-                            is_disabled=True
-                        ),
-                    ),
+        if not isinstance(hits, SearchFailure):
+            results = [
+                InlineSearchResults.article(
+                    item, index, SearchCard.labels[source], link_title
                 )
-            )
+                for index, item in enumerate(hits)
+            ]
     await query.answer(results, is_personal=True, cache_time=30)

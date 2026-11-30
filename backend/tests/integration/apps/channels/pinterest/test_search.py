@@ -20,6 +20,7 @@ async def test_anonymous_search_returns_actionable_images_and_continues(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     photo = "https://i.pinimg.com/originals/00/11/22/example.jpg"
+    thumbnail = "https://i.pinimg.com/474x/00/11/22/example.jpg"
     unsafe = "https://pinimg.com.example.test/originals/private.jpg"
     pin_id = "e1_" + "x" * 54
     pinned = {
@@ -27,7 +28,8 @@ async def test_anonymous_search_returns_actionable_images_and_continues(
         "type": "pin",
         "title": " ",
         "grid_title": "An illustrated butterfly",
-        "images": {"orig": {"url": photo}},
+        "images": {"orig": {"url": photo}, "474x": {"url": thumbnail}},
+        "pinner": {"full_name": "Example Pinner"},
     }
 
     async def search(request: web.Request) -> web.Response:
@@ -87,11 +89,23 @@ async def test_anonymous_search_returns_actionable_images_and_continues(
         )
         first = await queries.search(MediaSearchRequest(query="butterflies"))
         assert [
-            (pin.id, pin.title, pin.url, pin.thumbnail_url)
+            (pin.id, pin.title, pin.url, pin.thumbnail_url, pin.creator)
             for pin in first.items
         ] == [
-            (pin_id, "An illustrated butterfly", photo, photo),
-            (pin_id + "e", "An illustrated butterfly", photo, photo),
+            (
+                pin_id,
+                "An illustrated butterfly",
+                photo,
+                thumbnail,
+                "Example Pinner",
+            ),
+            (
+                pin_id + "e",
+                "An illustrated butterfly",
+                photo,
+                thumbnail,
+                "Example Pinner",
+            ),
         ]
         assert first.next_cursor is not None
         second = await queries.next_page(first.next_cursor)

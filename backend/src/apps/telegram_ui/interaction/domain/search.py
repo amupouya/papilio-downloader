@@ -19,3 +19,5 @@ class SearchResult:
     url: str
     artist: str | None = None
     duration_seconds: float | None = None
+    thumbnail_url: str | None = None
+    creator: str | None = None

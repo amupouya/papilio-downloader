@@ -15,6 +15,9 @@ class Track(BaseModel):
         default=None, validation_alias=AliasPath("user", "username")
     )
     artwork_url: str | None = None
+    avatar_url: str | None = Field(
+        default=None, validation_alias=AliasPath("user", "avatar_url")
+    )
     access: str | None = None
 
 

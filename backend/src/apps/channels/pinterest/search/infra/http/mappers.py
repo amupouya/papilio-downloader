@@ -8,6 +8,7 @@ from src.apps.channels.pinterest.search.infra.http.schemas import (
     Pin,
     PinterestPage,
 )
+from src.shared.infra.media.mappers import MediaSourceMapper
 from src.shared.media.search import MediaHit, MediaSearchPage
 
 
@@ -77,12 +78,15 @@ class PinterestPageMapper:
                     break
             if link is None or title is None:
                 continue
+            preview = MediaSourceMapper.artwork(pin.preview, ("i.pinimg.com",))
+            creator = pin.creator.strip() if pin.creator else ""
             items.append(
                 MediaHit(
                     pin.id,
                     title,
                     link,
-                    thumbnail_url=image,
+                    thumbnail_url=preview or image,
+                    creator=creator or None,
                 )
             )
         bookmark = data.bookmarks[0] if data.bookmarks else None

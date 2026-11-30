@@ -53,8 +53,12 @@ class TelegramChannelSearch:
                 else tuple(
                     SearchResult(
                         item.title,
-                        f"https://youtu.be/{item.video_id}",
+                        f"https://www.youtube.com/shorts/{item.video_id}"
+                        if item.is_short
+                        else f"https://youtu.be/{item.video_id}",
                         duration_seconds=item.duration_seconds,
+                        thumbnail_url=item.thumbnail_url,
+                        creator=item.channel,
                     )
                     for item in videos.items[: self.limit]
                 )
@@ -73,7 +77,12 @@ class TelegramChannelSearch:
             else:
                 result = tuple(
                     SearchResult(
-                        hit.title, hit.url, hit.artist, hit.duration_seconds
+                        hit.title,
+                        hit.url,
+                        artist=hit.artist,
+                        duration_seconds=hit.duration_seconds,
+                        thumbnail_url=hit.thumbnail_url,
+                        creator=hit.creator,
                     )
                     for hit in matches.items[: self.limit]
                 )

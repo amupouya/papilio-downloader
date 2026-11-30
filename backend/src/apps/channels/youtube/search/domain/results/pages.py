@@ -23,6 +23,7 @@ class SearchItem:
     thumbnail_url: str | None
     duration_seconds: int | None
     is_short: bool = False
+    channel: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

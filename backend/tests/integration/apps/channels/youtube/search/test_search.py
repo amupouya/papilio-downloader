@@ -34,6 +34,7 @@ def video(video_id: str, title: str, duration: str) -> dict[str, object]:
             "videoId": video_id,
             "title": {"runs": [{"text": title}, {"text": " — test"}]},
             "lengthText": {"simpleText": duration},
+            "ownerText": {"runs": [{"text": "Example Channel"}]},
             "thumbnail": {
                 "thumbnails": [
                     {"url": "https://i.ytimg.com/low.jpg", "width": 120},
@@ -170,6 +171,7 @@ async def test_search_and_continuation_through_registered_gateway(
                 "lmnopqrstuv",
             ]
             assert page.items[0].title == "آموزش — test"
+            assert page.items[0].channel == "Example Channel"
             assert (
                 page.items[0].thumbnail_url == "https://i.ytimg.com/high.jpg"
             )

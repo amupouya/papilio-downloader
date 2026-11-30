@@ -205,15 +205,37 @@ async def test_webhook_search_and_links_deliver_originals_once(
         async def delete(self, download_id: int) -> None:
             pass
 
+    hits = {
+        SearchSource.SOUNDCLOUD: SearchResult(
+            "Great <track>",
+            source_url,
+            "Creator",
+            75,
+            thumbnail_url="https://i1.sndcdn.com/track.jpg",
+        ),
+        SearchSource.YOUTUBE: SearchResult(
+            "Great <video>",
+            source_url,
+            duration_seconds=150,
+            thumbnail_url="https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg",
+            creator="Example Channel",
+        ),
+        SearchSource.PINTEREST: SearchResult(
+            "Great <pin>",
+            "https://www.pinterest.com/pin/42/",
+            thumbnail_url="https://i.pinimg.com/474x/example.jpg",
+            creator="Example Pinner",
+        ),
+    }
+
     class Search:
         async def find(
             self,
             source: SearchSource,
             text: str,
         ) -> tuple[SearchResult, ...]:
-            assert source is SearchSource.SOUNDCLOUD
             assert text == "test track"
-            return (SearchResult("Great <track>", source_url, "Creator", 75),)
+            return (hits[source],)
 
     async def telegram(request: web.Request) -> web.Response:
         assert request.match_info["token"] == token
@@ -689,19 +711,37 @@ async def test_webhook_search_and_links_deliver_originals_once(
         )
         assert "پیش‌فرض دانلود ذخیره شد" in sent[-1][1]
 
-        await post(
-            {
-                "update_id": 119,
-                "inline_query": {
-                    "id": "inline",
-                    "from": actor,
-                    "query": "soundcloud: test track",
-                    "offset": "",
-                },
+        for update_id, source, description in (
+            (119, SearchSource.SOUNDCLOUD, "Creator · 1:15 · SoundCloud"),
+            (130, SearchSource.YOUTUBE, "Example Channel · 2:30 · YouTube"),
+            (131, SearchSource.PINTEREST, "Example Pinner · Pinterest"),
+        ):
+            await post(
+                {
+                    "update_id": update_id,
+                    "inline_query": {
+                        "id": f"inline-{source}",
+                        "from": actor,
+                        "query": f"{source}: test track",
+                        "offset": "",
+                    },
+                }
+            )
+            assert sent[-1][0] == "answerInlineQuery"
+            (article,) = loads(sent[-1][1])
+            hit = hits[source]
+            assert article["title"] == hit.title
+            assert article["thumbnail_url"] == hit.thumbnail_url
+            assert article["description"] == description
+            selected = article["input_message_content"]
+            assert "Great &lt;" in selected["message_text"]
+            assert description in selected["message_text"]
+            assert hit.url in selected["message_text"]
+            assert selected["link_preview_options"] == {
+                "url": hit.thumbnail_url,
+                "prefer_large_media": True,
+                "show_above_text": True,
             }
-        )
-        assert sent[-1][0] == "answerInlineQuery"
-        assert len(loads(sent[-1][1])) == 1
 
         await post({"update_id": 13, "message": message(source_url)})
         initial = format_callback(127, 13, source_url, None)

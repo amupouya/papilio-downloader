@@ -79,12 +79,16 @@ class SearchPageMapper:
                     video = VideoRenderer.model_validate(entry.video)
                     title = cls._text(video.title)
                     if title:
+                        channel = (
+                            cls._text(video.channel) if video.channel else ""
+                        )
                         yield SearchItem(
                             video_id=video.video_id,
                             title=title,
                             thumbnail_url=cls._thumbnail(video.thumbnails),
                             duration_seconds=cls._duration(video.duration),
                             is_short=video.reel_id == video.video_id,
+                            channel=channel or None,
                         )
                 if entry.short is not None:
                     short = ShortsRenderer.model_validate(entry.short)

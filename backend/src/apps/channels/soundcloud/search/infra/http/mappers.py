@@ -6,6 +6,7 @@ from src.apps.channels.soundcloud.search.domain.results.pages import (
 from src.apps.channels.soundcloud.search.infra.http.schemas import (
     SoundCloudPage,
 )
+from src.shared.infra.media.mappers import MediaSourceMapper
 from src.shared.media.search import MediaHit, MediaSearchPage
 
 
@@ -28,6 +29,9 @@ class SoundCloudPageMapper:
             ):
                 continue
             milliseconds = track.full_duration or track.duration
+            thumbnail = MediaSourceMapper.artwork(
+                track.artwork_url, ("sndcdn.com",)
+            ) or MediaSourceMapper.artwork(track.avatar_url, ("sndcdn.com",))
             tracks.append(
                 MediaHit(
                     str(track.id),
@@ -35,7 +39,7 @@ class SoundCloudPageMapper:
                     track.permalink_url,
                     track.artist or track.uploader,
                     milliseconds / 1000 if milliseconds is not None else None,
-                    track.artwork_url,
+                    thumbnail,
                 )
             )
         cursor = (
