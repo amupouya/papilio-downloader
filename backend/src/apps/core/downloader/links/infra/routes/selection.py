@@ -24,6 +24,9 @@ from src.apps.core.downloader.links.infra.routes.soundcloud import (
 from src.apps.core.downloader.links.infra.routes.spotify import (
     SpotifyLinkParser,
 )
+from src.apps.core.downloader.links.infra.routes.threads import (
+    ThreadsLinkParser,
+)
 from src.apps.core.downloader.links.infra.routes.tiktok import (
     TikTokLinkParser,
 )
@@ -39,6 +42,7 @@ class LinkRouter:
         YouTubeLinkParser,
         InstagramLinkParser,
         XLinkParser,
+        ThreadsLinkParser,
         PinterestLinkParser,
         SoundCloudLinkParser,
         SpotifyLinkParser,

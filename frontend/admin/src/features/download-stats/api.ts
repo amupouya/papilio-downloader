@@ -4,7 +4,7 @@ import { isCount, isDate, readRows } from '../../shared/http/pages'
 
 export const channels = [
   'direct', 'public-page', 'youtube', 'instagram', 'x', 'pinterest',
-  'soundcloud', 'spotify', 'tiktok', 'radiojavan', 'ph',
+  'soundcloud', 'spotify', 'tiktok', 'threads', 'radiojavan', 'ph',
 ] as const
 
 export const periods = {

@@ -24,6 +24,7 @@ from src.apps.channels.soundcloud.shares.app.interfaces.reads import (
 from src.apps.channels.soundcloud.tracks.app.interfaces.reads import (
     ISoundCloudTracks,
 )
+from src.apps.channels.threads.posts.app.interfaces.reads import IThreadsPosts
 from src.apps.channels.tiktok.videos.app.interfaces.reads import ITikTokVideos
 from src.apps.channels.x.posts.app.interfaces.reads import IXPosts
 from src.apps.channels.x.spaces.app.interfaces.reads import IXSpaces
@@ -50,6 +51,14 @@ pytestmark = pytest.mark.integration
 @pytest.mark.parametrize(
     ("url", "contract", "operation", "args", "kwargs", "single"),
     [
+        (
+            "https://threads.net/@alvinfoo/post/DJULD4lpPsY",
+            IThreadsPosts,
+            "post",
+            ("DJULD4lpPsY",),
+            {},
+            False,
+        ),
         (
             "https://x.com/nasa/status/1234",
             IXPosts,

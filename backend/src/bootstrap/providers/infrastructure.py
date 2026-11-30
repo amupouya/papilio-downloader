@@ -32,6 +32,9 @@ from src.apps.core.downloader.download.infra.channels.soundcloud import (
 from src.apps.core.downloader.download.infra.channels.spotify import (
     SpotifyDownloadSource,
 )
+from src.apps.core.downloader.download.infra.channels.threads import (
+    ThreadsDownloadSource,
+)
 from src.apps.core.downloader.download.infra.channels.tiktok import (
     TikTokDownloadSource,
 )
@@ -129,6 +132,7 @@ class ChannelDownloadsProvider(Provider):
     soundcloud = provide(SoundCloudDownloadSource, provides=IDownloadSource)
     spotify = provide(SpotifyDownloadSource, provides=IDownloadSource)
     tiktok = provide(TikTokDownloadSource, provides=IDownloadSource)
+    threads = provide(ThreadsDownloadSource, provides=IDownloadSource)
     x = provide(XDownloadSource, provides=IDownloadSource)
     youtube = provide(YouTubeDownloadSource, provides=IDownloadSource)
 

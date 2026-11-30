@@ -46,6 +46,25 @@ def links() -> LinkInspectionService:
     return _queries(RedirectFixture({}))
 
 
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://www.threads.com/@alvinfoo/post/DJULD4lpPsY?xmt=tracking",
+        "https://threads.net/@alvinfoo/post/DJULD4lpPsY/",
+        "threads.com/t/DJULD4lpPsY",
+        "https://www.threads.com/t/DJULD4lpPsY/embed",
+    ],
+)
+def test_threads_post_variants_use_one_canonical_target(
+    links: LinkInspectionService, url: str
+) -> None:
+    target = links.resolve(url)
+    assert target.channel.value == "threads"
+    assert target.operation is Op.POST
+    assert target.identity == "DJULD4lpPsY"
+    assert target.url == "https://www.threads.com/t/DJULD4lpPsY"
+
+
 @pytest.mark.parametrize("variant", ["m", "v", "p"])
 def test_radio_short_link_keeps_its_media_path(
     links: LinkInspectionService, variant: str

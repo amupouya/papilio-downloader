@@ -9,6 +9,7 @@ class DownloadChannel(StrEnum):
     YOUTUBE = "youtube"
     INSTAGRAM = "instagram"
     X = "x"
+    THREADS = "threads"
     PINTEREST = "pinterest"
     SOUNDCLOUD = "soundcloud"
     SPOTIFY = "spotify"

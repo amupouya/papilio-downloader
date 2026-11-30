@@ -17,7 +17,7 @@ export function formatBytes(bytes: number, locale: Locale) {
 
 const channelNames: Readonly<Record<string, string>> = {
   youtube: 'YouTube', instagram: 'Instagram', x: 'X', pinterest: 'Pinterest',
-  soundcloud: 'SoundCloud', spotify: 'Spotify', tiktok: 'TikTok', radiojavan: 'Radio Javan', ph: 'PH',
+  soundcloud: 'SoundCloud', spotify: 'Spotify', tiktok: 'TikTok', threads: 'Threads', radiojavan: 'Radio Javan', ph: 'PH',
 }
 
 export function channelName(channel: string, locale: Locale) {
