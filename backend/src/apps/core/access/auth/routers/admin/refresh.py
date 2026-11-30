@@ -4,9 +4,9 @@ from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import APIRouter
 from papilio.api.responses.envelope import APIResponse
 
-from src.apps.core.access.auth.app.interfaces.commands import (
-    ITokenLogoutCommand,
-    ITokenRefreshCommand,
+from src.apps.core.access.auth.app.interfaces.writes import (
+    ITokenLogoutService,
+    ITokenRefreshService,
 )
 from src.apps.core.access.auth.domain.dtos.refresh import TokenRefresh
 from src.apps.core.access.auth.routers.schemas.tokens import TokenPairOutput
@@ -19,7 +19,7 @@ router = APIRouter(
 
 @router.post("", response_model=APIResponse[TokenPairOutput, None])
 async def post_refresh_tokens(
-    data: TokenRefresh, command: FromDishka[ITokenRefreshCommand]
+    data: TokenRefresh, command: FromDishka[ITokenRefreshService]
 ) -> APIResponse[TokenPairOutput, None]:
     """Exchange one refresh for a new pair after current account checks.
 
@@ -42,7 +42,7 @@ async def post_refresh_tokens(
 
 @router.delete("", response_model=APIResponse[None, None])
 async def delete_refresh_tokens(
-    data: TokenRefresh, command: FromDishka[ITokenLogoutCommand]
+    data: TokenRefresh, command: FromDishka[ITokenLogoutService]
 ) -> APIResponse[None, None]:
     """Close the session of the supplied unused refresh credential.
 

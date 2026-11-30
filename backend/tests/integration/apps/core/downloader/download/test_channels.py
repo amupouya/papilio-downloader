@@ -3,39 +3,42 @@ from unittest.mock import Mock
 import pytest
 from dishka import Provider, Scope
 
-from src.apps.channels.pinterest.pins.app.interfaces.queries import (
+from src.apps.channels.pinterest.pins.app.interfaces.reads import (
     IPinterestPins,
 )
-from src.apps.channels.radiojavan.catalogue.app.interfaces.queries import (
+from src.apps.channels.radiojavan.catalogue.app.interfaces.reads import (
     IRadioJavanRecordings,
 )
-from src.apps.channels.radiojavan.playlists.app.interfaces.queries import (
+from src.apps.channels.radiojavan.playlists.app.interfaces.reads import (
     IRadioJavanPlaylists,
 )
-from src.apps.channels.radiojavan.shares.app.interfaces.queries import (
+from src.apps.channels.radiojavan.shares.app.interfaces.reads import (
     IRadioJavanShares,
 )
-from src.apps.channels.soundcloud.sets.app.interfaces.queries import (
+from src.apps.channels.soundcloud.sets.app.interfaces.reads import (
     ISoundCloudSets,
 )
-from src.apps.channels.soundcloud.shares.app.interfaces.queries import (
+from src.apps.channels.soundcloud.shares.app.interfaces.reads import (
     ISoundCloudShares,
 )
-from src.apps.channels.soundcloud.tracks.app.interfaces.queries import (
+from src.apps.channels.soundcloud.tracks.app.interfaces.reads import (
     ISoundCloudTracks,
 )
-from src.apps.channels.tiktok.videos.app.interfaces.queries import (
-    ITikTokVideos,
-)
-from src.apps.channels.x.posts.app.interfaces.queries import IXPosts
-from src.apps.channels.x.spaces.app.interfaces.queries import IXSpaces
+from src.apps.channels.tiktok.videos.app.interfaces.reads import ITikTokVideos
+from src.apps.channels.x.posts.app.interfaces.reads import IXPosts
+from src.apps.channels.x.spaces.app.interfaces.reads import IXSpaces
 from src.apps.core.downloader.download.app.interfaces.preparation import (
     IDownloadPreparation,
 )
 from src.apps.core.downloader.download.domain.results.selections import (
     SelectedAsset,
 )
-from src.apps.core.downloader.links.app.interfaces.queries import ILinkQueries
+from src.apps.core.downloader.links.app.interfaces.links import (
+    ILinkInspectionService,
+)
+from src.apps.core.downloader.links.app.interfaces.redirects import (
+    ILinkRedirect,
+)
 from src.bootstrap.api import create_api_app
 from src.settings.config import DownloaderSettings
 from src.shared.enums.media import MediaKind
@@ -122,9 +125,9 @@ pytestmark = pytest.mark.integration
         (
             "https://vt.tiktok.com/ZSPKe7tTN/",
             ITikTokVideos,
-            "short_link",
-            ("ZSPKe7tTN",),
-            {"host": "vt", "max_height": None},
+            "video",
+            ("artist", "7548498378978168106"),
+            {"max_height": None},
             False,
         ),
         (
@@ -180,15 +183,23 @@ async def test_channel_route_calls_only_the_owning_operation(
 
     fixtures = Provider(scope=Scope.APP)
     fixtures.provide(lambda: service, provides=contract, override=True)
+    redirects = Mock(spec=ILinkRedirect)
+    redirects.location.return_value = (
+        "https://www.tiktok.com/@artist/video/7548498378978168106"
+    )
+    fixtures.provide(lambda: redirects, provides=ILinkRedirect, override=True)
     app = create_api_app(settings, providers=(fixtures,))
     async with app.router.lifespan_context(app):
         container = app.state.dishka_container
-        links = await container.get(ILinkQueries)
+        links = await container.get(ILinkInspectionService)
         preparation = await container.get(IDownloadPreparation)
-        actual = tuple(
-            [item async for item in preparation.prepare(links.resolve(url))]
-        )
+        target = await links.resolve_final(url)
+        actual = tuple([item async for item in preparation.prepare(target)])
         assert actual == tuple(SelectedAsset(item) for item in originals.items)
+    if url == "https://vt.tiktok.com/ZSPKe7tTN/":
+        redirects.location.assert_awaited_once_with(url)
+    else:
+        redirects.location.assert_not_awaited()
     if stream:
         request.assert_called_once_with(*args, **kwargs)
     else:

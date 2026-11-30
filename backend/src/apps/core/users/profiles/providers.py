@@ -1,9 +1,9 @@
 from dishka import Provider, Scope, provide
 
-from .app.commands.start import UserStartCommand
-from .app.interfaces.commands import IUserStart
-from .app.interfaces.queries import IUserProfiles
-from .app.queries.records import UserProfileQuery
+from .app.interfaces.reads import IUserProfiles
+from .app.interfaces.writes import IUserStart
+from .app.services.reader import UserProfileReaderService
+from .app.services.start import UserStartService
 from .infra.pg.repositories.records import UserProfileRepository
 
 
@@ -11,5 +11,5 @@ class UserProfileProvider(Provider):
     scope = Scope.REQUEST
 
     repo = provide(UserProfileRepository)
-    start = provide(UserStartCommand, provides=IUserStart)
-    query = provide(UserProfileQuery, provides=IUserProfiles)
+    start = provide(UserStartService, provides=IUserStart)
+    query = provide(UserProfileReaderService, provides=IUserProfiles)

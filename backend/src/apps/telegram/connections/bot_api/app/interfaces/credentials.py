@@ -11,7 +11,7 @@ from src.apps.telegram.connections.bot_api.domain.results.credentials import (
 )
 
 
-class IBotAPISettingsQuery(Protocol):
+class IBotAPISettingsReaderService(Protocol):
     async def api_id(self) -> int | None: ...
 
 

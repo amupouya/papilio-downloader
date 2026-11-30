@@ -9,7 +9,9 @@ from src.apps.core.downloader.handler.app.interfaces.jobs import (
 from src.apps.core.downloader.handler.app.policies.completion import (
     DownloadCompletionPolicy,
 )
-from src.apps.core.downloader.links.app.interfaces.queries import ILinkQueries
+from src.apps.core.downloader.links.app.interfaces.links import (
+    ILinkInspectionService,
+)
 from src.apps.core.downloader.links.domain.errors import LinkError
 from src.shared.enums.channels import DownloadChannel
 from src.shared.media.errors import MediaSourceError
@@ -20,7 +22,7 @@ class DownloadJobRunner:
         self,
         jobs: IDownloadJobExecution,
         download: IDownload,
-        links: ILinkQueries,
+        links: ILinkInspectionService,
     ) -> None:
         self.jobs = jobs
         self.download = download

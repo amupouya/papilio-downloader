@@ -4,10 +4,10 @@ from aiogram.types import CallbackQuery, Message
 from dishka.integrations.aiogram import FromDishka, inject
 from pydantic import ValidationError
 
-from src.apps.core.users.profiles.app.interfaces.queries import IUserProfiles
+from src.apps.core.users.profiles.app.interfaces.reads import IUserProfiles
 from src.apps.core.users.settings.app.interfaces.records import (
     IUserSettings,
-    IUserSettingsQuery,
+    IUserSettingsReaderService,
 )
 from src.apps.core.users.settings.domain.dtos.records import UserSettingsPatch
 from src.apps.telegram_ui.interaction.app.interfaces.views import ITelegramHome
@@ -24,7 +24,7 @@ async def settings_command(
     local_bot_id: int,
     home: FromDishka[ITelegramHome],
     profiles: FromDishka[IUserProfiles],
-    settings: FromDishka[IUserSettingsQuery],
+    settings: FromDishka[IUserSettingsReaderService],
 ) -> None:
     """Show the settings belonging to the sender of a private command."""
     actor = message.from_user
@@ -54,7 +54,7 @@ async def settings_page(
     local_bot_id: int,
     home: FromDishka[ITelegramHome],
     profiles: FromDishka[IUserProfiles],
-    settings: FromDishka[IUserSettingsQuery],
+    settings: FromDishka[IUserSettingsReaderService],
 ) -> None:
     """Open a settings pane in the account owner's private chat."""
     message = private_message(callback, bot)

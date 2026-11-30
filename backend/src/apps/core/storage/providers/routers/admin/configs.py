@@ -10,11 +10,11 @@ from papilio.types.aliases import IdType
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
-from src.apps.core.storage.providers.app.interfaces.commands import (
-    IStorageProviderConfigCommand,
-)
 from src.apps.core.storage.providers.app.interfaces.services import (
     IStorageProviderConfigService,
+)
+from src.apps.core.storage.providers.app.interfaces.writes import (
+    IUpdateStorageProviderConfigService,
 )
 from src.apps.core.storage.providers.domain.dtos.configs import S3Config
 from src.apps.core.storage.providers.domain.dtos.records import (
@@ -88,7 +88,7 @@ async def get_config(
 async def put_config(
     id: IdType,
     data: S3Config,
-    command: FromDishka[IStorageProviderConfigCommand],
+    command: FromDishka[IUpdateStorageProviderConfigService],
 ) -> APIResponse[StorageProviderConfigOutput, None]:
     """Replace the full S3 configuration after the command checks its parent.
 

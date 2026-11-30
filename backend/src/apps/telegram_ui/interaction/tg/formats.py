@@ -6,7 +6,7 @@ from src.apps.core.downloader.download.app.interfaces.formats import (
     IDownloadFormatInspection,
 )
 from src.apps.core.media.formats.domain.options import OutputFormat
-from src.apps.core.users.profiles.app.interfaces.queries import IUserProfiles
+from src.apps.core.users.profiles.app.interfaces.reads import IUserProfiles
 from src.apps.core.users.settings.app.interfaces.records import IUserSettings
 from src.apps.core.users.settings.domain.dtos.records import UserSettingsPatch
 from src.apps.telegram.appearance.content.app.interfaces.photos import (

@@ -11,9 +11,7 @@ from sqlalchemy import func, select
 
 from src.apps.core.access.roles.app.interfaces.services import IRoleService
 from src.apps.core.access.roles.domain.dtos.records import RoleCreate
-from src.apps.core.access.users.app.interfaces.commands import (
-    IUserCreateCommand,
-)
+from src.apps.core.access.users.app.interfaces.writes import IUserCreateService
 from src.apps.core.access.users.domain.dtos.records import UserCreate
 from src.apps.core.downloader.download.app.interfaces.downloads import (
     IDownload,
@@ -38,7 +36,7 @@ from src.apps.core.downloader.links.app.interfaces.redirects import (
 from src.apps.core.downloader.links.domain.errors import LinkError
 from src.apps.core.downloader.links.domain.results.targets import LinkTarget
 from src.apps.core.media.formats.domain.options import OutputFormat
-from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
+from src.apps.core.users.profiles.app.interfaces.writes import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.bootstrap.api import create_api_app
 from src.settings.config import DownloaderSettings
@@ -97,7 +95,7 @@ async def test_records_final_results_once_and_queries_utc_buckets(
         role = await roles.create(
             RoleCreate(key="stats-admin", title="Statistics")
         )
-        accounts = await scope.get(IUserCreateCommand)
+        accounts = await scope.get(IUserCreateService)
         await accounts.create(
             UserCreate(
                 first_name="Stats",

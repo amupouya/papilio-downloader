@@ -1,7 +1,7 @@
 from collections.abc import AsyncGenerator
 
-from src.apps.channels.x.posts.app.interfaces.queries import IXPosts
-from src.apps.channels.x.spaces.app.interfaces.queries import IXSpaces
+from src.apps.channels.x.posts.app.interfaces.reads import IXPosts
+from src.apps.channels.x.spaces.app.interfaces.reads import IXSpaces
 from src.apps.core.downloader.download.domain.errors import DownloadRouteError
 from src.apps.core.downloader.download.domain.results.selections import (
     SelectedAsset,

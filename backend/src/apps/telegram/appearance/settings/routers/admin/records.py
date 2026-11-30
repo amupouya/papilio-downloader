@@ -8,7 +8,7 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
 )
 from src.apps.telegram.appearance.settings.app.interfaces.records import (
     ITelegramSettings,
-    ITelegramSettingsQuery,
+    ITelegramSettingsReaderService,
 )
 from src.apps.telegram.appearance.settings.domain.dtos.records import (
     TelegramSettingWrite,
@@ -27,7 +27,7 @@ router = APIRouter(
 @router.get("", response_model=APIResponse[TelegramSettingOutput, None])
 async def get_settings(
     bot_id: IdType,
-    settings: FromDishka[ITelegramSettingsQuery],
+    settings: FromDishka[ITelegramSettingsReaderService],
 ) -> APIResponse[TelegramSettingOutput, None]:
     """Read the current bot appearance for the administrative panel."""
     record = await settings.current(bot_id)

@@ -17,7 +17,7 @@ class ITelegramButtons(Protocol):
     ) -> TelegramButtonModel: ...
 
 
-class ITelegramButtonQuery(Protocol):
+class ITelegramButtonReaderService(Protocol):
     async def current(self, bot_id: int, key: str) -> TelegramButtonModel: ...
 
     async def appearances(

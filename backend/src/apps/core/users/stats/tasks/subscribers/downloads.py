@@ -2,9 +2,7 @@ from dishka import FromDishka
 from faststream import AckPolicy
 from papilio_tasks.apps.events.routers.nats import NatsRouter
 
-from src.apps.core.users.stats.app.interfaces.commands import (
-    IConfirmedDownloads,
-)
+from src.apps.core.users.stats.app.interfaces.writes import IConfirmedDownloads
 from src.apps.core.users.stats.domain.dtos.downloads import ConfirmedDownload
 from src.apps.core.users.stats.infra.broker.config import BrokerConfig
 from src.apps.core.users.stats.infra.broker.publishers import (

@@ -6,14 +6,14 @@ from src.apps.channels.spotify.tracks.app.interfaces.gateways import (
 from src.apps.channels.spotify.tracks.app.interfaces.matching import (
     ISpotifyMatching,
 )
-from src.apps.channels.spotify.tracks.app.interfaces.queries import (
+from src.apps.channels.spotify.tracks.app.interfaces.reads import (
     ISpotifyTracks,
 )
-from src.apps.channels.spotify.tracks.app.queries.matching import (
+from src.apps.channels.spotify.tracks.app.services.matching import (
     SpotifyMatching,
 )
-from src.apps.channels.spotify.tracks.app.queries.records import SpotifyTracks
-from src.apps.channels.spotify.tracks.app.queries.youtube import (
+from src.apps.channels.spotify.tracks.app.services.reader import SpotifyTracks
+from src.apps.channels.spotify.tracks.app.services.youtube import (
     YouTubeMatches,
 )
 from src.apps.channels.spotify.tracks.infra.http.client import (

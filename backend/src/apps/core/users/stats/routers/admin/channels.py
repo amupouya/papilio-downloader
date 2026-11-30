@@ -8,10 +8,10 @@ from papilio.types.aliases import IdType
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
-from src.apps.core.users.profiles.app.interfaces.queries import IUserProfiles
+from src.apps.core.users.profiles.app.interfaces.reads import IUserProfiles
 from src.shared.enums.channels import DownloadChannel
 
-from ...app.interfaces.queries import IUserStats
+from ...app.interfaces.reads import IUserStats
 from ..schemas.channels import ChannelStatsOutput
 
 router = APIRouter(

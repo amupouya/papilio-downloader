@@ -11,6 +11,9 @@ from anyio.streams.file import FileReadStream
 from dishka import AsyncContainer
 from fastapi import FastAPI
 from httpx import AsyncClient
+from papilio.infra.db.connection import DBConnection
+from papilio.infra.db.uow import PGUnitOfWork
+from sqlalchemy import delete
 
 from src.apps.core.access.auth.domain.enums.permissions import AdminPermission
 from src.apps.core.access.roles.app.interfaces.services import (
@@ -21,10 +24,9 @@ from src.apps.core.access.roles.domain.dtos.records import RoleCreate
 from src.apps.core.access.roles.domain.dtos.role_scopes import RoleScopeCreate
 from src.apps.core.access.scopes.app.interfaces.services import IScopeService
 from src.apps.core.access.scopes.domain.dtos.records import ScopeCreate
-from src.apps.core.access.users.app.interfaces.commands import (
-    IUserCreateCommand,
-)
+from src.apps.core.access.users.app.interfaces.writes import IUserCreateService
 from src.apps.core.access.users.domain.dtos.records import UserCreate
+from src.apps.core.storage.configs.infra.pg.tables import StorageConfigTable
 from src.apps.core.storage.files.app.interfaces.progress import (
     IFileTransferObserver,
 )
@@ -70,13 +72,16 @@ async def test_local_and_s3(
 ) -> None:
     password = "isolated-storage-operator-password"
     container = cast(AsyncContainer, app.state.dishka_container)
+    database = await container.get(DBConnection[PGUnitOfWork])
+    async with database.engine.begin() as connection:
+        await connection.execute(delete(StorageConfigTable))
     async with container() as scope:
         roles = await scope.get(IRoleService)
         role = await roles.create(
             RoleCreate(key="storage-test", title="Storage Operator")
         )
         role_id = role.id
-        users = await scope.get(IUserCreateCommand)
+        users = await scope.get(IUserCreateService)
         user = await users.create(
             UserCreate(
                 first_name="Storage",

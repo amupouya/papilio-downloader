@@ -3,10 +3,10 @@ from dishka import Provider, Scope, provide
 from src.apps.channels.instagram.highlights.app.interfaces.catalogues import (
     IHighlightsCatalogue,
 )
-from src.apps.channels.instagram.highlights.app.interfaces.queries import (
+from src.apps.channels.instagram.highlights.app.interfaces.reads import (
     IInstagramHighlights,
 )
-from src.apps.channels.instagram.highlights.app.queries.media import (
+from src.apps.channels.instagram.highlights.app.services.media import (
     InstagramHighlights,
 )
 from src.apps.channels.instagram.highlights.infra.catalogues.media import (

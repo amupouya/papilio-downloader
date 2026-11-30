@@ -13,7 +13,7 @@ from ...domain.dtos.snapshots import (
 )
 
 
-class ITelegramContentQuery(Protocol):
+class ITelegramContentReaderService(Protocol):
     async def find_current(
         self, bot_id: int
     ) -> TelegramContentSnapshot | None: ...

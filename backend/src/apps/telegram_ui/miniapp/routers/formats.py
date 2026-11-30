@@ -8,7 +8,7 @@ from src.apps.core.downloader.download.app.interfaces.formats import (
 from src.apps.core.media.formats.domain.options import OutputFormat
 from src.apps.core.users.settings.app.interfaces.records import (
     IUserSettings,
-    IUserSettingsQuery,
+    IUserSettingsReaderService,
 )
 from src.apps.core.users.settings.domain.dtos.records import UserSettingsPatch
 
@@ -51,7 +51,7 @@ async def post_inspection(
 async def get_preference(
     profile: MiniAppUser,
     response: Response,
-    preferences: FromDishka[IUserSettingsQuery],
+    preferences: FromDishka[IUserSettingsReaderService],
 ) -> APIResponse[MiniAppFormatPreferenceOutput, None]:
     """Read the authorized profile's default format shared with Telegram."""
     selected = await preferences.read(profile.id)

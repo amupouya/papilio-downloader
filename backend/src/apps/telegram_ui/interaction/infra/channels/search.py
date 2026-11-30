@@ -1,10 +1,10 @@
-from src.apps.channels.pinterest.search.app.interfaces.queries import (
+from src.apps.channels.pinterest.search.app.interfaces.reads import (
     IPinterestSearch,
 )
-from src.apps.channels.soundcloud.search.app.interfaces.queries import (
+from src.apps.channels.soundcloud.search.app.interfaces.reads import (
     ISoundCloudSearch,
 )
-from src.apps.channels.youtube.search.app.interfaces.queries import (
+from src.apps.channels.youtube.search.app.interfaces.reads import (
     IYouTubeSearch,
 )
 from src.apps.channels.youtube.search.domain.dtos.queries import SearchRequest

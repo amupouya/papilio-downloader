@@ -3,15 +3,15 @@ from asyncio import gather
 import pytest
 from dishka import AsyncContainer
 
-from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
-from src.apps.core.users.profiles.app.interfaces.queries import IUserProfiles
+from src.apps.core.users.profiles.app.interfaces.reads import IUserProfiles
+from src.apps.core.users.profiles.app.interfaces.writes import IUserStart
 from src.apps.core.users.profiles.domain.dtos.records import (
     UserProfileBatch,
     UserProfilePage,
 )
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.apps.core.users.profiles.domain.models.records import UserProfileModel
-from src.apps.core.users.stats.app.interfaces.queries import IUserStats
+from src.apps.core.users.stats.app.interfaces.reads import IUserStats
 from src.apps.core.users.totals.app.interfaces.services import IUserTotals
 from src.apps.core.users.totals.domain.dtos.records import UserTotalsBatch
 

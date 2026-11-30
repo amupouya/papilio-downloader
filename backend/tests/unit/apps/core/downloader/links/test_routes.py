@@ -1,6 +1,8 @@
 import pytest
 
-from src.apps.core.downloader.links.app.queries.links import LinkQueries
+from src.apps.core.downloader.links.app.services.links import (
+    LinkInspectionService,
+)
 from src.apps.core.downloader.links.domain.enums.operations import (
     LinkOperation as Op,
 )
@@ -29,8 +31,8 @@ class RedirectFixture:
 
 def _queries(
     redirect: RedirectFixture, routing: DownloadRoutingConfig | None = None
-) -> LinkQueries:
-    return LinkQueries(
+) -> LinkInspectionService:
+    return LinkInspectionService(
         URLParser(PublicURL(), LinkRouter.hosts),
         TextLinkParser(LinkRouter.hosts),
         redirect,
@@ -40,13 +42,13 @@ def _queries(
 
 
 @pytest.fixture
-def links() -> LinkQueries:
+def links() -> LinkInspectionService:
     return _queries(RedirectFixture({}))
 
 
 @pytest.mark.parametrize("variant", ["m", "v", "p"])
 def test_radio_short_link_keeps_its_media_path(
-    links: LinkQueries, variant: str
+    links: LinkInspectionService, variant: str
 ) -> None:
     target = links.resolve(f"https://rj.app/{variant}/sample123")
     assert target.operation is Op.SHORT_LINK
@@ -71,7 +73,7 @@ def test_radio_short_link_keeps_its_media_path(
     ],
 )
 def test_youtube_playlist_aliases(
-    links: LinkQueries, url: str, seed: str | None
+    links: LinkInspectionService, url: str, seed: str | None
 ) -> None:
     target = links.resolve(url)
     assert target.channel is Channel.YOUTUBE
@@ -100,7 +102,7 @@ def test_youtube_playlist_aliases(
     ],
 )
 def test_youtube_playlist_links_with_alternative_paths(
-    links: LinkQueries, url: str, identity: str
+    links: LinkInspectionService, url: str, identity: str
 ) -> None:
     target = links.resolve(url)
     assert target.operation is Op.PLAYLIST
@@ -116,7 +118,7 @@ def test_youtube_playlist_links_with_alternative_paths(
         "https://www.tiktok.com/@/photo/7684712891978665249",
     ],
 )
-def test_tiktok_photo_formats(links: LinkQueries, url: str) -> None:
+def test_tiktok_photo_formats(links: LinkInspectionService, url: str) -> None:
     target = links.resolve(url)
     assert target.channel is Channel.TIKTOK
     assert target.operation is Op.PHOTO
@@ -131,7 +133,9 @@ def test_tiktok_photo_formats(links: LinkQueries, url: str) -> None:
         "https://www.tiktok.com/embed/v2/6718335390845095173",
     ],
 )
-def test_tiktok_aliases_without_creator(links: LinkQueries, url: str) -> None:
+def test_tiktok_aliases_without_creator(
+    links: LinkInspectionService, url: str
+) -> None:
     target = links.resolve(url)
     assert target.channel is Channel.TIKTOK
     assert target.operation is Op.VIDEO_SHARE
@@ -139,7 +143,9 @@ def test_tiktok_aliases_without_creator(links: LinkQueries, url: str) -> None:
     assert target.owner is None
 
 
-def test_tiktok_share_with_an_opaque_creator_alias(links: LinkQueries) -> None:
+def test_tiktok_share_with_an_opaque_creator_alias(
+    links: LinkInspectionService,
+) -> None:
     target = links.resolve(
         "https://www.tiktok.com/@MS4wLjABAAAATh8Vewkn0LYM7Fo03iec3qKdeCUOcBIouRk1mkiag6h3o_pQu_dUXvZ2EZlGST7_/video/7042692929109986561"
     )
@@ -403,7 +409,7 @@ async def test_tiktok_short_link_cannot_fall_back_to_generic_source() -> None:
     ],
 )
 def test_route(
-    links: LinkQueries,
+    links: LinkInspectionService,
     url: str,
     channel: Channel,
     operation: Op,
@@ -431,13 +437,13 @@ def test_route(
     ],
 )
 def test_unsupported_or_unsafe_links_do_not_fall_back(
-    links: LinkQueries, url: str
+    links: LinkInspectionService, url: str
 ) -> None:
     with pytest.raises(LinkError):
         links.resolve(url)
 
 
-def test_scan_keeps_order_and_error(links: LinkQueries) -> None:
+def test_scan_keeps_order_and_error(links: LinkInspectionService) -> None:
     text = (
         "ورودی (youtu.be/jNQXAC9IVRw)، "
         "https://localhost/secret "

@@ -29,8 +29,8 @@ from src.apps.core.downloader.handler.domain.dtos.requests import (
 )
 from src.apps.core.downloader.handler.domain.status import DownloadStatus
 from src.apps.core.downloader.links.domain.results.targets import LinkTarget
-from src.apps.core.downloader.process.app.interfaces.queries import (
-    IProcessQueries,
+from src.apps.core.downloader.process.app.interfaces.progress_reader import (
+    IProgressReaderService,
 )
 from src.apps.core.media.streams.app.interfaces.downloads import (
     IMediaStreams,
@@ -42,7 +42,7 @@ from src.apps.core.storage.configs.domain.dtos.storage import (
     StorageConfigWrite,
 )
 from src.apps.core.storage.configs.domain.enums.backends import StorageBackend
-from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
+from src.apps.core.users.profiles.app.interfaces.writes import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.bootstrap.api import create_api_app
 from src.bootstrap.events import create_events_app
@@ -138,7 +138,7 @@ async def test_progress_is_visible_before_source_eof(
                 async with timeout(8):
                     while True:
                         async with container() as scope:
-                            reader = await scope.get(IProcessQueries)
+                            reader = await scope.get(IProgressReaderService)
                             admin = await reader.admin(user.id, download_id)
                             user_view = await reader.public(
                                 user.id, download_id
@@ -168,7 +168,7 @@ async def test_progress_is_visible_before_source_eof(
                     release_source.set()
                     while True:
                         async with container() as scope:
-                            reader = await scope.get(IProcessQueries)
+                            reader = await scope.get(IProgressReaderService)
                             user_view = await reader.public(
                                 user.id, download_id
                             )

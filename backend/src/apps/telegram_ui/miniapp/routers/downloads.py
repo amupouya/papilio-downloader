@@ -13,8 +13,8 @@ from src.apps.core.downloader.handler.app.interfaces.jobs import (
 )
 from src.apps.core.downloader.handler.domain.errors import job_not_found
 from src.apps.core.downloader.links.domain.errors import LinkError
-from src.apps.core.downloader.process.app.interfaces.queries import (
-    IProcessQueries,
+from src.apps.core.downloader.process.app.interfaces.progress_reader import (
+    IProgressReaderService,
 )
 from src.apps.core.downloader.process.routers.schemas.progress import (
     PublicProcessOutput,
@@ -125,7 +125,7 @@ async def get_progress(
     profile: MiniAppUser,
     response: Response,
     requests: FromDishka[ITelegramRequests],
-    process: FromDishka[IProcessQueries],
+    process: FromDishka[IProgressReaderService],
 ) -> APIResponse[PublicProcessOutput, None]:
     """Read progress and ETA only for a job attached to this user's request."""
     owns = await requests.owns_job(bot_id, profile.id, id, job_id)

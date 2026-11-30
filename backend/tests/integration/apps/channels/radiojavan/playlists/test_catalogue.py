@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 import pytest
 from pydantic import SecretStr
 
-from src.apps.channels.radiojavan.playlists.app.queries.members import (
+from src.apps.channels.radiojavan.playlists.app.services.members import (
     RadioJavanPlaylists,
 )
 from src.apps.channels.radiojavan.playlists.infra.http.client import (

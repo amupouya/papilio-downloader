@@ -10,7 +10,7 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
 from src.apps.telegram.audience.promotions.app.interfaces.records import (
-    IPromotionQueries,
+    IPromotionReaderService,
     ITelegramPromotions,
 )
 from src.apps.telegram.audience.promotions.domain.dtos.records import (
@@ -33,7 +33,7 @@ router = APIRouter(
 async def list_promotions(
     bot_id: IdType,
     query: Annotated[PromotionPage, Query()],
-    promotions: FromDishka[IPromotionQueries],
+    promotions: FromDishka[IPromotionReaderService],
 ) -> APIResponse[PromotionOutput, PagerMeta]:
     """List promotion settings belonging to this bot."""
     page = await promotions.list(bot_id, query)
@@ -50,7 +50,7 @@ async def list_promotions(
 async def get_promotion(
     bot_id: IdType,
     id: IdType,
-    promotions: FromDishka[IPromotionQueries],
+    promotions: FromDishka[IPromotionReaderService],
 ) -> APIResponse[PromotionOutput, None]:
     """Read one promotion and its appearance settings."""
     row = await promotions.get(bot_id, id)

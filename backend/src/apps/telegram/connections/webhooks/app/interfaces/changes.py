@@ -11,7 +11,7 @@ from src.apps.telegram.connections.webhooks.domain.results.changes import (
 from src.shared.messenger.changes import TelegramChangeStatus
 
 
-class IWebhookChangeCommand(Protocol):
+class IWebhookChangeService(Protocol):
     async def submit(
         self, bot_id: int, target: WebhookTarget | None
     ) -> TelegramWebhookChangeModel: ...

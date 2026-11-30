@@ -37,7 +37,7 @@ from src.apps.core.storage.configs.domain.dtos.storage import (
 )
 from src.apps.core.storage.configs.domain.enums.backends import StorageBackend
 from src.apps.core.storage.files.app.interfaces.downloads import IFileDownload
-from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
+from src.apps.core.users.profiles.app.interfaces.writes import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.bootstrap.api import create_api_app
 from src.bootstrap.events import create_events_app

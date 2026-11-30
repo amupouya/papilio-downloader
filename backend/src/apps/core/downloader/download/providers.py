@@ -31,10 +31,10 @@ from src.apps.core.downloader.download.app.interfaces.uploads import (
 from src.apps.core.downloader.download.app.pipelines.downloads import (
     DownloadPipeline,
 )
-from src.apps.core.downloader.download.app.queries.formats import (
-    DownloadFormatInspectionQuery,
+from src.apps.core.downloader.download.app.services.formats import (
+    DownloadFormatService,
 )
-from src.apps.core.downloader.download.app.queries.selection import (
+from src.apps.core.downloader.download.app.services.selection import (
     DownloadPreparation,
 )
 from src.apps.core.downloader.download.infra.broker.handoff import (
@@ -51,7 +51,7 @@ class DownloadProvider(Provider):
     sources = collect(IDownloadSource, scope=Scope.APP)
     preparation = provide(DownloadPreparation, provides=IDownloadPreparation)
     format_inspection = provide(
-        DownloadFormatInspectionQuery, provides=IDownloadFormatInspection
+        DownloadFormatService, provides=IDownloadFormatInspection
     )
     storage = provide(DownloadFileStorage, provides=IDownloadFileStorage)
     transfer = provide(DownloadTransfer, provides=IDownloadTransfer)

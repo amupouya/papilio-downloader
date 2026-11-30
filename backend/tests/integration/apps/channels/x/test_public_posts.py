@@ -3,7 +3,7 @@ from urllib.parse import urlsplit
 
 import pytest
 
-from src.apps.channels.x.posts.app.queries.media import XPosts
+from src.apps.channels.x.posts.app.services.media import XPosts
 from src.apps.channels.x.posts.infra.catalogues.media import XPostCatalogue
 from src.apps.channels.x.posts.infra.http.embed import XPostEmbed
 from src.shared.infra.http.catalogues import CatalogueHTTP

@@ -1,6 +1,7 @@
 from collections.abc import Awaitable, Callable
 from io import BytesIO
 from json import loads
+from os import environ
 from pathlib import Path
 from time import time
 
@@ -9,6 +10,8 @@ from fastapi import FastAPI
 from httpx import AsyncClient
 from PIL import Image
 
+from scripts.seed.registry import registered_seeds
+from scripts.seed.run import run_seeds
 from src.apps.core.storage.configs.app.interfaces.services import (
     IStorageConfigService,
 )
@@ -20,7 +23,7 @@ from src.apps.telegram.connections.webhooks.app.interfaces.changes import (
     IWebhookChangePipeline,
 )
 from src.bootstrap.api import create_api_app
-from src.settings.config import DownloaderSettings
+from src.settings.config import DownloaderSettings, NatsConfig
 from src.shared.messenger.webhooks import WebhookSecret
 
 from ..conftest import BotPeer, complete_registration
@@ -29,9 +32,17 @@ pytestmark = pytest.mark.integration
 
 
 @pytest.fixture
-def app(pg: DownloaderSettings, bot_peer: BotPeer, tmp_path: Path) -> FastAPI:
+async def app(
+    pg: DownloaderSettings, bot_peer: BotPeer, tmp_path: Path
+) -> FastAPI:
+    nats = environ.get("PAPILIO_TEST_NATS_URL")
+    if not nats:
+        pytest.skip("Requires isolated NATS JetStream")
+    pg.nats = NatsConfig(servers=[nats])
     pg.storage.path = str(tmp_path / "files")
     pg.storage.temp_dir = str(tmp_path / "temp")
+    assert pg.db is not None
+    await run_seeds(pg.db, registered_seeds())
     return create_api_app(pg, providers=(bot_peer.provider(),))
 
 

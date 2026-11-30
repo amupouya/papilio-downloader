@@ -1,11 +1,7 @@
 from collections.abc import AsyncGenerator
 
-from src.apps.channels.tiktok.photos.app.interfaces.queries import (
-    ITikTokPhotos,
-)
-from src.apps.channels.tiktok.videos.app.interfaces.queries import (
-    ITikTokVideos,
-)
+from src.apps.channels.tiktok.photos.app.interfaces.reads import ITikTokPhotos
+from src.apps.channels.tiktok.videos.app.interfaces.reads import ITikTokVideos
 from src.apps.core.downloader.download.domain.errors import DownloadRouteError
 from src.apps.core.downloader.download.domain.results.selections import (
     SelectedAsset,

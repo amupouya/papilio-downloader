@@ -2,12 +2,12 @@ from unittest.mock import Mock
 
 import pytest
 
-from src.apps.channels.spotify.tracks.app.queries.youtube import YouTubeMatches
-from src.apps.channels.spotify.tracks.domain.results.tracks import SpotifyTrack
-from src.apps.channels.youtube.audio.app.interfaces.queries import (
-    IYouTubeAudio,
+from src.apps.channels.spotify.tracks.app.services.youtube import (
+    YouTubeMatches,
 )
-from src.apps.channels.youtube.search.app.interfaces.queries import (
+from src.apps.channels.spotify.tracks.domain.results.tracks import SpotifyTrack
+from src.apps.channels.youtube.audio.app.interfaces.reads import IYouTubeAudio
+from src.apps.channels.youtube.search.app.interfaces.reads import (
     IYouTubeSearch,
 )
 from src.apps.channels.youtube.search.domain.results.pages import (

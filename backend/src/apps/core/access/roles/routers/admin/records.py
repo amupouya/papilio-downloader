@@ -11,11 +11,9 @@ from papilio.types.aliases import IdType
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
-from src.apps.core.access.roles.app.interfaces.commands import (
-    IRoleRemoveCommand,
-)
-from src.apps.core.access.roles.app.interfaces.queries import IRoleQuery
+from src.apps.core.access.roles.app.interfaces.reader import IRoleReaderService
 from src.apps.core.access.roles.app.interfaces.services import IRoleService
+from src.apps.core.access.roles.app.interfaces.writes import IRoleRemoveService
 from src.apps.core.access.roles.domain.dtos.records import (
     RoleCreate,
     RoleList,
@@ -55,7 +53,7 @@ async def post_role(
 @router.get("", response_model=APIResponse[RoleDetailsOutput, PagerMeta])
 async def get_roles(
     query: Annotated[RoleList, Query()],
-    service: FromDishka[IRoleQuery],
+    service: FromDishka[IRoleReaderService],
 ) -> APIResponse[RoleDetailsOutput, PagerMeta]:
     """Read a page of roles with optional title and active-state filters.
 
@@ -80,7 +78,7 @@ async def get_roles(
 @router.get("/{id}", response_model=APIResponse[RoleDetailsOutput, None])
 async def get_role(
     id: IdType,
-    service: FromDishka[IRoleQuery],
+    service: FromDishka[IRoleReaderService],
 ) -> APIResponse[RoleDetailsOutput, None]:
     """Read one role by its native positive database identity.
 
@@ -120,7 +118,7 @@ async def patch_role(
 @router.delete("/{id}", response_model=APIResponse[RoleOutput, None])
 async def delete_role(
     id: IdType,
-    command: FromDishka[IRoleRemoveCommand],
+    command: FromDishka[IRoleRemoveService],
 ) -> APIResponse[RoleOutput, None]:
     """Delete an unreferenced role and return its previous state.
 

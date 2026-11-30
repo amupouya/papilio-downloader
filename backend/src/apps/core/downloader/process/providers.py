@@ -8,18 +8,18 @@ from src.apps.core.downloader.process.app.interfaces.progress import (
     IProcessObserver,
     IProcessSamples,
 )
-from src.apps.core.downloader.process.app.interfaces.queries import (
-    IProcessQueries,
+from src.apps.core.downloader.process.app.interfaces.progress_reader import (
+    IProgressReaderService,
 )
-from src.apps.core.downloader.process.app.queries.progress import (
-    ProcessQueries,
-)
-from src.apps.core.downloader.process.app.queries.samples import LiveProgress
 from src.apps.core.downloader.process.app.services.access import ProcessAccess
 from src.apps.core.downloader.process.app.services.progress import (
     ProcessObserver,
 )
-from src.apps.core.downloader.process.infra.redis.repositories.samples import (
+from src.apps.core.downloader.process.app.services.progress_reader import (
+    ProgressReaderService,
+)
+from src.apps.core.downloader.process.app.services.samples import LiveProgress
+from src.apps.core.downloader.process.infra.redis.store import (
     ProcessSamples,
 )
 
@@ -34,5 +34,7 @@ class DownloadProcessProvider(Provider):
         ProcessAccess, provides=IProcessAccess, scope=Scope.REQUEST
     )
     queries = provide(
-        ProcessQueries, provides=IProcessQueries, scope=Scope.REQUEST
+        ProgressReaderService,
+        provides=IProgressReaderService,
+        scope=Scope.REQUEST,
     )

@@ -3,7 +3,7 @@ from collections.abc import AsyncIterator
 import pytest
 from pydantic import SecretStr
 
-from src.apps.channels.spotify.catalogue.app.queries.downloads import (
+from src.apps.channels.spotify.catalogue.app.services.downloads import (
     SpotifyDownloads,
 )
 from src.apps.channels.spotify.tracks.domain.results.matches import (

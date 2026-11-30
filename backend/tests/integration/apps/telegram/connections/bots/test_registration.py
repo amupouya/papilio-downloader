@@ -13,8 +13,8 @@ from papilio.infra.db.uow import PGUnitOfWork
 from sqlalchemy import func, select
 
 from src.apps.telegram.connections.bots.app.interfaces.registration import (
-    IBotRegistrationCommand,
     IBotRegistrationPipeline,
+    IBotRegistrationService,
 )
 from src.apps.telegram.connections.bots.domain.dtos.records import (
     TelegramBotWrite,
@@ -148,7 +148,7 @@ async def test_registration_and_outbox_follow_the_outer_transaction(
     persisted_ids: list[int] = []
 
     @transactional
-    async def reject_transaction(command: IBotRegistrationCommand) -> None:
+    async def reject_transaction(command: IBotRegistrationService) -> None:
         attempt = await command.register(
             TelegramBotWrite.model_validate({"token": "123456708:rolled-back"})
         )
@@ -157,7 +157,7 @@ async def test_registration_and_outbox_follow_the_outer_transaction(
 
     container = app.state.dishka_container
     async with container() as scope:
-        command = await scope.get(IBotRegistrationCommand)
+        command = await scope.get(IBotRegistrationService)
         with pytest.raises(InterruptedError):
             await reject_transaction(command)
 

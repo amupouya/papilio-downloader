@@ -1,13 +1,13 @@
 from dishka import Provider, Scope, alias, provide
 
-from src.apps.telegram.audience.promotions.app.commands.records import (
-    TelegramPromotions,
-)
 from src.apps.telegram.audience.promotions.app.interfaces.records import (
     IPromotionChannels,
-    IPromotionQueries,
+    IPromotionReaderService,
     IPromotionRecords,
     ITelegramPromotions,
+)
+from src.apps.telegram.audience.promotions.app.services.edit import (
+    TelegramPromotions,
 )
 from src.apps.telegram.audience.promotions.app.services.records import (
     PromotionRecords,
@@ -26,7 +26,7 @@ class TelegramPromotionProvider(Provider):
 
     records = provide(PromotionRepository, provides=IPromotionRecords)
     service = provide(PromotionRecords)
-    queries = alias(PromotionRecords, provides=IPromotionQueries)
+    queries = alias(PromotionRecords, provides=IPromotionReaderService)
     promotions = provide(TelegramPromotions, provides=ITelegramPromotions)
     channels = provide(
         TelegramPromotionChannels, provides=IPromotionChannels, scope=Scope.APP

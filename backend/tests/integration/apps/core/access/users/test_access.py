@@ -14,7 +14,7 @@ from papilio.errors.exceptions import ConflictException
 from src.apps.core.access.auth.app.interfaces.services import ISessionService
 from src.apps.core.access.tokens.app.interfaces.services import ITokenService
 from src.apps.core.access.tokens.domain.models.tokens import TokenIdentity
-from src.apps.core.access.users.app.commands.owner import OwnerCommand
+from src.apps.core.access.users.app.services.owner import OwnerSetupService
 from src.apps.core.access.users.domain.dtos.owner import OwnerCreate
 
 pytestmark = pytest.mark.integration
@@ -29,10 +29,10 @@ async def test_core_access(app: FastAPI, client: AsyncClient) -> None:
         password="owner-password-for-test",
     )
     async with container() as scope:
-        await (await scope.get(OwnerCommand)).create(owner)
+        await (await scope.get(OwnerSetupService)).create(owner)
     async with container() as scope:
         with pytest.raises(ConflictException):
-            await (await scope.get(OwnerCommand)).create(owner)
+            await (await scope.get(OwnerSetupService)).create(owner)
 
     assert (await client.get("/admin/users")).status_code == 401
     rejected = await client.post(

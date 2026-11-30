@@ -1,25 +1,25 @@
 from dishka import Provider, Scope, provide
 
-from src.apps.telegram.connections.webhooks.app.commands.changes import (
-    WebhookChangeCommand,
-)
 from src.apps.telegram.connections.webhooks.app.executions.changes import (
     WebhookChangeExecution,
 )
 from src.apps.telegram.connections.webhooks.app.interfaces.changes import (
-    IWebhookChangeCommand,
     IWebhookChangeExecution,
     IWebhookChangePipeline,
     IWebhookChangeRepository,
+    IWebhookChangeService,
 )
 from src.apps.telegram.connections.webhooks.app.pipelines.changes import (
     WebhookChangePipeline,
 )
-from src.apps.telegram.connections.webhooks.app.queries.observations import (
-    WebhookObservationQuery,
-)
 from src.apps.telegram.connections.webhooks.app.services.changes import (
     WebhookChanges,
+)
+from src.apps.telegram.connections.webhooks.app.services.edit_changes import (
+    WebhookChangeService,
+)
+from src.apps.telegram.connections.webhooks.app.services.observations import (
+    WebhookObservationReaderService,
 )
 from src.apps.telegram.connections.webhooks.infra.aiogram.observations import (
     TelegramWebhookReader,
@@ -30,7 +30,7 @@ from src.apps.telegram.connections.webhooks.infra.aiogram.registration import (
 
 from .app.interfaces.observations import (
     ITelegramWebhookReader,
-    IWebhookObservationQuery,
+    IWebhookObservationReaderService,
 )
 from .app.interfaces.registration import (
     ITelegramWebhookGateway,
@@ -55,10 +55,11 @@ class TelegramWebhookRequestProvider(Provider):
     scope = Scope.REQUEST
 
     observation = provide(
-        WebhookObservationQuery, provides=IWebhookObservationQuery
+        WebhookObservationReaderService,
+        provides=IWebhookObservationReaderService,
     )
     repository = provide(
         WebhookChangeRepository, provides=IWebhookChangeRepository
     )
     changes = provide(WebhookChanges)
-    command = provide(WebhookChangeCommand, provides=IWebhookChangeCommand)
+    command = provide(WebhookChangeService, provides=IWebhookChangeService)

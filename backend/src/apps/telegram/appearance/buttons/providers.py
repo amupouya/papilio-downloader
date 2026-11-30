@@ -2,7 +2,7 @@ from dishka import Provider, Scope, provide
 from papilio.infra.redis.client import RedisClient
 
 from src.apps.telegram.appearance.buttons.app.interfaces.records import (
-    ITelegramButtonQuery,
+    ITelegramButtonReaderService,
     ITelegramButtonRecords,
     ITelegramButtons,
 )
@@ -12,7 +12,7 @@ from src.apps.telegram.appearance.buttons.app.services.records import (
 from src.shared.cache.redis import RedisRecordCache
 
 from .app.interfaces.cache import ITelegramButtonCache
-from .app.queries.records import TelegramButtonQuery
+from .app.services.reader import TelegramButtonReaderService
 from .domain.dtos.snapshots import TelegramButtonSettings
 from .infra.pg.repositories.records import (
     TelegramButtonRepository,
@@ -26,7 +26,9 @@ class TelegramButtonsProvider(Provider):
         TelegramButtonRepository, provides=ITelegramButtonRecords
     )
     buttons = provide(TelegramButtons, provides=ITelegramButtons)
-    queries = provide(TelegramButtonQuery, provides=ITelegramButtonQuery)
+    queries = provide(
+        TelegramButtonReaderService, provides=ITelegramButtonReaderService
+    )
 
     @provide(scope=Scope.APP)
     def cache(self, redis: RedisClient | None) -> ITelegramButtonCache:

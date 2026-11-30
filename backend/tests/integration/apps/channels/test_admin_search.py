@@ -26,9 +26,7 @@ from src.apps.channels.youtube.search.domain.results.pages import (
 )
 from src.apps.core.access.roles.app.interfaces.services import IRoleService
 from src.apps.core.access.roles.domain.dtos.records import RoleCreate
-from src.apps.core.access.users.app.interfaces.commands import (
-    IUserCreateCommand,
-)
+from src.apps.core.access.users.app.interfaces.writes import IUserCreateService
 from src.apps.core.access.users.domain.dtos.records import UserCreate
 from src.bootstrap.api import create_api_app
 from src.settings.config import DownloaderSettings
@@ -115,7 +113,7 @@ async def test_admin_search_auth_and_cursor_boundary(
             role = await roles.create(
                 RoleCreate(key="search-routes", title="Search routes")
             )
-            users = await request.get(IUserCreateCommand)
+            users = await request.get(IUserCreateService)
             await users.create(
                 UserCreate(
                     first_name="Search",

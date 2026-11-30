@@ -11,12 +11,12 @@ from papilio.types.aliases import IdType, SlugType
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
-from src.apps.core.storage.providers.app.interfaces.commands import (
-    IStorageProviderActivityCommand,
-    IStorageProviderCreateCommand,
-)
 from src.apps.core.storage.providers.app.interfaces.services import (
     IStorageProviderService,
+)
+from src.apps.core.storage.providers.app.interfaces.writes import (
+    IStorageProviderActivityService,
+    IStorageProviderCreateService,
 )
 from src.apps.core.storage.providers.domain.dtos.records import (
     StorageProviderActivityUpdate,
@@ -44,7 +44,7 @@ router = APIRouter(
 )
 async def post_provider(
     data: StorageProviderCreateInput,
-    command: FromDishka[IStorageProviderCreateCommand],
+    command: FromDishka[IStorageProviderCreateService],
 ) -> APIResponse[StorageProviderOutput, None]:
     """Create inactive metadata and its configuration in one transaction.
 
@@ -235,7 +235,7 @@ async def delete_provider(
 async def patch_provider_activity(
     id: IdType,
     data: StorageProviderActivityUpdate,
-    command: FromDishka[IStorageProviderActivityCommand],
+    command: FromDishka[IStorageProviderActivityService],
 ) -> APIResponse[StorageProviderOutput, None]:
     """Change activity through the atomic single-active switching command.
 

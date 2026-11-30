@@ -7,7 +7,7 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
 from src.apps.telegram.appearance.buttons.app.interfaces.records import (
-    ITelegramButtonQuery,
+    ITelegramButtonReaderService,
     ITelegramButtons,
 )
 from src.apps.telegram.appearance.buttons.domain.dtos.records import (
@@ -23,7 +23,7 @@ from src.apps.telegram.appearance.buttons.routers.schemas.records import (
     TelegramButtonSpecOutput,
 )
 from src.apps.telegram.appearance.content.app.interfaces.records import (
-    ITelegramContentQuery,
+    ITelegramContentReaderService,
 )
 from src.apps.telegram.connections.bots.app.interfaces.accounts import (
     ITelegramBots,
@@ -40,7 +40,7 @@ router = APIRouter(
 async def list_buttons(
     bot_id: IdType,
     bots: FromDishka[ITelegramBots],
-    content: FromDishka[ITelegramContentQuery],
+    content: FromDishka[ITelegramContentReaderService],
 ) -> APIResponse[TelegramButtonSpecOutput, None]:
     """Describe the configurable actions and their native defaults."""
     await bots.get(bot_id)
@@ -62,7 +62,9 @@ async def list_buttons(
 
 @router.get("/{key}", response_model=APIResponse[TelegramButtonOutput, None])
 async def get_button(
-    bot_id: IdType, key: ButtonKey, buttons: FromDishka[ITelegramButtonQuery]
+    bot_id: IdType,
+    key: ButtonKey,
+    buttons: FromDishka[ITelegramButtonReaderService],
 ) -> APIResponse[TelegramButtonOutput, None]:
     """Read the saved choice for this bot and button."""
     record = await buttons.current(bot_id, key)
@@ -90,7 +92,9 @@ async def put_button(
     response_model=APIResponse[TelegramButtonAppearanceOutput, None],
 )
 async def get_appearance(
-    bot_id: IdType, key: ButtonKey, buttons: FromDishka[ITelegramButtonQuery]
+    bot_id: IdType,
+    key: ButtonKey,
+    buttons: FromDishka[ITelegramButtonReaderService],
 ) -> APIResponse[TelegramButtonAppearanceOutput, None]:
     """Preview the icon usable by the current bot."""
     result = await buttons.appearance(bot_id, key)

@@ -3,10 +3,10 @@ from dishka import Provider, Scope, provide
 from src.apps.channels.soundcloud.tracks.app.interfaces.catalogues import (
     ISoundCloudCatalogue,
 )
-from src.apps.channels.soundcloud.tracks.app.interfaces.queries import (
+from src.apps.channels.soundcloud.tracks.app.interfaces.reads import (
     ISoundCloudTracks,
 )
-from src.apps.channels.soundcloud.tracks.app.queries.media import (
+from src.apps.channels.soundcloud.tracks.app.services.media import (
     SoundCloudTracks,
 )
 from src.apps.channels.soundcloud.tracks.infra.catalogues.media import (

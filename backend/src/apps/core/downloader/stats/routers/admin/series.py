@@ -8,7 +8,7 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
 
-from ...app.interfaces.queries import IDownloadStats
+from ...app.interfaces.reads import IDownloadStats
 from ...domain.dtos.series import DownloadStatsRange
 from ..schemas.series import (
     DownloadStatsMeta,

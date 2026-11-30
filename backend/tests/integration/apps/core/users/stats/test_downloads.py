@@ -7,12 +7,10 @@ from dishka import AsyncContainer
 from papilio.errors.exceptions import ConflictException
 from papilio.infra.db.transaction import transaction
 
-from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
+from src.apps.core.users.profiles.app.interfaces.writes import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
-from src.apps.core.users.stats.app.interfaces.commands import (
-    IConfirmedDownloads,
-)
-from src.apps.core.users.stats.app.interfaces.queries import IUserStats
+from src.apps.core.users.stats.app.interfaces.reads import IUserStats
+from src.apps.core.users.stats.app.interfaces.writes import IConfirmedDownloads
 from src.apps.core.users.stats.domain.dtos.downloads import ConfirmedDownload
 from src.apps.core.users.totals.app.interfaces.services import IUserTotals
 from src.shared.enums.channels import DownloadChannel

@@ -8,9 +8,7 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
 
-from ...app.interfaces.observations import (
-    IWebhookObservationQuery,
-)
+from ...app.interfaces.observations import IWebhookObservationReaderService
 from ...domain.results.observations import (
     WebhookObservationFailure,
 )
@@ -33,7 +31,7 @@ router = APIRouter(
 async def get_webhook(
     bot_id: IdType,
     response: Response,
-    webhooks: FromDishka[IWebhookObservationQuery],
+    webhooks: FromDishka[IWebhookObservationReaderService],
 ) -> APIResponse[TelegramWebhookOutput, None]:
     """Observe the remote webhook and classify provider failures at HTTP."""
     observation = await webhooks.current(bot_id)

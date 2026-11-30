@@ -7,7 +7,7 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
 from src.apps.telegram.connections.webhooks.app.interfaces.changes import (
-    IWebhookChangeCommand,
+    IWebhookChangeService,
 )
 from src.apps.telegram.connections.webhooks.app.services.changes import (
     WebhookChanges,
@@ -35,7 +35,7 @@ router = APIRouter(
 async def put_webhook(
     bot_id: IdType,
     data: TelegramWebhookRegistration,
-    command: FromDishka[IWebhookChangeCommand],
+    command: FromDishka[IWebhookChangeService],
 ) -> APIResponse[WebhookChangeOutput, None]:
     """Accept registration or replacement of a custom callback."""
     target = WebhookTarget(
@@ -53,7 +53,7 @@ async def put_webhook(
     "", status_code=202, response_model=APIResponse[WebhookChangeOutput, None]
 )
 async def delete_webhook(
-    bot_id: IdType, command: FromDishka[IWebhookChangeCommand]
+    bot_id: IdType, command: FromDishka[IWebhookChangeService]
 ) -> APIResponse[WebhookChangeOutput, None]:
     """Accept removal of the callback while preserving pending updates."""
     result = await command.submit(bot_id, None)

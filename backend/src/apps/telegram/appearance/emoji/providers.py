@@ -1,16 +1,13 @@
 from dishka import Provider, Scope, provide
 
-from src.apps.telegram.appearance.emoji.app.commands.changes import (
-    EmojiChangeCommand,
-)
 from src.apps.telegram.appearance.emoji.app.executions.changes import (
     EmojiChangeExecution,
 )
 from src.apps.telegram.appearance.emoji.app.interfaces.changes import (
-    IEmojiChangeCommand,
     IEmojiChangeExecution,
     IEmojiChangePipeline,
     IEmojiChangeRepository,
+    IEmojiChangeService,
 )
 from src.apps.telegram.appearance.emoji.app.interfaces.sets import (
     ITelegramEmoji,
@@ -21,6 +18,9 @@ from src.apps.telegram.appearance.emoji.app.pipelines.changes import (
 )
 from src.apps.telegram.appearance.emoji.app.services.changes import (
     EmojiChanges,
+)
+from src.apps.telegram.appearance.emoji.app.services.edit_changes import (
+    EmojiChangeService,
 )
 from src.apps.telegram.appearance.emoji.app.services.sets import TelegramEmoji
 from src.apps.telegram.appearance.emoji.infra.aiogram.sets import (
@@ -47,4 +47,4 @@ class TelegramEmojiRequestProvider(Provider):
         EmojiChangeRepository, provides=IEmojiChangeRepository
     )
     changes = provide(EmojiChanges)
-    command = provide(EmojiChangeCommand, provides=IEmojiChangeCommand)
+    command = provide(EmojiChangeService, provides=IEmojiChangeService)

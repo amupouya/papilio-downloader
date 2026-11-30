@@ -7,14 +7,14 @@ from papilio.core.config import RedisConfig
 from papilio.infra.db.transaction import transaction
 
 from src.apps.core.media.formats.domain.options import OutputFormat
-from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
+from src.apps.core.users.profiles.app.interfaces.writes import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.apps.core.users.settings.app.interfaces.cache import (
     IUserSettingsCache,
 )
 from src.apps.core.users.settings.app.interfaces.records import (
     IUserSettings,
-    IUserSettingsQuery,
+    IUserSettingsReaderService,
 )
 from src.apps.core.users.settings.domain.dtos.records import UserSettingsPatch
 from src.apps.core.users.settings.domain.options import DownloadMode
@@ -46,7 +46,7 @@ async def test_defaults_cache_and_choices_are_independent(
     cache = await container.get(IUserSettingsCache)
     async with container() as scope:
         starts = await scope.get(IUserStart)
-        reader = await scope.get(IUserSettingsQuery)
+        reader = await scope.get(IUserSettingsReaderService)
         writer = await scope.get(IUserSettings)
         user = await starts.register(
             BotUserStart(
@@ -77,7 +77,7 @@ async def test_defaults_cache_and_choices_are_independent(
         )
 
     async with container() as scope:
-        reader = await scope.get(IUserSettingsQuery)
+        reader = await scope.get(IUserSettingsReaderService)
         writer = await scope.get(IUserSettings)
         current = await reader.read(user.id)
         assert current.language is TelegramLocale.RUSSIAN

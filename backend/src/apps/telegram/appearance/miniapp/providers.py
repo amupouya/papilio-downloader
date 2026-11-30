@@ -5,11 +5,11 @@ from src.shared.cache.redis import RedisRecordCache
 
 from .app.interfaces.cache import IMiniAppAppearanceCache
 from .app.interfaces.records import (
-    IMiniAppAppearanceQuery,
+    IMiniAppAppearanceReaderService,
     IMiniAppAppearanceRecords,
     IMiniAppAppearanceService,
 )
-from .app.queries.records import MiniAppAppearanceQuery
+from .app.services.reader import MiniAppAppearanceReaderService
 from .app.services.records import MiniAppAppearanceService
 from .domain.models.records import MiniAppAppearanceModel
 from .infra.pg.repositories.records import MiniAppAppearanceRepository
@@ -21,7 +21,10 @@ class MiniAppAppearanceProvider(Provider):
     records = provide(
         MiniAppAppearanceRepository, provides=IMiniAppAppearanceRecords
     )
-    query = provide(MiniAppAppearanceQuery, provides=IMiniAppAppearanceQuery)
+    query = provide(
+        MiniAppAppearanceReaderService,
+        provides=IMiniAppAppearanceReaderService,
+    )
     service = provide(
         MiniAppAppearanceService, provides=IMiniAppAppearanceService
     )

@@ -1,16 +1,16 @@
 from collections.abc import AsyncGenerator
 from contextlib import aclosing
 
-from src.apps.channels.soundcloud.sets.app.interfaces.queries import (
+from src.apps.channels.soundcloud.sets.app.interfaces.reads import (
     ISoundCloudSets,
 )
 from src.apps.channels.soundcloud.sets.domain.members import (
     SoundCloudUnavailable,
 )
-from src.apps.channels.soundcloud.shares.app.interfaces.queries import (
+from src.apps.channels.soundcloud.shares.app.interfaces.reads import (
     ISoundCloudShares,
 )
-from src.apps.channels.soundcloud.tracks.app.interfaces.queries import (
+from src.apps.channels.soundcloud.tracks.app.interfaces.reads import (
     ISoundCloudTracks,
 )
 from src.apps.core.downloader.download.domain.errors import DownloadRouteError

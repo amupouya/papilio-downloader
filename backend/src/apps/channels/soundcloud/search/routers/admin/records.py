@@ -6,7 +6,7 @@ from papilio.api.responses.envelope import APIResponse
 from papilio.core.config import Settings
 from pydantic import TypeAdapter
 
-from src.apps.channels.soundcloud.search.app.interfaces.queries import (
+from src.apps.channels.soundcloud.search.app.interfaces.reads import (
     ISoundCloudSearch,
 )
 from src.apps.channels.soundcloud.search.domain.results.pages import (

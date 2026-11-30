@@ -14,7 +14,9 @@ from src.apps.channels.ph.pages.app.interfaces.extractors import IPageExtractor
 from src.apps.channels.youtube.videos.app.interfaces.downloads import (
     IYouTubeVideos,
 )
-from src.apps.core.downloader.links.app.interfaces.queries import ILinkQueries
+from src.apps.core.downloader.links.app.interfaces.links import (
+    ILinkInspectionService,
+)
 from src.apps.core.media.streams.app.interfaces.downloads import (
     IMediaStreams,
 )
@@ -51,7 +53,7 @@ async def test_native_settings_and_http_entrypoint_load_without_db_connection(
         assert await container.get(IManifestTransfer)
         assert await container.get(IYouTubeVideos)
         assert await container.get(IMediaStreams)
-        links = await container.get(ILinkQueries)
+        links = await container.get(ILinkInspectionService)
         assert (
             links.resolve("https://youtu.be/jNQXAC9IVRw").identity
             == "jNQXAC9IVRw"

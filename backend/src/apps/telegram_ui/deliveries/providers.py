@@ -1,14 +1,5 @@
 from dishka import Provider, Scope, provide
 
-from src.apps.telegram_ui.deliveries.app.commands.admission import (
-    TelegramAdmission,
-)
-from src.apps.telegram_ui.deliveries.app.commands.completion import (
-    TelegramDeliveryCompletion,
-)
-from src.apps.telegram_ui.deliveries.app.commands.records import (
-    TelegramRequests,
-)
 from src.apps.telegram_ui.deliveries.app.executions.records import (
     TelegramDeliveryExecution,
 )
@@ -29,6 +20,13 @@ from src.apps.telegram_ui.deliveries.app.interfaces.records import (
 from src.apps.telegram_ui.deliveries.app.pipelines.records import (
     TelegramDeliveryWorker,
 )
+from src.apps.telegram_ui.deliveries.app.services.admission import (
+    TelegramAdmission,
+)
+from src.apps.telegram_ui.deliveries.app.services.completion import (
+    TelegramDeliveryCompletion,
+)
+from src.apps.telegram_ui.deliveries.app.services.edit import TelegramRequests
 from src.apps.telegram_ui.deliveries.infra.aiogram.expirations import (
     TelegramMessageRemoval,
 )

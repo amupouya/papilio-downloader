@@ -6,7 +6,7 @@ from src.apps.channels.spotify.catalogue.app.interfaces.downloads import (
 from src.apps.channels.spotify.tracks.app.interfaces.matching import (
     ISpotifyMatching,
 )
-from src.apps.channels.spotify.tracks.app.interfaces.queries import (
+from src.apps.channels.spotify.tracks.app.interfaces.reads import (
     ISpotifyTracks,
 )
 from src.apps.core.downloader.credentials.app.interfaces.cookies import (

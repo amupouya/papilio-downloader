@@ -1,15 +1,15 @@
 from collections.abc import AsyncGenerator
 
-from src.apps.channels.instagram.highlights.app.interfaces.queries import (
+from src.apps.channels.instagram.highlights.app.interfaces.reads import (
     IInstagramHighlights,
 )
-from src.apps.channels.instagram.posts.app.interfaces.queries import (
+from src.apps.channels.instagram.posts.app.interfaces.reads import (
     IInstagramPosts,
 )
-from src.apps.channels.instagram.reels.app.interfaces.queries import (
+from src.apps.channels.instagram.reels.app.interfaces.reads import (
     IInstagramReels,
 )
-from src.apps.channels.instagram.stories.app.interfaces.queries import (
+from src.apps.channels.instagram.stories.app.interfaces.reads import (
     IInstagramStories,
 )
 from src.apps.core.downloader.download.domain.errors import DownloadRouteError

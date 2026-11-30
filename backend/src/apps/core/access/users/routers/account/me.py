@@ -10,11 +10,11 @@ from src.apps.core.access.auth.domain.results.identity import AdminIdentity
 from src.apps.core.access.auth.routers.dependencies.identity import (
     current_admin,
 )
-from src.apps.core.access.users.app.interfaces.commands import (
-    IUserProfileCommand,
-)
 from src.apps.core.access.users.app.interfaces.services import (
     IUserProfileService,
+)
+from src.apps.core.access.users.app.interfaces.writes import (
+    IUpdateUserProfileService,
 )
 from src.apps.core.access.users.domain.dtos.profile import UserProfileUpdate
 from src.apps.core.access.users.routers.schemas.profile import (
@@ -53,7 +53,7 @@ async def get_me(
 async def patch_me(
     data: UserProfileUpdate,
     identity: Annotated[AdminIdentity, Depends(current_admin)],
-    command: FromDishka[IUserProfileCommand],
+    command: FromDishka[IUpdateUserProfileService],
 ) -> APIResponse[UserProfileOutput, None]:
     """Update the authenticated account's supplied name fields.
 

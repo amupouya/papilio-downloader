@@ -3,10 +3,10 @@ from dishka import Provider, Scope, provide
 from src.apps.channels.instagram.reels.app.interfaces.catalogues import (
     IReelsCatalogue,
 )
-from src.apps.channels.instagram.reels.app.interfaces.queries import (
+from src.apps.channels.instagram.reels.app.interfaces.reads import (
     IInstagramReels,
 )
-from src.apps.channels.instagram.reels.app.queries.media import InstagramReels
+from src.apps.channels.instagram.reels.app.services.media import InstagramReels
 from src.apps.channels.instagram.reels.infra.catalogues.media import (
     ReelsCatalogue,
 )

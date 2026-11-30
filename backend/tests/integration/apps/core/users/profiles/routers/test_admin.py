@@ -14,15 +14,11 @@ from src.apps.core.access.roles.domain.dtos.records import RoleCreate
 from src.apps.core.access.roles.domain.dtos.role_scopes import RoleScopeCreate
 from src.apps.core.access.scopes.app.interfaces.services import IScopeService
 from src.apps.core.access.scopes.domain.dtos.records import ScopeCreate
-from src.apps.core.access.users.app.interfaces.commands import (
-    IUserCreateCommand,
-)
+from src.apps.core.access.users.app.interfaces.writes import IUserCreateService
 from src.apps.core.access.users.domain.dtos.records import UserCreate
-from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
+from src.apps.core.users.profiles.app.interfaces.writes import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
-from src.apps.core.users.stats.app.interfaces.commands import (
-    IConfirmedDownloads,
-)
+from src.apps.core.users.stats.app.interfaces.writes import IConfirmedDownloads
 from src.apps.core.users.stats.domain.dtos.downloads import ConfirmedDownload
 from src.shared.enums.channels import DownloadChannel
 
@@ -41,7 +37,7 @@ async def test_admin_search_and_reports(
         role = await roles.create(
             RoleCreate(key="users-reader", title="User Reader")
         )
-        accounts = await request.get(IUserCreateCommand)
+        accounts = await request.get(IUserCreateService)
         await accounts.create(
             UserCreate(
                 first_name="Bot",

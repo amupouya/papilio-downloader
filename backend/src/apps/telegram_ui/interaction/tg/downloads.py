@@ -8,7 +8,7 @@ from src.apps.core.downloader.links.app.interfaces.formats import (
 )
 from src.apps.core.downloader.links.domain.errors import LinkError
 from src.apps.core.media.formats.domain.options import OutputFormat
-from src.apps.core.users.profiles.app.interfaces.queries import IUserProfiles
+from src.apps.core.users.profiles.app.interfaces.reads import IUserProfiles
 from src.apps.telegram.appearance.content.app.interfaces.photos import (
     ITelegramPhoto,
 )

@@ -19,7 +19,7 @@ from src.apps.telegram.connections.bots.domain.results.accounts import (
 )
 
 
-class IPromotionQueries(Protocol):
+class IPromotionReaderService(Protocol):
     async def list(
         self, bot_id: int, query: PromotionPage
     ) -> PagedType[TelegramPromotionModel]: ...

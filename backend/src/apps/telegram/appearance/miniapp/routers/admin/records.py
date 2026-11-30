@@ -11,7 +11,7 @@ from src.apps.telegram.connections.bots.app.interfaces.accounts import (
 )
 
 from ...app.interfaces.records import (
-    IMiniAppAppearanceQuery,
+    IMiniAppAppearanceReaderService,
     IMiniAppAppearanceService,
 )
 from ...domain.dtos.records import MiniAppAppearanceWrite
@@ -28,7 +28,7 @@ router = APIRouter(
 async def get_appearance(
     bot_id: IdType,
     bots: FromDishka[ITelegramBots],
-    query: FromDishka[IMiniAppAppearanceQuery],
+    query: FromDishka[IMiniAppAppearanceReaderService],
 ) -> APIResponse[AdminMiniAppAppearanceOutput, None]:
     """Read the bot's current Mini App branding and its logo reference."""
     await bots.get(bot_id)

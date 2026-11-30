@@ -7,7 +7,7 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
 )
 from src.apps.telegram.connections.bot_api.app.interfaces.credentials import (
     IBotAPISettings,
-    IBotAPISettingsQuery,
+    IBotAPISettingsReaderService,
 )
 from src.apps.telegram.connections.bot_api.domain.dtos.credentials import (
     BotAPIWrite,
@@ -25,7 +25,7 @@ router = APIRouter(
 
 @router.get("", response_model=APIResponse[BotAPISettingsOutput, None])
 async def get_credentials(
-    settings: FromDishka[IBotAPISettingsQuery],
+    settings: FromDishka[IBotAPISettingsReaderService],
 ) -> APIResponse[BotAPISettingsOutput, None]:
     """Read the installation's configured API ID, if available."""
     api_id = await settings.api_id()

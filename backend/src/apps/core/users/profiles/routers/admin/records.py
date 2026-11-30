@@ -12,7 +12,7 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
 
-from ...app.interfaces.queries import IUserProfiles
+from ...app.interfaces.reads import IUserProfiles
 from ...domain.dtos.records import UserProfileBatch, UserProfileSearch
 from ..schemas.records import UserProfileOutput
 

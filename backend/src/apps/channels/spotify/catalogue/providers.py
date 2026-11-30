@@ -6,13 +6,13 @@ from src.apps.channels.spotify.catalogue.app.interfaces.downloads import (
 from src.apps.channels.spotify.catalogue.app.interfaces.gateway import (
     ISpotifyGateway,
 )
-from src.apps.channels.spotify.catalogue.app.interfaces.queries import (
+from src.apps.channels.spotify.catalogue.app.interfaces.reads import (
     ISpotifyCatalogue,
 )
-from src.apps.channels.spotify.catalogue.app.queries.downloads import (
+from src.apps.channels.spotify.catalogue.app.services.downloads import (
     SpotifyDownloads,
 )
-from src.apps.channels.spotify.catalogue.app.queries.records import (
+from src.apps.channels.spotify.catalogue.app.services.reader import (
     SpotifyCatalogue,
 )
 from src.apps.channels.spotify.catalogue.infra.http.client import (

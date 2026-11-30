@@ -6,7 +6,9 @@ from papilio.errors.exceptions import ValidationException
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
-from src.apps.core.downloader.links.app.interfaces.queries import ILinkQueries
+from src.apps.core.downloader.links.app.interfaces.links import (
+    ILinkInspectionService,
+)
 from src.apps.core.downloader.links.domain.errors import LinkError
 from src.apps.core.downloader.links.routers.schemas.inspections import (
     LinkInspectionInput,
@@ -26,7 +28,7 @@ router = APIRouter(
     "/inspections", response_model=APIResponse[LinkInspectionOutput, None]
 )
 async def inspect_link(
-    data: LinkInspectionInput, links: FromDishka[ILinkQueries]
+    data: LinkInspectionInput, links: FromDishka[ILinkInspectionService]
 ) -> APIResponse[LinkInspectionOutput, None]:
     """Classify one input locally, without publishing or echoing its URL."""
     try:
@@ -42,7 +44,7 @@ async def inspect_link(
 
 @router.post("/scans", response_model=APIResponse[LinkMatchOutput, None])
 async def scan_links(
-    data: LinkTextInput, links: FromDishka[ILinkQueries]
+    data: LinkTextInput, links: FromDishka[ILinkInspectionService]
 ) -> APIResponse[LinkMatchOutput, None]:
     """Classify links in text order without following remote redirects."""
     try:

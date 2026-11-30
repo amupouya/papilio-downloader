@@ -8,7 +8,7 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
 )
 from src.apps.telegram.appearance.content.app.interfaces.records import (
     ITelegramContent,
-    ITelegramContentQuery,
+    ITelegramContentReaderService,
 )
 from src.apps.telegram.appearance.content.domain.dtos.records import (
     TelegramContentWrite,
@@ -27,7 +27,7 @@ router = APIRouter(
 @router.get("", response_model=APIResponse[TelegramContentOutput, None])
 async def get_content(
     bot_id: IdType,
-    content: FromDishka[ITelegramContentQuery],
+    content: FromDishka[ITelegramContentReaderService],
 ) -> APIResponse[TelegramContentOutput, None]:
     """Read the configured bot texts and image links."""
     record = await content.current(bot_id)

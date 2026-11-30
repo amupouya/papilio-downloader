@@ -7,9 +7,7 @@ from httpx import ASGITransport, AsyncClient
 
 from src.apps.core.access.roles.app.interfaces.services import IRoleService
 from src.apps.core.access.roles.domain.dtos.records import RoleCreate
-from src.apps.core.access.users.app.interfaces.commands import (
-    IUserCreateCommand,
-)
+from src.apps.core.access.users.app.interfaces.writes import IUserCreateService
 from src.apps.core.access.users.domain.dtos.records import UserCreate
 from src.apps.core.downloader.handler.app.interfaces.jobs import (
     IDownloadJobStatus,
@@ -19,7 +17,7 @@ from src.apps.core.downloader.links.app.interfaces.redirects import (
     ILinkRedirect,
 )
 from src.apps.core.downloader.links.domain.errors import LinkError
-from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
+from src.apps.core.users.profiles.app.interfaces.writes import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.bootstrap.api import create_api_app
 from src.bootstrap.events import create_events_app
@@ -70,7 +68,7 @@ async def test_admin_admission_defers_short_links_and_reports_queue_status(
             role = await roles.create(
                 RoleCreate(key="jobs-admin", title="Jobs Admin")
             )
-            operators = await request.get(IUserCreateCommand)
+            operators = await request.get(IUserCreateService)
             await operators.create(
                 UserCreate(
                     first_name="Jobs",

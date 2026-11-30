@@ -37,7 +37,7 @@ async def test_webhook_status_separates_empty_and_failed_reads(
 
     bot_peer.unavailable.add("getWebhookInfo")
     async with app.state.dishka_container() as scope:
-        query = await scope.get(queries.IWebhookObservationQuery)
+        query = await scope.get(queries.IWebhookObservationReaderService)
         failure = await query.current(bot_id)
     assert failure is results.WebhookObservationFailure.UNCONFIRMED
 

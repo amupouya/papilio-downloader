@@ -3,10 +3,10 @@ from dishka import Provider, Scope, provide
 from src.apps.channels.radiojavan.catalogue.app.interfaces.catalogues import (
     IRadioJavanCatalogue,
 )
-from src.apps.channels.radiojavan.catalogue.app.interfaces.queries import (
+from src.apps.channels.radiojavan.catalogue.app.interfaces.reads import (
     IRadioJavanRecordings,
 )
-from src.apps.channels.radiojavan.catalogue.app.queries.media import (
+from src.apps.channels.radiojavan.catalogue.app.services.media import (
     RadioJavanRecordings,
 )
 from src.apps.channels.radiojavan.catalogue.infra.http.client import (

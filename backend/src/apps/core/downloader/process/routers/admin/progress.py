@@ -9,8 +9,8 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
 from src.apps.core.downloader.process.app.interfaces.access import (
     IProcessAccess,
 )
-from src.apps.core.downloader.process.app.interfaces.queries import (
-    IProcessQueries,
+from src.apps.core.downloader.process.app.interfaces.progress_reader import (
+    IProgressReaderService,
 )
 from src.apps.core.downloader.process.routers.schemas.progress import (
     AdminProcessOutput,
@@ -31,7 +31,7 @@ async def get_process(
     id: IdType,
     profile_id: IdType,
     response: Response,
-    process: FromDishka[IProcessQueries],
+    process: FromDishka[IProgressReaderService],
 ) -> APIResponse[AdminProcessOutput, None]:
     """Read live transfer counters and the administrative job outcome."""
     view = await process.admin(profile_id, id)

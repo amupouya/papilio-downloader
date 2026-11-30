@@ -23,9 +23,7 @@ from scripts.seed.registry import registered_seeds
 from scripts.seed.run import run_seeds
 from src.apps.core.access.roles.app.interfaces.services import IRoleService
 from src.apps.core.access.roles.domain.dtos.records import RoleCreate
-from src.apps.core.access.users.app.interfaces.commands import (
-    IUserCreateCommand,
-)
+from src.apps.core.access.users.app.interfaces.writes import IUserCreateService
 from src.apps.core.access.users.domain.dtos.records import UserCreate
 from src.apps.core.downloader.download.app.interfaces.downloads import (
     IDownload,
@@ -390,7 +388,7 @@ async def test_webhook_search_and_links_deliver_originals_once(
             role = await roles.create(
                 RoleCreate(key="telegram-ui-test", title="UI test")
             )
-            operators = await scope.get(IUserCreateCommand)
+            operators = await scope.get(IUserCreateService)
             await operators.create(
                 UserCreate(
                     role_id=role.id,

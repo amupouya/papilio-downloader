@@ -6,7 +6,7 @@ from pydantic import SecretStr, TypeAdapter
 from src.apps.core.access.tokens.app.interfaces.services import ITokenService
 from src.apps.core.access.tokens.domain.models.tokens import TokenIdentity
 from src.apps.core.access.tokens.domain.results.issued import IssuedToken
-from src.apps.core.users.profiles.app.interfaces.queries import IUserProfiles
+from src.apps.core.users.profiles.app.interfaces.reads import IUserProfiles
 from src.apps.core.users.profiles.domain.models.records import UserProfileModel
 from src.apps.telegram.connections.bots.app.interfaces.accounts import (
     ITelegramBots,

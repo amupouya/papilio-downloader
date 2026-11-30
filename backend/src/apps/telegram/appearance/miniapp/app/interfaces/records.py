@@ -12,7 +12,7 @@ class IMiniAppAppearanceRecords(Protocol):
     ) -> MiniAppAppearanceModel: ...
 
 
-class IMiniAppAppearanceQuery(Protocol):
+class IMiniAppAppearanceReaderService(Protocol):
     async def get(self, bot_id: int) -> MiniAppAppearanceModel: ...
 
 

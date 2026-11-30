@@ -3,10 +3,10 @@ from dishka import Provider, Scope, provide
 from src.apps.channels.radiojavan.shares.app.interfaces.links import (
     IRadioJavanShareLinks,
 )
-from src.apps.channels.radiojavan.shares.app.interfaces.queries import (
+from src.apps.channels.radiojavan.shares.app.interfaces.reads import (
     IRadioJavanShares,
 )
-from src.apps.channels.radiojavan.shares.app.queries.links import (
+from src.apps.channels.radiojavan.shares.app.services.links import (
     RadioJavanShares,
 )
 from src.apps.channels.radiojavan.shares.infra.http.links import (

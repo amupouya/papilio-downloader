@@ -1,12 +1,12 @@
 from collections.abc import AsyncGenerator
 
-from src.apps.channels.radiojavan.catalogue.app.interfaces.queries import (
+from src.apps.channels.radiojavan.catalogue.app.interfaces.reads import (
     IRadioJavanRecordings,
 )
-from src.apps.channels.radiojavan.playlists.app.interfaces.queries import (
+from src.apps.channels.radiojavan.playlists.app.interfaces.reads import (
     IRadioJavanPlaylists,
 )
-from src.apps.channels.radiojavan.shares.app.interfaces.queries import (
+from src.apps.channels.radiojavan.shares.app.interfaces.reads import (
     IRadioJavanShares,
 )
 from src.apps.core.downloader.download.domain.errors import DownloadRouteError

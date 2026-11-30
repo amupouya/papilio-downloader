@@ -11,7 +11,7 @@ from pydantic import ValidationError
 from rich.panel import Panel
 from rich.text import Text
 
-from src.apps.core.access.users.app.commands.owner import OwnerCommand
+from src.apps.core.access.users.app.services.owner import OwnerSetupService
 from src.apps.core.access.users.domain.dtos.owner import OwnerCreate
 from src.shared.cli import CLI
 
@@ -22,7 +22,7 @@ async def _setup(container: AsyncContainer, data: OwnerCreate) -> int:
     """Call the owner command and close its container on the same loop."""
     try:
         async with container() as scope:
-            command = await scope.get(OwnerCommand)
+            command = await scope.get(OwnerSetupService)
             owner = await command.create(data)
     finally:
         await container.close()

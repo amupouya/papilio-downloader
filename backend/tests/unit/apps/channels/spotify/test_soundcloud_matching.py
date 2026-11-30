@@ -2,19 +2,21 @@ from unittest.mock import Mock
 
 import pytest
 
-from src.apps.channels.soundcloud.search.app.interfaces.queries import (
+from src.apps.channels.soundcloud.search.app.interfaces.reads import (
     ISoundCloudSearch,
 )
 from src.apps.channels.soundcloud.search.domain.results.pages import (
     SearchCursor,
 )
-from src.apps.channels.soundcloud.tracks.app.interfaces.queries import (
+from src.apps.channels.soundcloud.tracks.app.interfaces.reads import (
     ISoundCloudTracks,
 )
-from src.apps.channels.spotify.tracks.app.queries.matching import (
+from src.apps.channels.spotify.tracks.app.services.matching import (
     SpotifyMatching,
 )
-from src.apps.channels.spotify.tracks.app.queries.youtube import YouTubeMatches
+from src.apps.channels.spotify.tracks.app.services.youtube import (
+    YouTubeMatches,
+)
 from src.apps.channels.spotify.tracks.domain.results.tracks import SpotifyTrack
 from src.shared.enums.media import MediaKind
 from src.shared.media.errors import MediaSourceError

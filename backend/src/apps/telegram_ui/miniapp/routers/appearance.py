@@ -14,7 +14,7 @@ from src.apps.telegram.appearance.content.app.interfaces.images import (
     ITelegramImages,
 )
 from src.apps.telegram.appearance.miniapp.app.interfaces.records import (
-    IMiniAppAppearanceQuery,
+    IMiniAppAppearanceReaderService,
 )
 
 from .dependencies.session import require_mini_app_user
@@ -30,7 +30,7 @@ router = APIRouter(
 @inject
 async def open_logo(
     bot_id: IdType,
-    query: FromDishka[IMiniAppAppearanceQuery],
+    query: FromDishka[IMiniAppAppearanceReaderService],
     images: FromDishka[ITelegramImages],
     downloads: FromDishka[IFileDownload],
 ) -> AsyncIterator[FileDownload]:
@@ -53,7 +53,7 @@ async def open_logo(
 @router.get("", response_model=APIResponse[MiniAppAppearanceOutput, None])
 async def get_appearance(
     bot_id: IdType,
-    query: FromDishka[IMiniAppAppearanceQuery],
+    query: FromDishka[IMiniAppAppearanceReaderService],
 ) -> APIResponse[MiniAppAppearanceOutput, None]:
     """Read the branding for the bot that issued the Mini App session."""
     record = await query.get(bot_id)

@@ -5,10 +5,8 @@ from yarl import URL
 from src.apps.channels.tiktok.videos.app.interfaces.catalogues import (
     ITikTokCatalogue,
 )
-from src.apps.channels.tiktok.videos.app.interfaces.queries import (
-    ITikTokVideos,
-)
-from src.apps.channels.tiktok.videos.app.queries.media import TikTokVideos
+from src.apps.channels.tiktok.videos.app.interfaces.reads import ITikTokVideos
+from src.apps.channels.tiktok.videos.app.services.media import TikTokVideos
 from src.apps.channels.tiktok.videos.infra.catalogues.media import (
     TikTokCatalogue,
 )

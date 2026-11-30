@@ -13,29 +13,29 @@ from src.apps.core.downloader.handler.domain.dtos.requests import (
     DownloadJobBatch,
 )
 from src.apps.core.downloader.handler.domain.status import DownloadStatus
-from src.apps.core.users.profiles.app.interfaces.queries import IUserProfiles
+from src.apps.core.users.profiles.app.interfaces.reads import IUserProfiles
 from src.apps.telegram.appearance.buttons.app.interfaces.records import (
-    ITelegramButtonQuery,
+    ITelegramButtonReaderService,
 )
 from src.apps.telegram.appearance.buttons.domain.enums.keys import ButtonKey
 from src.apps.telegram.appearance.buttons.domain.results.appearance import (
     TelegramButtonAppearance,
 )
 from src.apps.telegram.appearance.content.app.interfaces.records import (
-    ITelegramContentQuery,
+    ITelegramContentReaderService,
 )
 from src.apps.telegram.appearance.content.domain.locales import localized_copy
 from src.apps.telegram.appearance.settings.app.interfaces.records import (
-    ITelegramSettingsQuery,
+    ITelegramSettingsReaderService,
 )
 from src.apps.telegram.connections.bots.app.interfaces.accounts import (
     ITelegramBots,
 )
-from src.apps.telegram_ui.deliveries.app.commands.completion import (
-    TelegramDeliveryCompletion,
-)
 from src.apps.telegram_ui.deliveries.app.interfaces.records import (
     ITelegramDeliveryRecords,
+)
+from src.apps.telegram_ui.deliveries.app.services.completion import (
+    TelegramDeliveryCompletion,
 )
 from src.apps.telegram_ui.deliveries.domain.results.notices import (
     DeliveryNotices,
@@ -83,9 +83,9 @@ class TelegramDeliveryExecution:
         jobs: IDownloadJobStatus = Inject(),
         profiles: IUserProfiles = Inject(),
         bots: ITelegramBots = Inject(),
-        content: ITelegramContentQuery = Inject(),
-        settings: ITelegramSettingsQuery = Inject(),
-        buttons: ITelegramButtonQuery = Inject(),
+        content: ITelegramContentReaderService = Inject(),
+        settings: ITelegramSettingsReaderService = Inject(),
+        buttons: ITelegramButtonReaderService = Inject(),
     ) -> DeliveryPreparation | None:
         """Read live work or claim a completed batch in one transaction."""
         prepared = None

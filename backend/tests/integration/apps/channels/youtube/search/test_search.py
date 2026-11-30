@@ -5,10 +5,12 @@ from aiohttp import ClientSession, web
 from aiohttp.test_utils import TestServer
 from dishka import Provider, Scope, provide
 
-from src.apps.channels.youtube.search.app.interfaces.queries import (
+from src.apps.channels.youtube.search.app.interfaces.reads import (
     IYouTubeSearch,
 )
-from src.apps.channels.youtube.search.app.queries.pages import YouTubeSearch
+from src.apps.channels.youtube.search.app.services.search import (
+    YouTubeSearchService,
+)
 from src.apps.channels.youtube.search.domain.dtos.queries import SearchRequest
 from src.apps.channels.youtube.search.domain.results.pages import (
     SearchFailure,
@@ -226,5 +228,5 @@ async def test_unusable_response_is_not_an_empty_search(
         assert port is not None
         monkeypatch.setattr(search_requests, "_ORIGIN", base)
         transport = PublicHTTPClient(session, PublicURL(frozenset({port})))
-        search = YouTubeSearch(YouTubeSearchGateway(transport))
+        search = YouTubeSearchService(YouTubeSearchGateway(transport))
         assert await search.search(SearchRequest(query="python")) is failure

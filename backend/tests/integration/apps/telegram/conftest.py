@@ -13,13 +13,11 @@ from httpx import AsyncClient
 
 from src.apps.core.access.roles.app.interfaces.services import IRoleService
 from src.apps.core.access.roles.domain.dtos.records import RoleCreate
-from src.apps.core.access.users.app.interfaces.commands import (
-    IUserCreateCommand,
-)
+from src.apps.core.access.users.app.interfaces.writes import IUserCreateService
 from src.apps.core.access.users.domain.dtos.records import UserCreate
 from src.apps.telegram.connections.bots.app.interfaces.registration import (
-    IBotRegistrationCommand,
     IBotRegistrationPipeline,
+    IBotRegistrationService,
 )
 from src.apps.telegram.connections.bots.app.services.registrations import (
     BotRegistrations,
@@ -44,7 +42,7 @@ def authorize_admin() -> Callable[
             role = await roles.create(
                 RoleCreate(key=f"telegram-{mobile}", title="Telegram operator")
             )
-            users = await scope.get(IUserCreateCommand)
+            users = await scope.get(IUserCreateService)
             await users.create(
                 UserCreate(
                     role_id=role.id,
@@ -78,7 +76,7 @@ async def complete_registration(app: FastAPI, id: int) -> int:
 
 async def prepare_bot(app: FastAPI, token: str) -> int:
     async with app.state.dishka_container() as scope:
-        command = await scope.get(IBotRegistrationCommand)
+        command = await scope.get(IBotRegistrationService)
         attempt = await command.register(
             TelegramBotWrite.model_validate({"token": token})
         )
@@ -157,18 +155,17 @@ class BotPeer:
             result = {"status": status, "user": user}
             if status == "creator":
                 result["is_anonymous"] = False
-        elif method in ("sendMessage", "sendPhoto"):
+        elif method in ("sendMessage", "sendPhoto", "sendRichMessage"):
             photo = str(data.get("photo", ""))
             if photo.startswith("attach://"):
                 part = data[photo.removeprefix("attach://")]
                 assert isinstance(part, web.FileField)
                 self.photos.append(part.file.read())
+            text = str(data.get("text", data.get("photo", "")))
+            if method == "sendRichMessage":
+                text = json.loads(str(data["rich_message"]))["html"]
             self.replies.append(
-                (
-                    method,
-                    str(data.get("text", data.get("photo", ""))),
-                    str(data.get("reply_markup", "")),
-                )
+                (method, text, str(data.get("reply_markup", "")))
             )
             result = {
                 "message_id": len(self.replies),

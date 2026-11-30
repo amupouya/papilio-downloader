@@ -7,7 +7,9 @@ from src.apps.core.downloader.download.app.interfaces.preparation import (
     IDownloadPreparation,
 )
 from src.apps.core.downloader.download.domain.errors import DownloadRouteError
-from src.apps.core.downloader.links.app.interfaces.queries import ILinkQueries
+from src.apps.core.downloader.links.app.interfaces.links import (
+    ILinkInspectionService,
+)
 from src.bootstrap.api import create_api_app
 from src.settings.config import DownloaderSettings
 from src.shared.infra.gallerydl.client import GalleryDL
@@ -94,7 +96,7 @@ async def test_resolved_instagram_operation_prepares_original_items(
     app = create_api_app(settings, providers=(Fixtures(),))
     async with app.router.lifespan_context(app):
         container = app.state.dishka_container
-        links = await container.get(ILinkQueries)
+        links = await container.get(ILinkInspectionService)
         download = await container.get(IDownloadPreparation)
         target = links.resolve(f"https://www.instagram.com/{path}")
         selection = [item async for item in download.prepare(target)]
@@ -122,7 +124,7 @@ async def test_unavailable_download_does_not_fall_back(
     app = create_api_app(settings)
     async with app.router.lifespan_context(app):
         container = app.state.dishka_container
-        links = await container.get(ILinkQueries)
+        links = await container.get(ILinkInspectionService)
         download = await container.get(IDownloadPreparation)
         with pytest.raises(DownloadRouteError, match=failure):
             await anext(download.prepare(links.resolve(url)))
@@ -135,7 +137,7 @@ async def test_core_resolves_download_service_without_channels(
     app = create_api_app(settings)
     async with app.router.lifespan_context(app):
         container = app.state.dishka_container
-        links = await container.get(ILinkQueries)
+        links = await container.get(ILinkInspectionService)
         download = await container.get(IDownloadPreparation)
         with pytest.raises(
             DownloadRouteError, match="download_channel_unavailable"

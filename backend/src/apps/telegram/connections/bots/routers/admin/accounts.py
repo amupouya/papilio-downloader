@@ -13,7 +13,7 @@ from src.apps.telegram.connections.bots.app.interfaces.accounts import (
     ITelegramBots,
 )
 from src.apps.telegram.connections.bots.app.interfaces.registration import (
-    IBotRegistrationCommand,
+    IBotRegistrationService,
 )
 from src.apps.telegram.connections.bots.app.services.registrations import (
     BotRegistrations,
@@ -72,7 +72,7 @@ async def get_bot(
     response_model=APIResponse[BotRegistrationOutput, None],
 )
 async def post_bot(
-    data: TelegramBotWrite, command: FromDishka[IBotRegistrationCommand]
+    data: TelegramBotWrite, command: FromDishka[IBotRegistrationService]
 ) -> APIResponse[BotRegistrationOutput, None]:
     """Accept a Telegram bot registration for background verification."""
     result = await command.register(data)

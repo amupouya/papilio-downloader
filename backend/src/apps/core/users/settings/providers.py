@@ -6,10 +6,10 @@ from src.shared.cache.redis import RedisRecordCache
 from .app.interfaces.cache import IUserSettingsCache
 from .app.interfaces.records import (
     IUserSettings,
-    IUserSettingsQuery,
+    IUserSettingsReaderService,
     IUserSettingsRecords,
 )
-from .app.queries.records import UserSettingsQuery
+from .app.services.reader import UserSettingsReaderService
 from .app.services.records import UserSettings
 from .domain.models.records import UserSettingsModel
 from .infra.pg.repositories.records import UserSettingsRepository
@@ -19,7 +19,9 @@ class UserSettingsProvider(Provider):
     scope = Scope.REQUEST
 
     records = provide(UserSettingsRepository, provides=IUserSettingsRecords)
-    query = provide(UserSettingsQuery, provides=IUserSettingsQuery)
+    query = provide(
+        UserSettingsReaderService, provides=IUserSettingsReaderService
+    )
     settings = provide(UserSettings, provides=IUserSettings)
 
     @provide(scope=Scope.APP)

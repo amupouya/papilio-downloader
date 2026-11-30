@@ -3,10 +3,10 @@ from dishka import Provider, Scope, provide
 from src.apps.channels.instagram.stories.app.interfaces.catalogues import (
     IStoriesCatalogue,
 )
-from src.apps.channels.instagram.stories.app.interfaces.queries import (
+from src.apps.channels.instagram.stories.app.interfaces.reads import (
     IInstagramStories,
 )
-from src.apps.channels.instagram.stories.app.queries.media import (
+from src.apps.channels.instagram.stories.app.services.media import (
     InstagramStories,
 )
 from src.apps.channels.instagram.stories.infra.catalogues.media import (

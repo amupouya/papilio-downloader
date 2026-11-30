@@ -2,24 +2,26 @@
 
 from dishka import Provider, Scope, provide
 
-from src.apps.core.access.auth.app.commands.logout import TokenLogoutCommand
-from src.apps.core.access.auth.app.commands.password import (
-    PasswordLoginCommand,
-)
-from src.apps.core.access.auth.app.commands.refresh import TokenRefreshCommand
-from src.apps.core.access.auth.app.commands.sessions import SessionCommand
-from src.apps.core.access.auth.app.interfaces.commands import (
-    IPasswordLoginCommand,
-    ISessionCommand,
-    ITokenLogoutCommand,
-    ITokenRefreshCommand,
-)
 from src.apps.core.access.auth.app.interfaces.services import (
     IAdminIdentityService,
     ISessionService,
 )
+from src.apps.core.access.auth.app.interfaces.writes import (
+    IPasswordLoginService,
+    ISessionRevocationService,
+    ITokenLogoutService,
+    ITokenRefreshService,
+)
 from src.apps.core.access.auth.app.services.identity import (
     AdminIdentityService,
+)
+from src.apps.core.access.auth.app.services.logout import TokenLogoutService
+from src.apps.core.access.auth.app.services.password import (
+    PasswordLoginService,
+)
+from src.apps.core.access.auth.app.services.refresh import TokenRefreshService
+from src.apps.core.access.auth.app.services.revoke import (
+    SessionRevocationService,
 )
 from src.apps.core.access.auth.app.services.sessions import SessionService
 from src.apps.core.access.auth.infra.pg.repositories.sessions import (
@@ -32,10 +34,12 @@ class AuthProvider(Provider):
 
     identity = provide(AdminIdentityService, provides=IAdminIdentityService)
     password_login = provide(
-        PasswordLoginCommand, provides=IPasswordLoginCommand
+        PasswordLoginService, provides=IPasswordLoginService
     )
     session_repo = provide(SessionRepository)
     sessions = provide(SessionService, provides=ISessionService)
-    session_command = provide(SessionCommand, provides=ISessionCommand)
-    refresh = provide(TokenRefreshCommand, provides=ITokenRefreshCommand)
-    logout = provide(TokenLogoutCommand, provides=ITokenLogoutCommand)
+    session_command = provide(
+        SessionRevocationService, provides=ISessionRevocationService
+    )
+    refresh = provide(TokenRefreshService, provides=ITokenRefreshService)
+    logout = provide(TokenLogoutService, provides=ITokenLogoutService)

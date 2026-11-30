@@ -17,7 +17,7 @@ from src.apps.telegram.audience.memberships.domain.results.access import (
     PromotionMembership,
 )
 from src.apps.telegram.audience.promotions.app.interfaces.records import (
-    IPromotionQueries,
+    IPromotionReaderService,
 )
 from src.apps.telegram.audience.promotions.domain.models.records import (
     TelegramPromotionModel,
@@ -29,7 +29,7 @@ class TelegramMemberships:
 
     def __init__(
         self,
-        promotions: IPromotionQueries,
+        promotions: IPromotionReaderService,
         records: IMembershipRecords,
         refresh: MembershipRefresh,
     ) -> None:

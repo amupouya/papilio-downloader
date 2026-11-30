@@ -3,9 +3,7 @@ from collections.abc import AsyncGenerator
 from papilio.core.config import StorageConfig
 from pydantic import SecretStr
 
-from src.apps.channels.youtube.audio.app.interfaces.queries import (
-    IYouTubeAudio,
-)
+from src.apps.channels.youtube.audio.app.interfaces.reads import IYouTubeAudio
 from src.apps.channels.youtube.playlists.app.interfaces.catalogues import (
     IYouTubePlaylists,
 )

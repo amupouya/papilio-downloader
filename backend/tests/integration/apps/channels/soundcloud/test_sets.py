@@ -4,7 +4,7 @@ from contextlib import aclosing
 import pytest
 from yarl import URL
 
-from src.apps.channels.soundcloud.sets.app.queries.members import (
+from src.apps.channels.soundcloud.sets.app.services.members import (
     SoundCloudSets,
 )
 from src.apps.channels.soundcloud.sets.domain.members import (

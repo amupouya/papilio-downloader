@@ -1,9 +1,9 @@
 from dishka import Provider, Scope, provide
 
-from .app.commands.downloads import ConfirmedDownloadCommand
-from .app.interfaces.commands import IConfirmedDownloads
-from .app.interfaces.queries import IUserStats
-from .app.queries.channels import ChannelStatsQuery
+from .app.interfaces.reads import IUserStats
+from .app.interfaces.writes import IConfirmedDownloads
+from .app.services.channels import ChannelStatsReaderService
+from .app.services.downloads import ConfirmedDownloadService
 from .infra.pg.repositories.downloads import UserStatRepository
 
 
@@ -11,5 +11,5 @@ class UserStatProvider(Provider):
     scope = Scope.REQUEST
 
     repo = provide(UserStatRepository)
-    command = provide(ConfirmedDownloadCommand, provides=IConfirmedDownloads)
-    query = provide(ChannelStatsQuery, provides=IUserStats)
+    command = provide(ConfirmedDownloadService, provides=IConfirmedDownloads)
+    query = provide(ChannelStatsReaderService, provides=IUserStats)

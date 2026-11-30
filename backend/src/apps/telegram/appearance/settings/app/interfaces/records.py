@@ -8,7 +8,7 @@ from src.apps.telegram.appearance.settings.domain.models.records import (
 )
 
 
-class ITelegramSettingsQuery(Protocol):
+class ITelegramSettingsReaderService(Protocol):
     async def find_current(
         self, bot_id: int
     ) -> TelegramSettingModel | None: ...

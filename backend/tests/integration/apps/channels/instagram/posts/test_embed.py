@@ -7,7 +7,7 @@ from aiohttp import ClientResponse, ClientSession, web
 from aiohttp.test_utils import TestServer
 from dishka import Provider, Scope, provide
 
-from src.apps.channels.instagram.posts.app.interfaces.queries import (
+from src.apps.channels.instagram.posts.app.interfaces.reads import (
     IInstagramPosts,
 )
 from src.bootstrap.api import create_api_app

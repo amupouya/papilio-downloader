@@ -1,6 +1,6 @@
 from collections.abc import AsyncGenerator
 
-from src.apps.channels.pinterest.pins.app.interfaces.queries import (
+from src.apps.channels.pinterest.pins.app.interfaces.reads import (
     IPinterestPins,
 )
 from src.apps.core.downloader.download.domain.errors import DownloadRouteError

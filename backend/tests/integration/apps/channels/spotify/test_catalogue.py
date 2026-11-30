@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 import pytest
 from pydantic import SecretStr
 
-from src.apps.channels.spotify.catalogue.app.queries.records import (
+from src.apps.channels.spotify.catalogue.app.services.reader import (
     SpotifyCatalogue,
 )
 from src.apps.channels.spotify.catalogue.infra.http.client import (

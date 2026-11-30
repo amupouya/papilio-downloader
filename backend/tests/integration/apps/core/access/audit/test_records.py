@@ -11,9 +11,9 @@ from papilio.infra.db.transaction import transaction
 
 from src.apps.core.access.roles.app.interfaces.services import IRoleService
 from src.apps.core.access.roles.domain.dtos.records import RoleCreate
-from src.apps.core.access.users.app.interfaces.commands import (
-    IUserCreateCommand,
-    IUserRoleCommand,
+from src.apps.core.access.users.app.interfaces.writes import (
+    IUserCreateService,
+    IUserRoleService,
 )
 from src.apps.core.access.users.domain.dtos.records import (
     UserCreate,
@@ -47,7 +47,7 @@ async def test_audit_records(app: FastAPI, client: AsyncClient) -> None:
         assigned = await roles.create(
             RoleCreate(key="audit-assigned", title="Audit Assigned")
         )
-        users = await scope.get(IUserCreateCommand)
+        users = await scope.get(IUserCreateService)
         admin = await users.create(
             UserCreate(
                 first_name="Audit",
@@ -86,7 +86,7 @@ async def test_audit_records(app: FastAPI, client: AsyncClient) -> None:
     )
     assert changed.status_code == 200, changed.text
     async with container() as scope:
-        command = await scope.get(IUserRoleCommand)
+        command = await scope.get(IUserRoleService)
         with pytest.raises(RuntimeError, match="intentional rollback"):
             async with transaction():
                 await command.update(

@@ -13,7 +13,7 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
 from src.apps.core.storage.files.domain.results.downloads import FileDownload
 from src.apps.core.storage.files.routers.streams import RequestBodyStream
 
-from ...app.commands.uploads import TelegramImageUpload
+from ...app.services.uploads import TelegramImageUpload
 from ...domain.dtos.images import (
     IMAGE_ROUTE,
     MAX_PHOTO_BYTES,

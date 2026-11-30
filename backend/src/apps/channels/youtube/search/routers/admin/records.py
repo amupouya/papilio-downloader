@@ -6,7 +6,7 @@ from papilio.api.responses.envelope import APIResponse
 from papilio.core.config import Settings
 from pydantic import TypeAdapter
 
-from src.apps.channels.youtube.search.app.interfaces.queries import (
+from src.apps.channels.youtube.search.app.interfaces.reads import (
     IYouTubeSearch,
 )
 from src.apps.channels.youtube.search.domain.dtos.queries import SearchRequest

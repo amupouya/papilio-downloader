@@ -19,7 +19,7 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
 from src.apps.telegram.connections.webhooks.app.interfaces.changes import (
-    IWebhookChangeCommand,
+    IWebhookChangeService,
 )
 from src.apps.telegram.connections.webhooks.domain.results.changes import (
     WebhookTarget,
@@ -63,7 +63,7 @@ async def post_update(
 async def put_inbox(
     bot_id: IdType,
     request: ManagedInbox,
-    command: FromDishka[IWebhookChangeCommand],
+    command: FromDishka[IWebhookChangeService],
     dispatcher: FromDishka[Dispatcher],
 ) -> APIResponse[WebhookChangeOutput, None]:
     """Accept registration of the managed inbox and its update types."""

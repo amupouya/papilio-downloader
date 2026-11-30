@@ -19,7 +19,7 @@ from src.apps.core.downloader.credentials.app.services.cookies import (
 )
 
 from .infra.pg.repositories.records import CredentialRepository
-from .infra.redis.repositories.cookies import YouTubeCredentialCache
+from .infra.redis.store import YouTubeCredentialCache
 
 
 class CredentialProvider(Provider):

@@ -40,7 +40,7 @@ class IBotRegistrationRecords(Protocol):
     ) -> None: ...
 
 
-class IBotRegistrationCommand(Protocol):
+class IBotRegistrationService(Protocol):
     async def register(
         self, data: TelegramBotWrite
     ) -> BotRegistrationModel: ...

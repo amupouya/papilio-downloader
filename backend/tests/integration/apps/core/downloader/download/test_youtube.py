@@ -27,7 +27,9 @@ from src.apps.core.downloader.credentials.app.interfaces.cookies import (
 from src.apps.core.downloader.download.app.interfaces.preparation import (
     IDownloadPreparation,
 )
-from src.apps.core.downloader.links.app.interfaces.queries import ILinkQueries
+from src.apps.core.downloader.links.app.interfaces.links import (
+    ILinkInspectionService,
+)
 from src.bootstrap.api import create_api_app
 from src.settings.config import DownloaderSettings
 from src.shared.enums.media import MediaKind
@@ -60,7 +62,7 @@ async def test_youtube_prepares_original_ready_mp4(
     app = create_api_app(settings, providers=(provider,))
     async with app.router.lifespan_context(app):
         container = app.state.dishka_container
-        links = await container.get(ILinkQueries)
+        links = await container.get(ILinkInspectionService)
         preparation = await container.get(IDownloadPreparation)
         selected = [
             item async for item in preparation.prepare(links.resolve(url))
@@ -123,7 +125,7 @@ async def test_playlist_keeps_order_when_an_entry_is_unavailable(
     app = create_api_app(settings, providers=(provider,))
     async with app.router.lifespan_context(app):
         container = app.state.dishka_container
-        links = await container.get(ILinkQueries)
+        links = await container.get(ILinkInspectionService)
         preparation = await container.get(IDownloadPreparation)
         link = links.resolve("https://youtu.be/abcdefghijk?list=RDabcdefghijk")
         selected = [item async for item in preparation.prepare(link)]

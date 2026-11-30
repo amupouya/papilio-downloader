@@ -12,7 +12,7 @@ class IUserSettingsRecords(Protocol):
     ) -> UserSettingsModel: ...
 
 
-class IUserSettingsQuery(Protocol):
+class IUserSettingsReaderService(Protocol):
     async def read(self, profile_id: int) -> UserSettingsModel: ...
 
 

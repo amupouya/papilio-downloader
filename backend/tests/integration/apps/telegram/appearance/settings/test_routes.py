@@ -20,7 +20,7 @@ from src.apps.telegram.appearance.settings.app.interfaces.cache import (
 )
 from src.apps.telegram.appearance.settings.app.interfaces.records import (
     ITelegramSettings,
-    ITelegramSettingsQuery,
+    ITelegramSettingsReaderService,
 )
 from src.apps.telegram.appearance.settings.domain.dtos.records import (
     TelegramSettingWrite,
@@ -127,7 +127,7 @@ async def test_admin_replaces_saved_bot_appearance(
         )
         async with app.state.dishka_container() as scope:
             writer = await scope.get(ITelegramSettings)
-            reader = await scope.get(ITelegramSettingsQuery)
+            reader = await scope.get(ITelegramSettingsReaderService)
             with pytest.raises(RuntimeError, match="abort the update"):
                 async with transaction():
                     await writer.save(

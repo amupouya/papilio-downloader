@@ -4,8 +4,8 @@ import pytest
 from aiohttp import ClientSession, web
 from aiohttp.test_utils import TestServer
 
-from src.apps.channels.pinterest.search.app.queries.pages import (
-    PinterestSearch,
+from src.apps.channels.pinterest.search.app.services.search import (
+    PinterestSearchService,
 )
 from src.apps.channels.pinterest.search.infra.http import client
 from src.shared.infra.http.catalogues import CatalogueHTTP
@@ -84,7 +84,7 @@ async def test_anonymous_search_returns_actionable_images_and_continues(
         assert origin.port is not None
         monkeypatch.setattr(client, "_ORIGIN", origin)
         http = PublicHTTPClient(session, PublicURL(frozenset({origin.port})))
-        queries = PinterestSearch(
+        queries = PinterestSearchService(
             client.PinterestSearchGateway(CatalogueHTTP(http))
         )
         first = await queries.search(MediaSearchRequest(query="butterflies"))

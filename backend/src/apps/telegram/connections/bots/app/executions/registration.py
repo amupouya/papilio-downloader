@@ -1,11 +1,11 @@
 from dishka import AsyncContainer
 from papilio.infra.scopes import Inject, request_scoped
 
-from src.apps.telegram.connections.bots.app.commands.verification import (
-    BotRegistrationCompletion,
-)
 from src.apps.telegram.connections.bots.app.interfaces.registration import (
     IBotRegistrationRecords,
+)
+from src.apps.telegram.connections.bots.app.services.verification import (
+    BotRegistrationCompletion,
 )
 from src.apps.telegram.connections.bots.domain.enums.registration import (
     BotRegistrationStatus,

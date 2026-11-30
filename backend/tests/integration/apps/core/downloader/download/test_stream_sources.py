@@ -33,7 +33,9 @@ from src.apps.core.downloader.download.domain.results.selections import (
     SelectedAsset,
     UnavailableAsset,
 )
-from src.apps.core.downloader.links.app.interfaces.queries import ILinkQueries
+from src.apps.core.downloader.links.app.interfaces.links import (
+    ILinkInspectionService,
+)
 from src.apps.core.downloader.links.app.interfaces.redirects import (
     ILinkRedirect,
 )
@@ -84,7 +86,7 @@ async def test_ph_redirect_reclassifies_and_borrows_one_open_file(
     app = create_api_app(settings, providers=(Fixtures(),))
     async with app.router.lifespan_context(app):
         container = app.state.dishka_container
-        links = await container.get(ILinkQueries)
+        links = await container.get(ILinkInspectionService)
         preparation = await container.get(IDownloadPreparation)
         async with aclosing(
             preparation.prepare(links.resolve(source_url))
@@ -139,7 +141,7 @@ async def test_source_redirect_limit_does_not_resolve_another_link(
 
     app = create_api_app(settings, providers=(Fixtures(),))
     async with app.router.lifespan_context(app):
-        links = await app.state.dishka_container.get(ILinkQueries)
+        links = await app.state.dishka_container.get(ILinkInspectionService)
         preparation = await app.state.dishka_container.get(
             IDownloadPreparation
         )
@@ -185,7 +187,7 @@ async def test_spotify_handoff_is_lazy_and_keeps_missing_positions(
     app = create_api_app(settings, providers=(provider,))
     async with app.router.lifespan_context(app):
         container = app.state.dishka_container
-        links = await container.get(ILinkQueries)
+        links = await container.get(ILinkInspectionService)
         preparation = await container.get(IDownloadPreparation)
         async with aclosing(
             preparation.prepare(

@@ -9,7 +9,7 @@ from ...domain.results.observations import (
 )
 
 
-class IWebhookObservationQuery(Protocol):
+class IWebhookObservationReaderService(Protocol):
     async def current(self, bot_id: int) -> WebhookObservationResult: ...
 
 

@@ -19,7 +19,9 @@ from src.apps.core.downloader.credentials.app.interfaces.cookies import (
 )
 from src.apps.core.downloader.credentials.domain.cookies import YouTubeCookies
 from src.apps.core.downloader.credentials.domain.errors import CredentialError
-from src.apps.core.downloader.links.app.interfaces.queries import ILinkQueries
+from src.apps.core.downloader.links.app.interfaces.links import (
+    ILinkInspectionService,
+)
 from src.apps.core.downloader.links.domain.enums.operations import (
     LinkOperation,
 )
@@ -43,7 +45,7 @@ async def _register(container: AsyncContainer, source: SecretStr) -> int:
 
 async def _check(container: AsyncContainer, link: str) -> tuple[int, str]:
     try:
-        links = await container.get(ILinkQueries)
+        links = await container.get(ILinkInspectionService)
         target = links.resolve(link)
         if (
             target.channel is not DownloadChannel.YOUTUBE

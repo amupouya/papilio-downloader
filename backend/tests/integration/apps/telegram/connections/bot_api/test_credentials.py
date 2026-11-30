@@ -14,8 +14,8 @@ from src.apps.telegram.connections.bot_api.app.interfaces.credentials import (
     IBotAPISettingsRecords,
 )
 from src.apps.telegram.connections.bot_api.cli import server
-from src.apps.telegram.connections.bot_api.infra.redis.repositories import (
-    credentials,
+from src.apps.telegram.connections.bot_api.infra.redis import (
+    store as credentials,
 )
 from src.bootstrap.cli import app as operator_cli
 from src.settings.config import DownloaderSettings

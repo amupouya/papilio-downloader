@@ -16,7 +16,7 @@ from src.apps.core.storage.configs.domain.dtos.storage import (
     StorageConfigWrite,
 )
 from src.apps.core.storage.configs.domain.enums.backends import StorageBackend
-from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
+from src.apps.core.users.profiles.app.interfaces.writes import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.apps.telegram.appearance.miniapp.app.interfaces.cache import (
     IMiniAppAppearanceCache,

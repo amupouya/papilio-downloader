@@ -4,8 +4,8 @@ from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import APIRouter, Request
 from papilio.api.responses.envelope import APIResponse
 
-from src.apps.core.access.auth.app.interfaces.commands import (
-    IPasswordLoginCommand,
+from src.apps.core.access.auth.app.interfaces.writes import (
+    IPasswordLoginService,
 )
 from src.apps.core.access.auth.domain.dtos.password import PasswordLogin
 from src.apps.core.access.auth.routers.schemas.tokens import TokenPairOutput
@@ -20,7 +20,7 @@ router = APIRouter(
 async def post_tokens(
     data: PasswordLogin,
     request: Request,
-    command: FromDishka[IPasswordLoginCommand],
+    command: FromDishka[IPasswordLoginService],
 ) -> APIResponse[TokenPairOutput, None]:
     """Issue administrator credentials after password authentication.
 

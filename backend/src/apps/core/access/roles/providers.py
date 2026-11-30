@@ -2,21 +2,21 @@
 
 from dishka import Provider, Scope, provide
 
-from src.apps.core.access.roles.app.commands.remove import RoleRemoveCommand
-from src.apps.core.access.roles.app.commands.role_scopes import (
-    RoleScopeCommand,
-)
-from src.apps.core.access.roles.app.interfaces.commands import (
-    IRoleRemoveCommand,
-    IRoleScopeCommand,
-)
-from src.apps.core.access.roles.app.interfaces.queries import IRoleQuery
+from src.apps.core.access.roles.app.interfaces.reader import IRoleReaderService
 from src.apps.core.access.roles.app.interfaces.services import (
     IRoleScopeService,
     IRoleService,
 )
-from src.apps.core.access.roles.app.queries.records import RoleQuery
+from src.apps.core.access.roles.app.interfaces.writes import (
+    IEditRoleScopesService,
+    IRoleRemoveService,
+)
 from src.apps.core.access.roles.app.services.crud import RoleService
+from src.apps.core.access.roles.app.services.grants import (
+    EditRoleScopesService,
+)
+from src.apps.core.access.roles.app.services.reader import RoleReaderService
+from src.apps.core.access.roles.app.services.remove import RoleRemoveService
 from src.apps.core.access.roles.app.services.role_scopes import (
     RoleScopeService,
 )
@@ -37,6 +37,6 @@ class RoleProvider(Provider):
     reader = provide(RoleReader)
     role_service = provide(RoleService, provides=IRoleService)
     assignment_service = provide(RoleScopeService, provides=IRoleScopeService)
-    query = provide(RoleQuery, provides=IRoleQuery)
-    command = provide(RoleScopeCommand, provides=IRoleScopeCommand)
-    remove_command = provide(RoleRemoveCommand, provides=IRoleRemoveCommand)
+    query = provide(RoleReaderService, provides=IRoleReaderService)
+    command = provide(EditRoleScopesService, provides=IEditRoleScopesService)
+    remove_command = provide(RoleRemoveService, provides=IRoleRemoveService)

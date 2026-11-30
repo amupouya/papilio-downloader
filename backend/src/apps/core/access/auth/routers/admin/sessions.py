@@ -8,8 +8,10 @@ from fastapi import APIRouter, Depends, Query
 from papilio.api.responses.envelope import APIResponse
 from papilio.api.responses.meta import PagerMeta
 
-from src.apps.core.access.auth.app.interfaces.commands import ISessionCommand
 from src.apps.core.access.auth.app.interfaces.services import ISessionService
+from src.apps.core.access.auth.app.interfaces.writes import (
+    ISessionRevocationService,
+)
 from src.apps.core.access.auth.domain.dtos.sessions import SessionList
 from src.apps.core.access.auth.domain.results.identity import AdminIdentity
 from src.apps.core.access.auth.routers.dependencies.identity import (
@@ -48,7 +50,7 @@ async def get_sessions(
 @router.delete("", response_model=APIResponse[RevokedOutput, None])
 async def delete_sessions(
     identity: CurrentAdmin,
-    command: FromDishka[ISessionCommand],
+    command: FromDishka[ISessionRevocationService],
 ) -> APIResponse[RevokedOutput, None]:
     """Close all other active sessions and return their count."""
     count = await command.revoke_others(identity)
@@ -61,7 +63,7 @@ async def delete_sessions(
 async def delete_session(
     id: UUID,
     identity: CurrentAdmin,
-    command: FromDishka[ISessionCommand],
+    command: FromDishka[ISessionRevocationService],
 ) -> APIResponse[None, None]:
     """Close one owned session, including the current session."""
     await command.revoke_one(identity, id)

@@ -21,7 +21,7 @@ from src.apps.core.downloader.download.domain.results.formats import (
     DownloadFormatInspection,
 )
 from src.apps.core.media.formats.domain.options import OutputFormat
-from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
+from src.apps.core.users.profiles.app.interfaces.writes import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.apps.telegram.audience.memberships.app.interfaces.records import (
     ITelegramMemberships,

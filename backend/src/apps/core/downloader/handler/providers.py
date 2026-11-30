@@ -1,11 +1,5 @@
 from dishka import Provider, Scope, provide
 
-from src.apps.core.downloader.handler.app.commands.admissions import (
-    DownloadJobAdmission,
-)
-from src.apps.core.downloader.handler.app.commands.registration import (
-    DownloadJobRegistration,
-)
 from src.apps.core.downloader.handler.app.executions.jobs import (
     DownloadJobExecution,
 )
@@ -23,8 +17,14 @@ from src.apps.core.downloader.handler.app.interfaces.queue import (
 from src.apps.core.downloader.handler.app.pipelines.jobs import (
     DownloadJobRunner,
 )
-from src.apps.core.downloader.handler.app.queries.jobs import (
-    DownloadJobQueries,
+from src.apps.core.downloader.handler.app.services.admissions import (
+    DownloadJobAdmission,
+)
+from src.apps.core.downloader.handler.app.services.jobs import (
+    DownloadJobReaderService,
+)
+from src.apps.core.downloader.handler.app.services.registration import (
+    DownloadJobRegistration,
 )
 from src.apps.core.downloader.handler.infra.broker.queue import (
     NatsDownloadQueue,
@@ -55,6 +55,8 @@ class DownloadHandlerProvider(Provider):
     )
     jobs = provide(DownloadJobExecution, provides=IDownloadJobExecution)
     status = provide(
-        DownloadJobQueries, provides=IDownloadJobStatus, scope=Scope.REQUEST
+        DownloadJobReaderService,
+        provides=IDownloadJobStatus,
+        scope=Scope.REQUEST,
     )
     runner = provide(DownloadJobRunner, provides=IDownloadJobRunner)

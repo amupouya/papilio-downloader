@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Query
 from papilio.api.responses.envelope import APIResponse
 from papilio.api.responses.meta import PagerMeta, SortMeta
 
-from src.apps.core.access.audit.app.queries.search import AuditQuery
+from src.apps.core.access.audit.app.services.search import AuditSearchService
 from src.apps.core.access.audit.domain.dtos.search import AuditSearch
 from src.apps.core.access.audit.domain.enums.sorts import AuditSortBy
 from src.apps.core.access.audit.domain.results.filters import AuditOptions
@@ -61,7 +61,7 @@ def _filters(options: AuditOptions) -> list[FilterOutput]:
 @router.get("", response_model=APIResponse[AuditOutput, AuditMeta])
 async def get_audit(
     data: Annotated[AuditSearch, Query()],
-    query: FromDishka[AuditQuery],
+    query: FromDishka[AuditSearchService],
 ) -> APIResponse[AuditOutput, AuditMeta]:
     """Search operations and return facets over all text matches."""
     page = await query.search(data)

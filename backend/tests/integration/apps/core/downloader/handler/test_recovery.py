@@ -26,7 +26,7 @@ from src.apps.core.downloader.handler.domain.results.jobs import (
 from src.apps.core.downloader.handler.domain.status import DownloadStatus
 from src.apps.core.downloader.handler.infra.broker.tasks import recover_jobs
 from src.apps.core.downloader.handler.infra.pg.tables import DownloadJobTable
-from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
+from src.apps.core.users.profiles.app.interfaces.writes import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.bootstrap.outbox import pending
 from src.bootstrap.scheduler import create_scheduler

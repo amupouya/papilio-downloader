@@ -17,7 +17,7 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
 from src.apps.telegram.appearance.emoji.app.interfaces.changes import (
-    IEmojiChangeCommand,
+    IEmojiChangeService,
 )
 from src.apps.telegram.appearance.emoji.app.interfaces.sets import (
     ITelegramEmoji,
@@ -136,7 +136,7 @@ async def read_asset(
 async def post_set(
     bot_id: IdType,
     asset: Annotated[EmojiAsset, Depends(read_asset)],
-    command: FromDishka[IEmojiChangeCommand],
+    command: FromDishka[IEmojiChangeService],
     name: Annotated[SetName, Form()],
     title: Annotated[SetTitle, Form()],
     kind: Annotated[SetKind, Form()],
@@ -159,7 +159,7 @@ async def post_item(
     bot_id: IdType,
     name: SetName,
     asset: Annotated[EmojiAsset, Depends(read_asset)],
-    command: FromDishka[IEmojiChangeCommand],
+    command: FromDishka[IEmojiChangeService],
 ) -> APIResponse[EmojiChangeOutput, None]:
     """Accept one addition to an existing set."""
     result = await command.add(bot_id, name, asset)

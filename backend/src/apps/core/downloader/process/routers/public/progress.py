@@ -9,8 +9,8 @@ from papilio.types.aliases import IdType
 from src.apps.core.downloader.process.app.interfaces.access import (
     IProcessAccess,
 )
-from src.apps.core.downloader.process.app.interfaces.queries import (
-    IProcessQueries,
+from src.apps.core.downloader.process.app.interfaces.progress_reader import (
+    IProgressReaderService,
 )
 from src.apps.core.downloader.process.routers.schemas.progress import (
     PublicProcessOutput,
@@ -29,7 +29,7 @@ async def get_public_process(
         HTTPAuthorizationCredentials, Depends(HTTPBearer())
     ],
     access: FromDishka[IProcessAccess],
-    process: FromDishka[IProcessQueries],
+    process: FromDishka[IProgressReaderService],
 ) -> APIResponse[PublicProcessOutput, None]:
     """Return only the signed job's user-facing status and ETA."""
     profile_id = await access.verify(id, credentials.credentials)
