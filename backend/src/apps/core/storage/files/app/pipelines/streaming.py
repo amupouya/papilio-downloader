@@ -1,6 +1,6 @@
 from anyio.abc import ByteReceiveStream
 
-from src.apps.core.storage.files.app.helpers.content import s3_content
+from src.apps.core.storage.files.app.helper.mappers import ContentMapper
 from src.apps.core.storage.files.app.interfaces.multipart import IS3Multipart
 from src.apps.core.storage.files.app.interfaces.progress import (
     IFileTransferObserver,
@@ -62,7 +62,7 @@ class StreamingFileUpload:
                 content = prepared.content
                 if not await self.execution.exists(content.fingerprint):
                     await prepared.complete()
-                    published = s3_content(
+                    published = ContentMapper.s3(
                         content, connection, content.storage_key
                     )
             result = await self.execution.complete(

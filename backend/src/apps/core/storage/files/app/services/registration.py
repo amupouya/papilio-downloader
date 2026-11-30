@@ -9,7 +9,7 @@ from src.apps.core.storage.configs.app.interfaces.services import (
     IStorageConfigService,
 )
 from src.apps.core.storage.configs.domain.enums.backends import StorageBackend
-from src.apps.core.storage.files.app.helpers.urls import file_url
+from src.apps.core.storage.files.app.helper.urls import FileURLs
 from src.apps.core.storage.files.app.interfaces.services import (
     IFileContentService,
     IFileService,
@@ -155,5 +155,5 @@ class FileRegistrationService:
                 mime_type=data.mime_type,
             )
         )
-        result = FileUploadResult(file=file, url=file_url(file.id))
+        result = FileUploadResult(file=file, url=FileURLs.build(file.id))
         return result

@@ -5,7 +5,7 @@ from collections.abc import Awaitable, Callable
 from anyio.abc import ByteReceiveStream
 
 from src.apps.core.storage.configs.domain.enums.backends import StorageBackend
-from src.apps.core.storage.files.app.helpers.content import s3_content
+from src.apps.core.storage.files.app.helper.mappers import ContentMapper
 from src.apps.core.storage.files.app.interfaces.local import ILocalFileStorage
 from src.apps.core.storage.files.app.interfaces.progress import (
     IFileTransferObserver,
@@ -94,5 +94,5 @@ class FileUploadPipeline:
             if key is None:
                 result = None
             else:
-                result = s3_content(staged, connection, key)
+                result = ContentMapper.s3(staged, connection, key)
         return result

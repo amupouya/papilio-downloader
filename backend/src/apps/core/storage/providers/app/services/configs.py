@@ -3,14 +3,12 @@
 from collections.abc import Sequence
 
 from papilio.core import resources
-from papilio.errors.exceptions import NotFoundException
+from papilio.errors.exceptions import NotFoundException, ValidationException
 from papilio.infra.db.tools.conflicts import handle_conflicts
 from papilio.infra.db.tools.decorators import transactional
 from papilio.tools.checks import Checks
+from pydantic import JsonValue, ValidationError
 
-from src.apps.core.storage.providers.app.helpers.records import (
-    prepare_connection,
-)
 from src.apps.core.storage.providers.app.interfaces.repositories import (
     IStorageProviderConfigRepository,
 )
@@ -156,7 +154,9 @@ class StorageProviderConfigService(Checks[StorageProviderConfigModel]):
             ValidationException: Stored settings are empty or invalid.
         """
         configuration = await self.get_by_provider_id(provider_id)
-        connection = prepare_connection(provider_id, configuration.config)
+        connection = self._prepare_connection(
+            provider_id, configuration.config
+        )
         return connection
 
     async def get_active_connection(self) -> StorageProviderConnection:
@@ -182,5 +182,35 @@ class StorageProviderConfigService(Checks[StorageProviderConfigModel]):
                 identifier="is_active",
                 identifier_value=True,
             )
-        connection = prepare_connection(snapshot.provider_id, snapshot.config)
+        connection = self._prepare_connection(
+            snapshot.provider_id, snapshot.config
+        )
+        return connection
+
+    @staticmethod
+    def _prepare_connection(
+        provider_id: int, config: dict[str, JsonValue] | None
+    ) -> StorageProviderConnection:
+        """Validate stored JSON once without exposing credentials in errors.
+
+        Args:
+            provider_id: Identity returned by the configuration repository.
+            config: Stored JSON, including absent or empty configuration.
+
+        Returns:
+            Materialized identity and typed S3 settings.
+
+        Raises:
+            ValidationException: Stored settings are absent, empty or invalid.
+                The error contains no credential-bearing validation details.
+        """
+        try:
+            data = S3Config.model_validate(config)
+        except ValidationError:
+            raise ValidationException(
+                message="Storage provider configuration is not ready for use",
+                message_code="storage_provider_configuration_invalid",
+                loc=["config"],
+            ) from None
+        connection = StorageProviderConnection(provider_id, data)
         return connection

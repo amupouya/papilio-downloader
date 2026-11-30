@@ -6,7 +6,7 @@ from papilio.infra.db.tools.decorators import transactional
 from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 
-from src.apps.core.storage.files.app.helpers.urls import file_id_from_url
+from src.apps.core.storage.files.app.helper.urls import FileURLs
 from src.apps.core.storage.files.app.interfaces.repositories import (
     IFileRepository,
 )
@@ -32,7 +32,7 @@ class FileService(IDChecks[FileModel]):
 
     async def find_id_by_url(self, url: str) -> int | None:
         """Resolve a stored file URL without making a network request."""
-        id = file_id_from_url(url)
+        id = FileURLs.parse(url)
         if id is not None and await self.repo.exists_by_id(id):
             result = id
         else:

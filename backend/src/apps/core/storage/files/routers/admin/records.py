@@ -14,7 +14,7 @@ from papilio.types.aliases import IdType
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
-from src.apps.core.storage.files.app.helpers.urls import FILE_ROUTE
+from src.apps.core.storage.files.app.helper.urls import FILE_ROUTE
 from src.apps.core.storage.files.app.interfaces.services import IFileService
 from src.apps.core.storage.files.app.interfaces.uploads import IFileUpload
 from src.apps.core.storage.files.domain.dtos.reads import (
