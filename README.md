@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.png" alt="Papilio Downloader" width="100%">
+  <img src="assets/banner.webp" alt="Papilio Downloader" width="100%">
 </p>
 
 <h1 align="center">Papilio Downloader</h1>
