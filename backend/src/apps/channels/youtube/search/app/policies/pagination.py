@@ -6,7 +6,7 @@ from src.apps.channels.youtube.search.domain.results.pages import (
 )
 
 
-class SearchPageMapper:
+class SearchPagination:
     @staticmethod
     def page(
         source: SourcePage | SearchFailure, *, previous: SearchCursor | None

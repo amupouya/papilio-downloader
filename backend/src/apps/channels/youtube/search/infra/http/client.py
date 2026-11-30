@@ -77,7 +77,7 @@ class YouTubeSearchGateway:
                 result = SearchFailure.INVALID_RESPONSE
             else:
                 result = (
-                    SearchPageMapper.next(page)
+                    SearchPageMapper.continuation(page)
                     or SearchFailure.INVALID_RESPONSE
                 )
         return result

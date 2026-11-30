@@ -1,7 +1,9 @@
 from src.apps.channels.youtube.search.app.interfaces.gateways import (
     IYouTubeSearchGateway,
 )
-from src.apps.channels.youtube.search.app.mappers.pages import SearchPageMapper
+from src.apps.channels.youtube.search.app.policies.pagination import (
+    SearchPagination,
+)
 from src.apps.channels.youtube.search.domain.dtos.queries import SearchRequest
 from src.apps.channels.youtube.search.domain.results.pages import (
     SearchCursor,
@@ -25,7 +27,7 @@ class YouTubeSearch:
             Ordered results and an optional cursor, or a typed failure.
         """
         source = await self.gateway.first_page(request.query)
-        return SearchPageMapper.page(source, previous=None)
+        return SearchPagination.page(source, previous=None)
 
     async def next_page(
         self, cursor: SearchCursor
@@ -38,4 +40,4 @@ class YouTubeSearch:
             Ordered results and an optional cursor, or a typed failure.
         """
         source = await self.gateway.next_page(cursor)
-        return SearchPageMapper.page(source, previous=cursor)
+        return SearchPagination.page(source, previous=cursor)

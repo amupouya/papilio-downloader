@@ -33,7 +33,7 @@ class SearchPageMapper:
         )
 
     @classmethod
-    def next(cls, page: ContinuationPage) -> SourcePage | None:
+    def continuation(cls, page: ContinuationPage) -> SourcePage | None:
         """Map a continuation response without repeating the initial query."""
         batches = [
             action.entries
@@ -59,14 +59,11 @@ class SearchPageMapper:
         version: str | None,
         visitor_data: str | None,
     ) -> SourcePage:
-        token = next(
-            (
-                entry.continuation
-                for entry in reversed(entries)
-                if entry.continuation
-            ),
-            None,
-        )
+        token = None
+        for entry in reversed(entries):
+            if entry.continuation:
+                token = entry.continuation
+                break
         return SourcePage(
             items=tuple(cls._items(entries)),
             continuation=token,
