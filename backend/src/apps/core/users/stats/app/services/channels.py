@@ -2,14 +2,15 @@
 
 from collections.abc import Sequence
 
+from src.apps.core.users.stats.app.interfaces.repositories import (
+    IUserStatRepository,
+)
 from src.apps.core.users.stats.domain.models.channels import ChannelStats
 from src.shared.enums.channels import DownloadChannel
 
-from ...infra.pg.repositories.downloads import UserStatRepository
-
 
 class ChannelStatsReaderService:
-    def __init__(self, repo: UserStatRepository) -> None:
+    def __init__(self, repo: IUserStatRepository) -> None:
         self.repo = repo
 
     async def by_channel(

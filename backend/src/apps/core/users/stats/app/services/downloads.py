@@ -3,16 +3,17 @@
 from papilio.errors.exceptions import ConflictException
 from papilio.infra.db.tools.decorators import transactional
 
+from src.apps.core.users.stats.app.interfaces.repositories import (
+    IUserStatRepository,
+)
 from src.apps.core.users.stats.domain.models.db import UserStatModel
 from src.apps.core.users.stats.domain.models.events import ConfirmedDownload
 from src.apps.core.users.totals.app.interfaces.services import IUserTotals
 
-from ...infra.pg.repositories.downloads import UserStatRepository
-
 
 class ConfirmedDownloadService:
     def __init__(
-        self, receipts: UserStatRepository, totals: IUserTotals
+        self, receipts: IUserStatRepository, totals: IUserTotals
     ) -> None:
         self.receipts = receipts
         self.totals = totals

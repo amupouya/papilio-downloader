@@ -5,16 +5,18 @@ from datetime import datetime
 from papilio.infra.db.tools.decorators import transactional
 from papilio.utils.dates import utc_now
 
+from src.apps.core.users.profiles.app.interfaces.repositories import (
+    IUserProfileRepository,
+)
 from src.apps.core.users.profiles.domain.models.db import UserProfileModel
 from src.apps.core.users.totals.app.interfaces.services import IUserTotals
 
 from ...domain.dtos.start import BotUserStart
-from ...infra.pg.repositories.records import UserProfileRepository
 
 
 class UserStartService:
     def __init__(
-        self, profiles: UserProfileRepository, totals: IUserTotals
+        self, profiles: IUserProfileRepository, totals: IUserTotals
     ) -> None:
         self.profiles = profiles
         self.totals = totals

@@ -7,16 +7,17 @@ from papilio.errors.exceptions import NotFoundException
 from papilio.infra.db.tools.decorators import transactional
 from papilio.tools.checks import Checks
 
+from src.apps.core.users.totals.app.interfaces.repositories import (
+    IUserTotalRepository,
+)
 from src.apps.core.users.totals.domain.dtos.batch import UserTotalsBatch
 from src.apps.core.users.totals.domain.models.db import UserTotalModel
-
-from ...infra.pg.repositories.records import UserTotalRepository
 
 
 class UserTotalService(Checks[UserTotalModel]):
     entity = "UserTotal"
 
-    def __init__(self, repo: UserTotalRepository) -> None:
+    def __init__(self, repo: IUserTotalRepository) -> None:
         self.repo = repo
 
     @transactional

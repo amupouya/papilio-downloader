@@ -5,6 +5,9 @@ from collections.abc import Sequence
 from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 
+from src.apps.core.users.profiles.app.interfaces.repositories import (
+    IUserProfileRepository,
+)
 from src.apps.core.users.profiles.domain.dtos.reads import (
     UserProfileBatch,
     UserProfilePage,
@@ -12,13 +15,11 @@ from src.apps.core.users.profiles.domain.dtos.reads import (
 )
 from src.apps.core.users.profiles.domain.models.db import UserProfileModel
 
-from ...infra.pg.repositories.records import UserProfileRepository
-
 
 class UserProfileReaderService(IDChecks[UserProfileModel]):
     entity = "BotUserProfile"
 
-    def __init__(self, repo: UserProfileRepository) -> None:
+    def __init__(self, repo: IUserProfileRepository) -> None:
         self.repo = repo
 
     async def find_by_id(self, profile_id: int) -> UserProfileModel | None:
