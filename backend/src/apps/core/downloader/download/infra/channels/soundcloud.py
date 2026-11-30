@@ -50,14 +50,18 @@ class SoundCloudDownloadSource:
         identity = DownloadRouting.identity(target)
         match target.operation:
             case LinkOperation.TRACK:
-                result = await self.tracks.track(
-                    DownloadRouting.owner(target), identity
+                result = (
+                    await self.tracks.track(target.owner, identity)
+                    if target.owner is not None
+                    else await self.tracks.from_url(target.url)
                 )
                 yield SelectedAsset(result.items[0])
                 return
             case LinkOperation.SET:
-                selected = self.sets.collection(
-                    DownloadRouting.owner(target), identity
+                selected = (
+                    self.sets.collection(target.owner, identity)
+                    if target.owner is not None
+                    else self.sets.from_url(target.url)
                 )
             case LinkOperation.SHORT_LINK:
                 selected = self.shares.short_link(identity)

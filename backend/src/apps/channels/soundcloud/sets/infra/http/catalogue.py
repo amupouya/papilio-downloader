@@ -16,7 +16,8 @@ class SoundCloudSetCatalogue:
     _web = frozenset(
         {"soundcloud.com", "www.soundcloud.com", "m.soundcloud.com"}
     )
-    _resolve = URL("https://api-v2.soundcloud.com/resolve")
+    _api = URL("https://api-v2.soundcloud.com")
+    _set_path = r"/[^/]+/sets/[^/]+/?"
 
     def __init__(
         self, http: CatalogueHTTP, identity: SoundCloudIdentity
@@ -26,21 +27,42 @@ class SoundCloudSetCatalogue:
 
     async def collection(self, url: str) -> SoundCloudSet:
         """Read all authoritative positions before selecting any recordings."""
-        target = self._public_path(url, r"/[^/]+/sets/[^/]+/?")
+        target = URL(url, encoded=True)
+        identity = None
+        permalink = None
+        if (
+            target.raw_host == self._api.raw_host
+            and target.scheme == "https"
+            and target.port == 443
+            and target.raw_user is None
+            and target.raw_password is None
+            and (
+                match := fullmatch(
+                    r"/playlists/([1-9][0-9]{0,19})/?", target.raw_path
+                )
+            )
+        ):
+            identity = int(match[1])
+            request = self._api / "playlists" / match[1]
+        else:
+            permalink = self._public_path(url, self._set_path)
+            request = (self._api / "resolve").with_query(
+                url=f"https://soundcloud.com{permalink}"
+            )
         client_id = await self.identity.public_id()
-        request = self._resolve.with_query(
-            url=f"https://soundcloud.com{target}", client_id=client_id
-        )
+        request = request.update_query(client_id=client_id)
         data = await self.http.object(str(request))
         try:
             source = PublicSet.model_validate(data)
         except ValueError:
             raise MediaSourceError("incomplete_soundcloud_set") from None
-        if (
-            source.track_count != len(source.tracks)
-            or self._public_path(source.permalink_url, r"/[^/]+/sets/[^/]+/?")
-            != target
-        ):
+        source_path = self._public_path(source.permalink_url, self._set_path)
+        matches_source = (
+            source.id == identity
+            if identity is not None
+            else source_path == permalink
+        )
+        if source.track_count != len(source.tracks) or not matches_source:
             raise MediaSourceError("incomplete_soundcloud_set")
         members = []
         for track in source.tracks:

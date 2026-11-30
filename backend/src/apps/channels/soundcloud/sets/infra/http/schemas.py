@@ -11,6 +11,7 @@ class PublicSetMember(BaseModel):
 
 class PublicSet(BaseModel):
     kind: Literal["playlist"]
+    id: PositiveInt | None = None
     title: str = Field(min_length=1)
     permalink_url: str
     track_count: PositiveInt

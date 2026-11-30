@@ -92,6 +92,24 @@ def links() -> LinkInspectionService:
             Op.POST,
             "2041557036274475228",
         ),
+        (
+            "https://w.soundcloud.com/player/?url=https%3A%2F%2Fsoundcloud.com%2Fthe80m%2Fthe-following",
+            Channel.SOUNDCLOUD,
+            Op.TRACK,
+            "the-following",
+        ),
+        (
+            "https://w.soundcloud.com/player/?url=https%3A//api.soundcloud.com/tracks/56161380",
+            Channel.SOUNDCLOUD,
+            Op.TRACK,
+            "56161380",
+        ),
+        (
+            "https://w.soundcloud.com/player/?url=https%3A//api.soundcloud.com/playlists/4110309",
+            Channel.SOUNDCLOUD,
+            Op.SET,
+            "4110309",
+        ),
     ],
 )
 def test_provider_link_aliases(
@@ -164,6 +182,22 @@ async def test_neutral_link_keeps_provider_once_encountered() -> None:
     with pytest.raises(LinkError, match="unexpected_short_link_destination"):
         await _queries(redirects).resolve_final(start)
     assert redirects.calls == [start, source, destination]
+
+
+@pytest.mark.parametrize(
+    "target",
+    [
+        "https%3A%2F%2Fexample.org%2Ftrack%2F1",
+        "https%3A%2F%2Ftrusted%40api.soundcloud.com%2Ftracks%2F42",
+        "https%3A%2F%2Fw.soundcloud.com%2Fplayer%2F",
+    ],
+)
+def test_soundcloud_embed_stays_on_its_media_hosts(
+    links: LinkInspectionService,
+    target: str,
+) -> None:
+    with pytest.raises(LinkError):
+        links.resolve(f"https://w.soundcloud.com/player/?url={target}")
 
 
 @pytest.mark.parametrize("host", ["is.gd", "v.gd", "ow.ly", "buff.ly"])

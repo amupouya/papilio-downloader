@@ -23,9 +23,20 @@ from src.shared.media.results import MediaAsset, MediaCollection
 pytestmark = pytest.mark.integration
 
 
-@pytest.mark.parametrize("declared", [4, 5])
+@pytest.mark.parametrize(
+    ("endpoint", "declared", "returned_id"),
+    [
+        ("permalink", 4, 50),
+        ("permalink", 5, 50),
+        ("api", 4, 50),
+        ("api", 4, 51),
+        ("api", 5, 50),
+    ],
+)
 async def test_set_checks_count_and_reuses_track_contract_in_order(
+    endpoint: str,
     declared: int,
+    returned_id: int,
 ) -> None:
     opened: list[str] = []
 
@@ -35,13 +46,19 @@ async def test_set_checks_count_and_reuses_track_contract_in_order(
         ) -> dict[str, object]:
             target = URL(url)
             assert target.raw_host == "api-v2.soundcloud.com"
-            assert (
-                target.query["url"]
-                == "https://soundcloud.com/artist/sets/public"
-            )
+            if endpoint == "permalink":
+                assert target.path == "/resolve"
+                assert (
+                    target.query["url"]
+                    == "https://soundcloud.com/artist/sets/public"
+                )
+            else:
+                assert target.path == "/playlists/50"
+                assert "url" not in target.query
             assert target.query["client_id"] == "fixture"
             return {
                 "kind": "playlist",
+                "id": returned_id,
                 "title": "Set title",
                 "track_count": declared,
                 "permalink_url": "https://soundcloud.com/artist/sets/public",
@@ -87,8 +104,13 @@ async def test_set_checks_count_and_reuses_track_contract_in_order(
     sets = SoundCloudSets(
         SoundCloudSetCatalogue(http, Identity(http)), Tracks()
     )
-    async with aclosing(sets.collection("artist", "public")) as items:
-        if declared != 4:
+    request = (
+        sets.collection("artist", "public")
+        if endpoint == "permalink"
+        else sets.from_url("https://api-v2.soundcloud.com/playlists/50")
+    )
+    async with aclosing(request) as items:
+        if declared != 4 or returned_id != 50:
             with pytest.raises(
                 MediaSourceError, match="incomplete_soundcloud_set"
             ):

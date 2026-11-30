@@ -116,6 +116,22 @@ pytestmark = pytest.mark.integration
             False,
         ),
         (
+            "https://w.soundcloud.com/player/?url=https%3A//api.soundcloud.com/tracks/56161380",
+            ISoundCloudTracks,
+            "from_url",
+            ("https://api-v2.soundcloud.com/tracks/56161380",),
+            {},
+            False,
+        ),
+        (
+            "https://w.soundcloud.com/player/?url=https%3A//api.soundcloud.com/playlists/4110309",
+            ISoundCloudSets,
+            "from_url",
+            ("https://api-v2.soundcloud.com/playlists/4110309",),
+            {},
+            False,
+        ),
+        (
             "https://www.tiktok.com/@artist/video/7548498378978168106",
             ITikTokVideos,
             "video",
