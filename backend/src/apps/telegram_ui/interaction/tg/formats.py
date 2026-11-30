@@ -75,6 +75,7 @@ async def format_pick(
         home,
         output_format=callback_data.output_format,
         replace_prompt=True,
+        language_code=callback.from_user.language_code,
     )
 
 
@@ -93,7 +94,9 @@ async def format_inspect(
     if message is None or url is None:
         await callback.answer()
     else:
-        appearance = await home.appearance(local_bot_id)
+        appearance = await home.appearance(
+            local_bot_id, callback.from_user.language_code
+        )
         await callback.answer(
             appearance.text(CopyKey.DOWNLOAD_FORMAT_CHECKING)[:200]
         )
@@ -110,7 +113,8 @@ async def quality_command(
     home: FromDishka[ITelegramHome],
 ) -> None:
     """Show the available choices for a user's future downloads."""
-    appearance = await home.appearance(local_bot_id)
+    language = message.from_user.language_code if message.from_user else None
+    appearance = await home.appearance(local_bot_id, language)
     await message.answer(
         appearance.text(CopyKey.DOWNLOAD_DEFAULT_PROMPT)[:4096],
         reply_markup=FormatCard.keys(appearance, tuple(OutputFormat)),
@@ -133,7 +137,9 @@ async def default_format_pick(
         await callback.answer()
         return
     profile = await profiles.find_by_telegram_id(callback.from_user.id)
-    appearance = await home.appearance(local_bot_id)
+    appearance = await home.appearance(
+        local_bot_id, callback.from_user.language_code
+    )
     if profile is None:
         await callback.answer(
             appearance.text(CopyKey.START_REQUIRED)[:200], show_alert=True

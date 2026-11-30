@@ -10,9 +10,13 @@ from src.apps.telegram_ui.interaction.domain.search import (
 
 
 class ITelegramHome(Protocol):
-    async def read(self, bot_id: int) -> Home: ...
+    async def read(
+        self, bot_id: int, language_code: str | None = None
+    ) -> Home: ...
 
-    async def appearance(self, bot_id: int) -> BotAppearance: ...
+    async def appearance(
+        self, bot_id: int, language_code: str | None = None
+    ) -> BotAppearance: ...
 
 
 class ITelegramSearch(Protocol):

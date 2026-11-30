@@ -234,10 +234,12 @@ async def test_webhook_search_and_links_deliver_originals_once(
         form = await request.post()
         if action == "sendRichMessage":
             rich = loads(str(form["rich_message"]))["html"]
-            assert (
-                "<table>" in rich
-                and '<tg-emoji emoji-id="5368324170671202286">' in rich
-            )
+            assert "<table bordered striped compact>" in rich
+            assert "<thead>" not in rich and "<tbody>" not in rich
+            if "来源" in rich:
+                assert "<th>平台</th>" in rich
+            else:
+                assert '<tg-emoji emoji-id="5368324170671202286">' in rich
             sent.append(("rich", rich))
             return web.json_response(
                 {"ok": False, "error_code": 404, "description": "Not found"},
@@ -533,6 +535,23 @@ async def test_webhook_search_and_links_deliver_originals_once(
         assert [
             row[0]["switch_inline_query_current_chat"] for row in home_keys[:3]
         ] == ["youtube: ", "soundcloud: ", "pinterest: "]
+        assert home_keys[3][0]["callback_data"] == "pad:sources"
+        assert home_keys[3][0]["style"] == "success"
+        await post(
+            {
+                "update_id": 109,
+                "message": message(
+                    "/sources", **{"from": {**actor, "language_code": "zh-CN"}}
+                ),
+            }
+        )
+        assert "<b>来源</b>" in sent[-1][0]
+        assert "<b>YouTube</b>" in sent[-1][0]
+        assert "播放列表" in sent[-1][0]
+        assert (
+            loads(sent[-1][1])["inline_keyboard"][0][0]["callback_data"]
+            == "pad:home"
+        )
         await post({"update_id": 110, "message": message("/search")})
         assert "منبع رسانه را انتخاب کن." in sent[-1][0]
         assert len(photos) == 2

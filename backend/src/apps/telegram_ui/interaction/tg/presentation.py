@@ -65,6 +65,15 @@ class Menu:
     @staticmethod
     def keys(home: Home) -> InlineKeyboardMarkup:
         rows = SearchCard.sources(home.appearance, inline=home.inline_queries)
+        rows.append(
+            [
+                ButtonRenderer.inline(
+                    home.appearance,
+                    ButtonKey.SOURCES,
+                    callback_data=MenuAction(action="sources").pack(),
+                )
+            ]
+        )
         actions = []
         if home.mini_app_url:
             actions.append(
@@ -83,6 +92,23 @@ class Menu:
         )
         rows.append(actions)
         return InlineKeyboardMarkup(inline_keyboard=rows)
+
+    @staticmethod
+    def sources(appearance: BotAppearance) -> str:
+        markdown = appearance.texts.get("sources_markdown")
+        plain = appearance.texts.get("sources")
+        return (
+            TelegramMarkdown.render(markdown, 4000)
+            if markdown
+            else escape(
+                plain or appearance.label(ButtonKey.SOURCES, "Sources")
+            )
+        )
+
+    @staticmethod
+    def rich_sources(appearance: BotAppearance) -> str | None:
+        markdown = appearance.texts.get("sources_markdown")
+        return TelegramMarkdown.rich_table(markdown) if markdown else None
 
     @staticmethod
     def help(home: Home) -> str:

@@ -3,7 +3,11 @@ from functools import partial
 
 from papilio.infra.db.uow import PGUnitOfWork
 
-from scripts.seed.telegram.data import load_interaction, load_welcome
+from scripts.seed.telegram.data import (
+    load_interaction,
+    load_presentation,
+    load_welcome,
+)
 from scripts.seed.telegram.presets import seed_preset
 
 
@@ -14,5 +18,8 @@ def registered_seeds() -> dict[str, Callable[[PGUnitOfWork], Awaitable[int]]]:
         ),
         "telegram.interaction": partial(
             seed_preset, key="interaction", data=load_interaction()
+        ),
+        "telegram.presentation": partial(
+            seed_preset, key="presentation", data=load_presentation()
         ),
     }

@@ -76,11 +76,16 @@ async def test_admin_replaces_saved_bot_appearance(
     assert await run_seeds(pg.db, registered_seeds()) == {
         "telegram.welcome": 1,
         "telegram.interaction": 1,
+        "telegram.presentation": 1,
     }
     seeded = await client.get(content_path, headers=headers)
     assert seeded.status_code == 200
-    assert "| قابلیت |" in seeded.json()["data"]["texts"]["welcome_markdown"]
     defaults = seeded.json()["data"]["texts"]
+    assert "|" not in defaults["welcome_markdown"]
+    assert "| منبع |" in defaults["sources_markdown"]
+    assert "| **YouTube** |" in defaults["en_sources_markdown"]
+    assert "| Источник |" in defaults["ru_sources_markdown"]
+    assert "| 平台 |" in defaults["zh_sources_markdown"]
     assert defaults["help_markdown"]
     assert defaults["search_prompt"]
     assert defaults["status_downloading"].endswith("{position}")
@@ -201,6 +206,7 @@ async def test_admin_replaces_saved_bot_appearance(
     assert await run_seeds(pg.db, registered_seeds()) == {
         "telegram.welcome": 0,
         "telegram.interaction": 0,
+        "telegram.presentation": 0,
     }
     repeated = await client.post(
         "/admin/telegram/bots",
@@ -218,8 +224,12 @@ async def test_admin_replaces_saved_bot_appearance(
     async with app.state.dishka_container() as scope:
         home = await scope.get(ITelegramHome)
         view = await home.read(bot_id)
+        russian = await home.read(bot_id, "ru-RU")
     assert "**سلام**" in Menu.text(view)
     assert "<b>راهنما</b>" in Menu.help(view)
+    assert russian.appearance.texts["button_sources"] == "Источники"
+    assert "Источники" in (Menu.rich_sources(russian.appearance) or "")
+    assert Menu.keys(view).inline_keyboard[-2][0].style == "success"
     assert (await client.get(path, headers=headers)).json()["data"] == updated
     other = await client.post(
         "/admin/telegram/bots",

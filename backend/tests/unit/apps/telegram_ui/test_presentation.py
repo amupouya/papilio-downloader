@@ -84,6 +84,8 @@ def test_welcome_table_renders_with_a_classic_fallback() -> None:
     source = "| قابلیت | شرح |\n|---|---|\n| دانلود | **فایل اصلی** |"
     rich = TelegramMarkdown.rich_table(source)
     assert rich is not None
+    assert "<table bordered striped compact>" in rich
+    assert "<thead>" not in rich
     assert "<tr><td>دانلود</td><td><b>فایل اصلی</b></td></tr>" in rich.replace(
         "\n", ""
     )

@@ -31,7 +31,9 @@ async def remove_saved_document(
         try:
             await message.delete()
         except (TelegramAPIError, ClientDecodeError):
-            appearance = await home.appearance(local_bot_id)
+            appearance = await home.appearance(
+                local_bot_id, callback.from_user.language_code
+            )
             await callback.answer(
                 appearance.text(CopyKey.FILE_DELETE_UNCONFIRMED)[:200],
                 show_alert=True,

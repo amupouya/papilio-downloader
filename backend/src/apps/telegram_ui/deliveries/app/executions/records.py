@@ -24,6 +24,7 @@ from src.apps.telegram.appearance.buttons.domain.results.appearance import (
 from src.apps.telegram.appearance.content.app.interfaces.records import (
     ITelegramContentQuery,
 )
+from src.apps.telegram.appearance.content.domain.locales import localized_copy
 from src.apps.telegram.appearance.settings.app.interfaces.records import (
     ITelegramSettingsQuery,
 )
@@ -131,7 +132,9 @@ class TelegramDeliveryExecution:
                             owner.telegram_user_id,
                             row.message_id,
                             access,
-                            presentation.texts if presentation else {},
+                            localized_copy(presentation.texts, row.locale)
+                            if presentation
+                            else {},
                             status_button,
                         ),
                         ready_count,
@@ -161,16 +164,18 @@ class TelegramDeliveryExecution:
                         presentation.buttons.get(ButtonKey.DOWNLOAD_STATUS),
                         status_button,
                     )
+                texts = (
+                    localized_copy(presentation.texts, row.locale)
+                    if presentation is not None
+                    else {}
+                )
                 notices = (
-                    DeliveryNotices.from_content(
-                        presentation.texts, presentation.images
-                    )
+                    DeliveryNotices.from_content(texts, presentation.images)
                     if presentation is not None
                     else DeliveryNotices()
                 )
                 saved_file = None
                 expiry = None
-                texts = presentation.texts if presentation else {}
                 if any(
                     "file_id" in item for job in outcomes for item in job.items
                 ):

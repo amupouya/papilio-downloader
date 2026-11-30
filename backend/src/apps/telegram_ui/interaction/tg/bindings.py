@@ -7,7 +7,7 @@ from src.apps.telegram_ui.interaction.domain.search import SearchSource
 
 
 class MenuAction(CallbackData, prefix="pad"):
-    action: Literal["home", "search", "help", "membership"]
+    action: Literal["home", "search", "sources", "help", "membership"]
 
 
 class ProviderPick(CallbackData, prefix="padp"):

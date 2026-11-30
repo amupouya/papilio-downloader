@@ -42,7 +42,9 @@ async def inline_search(
                 break
     results: list[InlineQueryResultUnion] = []
     if text:
-        appearance = await home.appearance(local_bot_id)
+        appearance = await home.appearance(
+            local_bot_id, query.from_user.language_code
+        )
         link_title = escape(appearance.text(CopyKey.INLINE_LINK)[:160])
         try:
             hits = await search.find(source, text)

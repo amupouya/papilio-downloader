@@ -16,7 +16,7 @@ class TelegramMarkdown:
     html_tags = pattern(r"<[^>]+>")
     custom_emoji_url = pattern(r"tg://emoji\?id=([1-9][0-9]{0,19})")
     styles = {"strong": "b", "em": "i", "s": "s"}
-    table_tags = {"table", "thead", "tbody", "tr", "th", "td"}
+    table_cells = {"th", "td"}
 
     def __init__(self, *, rich: bool, custom_emoji: bool) -> None:
         self.rich = rich
@@ -61,13 +61,15 @@ class TelegramMarkdown:
             case "heading":
                 body = self._inlines(node, styled=True)
                 result = f"<h2>{body}</h2>" if self.rich else f"<b>{body}</b>"
-            case tag if self.rich and tag in self.table_tags:
-                body = (
-                    self._inlines(node)
-                    if tag in {"th", "td"}
-                    else self._blocks(node, quoted=quoted)
-                )
-                result = f"<{tag}>{body}</{tag}>"
+            case "table" if self.rich:
+                body = self._blocks(node)
+                result = f"<table bordered striped compact>{body}</table>"
+            case "thead" | "tbody" if self.rich:
+                result = self._blocks(node)
+            case "tr" if self.rich:
+                result = f"<tr>{self._blocks(node)}</tr>"
+            case tag if self.rich and tag in self.table_cells:
+                result = f"<{tag}>{self._inlines(node)}</{tag}>"
             case "table":
                 rows = []
                 for group in node.children:
@@ -76,9 +78,10 @@ class TelegramMarkdown:
                     for row in group.children:
                         cells = [self._inlines(cell) for cell in row.children]
                         if cells:
-                            rows.append(
-                                " · ".join((f"<b>{cells[0]}</b>", *cells[1:]))
-                            )
+                            title = cells[0]
+                            if not title.startswith("<b>"):
+                                title = f"<b>{title}</b>"
+                            rows.append(" · ".join((title, *cells[1:])))
                 result = "\n".join(rows)
             case "blockquote":
                 content = self._blocks(node, quoted=True)

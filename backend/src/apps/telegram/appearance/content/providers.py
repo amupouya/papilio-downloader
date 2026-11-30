@@ -52,7 +52,7 @@ class TelegramContentProvider(Provider):
     @provide(scope=Scope.APP)
     def cache(self, redis: RedisClient | None) -> ITelegramContentCache:
         return RedisRecordCache(
-            redis, "downloader:telegram:content:v2:", TelegramContentSnapshot
+            redis, "downloader:telegram:content:v3:", TelegramContentSnapshot
         )
 
     image_records = provide(

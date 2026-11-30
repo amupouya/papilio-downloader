@@ -44,7 +44,7 @@ from src.apps.telegram_ui.interaction.tg.bindings import (
     ResultPick,
 )
 from src.apps.telegram_ui.interaction.tg.downloads import submit
-from src.apps.telegram_ui.interaction.tg.home import show_home
+from src.apps.telegram_ui.interaction.tg.home import show_home, show_sources
 from src.apps.telegram_ui.interaction.tg.ownership import private_message
 from src.apps.telegram_ui.interaction.tg.photos import send_bot_photo
 from src.apps.telegram_ui.interaction.tg.presentation import (
@@ -123,7 +123,10 @@ async def start(
         )
     )
     await show_home(
-        message, local_bot_id, await home.read(local_bot_id), photos
+        message,
+        local_bot_id,
+        await home.read(local_bot_id, user.language_code),
+        photos,
     )
 
 
@@ -134,7 +137,8 @@ async def help_command(
     home: FromDishka[ITelegramHome],
     photos: FromDishka[ITelegramPhoto],
 ) -> None:
-    view = await home.read(local_bot_id)
+    language = message.from_user.language_code if message.from_user else None
+    view = await home.read(local_bot_id, language)
     if cover := view.appearance.images.get("help"):
         await send_bot_photo(message, local_bot_id, cover, photos)
     await message.answer(
@@ -142,6 +146,19 @@ async def help_command(
         parse_mode=ParseMode.HTML,
         reply_markup=Menu.back(view.appearance),
     )
+
+
+@inject
+async def sources_command(
+    message: Message,
+    local_bot_id: int,
+    home: FromDishka[ITelegramHome],
+    photos: FromDishka[ITelegramPhoto],
+) -> None:
+    """Open the source catalogue for the language of the current chat."""
+    language = message.from_user.language_code if message.from_user else None
+    appearance = await home.appearance(local_bot_id, language)
+    await show_sources(message, local_bot_id, appearance, photos)
 
 
 @inject
@@ -153,7 +170,8 @@ async def search_command(
     home: FromDishka[ITelegramHome],
     photos: FromDishka[ITelegramPhoto],
 ) -> None:
-    buttons = await home.appearance(local_bot_id)
+    language = message.from_user.language_code if message.from_user else None
+    buttons = await home.appearance(local_bot_id, language)
     if command.args:
         await show_search(
             message, SearchSource.YOUTUBE, command.args, search, buttons
@@ -191,7 +209,7 @@ async def input_message(
         else None
     )
     if source is not None:
-        buttons = await home.appearance(local_bot_id)
+        buttons = await home.appearance(local_bot_id, user.language_code)
         await show_search(message, source, text, search, buttons)
     else:
         links = [
@@ -211,6 +229,7 @@ async def input_message(
             photos,
             home,
             formats=formats,
+            language_code=user.language_code,
         )
 
 
@@ -228,14 +247,18 @@ async def menu_action(
     await callback.answer()
     if message is None:
         return
+    language = callback.from_user.language_code
     if callback_data.action == "search":
-        buttons = await home.appearance(local_bot_id)
+        buttons = await home.appearance(local_bot_id, language)
         await show_search_menu(message, local_bot_id, buttons, photos)
+    elif callback_data.action == "sources":
+        appearance = await home.appearance(local_bot_id, language)
+        await show_sources(message, local_bot_id, appearance, photos)
     elif callback_data.action == "membership":
         result = await memberships.check(
             local_bot_id, callback.from_user.id, refresh=True
         )
-        buttons = await home.appearance(local_bot_id)
+        buttons = await home.appearance(local_bot_id, language)
         if result.allowed:
             await message.answer(
                 buttons.text(CopyKey.MEMBERSHIP_CONFIRMED)[:3800]
@@ -245,7 +268,7 @@ async def menu_action(
                 message, local_bot_id, result, photos, buttons
             )
     else:
-        view = await home.read(local_bot_id)
+        view = await home.read(local_bot_id, language)
         if callback_data.action == "home":
             await show_home(message, local_bot_id, view, photos)
         else:
@@ -270,7 +293,9 @@ async def provider_pick(
     message = private_message(callback, bot)
     await callback.answer()
     if message is not None:
-        appearance = await home.appearance(local_bot_id)
+        appearance = await home.appearance(
+            local_bot_id, callback.from_user.language_code
+        )
         if cover := appearance.images.get(
             f"search_{callback_data.source.value}"
         ):
@@ -305,7 +330,9 @@ async def result_pick(
         else None
     )
     if message is None or url is None:
-        appearance = await home.appearance(local_bot_id)
+        appearance = await home.appearance(
+            local_bot_id, callback.from_user.language_code
+        )
         await callback.answer(
             appearance.text(CopyKey.RESULT_UNAVAILABLE)[:200], show_alert=True
         )
@@ -322,6 +349,7 @@ async def result_pick(
         photos,
         home,
         formats=formats,
+        language_code=callback.from_user.language_code,
     )
 
 
@@ -346,7 +374,9 @@ async def delivery_pick(
         if profile
         else None
     )
-    appearance = await home.appearance(local_bot_id)
+    appearance = await home.appearance(
+        local_bot_id, callback.from_user.language_code
+    )
     text = (
         DeliveryCard.status(check, appearance)
         if check

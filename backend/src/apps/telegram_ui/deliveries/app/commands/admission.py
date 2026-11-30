@@ -8,6 +8,7 @@ from src.apps.core.downloader.handler.domain.dtos.requests import (
     DownloadTextRequest,
 )
 from src.apps.core.media.formats.domain.options import OutputFormat
+from src.apps.telegram.appearance.content.domain.locales import TelegramLocale
 from src.apps.telegram_ui.deliveries.app.interfaces.records import (
     ITelegramDeliveryRecords,
 )
@@ -37,6 +38,7 @@ class TelegramAdmission:
         text: str,
         *,
         output_format: OutputFormat | None = None,
+        locale: TelegramLocale = TelegramLocale.PERSIAN,
     ) -> DeliveryAccepted | None:
         """Commit an eligible update and its Core jobs atomically.
 
@@ -46,12 +48,14 @@ class TelegramAdmission:
             key: An update ID or a Mini App key scoped to the profile and bot.
             text: Link text or the selected result URL.
             output_format: Explicit selection, or the user's saved format.
+            locale: Language used for Telegram delivery messages.
         Returns:
             Admission counters, or None when Telegram replays the update.
         """
         row = TelegramDeliveryModel(
             bot_id=bot_id,
             profile_id=profile_id,
+            locale=locale,
             update_id=key.value if key.source == "update" else None,
             mini_app_request_id=key.value
             if key.source == "mini_app"

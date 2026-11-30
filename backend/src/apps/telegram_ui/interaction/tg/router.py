@@ -26,6 +26,7 @@ from src.apps.telegram_ui.interaction.tg.handlers import (
     provider_pick,
     result_pick,
     search_command,
+    sources_command,
     start,
 )
 from src.apps.telegram_ui.interaction.tg.inline import inline_search
@@ -39,6 +40,7 @@ class DownloaderRouter(Router):
         self.message.filter(F.chat.type == ChatType.PRIVATE)
         self.message.register(start, CommandStart())
         self.message.register(help_command, Command("help"))
+        self.message.register(sources_command, Command("sources"))
         self.message.register(search_command, Command("search"))
         self.message.register(quality_command, Command("quality"))
         self.message.register(input_message, (F.text | F.caption))

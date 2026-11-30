@@ -12,6 +12,7 @@ from src.apps.core.users.profiles.app.interfaces.queries import IUserProfiles
 from src.apps.telegram.appearance.content.app.interfaces.photos import (
     ITelegramPhoto,
 )
+from src.apps.telegram.appearance.content.domain.locales import TelegramLocale
 from src.apps.telegram_ui.deliveries.app.interfaces.records import (
     ITelegramRequests,
 )
@@ -43,16 +44,17 @@ async def submit(
     formats: IFormatOptions | None = None,
     output_format: OutputFormat | None = None,
     replace_prompt: bool = False,
+    language_code: str | None = None,
 ) -> None:
     profile = await profiles.find_by_telegram_id(user_id)
     if profile is None:
-        buttons = await home.appearance(bot_id)
+        buttons = await home.appearance(bot_id, language_code)
         await message.answer(buttons.text(CopyKey.START_REQUIRED)[:4096])
         return
     try:
         offer = formats.for_text(text) if formats is not None else None
         if offer is not None and len(offer.url) <= 2048:
-            appearance = await home.appearance(bot_id)
+            appearance = await home.appearance(bot_id, language_code)
             await FormatCard.offer(message, offer, update_id, appearance)
             return
         async with DownloadDraft.during(
@@ -64,12 +66,13 @@ async def submit(
                 DeliveryRequestKey("update", update_id),
                 text,
                 output_format=output_format,
+                locale=TelegramLocale.choose(language_code),
             )
     except LinkError:
-        buttons = await home.appearance(bot_id)
+        buttons = await home.appearance(bot_id, language_code)
         await message.answer(buttons.text(CopyKey.LINKS_INVALID)[:4096])
     else:
-        buttons = await home.appearance(bot_id)
+        buttons = await home.appearance(bot_id, language_code)
         if submission.membership is not None:
             await PromotionCard.show(
                 message, bot_id, submission.membership, photos, buttons

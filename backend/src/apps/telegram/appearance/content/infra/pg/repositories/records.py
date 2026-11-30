@@ -18,30 +18,27 @@ from src.apps.telegram.appearance.content.infra.pg.tables import (
 
 class TelegramContentRepository(PGPersistenceRepository[TelegramContentModel]):
     table = TelegramContentTable
+    preset_order = ("welcome", "interaction", "presentation")
 
     async def find_defaults(self) -> TelegramContentDefaults | None:
-        """Read both seeded presets in a single selection."""
+        """Read layered seeded presets in one selection."""
         table = TelegramContentPresetTable
-        stmt = select(col(table.texts), col(table.buttons)).where(
-            col(table.key).in_(("welcome", "interaction"))
-        )
+        stmt = select(
+            col(table.key), col(table.texts), col(table.buttons)
+        ).where(col(table.key).in_(self.preset_order))
         result = await self.uow.execute(stmt)
-        rows = result.all()
+        rows = {key: (texts, buttons) for key, texts, buttons in result.all()}
         defaults = None
         if rows:
+            texts = {}
+            buttons = {}
+            for key in self.preset_order:
+                if key in rows:
+                    messages, styles = rows[key]
+                    texts.update(messages)
+                    buttons.update(styles)
             defaults = TelegramContentDefaults.model_validate(
-                {
-                    "texts": {
-                        key: value
-                        for texts, _ in rows
-                        for key, value in texts.items()
-                    },
-                    "buttons": {
-                        key: value
-                        for _, buttons in rows
-                        for key, value in buttons.items()
-                    },
-                }
+                {"texts": texts, "buttons": buttons}
             )
         return defaults
 

@@ -5,6 +5,7 @@ from src.apps.telegram.appearance.buttons.domain.enums.keys import ButtonKey
 from src.apps.telegram.appearance.buttons.domain.results.appearance import (
     ButtonAppearances,
 )
+from src.apps.telegram.appearance.content.domain.locales import TelegramLocale
 
 from .copy import CopyKey
 
@@ -14,6 +15,7 @@ class BotAppearance:
     buttons: ButtonAppearances = field(default_factory=dict)
     texts: Mapping[str, str] = field(default_factory=dict)
     images: Mapping[str, str] = field(default_factory=dict)
+    locale: TelegramLocale = TelegramLocale.PERSIAN
 
     def text(
         self, key: CopyKey, *, variables: Mapping[str, str] | None = None

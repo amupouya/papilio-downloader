@@ -11,6 +11,7 @@ from papilio.infra.db.schema.fields import (
 )
 from papilio.infra.db.schema.postgresql import PermutedBigIntField
 
+from src.apps.telegram.appearance.content.domain.locales import TelegramLocale
 from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
 
 
@@ -23,6 +24,12 @@ class TelegramDeliveryModel(PersistenceEntity):
     update_id: int | None = BigIntField(default=None, nullable=True)
     mini_app_request_id: int | None = BigIntField(default=None, nullable=True)
     message_id: int | None = BigIntField(default=None, nullable=True)
+    locale: TelegramLocale = EnumField(
+        TelegramLocale,
+        length=2,
+        default=TelegramLocale.PERSIAN,
+        server_default="fa",
+    )
     job_ids: list[int] = JSONBField()
     rejected: int = IntField(default=0, server_default="0")
     status: DeliveryStatus = EnumField(DeliveryStatus, length=12)

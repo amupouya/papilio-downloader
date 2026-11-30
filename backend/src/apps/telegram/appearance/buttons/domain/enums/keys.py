@@ -5,6 +5,7 @@ from typing import Literal
 
 class ButtonKey(StrEnum):
     SEARCH = "search"
+    SOURCES = "sources"
     HELP = "help"
     MINI_APP = "mini_app"
     BACK = "back"
@@ -37,6 +38,7 @@ class ButtonSpec:
 class ButtonCatalog:
     entries = (
         ButtonSpec(ButtonKey.SEARCH, "menu"),
+        ButtonSpec(ButtonKey.SOURCES, "menu"),
         ButtonSpec(ButtonKey.HELP, "menu"),
         ButtonSpec(ButtonKey.MINI_APP, "menu"),
         ButtonSpec(ButtonKey.BACK, "menu"),
