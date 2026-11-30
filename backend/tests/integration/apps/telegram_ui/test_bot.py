@@ -19,6 +19,8 @@ from papilio.infra.db.uow import PGUnitOfWork
 from sqlalchemy import select
 from taskiq.receiver import Receiver
 
+from scripts.seed.registry import registered_seeds
+from scripts.seed.run import run_seeds
 from src.apps.core.access.roles.app.interfaces.services import IRoleService
 from src.apps.core.access.roles.domain.dtos.records import RoleCreate
 from src.apps.core.access.users.app.interfaces.commands import (
@@ -104,6 +106,7 @@ async def test_webhook_search_and_links_deliver_originals_once(
     pg.storage.path = str(tmp_path / "storage")
     pg.storage.temp_dir = str(tmp_path / "temporary")
     assert pg.db is not None
+    await run_seeds(pg.db, registered_seeds())
     token = "123454321:isolated-bot-secret"
     source_url = "https://youtu.be/abcdefghijk"
     partial_url = "https://youtu.be/bcdefghijkl"

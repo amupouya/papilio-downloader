@@ -1,9 +1,6 @@
 from aiogram.types import InlineKeyboardButton, WebAppInfo
 
-from src.apps.telegram.appearance.buttons.domain.enums.keys import (
-    ButtonCatalog,
-    ButtonKey,
-)
+from src.apps.telegram.appearance.buttons.domain.enums.keys import ButtonKey
 from src.apps.telegram_ui.interaction.domain.appearance import BotAppearance
 
 
@@ -12,7 +9,7 @@ class ButtonRenderer:
     def inline(
         appearance: BotAppearance,
         key: ButtonKey,
-        label: str,
+        label: str = "",
         *,
         callback_data: str | None = None,
         url: str | None = None,
@@ -21,12 +18,11 @@ class ButtonRenderer:
         variant: str | None = None,
     ) -> InlineKeyboardButton:
         """Render a saved appearance without changing the action."""
-        default = ButtonCatalog.by_key[key]
         saved = appearance.buttons.get(key)
-        style = saved.style if saved is not None else default.default_style
+        style = saved.style if saved is not None else None
         icon = saved.icon_custom_emoji_id if saved is not None else None
         emoji = saved.emoji if saved is not None else None
-        caption = appearance.label(key, label)
+        caption = appearance.label(key, label or key.value)
         if key is ButtonKey.SEARCH_PICK and caption != label:
             caption = (
                 caption.replace("{number}", label)
@@ -40,11 +36,9 @@ class ButtonRenderer:
                 else f"{caption} · {variant}"
             )
         caption = caption[:96]
-        text = (
-            caption
-            if icon
-            else (f"{emoji or default.default_emoji} {caption}")
-        )
+        if key is ButtonKey.PROMOTION_JOIN:
+            caption = caption.replace("{channel}", label)
+        text = f"{emoji} {caption}" if emoji and not icon else caption
         return InlineKeyboardButton(
             text=text,
             callback_data=callback_data,

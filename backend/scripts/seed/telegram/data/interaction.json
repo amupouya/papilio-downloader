@@ -1,0 +1,135 @@
+{
+  "texts": {
+    "help_heading": "📘 راهنما",
+    "search_heading": "🔎 جست‌وجوی رسانه",
+    "search_menu": "از کدام منبع شروع کنیم؟",
+    "search_prompt": "عبارت جست‌وجو را در پاسخ به همین پیام بفرست.",
+    "search_placeholder": "عبارت جست‌وجو…",
+    "search_results": "🔎 نتایج {source}",
+    "search_invalid": "عبارت جست‌وجو باید بین ۱ تا ۲۰۰ نویسه باشد.",
+    "search_empty": "نتیجه‌ای پیدا نشد. یک عبارت یا منبع دیگر را امتحان کن.",
+    "search_unavailable": "جست‌وجو در این منبع فعلاً در دسترس نیست.",
+    "start_required": "برای شروع یک‌بار /start را بزن، بعد لینک را بفرست.",
+    "links_invalid": "لینک‌ها قابل خواندن نبودند. دوباره با لینک‌های کمتری بفرست.",
+    "request_empty": "لینک قابل دانلودی پیدا نشد. یک لینک رسانه بفرست یا «جست‌وجو» را انتخاب کن.",
+    "request_heading": "درخواست ثبت شد",
+    "request_accepted": "{count} لینک در صف آماده‌سازی است.",
+    "request_skipped": "{count} لینک قابل دریافت نبود.",
+    "request_unavailable": "این درخواست در دسترس نیست.",
+    "download_format_prompt": "کیفیت یا نوع فایل را انتخاب کن.",
+    "download_format_checking": "دارم کیفیت و صدای منبع را بررسی می‌کنم…",
+    "download_format_undisclosed": "این لینک کیفیت جداگانه‌ای برای انتخاب نشان نمی‌دهد.",
+    "download_format_unavailable": "بررسی کیفیت منبع انجام نشد. می‌توانی فایل اصلی را درخواست کنی.",
+    "download_default_prompt": "فرمت پیش‌فرض برای دانلودهای بعدی را انتخاب کن.",
+    "download_default_saved": "پیش‌فرض دانلود ذخیره شد.",
+    "tracking": "کد پیگیری",
+    "result_unavailable": "این نتیجه در دسترس نیست.",
+    "membership_required": "📣 برای دانلود، عضو کانال‌های زیر شو و عضویتت را دوباره بررسی کن.",
+    "membership_unavailable": "فعلاً نتوانستم عضویت را از تلگرام تأیید کنم. کمی بعد دوباره امتحان کن.",
+    "membership_confirmed": "✅ عضویت تأیید شد. لینک را دوباره بفرست یا نتیجهٔ جست‌وجو را انتخاب کن.",
+    "status_waiting": "◷ در صف دانلود",
+    "status_preparing": "◷ در حال آماده‌سازی فایل از منبع",
+    "status_downloading": "◷ در حال دانلود فایل {position}",
+    "status_converting": "◷ در حال تبدیل فایل {position}",
+    "status_uploading": "◷ در حال ذخیرهٔ فایل {position}",
+    "status_transferred": "◷ در حال نهایی‌کردن فایل {position}",
+    "status_download_bytes": "دریافت از منبع · {size}",
+    "status_upload_bytes": "انتقال به فضای ذخیره‌سازی · {size}",
+    "status_eta": "زمان تقریبی باقی‌مانده · {seconds} ثانیه",
+    "status_sent_files": "{count} فایل به این گفت‌وگو ارسال شد.",
+    "status_sending": "↗ در حال ارسال به چت",
+    "status_sent": "✅ ارسال شد",
+    "status_partial": "◐ بخشی از فایل‌ها ارسال شدند",
+    "status_empty": "درخواست قابل دانلودی ثبت نشد",
+    "status_failed": "⚠ فایلی ارسال نشد",
+    "status_unknown": "◷ نتیجهٔ ارسال هنوز قطعی نیست",
+    "status_progress": "{ready} از {total} لینک آماده",
+    "inline_link": "لینک رسانه",
+    "help_markdown": "۱. لینک رسانه را بفرست. می‌توانی چند لینک را در یک پیام بفرستی.\n۲. برای پیدا کردن رسانه، جست‌وجو و سپس منبع را انتخاب کن.\n۳. بعد از آماده‌شدن، فایل در همین چت ارسال می‌شود.",
+    "transfer_complete": "📦 {count} فایل به این گفت‌وگو ارسال شد.",
+    "transfer_partial": "📦 {count} فایل ارسال شد. دریافت بعضی فایل‌ها کامل نشد.",
+    "transfer_failed": "فایلی برای ارسال آماده نبود. از «وضعیت درخواست» نتیجه را ببین.",
+    "ph_expiry_notice": "این پیام پس از {seconds} ثانیه از چت حذف می‌شود. اگر فایل را می‌خواهی، قبل از حذف ذخیره‌اش کن.",
+    "file_delete_unconfirmed": "حذف فایل در تلگرام تأیید نشد.",
+    "button_search": "جست‌وجو",
+    "button_help": "راهنما",
+    "button_mini_app": "مینی‌اپ",
+    "button_back": "منوی اصلی",
+    "button_search_youtube": "YouTube",
+    "button_search_soundcloud": "SoundCloud",
+    "button_search_pinterest": "Pinterest",
+    "button_search_pick": "{number}",
+    "button_search_again": "جست‌وجوی تازه",
+    "button_download_status": "وضعیت درخواست",
+    "button_download_format_default": "پیش‌فرض من",
+    "button_download_format_original": "فایل اصلی",
+    "button_download_format_audio": "صدای اصلی",
+    "button_download_format_video": "تا {quality}",
+    "button_download_format_mp3": "MP3 · {quality}",
+    "button_download_format_inspect": "بررسی کیفیت و صدا",
+    "button_file_saved": "ذخیره کردم، حذف پیام",
+    "button_membership_recheck": "بررسی دوبارهٔ عضویت",
+    "button_promotion_join": "{channel}"
+  },
+  "buttons": {
+    "search": {
+      "emoji": "🔎",
+      "style": "primary"
+    },
+    "help": {
+      "emoji": "❔"
+    },
+    "mini_app": {
+      "emoji": "✨"
+    },
+    "back": {
+      "emoji": "‹"
+    },
+    "search_youtube": {
+      "emoji": "▶"
+    },
+    "search_soundcloud": {
+      "emoji": "♫"
+    },
+    "search_pinterest": {
+      "emoji": "✦"
+    },
+    "search_pick": {
+      "emoji": "⬇"
+    },
+    "search_again": {
+      "emoji": "🔎"
+    },
+    "download_status": {
+      "emoji": "◉"
+    },
+    "download_format_default": {
+      "emoji": "⚡",
+      "style": "primary"
+    },
+    "download_format_original": {
+      "emoji": "↓"
+    },
+    "download_format_audio": {
+      "emoji": "♫"
+    },
+    "download_format_video": {
+      "emoji": "▶"
+    },
+    "download_format_mp3": {
+      "emoji": "♫"
+    },
+    "download_format_inspect": {
+      "emoji": "⚙"
+    },
+    "file_saved": {
+      "emoji": "✓"
+    },
+    "promotion_join": {
+      "emoji": "↗"
+    },
+    "membership_recheck": {
+      "emoji": "✓"
+    }
+  }
+}

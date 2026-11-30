@@ -66,7 +66,7 @@ async def show_search_menu(
     title = escape(buttons.text(CopyKey.SEARCH_HEADING)[:160])
     body = escape(buttons.text(CopyKey.SEARCH_MENU)[:3700])
     await message.answer(
-        f"🔎 <b>{title}</b>\n\n{body}",
+        f"<b>{title}</b>\n\n{body}",
         parse_mode=ParseMode.HTML,
         reply_markup=SearchCard.pick(buttons),
     )
@@ -238,7 +238,7 @@ async def menu_action(
         buttons = await home.appearance(local_bot_id)
         if result.allowed:
             await message.answer(
-                "✅ " + buttons.text(CopyKey.MEMBERSHIP_CONFIRMED)[:3800]
+                buttons.text(CopyKey.MEMBERSHIP_CONFIRMED)[:3800]
             )
         else:
             await PromotionCard.show(

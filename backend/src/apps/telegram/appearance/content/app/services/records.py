@@ -1,4 +1,4 @@
-from papilio.infra.db.transaction import active_transaction, transaction
+from papilio.infra.db.tools.decorators import transactional
 
 from src.apps.telegram.appearance.content.app.interfaces.images import (
     ITelegramImages,
@@ -16,6 +16,9 @@ from src.apps.telegram.connections.bots.app.interfaces.accounts import (
     ITelegramBots,
 )
 
+from ...domain.defaults import effective_content
+from ...domain.dtos.snapshots import TelegramContentSnapshot
+from ..decorators.records import forget
 from ..interfaces.cache import ITelegramContentCache
 
 
@@ -32,28 +35,32 @@ class TelegramContent:
         self.images = images
         self.cache = cache
 
+    @forget.one
+    @transactional
     async def save(
         self, bot_id: int, data: TelegramContentWrite
-    ) -> TelegramContentModel:
+    ) -> TelegramContentSnapshot:
         """Replace bot content independently of profile and button settings.
 
         Args:
             data: Validated named texts and HTTPS or bot-owned image paths.
         Returns:
-            The committed content record.
+            The effective content including inherited defaults.
         """
-        owns_transaction = active_transaction() is None
-        async with transaction():
-            await self.bots.get(bot_id)
-            images = {key: str(url) for key, url in data.images.items()}
-            await self.images.check_paths(bot_id, list(images.values()))
-            saved = await self.records.save(
-                TelegramContentModel(
-                    bot_id=bot_id,
-                    texts=data.texts,
-                    images=images,
-                )
+        await self.bots.get(bot_id)
+        images = {key: str(url) for key, url in data.images.items()}
+        await self.images.check_paths(bot_id, list(images.values()))
+        defaults = await self.records.find_defaults()
+        inherited = defaults.texts if defaults is not None else {}
+        saved = await self.records.save(
+            TelegramContentModel(
+                bot_id=bot_id,
+                texts={
+                    key: value
+                    for key, value in data.texts.items()
+                    if inherited.get(key) != value
+                },
+                images=images,
             )
-        if owns_transaction:
-            await self.cache.forget(bot_id)
-        return saved
+        )
+        return effective_content(defaults, saved)

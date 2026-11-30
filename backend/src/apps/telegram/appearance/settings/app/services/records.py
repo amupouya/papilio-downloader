@@ -1,5 +1,4 @@
 from papilio.infra.db.tools.decorators import transactional
-from papilio.tools.checks import Checks
 
 from src.apps.telegram.appearance.settings.app.interfaces.records import (
     ITelegramSettingRecords,
@@ -14,38 +13,22 @@ from src.apps.telegram.connections.bots.app.interfaces.accounts import (
     ITelegramBots,
 )
 
+from ..decorators.records import forget
+from ..interfaces.cache import ITelegramSettingCache
 
-class TelegramSettings(Checks[TelegramSettingModel]):
-    entity = "TelegramSetting"
 
+class TelegramSettings:
     def __init__(
-        self, records: ITelegramSettingRecords, bots: ITelegramBots
+        self,
+        records: ITelegramSettingRecords,
+        bots: ITelegramBots,
+        cache: ITelegramSettingCache,
     ) -> None:
         self.records = records
         self.bots = bots
+        self.cache = cache
 
-    async def find_current(self, bot_id: int) -> TelegramSettingModel | None:
-        """Read optional design settings for the selected bot.
-
-        Args:
-            bot_id: Registered bot's local identity.
-        Returns:
-            Saved record, or None if the bot uses defaults.
-        """
-        result = await self.records.find_current(bot_id)
-        return result
-
-    async def current(self, bot_id: int) -> TelegramSettingModel:
-        """Require the saved Telegram appearance.
-
-        Returns:
-            The selected bot's display name, description and Mini App URL.
-        Raises:
-            NotFoundException: The appearance has never been saved.
-        """
-        record = await self.find_current(bot_id)
-        return self._check_for_existence("bot_id", bot_id, record)
-
+    @forget.one
     @transactional
     async def save(
         self, bot_id: int, data: TelegramSettingWrite

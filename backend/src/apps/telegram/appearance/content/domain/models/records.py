@@ -17,3 +17,6 @@ class TelegramContentPresetModel(PersistenceEntity):
     id: int = PermutedBigIntField(primary_key=True)
     key: str = TextField(unique=True)
     texts: dict[str, str] = JSONBField()
+    buttons: dict[str, dict[str, str | None]] = JSONBField(
+        default_factory=dict
+    )

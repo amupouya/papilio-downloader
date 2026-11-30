@@ -33,10 +33,10 @@ class TelegramProgressCards:
     _max_frames = 512
     _edit_timeout = 2
     _final = {
-        DeliveryStatus.SENT: ("✅", CopyKey.STATUS_SENT),
-        DeliveryStatus.PARTIAL: ("◐", CopyKey.STATUS_PARTIAL),
-        DeliveryStatus.FAILED: ("⚠", CopyKey.STATUS_FAILED),
-        DeliveryStatus.UNKNOWN: ("◷", CopyKey.STATUS_UNKNOWN),
+        DeliveryStatus.SENT: CopyKey.STATUS_SENT,
+        DeliveryStatus.PARTIAL: CopyKey.STATUS_PARTIAL,
+        DeliveryStatus.FAILED: CopyKey.STATUS_FAILED,
+        DeliveryStatus.UNKNOWN: CopyKey.STATUS_UNKNOWN,
     }
 
     def __init__(self, session: BaseSession) -> None:
@@ -90,7 +90,6 @@ class TelegramProgressCards:
         await self._edit(
             delivery.message,
             DeliveryStatus.WAITING,
-            "◷",
             heading,
             lines,
             eta=eta,
@@ -102,7 +101,6 @@ class TelegramProgressCards:
         await self._edit(
             message,
             DeliveryStatus.SENDING,
-            "↗",
             copy.text(CopyKey.STATUS_SENDING),
             (),
         )
@@ -112,7 +110,7 @@ class TelegramProgressCards:
     ) -> None:
         """Replace the progress card with the confirmed delivery outcome."""
         copy = BotAppearance(texts=message.texts)
-        icon, key = self._final[status]
+        key = self._final[status]
         lines = (
             (
                 copy.text(
@@ -122,13 +120,12 @@ class TelegramProgressCards:
             if count
             else ()
         )
-        await self._edit(message, status, icon, copy.text(key), lines)
+        await self._edit(message, status, copy.text(key), lines)
 
     async def _edit(
         self,
         message: DeliveryMessage,
         status: DeliveryStatus,
-        icon: str,
         heading: str,
         lines: list[str] | tuple[str, ...],
         *,
@@ -138,7 +135,7 @@ class TelegramProgressCards:
             message.access.token.get_secret_value(), session=self.session
         )
         details = "\n".join(escape(line[:400]) for line in lines)
-        text = f"{icon} <b>{escape(heading[:180])}</b>"
+        text = f"<b>{escape(heading[:180])}</b>"
         if details:
             text = f"{text}\n\n{details}"
         keyboard = DeliveryCard.key(

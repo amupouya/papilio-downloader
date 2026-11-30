@@ -2,8 +2,6 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Literal
 
-from aiogram.enums import ButtonStyle
-
 
 class ButtonKey(StrEnum):
     SEARCH = "search"
@@ -34,35 +32,27 @@ type ButtonGroup = Literal["menu", "search", "downloads", "membership"]
 class ButtonSpec:
     key: ButtonKey
     group: ButtonGroup
-    default_emoji: str
-    default_style: ButtonStyle | None = None
 
 
 class ButtonCatalog:
     entries = (
-        ButtonSpec(ButtonKey.SEARCH, "menu", "🔎", ButtonStyle.PRIMARY),
-        ButtonSpec(ButtonKey.HELP, "menu", "❔"),
-        ButtonSpec(ButtonKey.MINI_APP, "menu", "✨"),
-        ButtonSpec(ButtonKey.BACK, "menu", "‹"),
-        ButtonSpec(ButtonKey.SEARCH_YOUTUBE, "search", "▶"),
-        ButtonSpec(ButtonKey.SEARCH_SOUNDCLOUD, "search", "♫"),
-        ButtonSpec(ButtonKey.SEARCH_PINTEREST, "search", "✦"),
-        ButtonSpec(ButtonKey.SEARCH_PICK, "search", "⬇"),
-        ButtonSpec(ButtonKey.SEARCH_AGAIN, "search", "🔎"),
-        ButtonSpec(ButtonKey.DOWNLOAD_STATUS, "downloads", "◉"),
-        ButtonSpec(
-            ButtonKey.DOWNLOAD_FORMAT_DEFAULT,
-            "downloads",
-            "⚡",
-            ButtonStyle.PRIMARY,
-        ),
-        ButtonSpec(ButtonKey.DOWNLOAD_FORMAT_ORIGINAL, "downloads", "↓"),
-        ButtonSpec(ButtonKey.DOWNLOAD_FORMAT_AUDIO, "downloads", "♫"),
-        ButtonSpec(ButtonKey.DOWNLOAD_FORMAT_VIDEO, "downloads", "▶"),
-        ButtonSpec(ButtonKey.DOWNLOAD_FORMAT_MP3, "downloads", "♫"),
-        ButtonSpec(ButtonKey.DOWNLOAD_FORMAT_INSPECT, "downloads", "⚙"),
-        ButtonSpec(ButtonKey.FILE_SAVED, "downloads", "✓"),
-        ButtonSpec(ButtonKey.PROMOTION_JOIN, "membership", "↗"),
-        ButtonSpec(ButtonKey.MEMBERSHIP_RECHECK, "membership", "✓"),
+        ButtonSpec(ButtonKey.SEARCH, "menu"),
+        ButtonSpec(ButtonKey.HELP, "menu"),
+        ButtonSpec(ButtonKey.MINI_APP, "menu"),
+        ButtonSpec(ButtonKey.BACK, "menu"),
+        ButtonSpec(ButtonKey.SEARCH_YOUTUBE, "search"),
+        ButtonSpec(ButtonKey.SEARCH_SOUNDCLOUD, "search"),
+        ButtonSpec(ButtonKey.SEARCH_PINTEREST, "search"),
+        ButtonSpec(ButtonKey.SEARCH_PICK, "search"),
+        ButtonSpec(ButtonKey.SEARCH_AGAIN, "search"),
+        ButtonSpec(ButtonKey.DOWNLOAD_STATUS, "downloads"),
+        ButtonSpec(ButtonKey.DOWNLOAD_FORMAT_DEFAULT, "downloads"),
+        ButtonSpec(ButtonKey.DOWNLOAD_FORMAT_ORIGINAL, "downloads"),
+        ButtonSpec(ButtonKey.DOWNLOAD_FORMAT_AUDIO, "downloads"),
+        ButtonSpec(ButtonKey.DOWNLOAD_FORMAT_VIDEO, "downloads"),
+        ButtonSpec(ButtonKey.DOWNLOAD_FORMAT_MP3, "downloads"),
+        ButtonSpec(ButtonKey.DOWNLOAD_FORMAT_INSPECT, "downloads"),
+        ButtonSpec(ButtonKey.FILE_SAVED, "downloads"),
+        ButtonSpec(ButtonKey.PROMOTION_JOIN, "membership"),
+        ButtonSpec(ButtonKey.MEMBERSHIP_RECHECK, "membership"),
     )
-    by_key = {item.key: item for item in entries}

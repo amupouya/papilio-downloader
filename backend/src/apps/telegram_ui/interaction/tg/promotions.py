@@ -53,13 +53,12 @@ class PromotionCard:
                 ButtonRenderer.inline(
                     appearances,
                     ButtonKey.MEMBERSHIP_RECHECK,
-                    "بررسی دوبارهٔ عضویت",
                     callback_data=MenuAction(action="membership").pack(),
                 )
             ]
         )
         lines = (
-            ["📣 " + appearances.text(CopyKey.MEMBERSHIP_REQUIRED)[:1800]]
+            [appearances.text(CopyKey.MEMBERSHIP_REQUIRED)[:1800]]
             if result.missing
             else []
         )

@@ -6,7 +6,7 @@ from src.apps.telegram.appearance.buttons.domain.results.appearance import (
     ButtonAppearances,
 )
 
-from .copy import CopyKey, CopyText
+from .copy import CopyKey
 
 
 @dataclass(frozen=True, slots=True)
@@ -19,7 +19,7 @@ class BotAppearance:
         self, key: CopyKey, *, variables: Mapping[str, str] | None = None
     ) -> str:
         """Insert only variables supplied by the rendering operation."""
-        value = self.texts.get(key) or CopyText.defaults[key]
+        value = self.texts.get(key, "")
         if variables:
             for name, replacement in variables.items():
                 value = value.replace("{" + name + "}", replacement)

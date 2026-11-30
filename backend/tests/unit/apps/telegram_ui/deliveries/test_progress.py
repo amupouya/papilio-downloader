@@ -9,6 +9,7 @@ from aiogram.exceptions import TelegramBadRequest
 from aiogram.methods import EditMessageText
 from pydantic import SecretStr
 
+from scripts.seed.telegram.data import load_interaction
 from src.apps.core.downloader.process.domain.results.samples import (
     TransferProgress,
 )
@@ -57,7 +58,7 @@ async def test_card_uses_native_eta_and_skips_repeated_frames(
         9001,
         70,
         access,
-        {},
+        load_interaction().texts,
         TelegramButtonAppearance(style=ButtonStyle.SUCCESS),
     )
     delivery = PendingDelivery(message, 0, 1, 100)

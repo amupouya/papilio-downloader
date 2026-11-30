@@ -1,12 +1,21 @@
 from aiogram import Bot
 from aiogram.exceptions import ClientDecodeError, TelegramAPIError
 from aiogram.types import CallbackQuery
+from dishka.integrations.aiogram import FromDishka, inject
 
 from src.apps.telegram_ui.deliveries.infra.aiogram.saved import FileSaved
+from src.apps.telegram_ui.interaction.app.interfaces.views import ITelegramHome
+from src.apps.telegram_ui.interaction.domain.copy import CopyKey
 from src.apps.telegram_ui.interaction.tg.ownership import private_message
 
 
-async def remove_saved_document(callback: CallbackQuery, bot: Bot) -> None:
+@inject
+async def remove_saved_document(
+    callback: CallbackQuery,
+    bot: Bot,
+    local_bot_id: int,
+    home: FromDishka[ITelegramHome],
+) -> None:
     """Delete the outgoing document confirmed by its private recipient."""
     message = private_message(callback, bot)
     if (
@@ -22,8 +31,10 @@ async def remove_saved_document(callback: CallbackQuery, bot: Bot) -> None:
         try:
             await message.delete()
         except (TelegramAPIError, ClientDecodeError):
+            appearance = await home.appearance(local_bot_id)
             await callback.answer(
-                "حذف فایل در تلگرام تأیید نشد.", show_alert=True
+                appearance.text(CopyKey.FILE_DELETE_UNCONFIRMED)[:200],
+                show_alert=True,
             )
         else:
             await callback.answer()

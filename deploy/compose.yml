@@ -59,7 +59,7 @@ services:
       postgres: {condition: service_healthy}
     <<: *app
     restart: "no"
-    command: [/bin/sh, -ec, 'alembic upgrade head && python /opt/downloader/initialize.py']
+    command: [/bin/sh, -ec, 'alembic upgrade head && python -m scripts.seed.run telegram && python /opt/downloader/initialize.py']
   api:
     <<: *app
     depends_on: &runtime_ready

@@ -7,6 +7,7 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
 from src.apps.telegram.appearance.buttons.app.interfaces.records import (
+    ITelegramButtonQuery,
     ITelegramButtons,
 )
 from src.apps.telegram.appearance.buttons.domain.dtos.records import (
@@ -21,6 +22,9 @@ from src.apps.telegram.appearance.buttons.routers.schemas.records import (
     TelegramButtonOutput,
     TelegramButtonSpecOutput,
 )
+from src.apps.telegram.appearance.content.app.interfaces.records import (
+    ITelegramContentQuery,
+)
 from src.apps.telegram.connections.bots.app.interfaces.accounts import (
     ITelegramBots,
 )
@@ -34,17 +38,31 @@ router = APIRouter(
 
 @router.get("", response_model=APIResponse[TelegramButtonSpecOutput, None])
 async def list_buttons(
-    bot_id: IdType, bots: FromDishka[ITelegramBots]
+    bot_id: IdType,
+    bots: FromDishka[ITelegramBots],
+    content: FromDishka[ITelegramContentQuery],
 ) -> APIResponse[TelegramButtonSpecOutput, None]:
     """Describe the configurable actions and their native defaults."""
     await bots.get(bot_id)
-    specs = TelegramButtonSpecOutput.from_objs(ButtonCatalog.entries)
+    current = await content.find_current(bot_id)
+    defaults = current.buttons if current is not None else {}
+    specs = []
+    for item in ButtonCatalog.entries:
+        preset = defaults.get(item.key)
+        specs.append(
+            TelegramButtonSpecOutput(
+                key=item.key,
+                group=item.group,
+                default_emoji=(preset.emoji or "") if preset else "",
+                default_style=preset.style if preset else None,
+            )
+        )
     return APIResponse[TelegramButtonSpecOutput, None].from_data(specs)
 
 
 @router.get("/{key}", response_model=APIResponse[TelegramButtonOutput, None])
 async def get_button(
-    bot_id: IdType, key: ButtonKey, buttons: FromDishka[ITelegramButtons]
+    bot_id: IdType, key: ButtonKey, buttons: FromDishka[ITelegramButtonQuery]
 ) -> APIResponse[TelegramButtonOutput, None]:
     """Read the saved choice for this bot and button."""
     record = await buttons.current(bot_id, key)
@@ -72,7 +90,7 @@ async def put_button(
     response_model=APIResponse[TelegramButtonAppearanceOutput, None],
 )
 async def get_appearance(
-    bot_id: IdType, key: ButtonKey, buttons: FromDishka[ITelegramButtons]
+    bot_id: IdType, key: ButtonKey, buttons: FromDishka[ITelegramButtonQuery]
 ) -> APIResponse[TelegramButtonAppearanceOutput, None]:
     """Preview the icon usable by the current bot."""
     result = await buttons.appearance(bot_id, key)

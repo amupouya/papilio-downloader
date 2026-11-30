@@ -7,7 +7,10 @@ from src.apps.telegram.appearance.content.domain.models.records import (
     TelegramContentModel,
 )
 
-from ...domain.dtos.snapshots import TelegramContentSnapshot
+from ...domain.dtos.snapshots import (
+    TelegramContentDefaults,
+    TelegramContentSnapshot,
+)
 
 
 class ITelegramContentQuery(Protocol):
@@ -21,11 +24,11 @@ class ITelegramContentQuery(Protocol):
 class ITelegramContent(Protocol):
     async def save(
         self, bot_id: int, data: TelegramContentWrite
-    ) -> TelegramContentModel: ...
+    ) -> TelegramContentSnapshot: ...
 
 
 class ITelegramContentRecords(Protocol):
-    async def find_welcome(self) -> dict[str, str] | None: ...
+    async def find_defaults(self) -> TelegramContentDefaults | None: ...
 
     async def find_current(
         self, bot_id: int

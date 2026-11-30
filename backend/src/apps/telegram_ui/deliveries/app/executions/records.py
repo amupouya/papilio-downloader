@@ -15,7 +15,7 @@ from src.apps.core.downloader.handler.domain.dtos.requests import (
 from src.apps.core.downloader.handler.domain.status import DownloadStatus
 from src.apps.core.users.profiles.app.interfaces.queries import IUserProfiles
 from src.apps.telegram.appearance.buttons.app.interfaces.records import (
-    ITelegramButtons,
+    ITelegramButtonQuery,
 )
 from src.apps.telegram.appearance.buttons.domain.enums.keys import ButtonKey
 from src.apps.telegram.appearance.buttons.domain.results.appearance import (
@@ -25,7 +25,7 @@ from src.apps.telegram.appearance.content.app.interfaces.records import (
     ITelegramContentQuery,
 )
 from src.apps.telegram.appearance.settings.app.interfaces.records import (
-    ITelegramSettings,
+    ITelegramSettingsQuery,
 )
 from src.apps.telegram.connections.bots.app.interfaces.accounts import (
     ITelegramBots,
@@ -83,8 +83,8 @@ class TelegramDeliveryExecution:
         profiles: IUserProfiles = Inject(),
         bots: ITelegramBots = Inject(),
         content: ITelegramContentQuery = Inject(),
-        settings: ITelegramSettings = Inject(),
-        buttons: ITelegramButtons = Inject(),
+        settings: ITelegramSettingsQuery = Inject(),
+        buttons: ITelegramButtonQuery = Inject(),
     ) -> DeliveryPreparation | None:
         """Read live work or claim a completed batch in one transaction."""
         prepared = None
@@ -105,6 +105,13 @@ class TelegramDeliveryExecution:
                     status_button = await buttons.find_appearance(
                         row.bot_id, ButtonKey.DOWNLOAD_STATUS
                     )
+                    if presentation is not None:
+                        status_button = TelegramButtonAppearance.effective(
+                            presentation.buttons.get(
+                                ButtonKey.DOWNLOAD_STATUS
+                            ),
+                            status_button,
+                        )
                     ready_count = 0
                     running_job = None
                     for job in outcomes:
@@ -149,6 +156,11 @@ class TelegramDeliveryExecution:
                     if row.message_id is not None
                     else None
                 )
+                if row.message_id is not None and presentation is not None:
+                    status_button = TelegramButtonAppearance.effective(
+                        presentation.buttons.get(ButtonKey.DOWNLOAD_STATUS),
+                        status_button,
+                    )
                 notices = (
                     DeliveryNotices.from_content(
                         presentation.texts, presentation.images
@@ -176,10 +188,16 @@ class TelegramDeliveryExecution:
                         )
                         saved_file = SavedFileAction(
                             (
-                                texts.get("button_file_saved")
-                                or "ذخیره کردم، حذف پیام"
+                                texts.get(
+                                    "button_file_saved", ButtonKey.FILE_SAVED
+                                )
                             )[:96],
-                            style or TelegramButtonAppearance(),
+                            TelegramButtonAppearance.effective(
+                                presentation.buttons.get(ButtonKey.FILE_SAVED)
+                                if presentation is not None
+                                else None,
+                                style,
+                            ),
                         )
                 files = tuple(
                     DeliveryFile(

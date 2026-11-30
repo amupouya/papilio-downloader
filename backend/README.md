@@ -20,13 +20,13 @@ Apply the migrations, create the owner account and start the API.
 
 ```bash
 alembic upgrade head
-python -m scripts.seed.run telegram.welcome
+python -m scripts.seed.run telegram
 papilio-downloader users owner
 uvicorn src.entrypoints.api:app --host 127.0.0.1 --port 8080
 ```
 
-The welcome seed is separate from migrations. It inserts the default Markdown
-table once and never replaces a bot's saved appearance.
+Telegram seeds are separate from migrations. They insert the initial welcome
+table, messages and button styles once without replacing a bot's saved appearance.
 
 Run each of the following in a separate process with the same configuration to process downloads and deliver files.
 

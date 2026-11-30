@@ -4,6 +4,9 @@ from papilio.infra.db.repositories.backends.postgresql import (
 from sqlalchemy import func, select
 from sqlmodel import col
 
+from src.apps.telegram.appearance.content.domain.dtos.snapshots import (
+    TelegramContentDefaults,
+)
 from src.apps.telegram.appearance.content.domain.models.records import (
     TelegramContentModel,
 )
@@ -16,11 +19,31 @@ from src.apps.telegram.appearance.content.infra.pg.tables import (
 class TelegramContentRepository(PGPersistenceRepository[TelegramContentModel]):
     table = TelegramContentTable
 
-    async def find_welcome(self) -> dict[str, str] | None:
+    async def find_defaults(self) -> TelegramContentDefaults | None:
+        """Read both seeded presets in a single selection."""
         table = TelegramContentPresetTable
-        stmt = select(col(table.texts)).where(col(table.key) == "welcome")
+        stmt = select(col(table.texts), col(table.buttons)).where(
+            col(table.key).in_(("welcome", "interaction"))
+        )
         result = await self.uow.execute(stmt)
-        return result.scalar_one_or_none()
+        rows = result.all()
+        defaults = None
+        if rows:
+            defaults = TelegramContentDefaults.model_validate(
+                {
+                    "texts": {
+                        key: value
+                        for texts, _ in rows
+                        for key, value in texts.items()
+                    },
+                    "buttons": {
+                        key: value
+                        for _, buttons in rows
+                        for key, value in buttons.items()
+                    },
+                }
+            )
+        return defaults
 
     async def find_current(self, bot_id: int) -> TelegramContentModel | None:
         """Read the saved content, or None if it is absent."""

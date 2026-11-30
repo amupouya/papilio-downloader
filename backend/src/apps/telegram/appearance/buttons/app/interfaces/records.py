@@ -12,11 +12,13 @@ from src.apps.telegram.appearance.buttons.domain.results.appearance import (
 
 
 class ITelegramButtons(Protocol):
-    async def current(self, bot_id: int, key: str) -> TelegramButtonModel: ...
-
     async def save(
         self, bot_id: int, key: str, data: TelegramButtonWrite
     ) -> TelegramButtonModel: ...
+
+
+class ITelegramButtonQuery(Protocol):
+    async def current(self, bot_id: int, key: str) -> TelegramButtonModel: ...
 
     async def appearances(
         self, bot_id: int

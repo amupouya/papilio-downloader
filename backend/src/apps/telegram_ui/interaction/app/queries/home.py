@@ -1,11 +1,15 @@
 from src.apps.telegram.appearance.buttons.app.interfaces.records import (
-    ITelegramButtons,
+    ITelegramButtonQuery,
+)
+from src.apps.telegram.appearance.buttons.domain.enums.keys import ButtonKey
+from src.apps.telegram.appearance.buttons.domain.results.appearance import (
+    TelegramButtonAppearance,
 )
 from src.apps.telegram.appearance.content.app.interfaces.records import (
     ITelegramContentQuery,
 )
 from src.apps.telegram.appearance.settings.app.interfaces.records import (
-    ITelegramSettings,
+    ITelegramSettingsQuery,
 )
 from src.apps.telegram.connections.bots.app.interfaces.accounts import (
     ITelegramBots,
@@ -17,9 +21,9 @@ from src.apps.telegram_ui.interaction.domain.home import Home
 class TelegramHome:
     def __init__(
         self,
-        settings: ITelegramSettings,
+        settings: ITelegramSettingsQuery,
         content: ITelegramContentQuery,
-        buttons: ITelegramButtons,
+        buttons: ITelegramButtonQuery,
         bots: ITelegramBots,
     ) -> None:
         self.settings = settings
@@ -30,9 +34,15 @@ class TelegramHome:
     async def appearance(self, bot_id: int) -> BotAppearance:
         """Read the bot's presentation preferences without its profile."""
         content = await self.content.find_current(bot_id)
-        buttons = await self.buttons.appearances(bot_id)
+        overrides = await self.buttons.appearances(bot_id)
+        defaults = content.buttons if content else {}
         return BotAppearance(
-            buttons,
+            {
+                key: TelegramButtonAppearance.effective(
+                    defaults.get(key), overrides.get(key)
+                )
+                for key in ButtonKey
+            },
             content.texts if content else {},
             content.images if content else {},
         )

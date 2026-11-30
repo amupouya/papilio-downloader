@@ -61,6 +61,7 @@ async def test_scoped_image_upload_preview_and_attachment(
         )
         paths.append(f"/admin/telegram/bots/{bot_id}/content")
     first, second = paths
+    before_upload = await client.get(first, headers=headers)
     file = BytesIO()
     Image.new("RGB", (24, 16), "navy").save(file, format="PNG")
     image = file.getvalue()
@@ -79,7 +80,11 @@ async def test_scoped_image_upload_preview_and_attachment(
     assert stored.status_code == 201, stored.text
     path = stored.json()["data"]["path"]
     assert path.startswith(f"{first}/images/")
-    assert (await client.get(first, headers=headers)).status_code == 404
+    after_upload = await client.get(first, headers=headers)
+    assert (after_upload.status_code, after_upload.json()) == (
+        before_upload.status_code,
+        before_upload.json(),
+    )
     assert (await client.get(path)).status_code == 401
     preview = await client.get(path, headers=headers)
     assert preview.headers["content-type"] == "image/png"
@@ -95,7 +100,11 @@ async def test_scoped_image_upload_preview_and_attachment(
     payload = {"texts": {"welcome": "Hello"}, "images": {"welcome": path}}
     attached = await client.put(first, headers=headers, json=payload)
     assert attached.status_code == 200, attached.text
-    assert (await client.get(first, headers=headers)).json()["data"] == payload
+    view = (await client.get(first, headers=headers)).json()["data"]
+    assert view == attached.json()["data"]
+    assert view["texts"]["welcome"] == "Hello"
+    assert "welcome_markdown" not in view["texts"]
+    assert view["images"] == payload["images"]
 
     base = first.removesuffix("/content")
     inbox = await client.put(

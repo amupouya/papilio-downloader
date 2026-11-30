@@ -127,7 +127,8 @@ def test_provider_buttons_keep_routing_and_independent_appearance() -> None:
                     style=ButtonStyle.SUCCESS, icon_custom_emoji_id="247"
                 ),
                 "back": TelegramButtonAppearance(emoji="↩"),
-            }
+            },
+            texts={"button_back": "Main menu"},
         )
     ).inline_keyboard
     youtube, soundcloud, pinterest, back = (row[0] for row in keyboard)
@@ -147,12 +148,16 @@ def test_provider_buttons_keep_routing_and_independent_appearance() -> None:
 
 def test_named_copy_applies_without_breaking_provider_reply_routing() -> None:
     appearance = BotAppearance(
+        buttons={
+            "search_youtube": TelegramButtonAppearance(emoji="▶"),
+            "search_pick": TelegramButtonAppearance(emoji="⬇"),
+        },
         texts={
             "button_search_youtube": "Video search",
             "button_search_pick": "Take {number}",
             "search_prompt": "Enter another phrase",
             "search_results": "Match <{source}>",
-        }
+        },
     )
     youtube = SearchCard.pick(appearance).inline_keyboard[0][0]
     assert youtube.text == "▶ Video search"

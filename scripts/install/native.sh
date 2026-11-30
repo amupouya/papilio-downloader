@@ -30,6 +30,7 @@ case ${1:-help} in
     ;;
   migrate)
     alembic -c "$root/.venv/share/papilio-downloader/alembic.ini" upgrade head
+    python -m scripts.seed.run telegram
     exec python native/share/initialize.py
     ;;
   owner) exec papilio-downloader users owner ;;

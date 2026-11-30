@@ -89,7 +89,6 @@ class FormatCard:
                     ButtonRenderer.inline(
                         appearance,
                         ButtonKey.DOWNLOAD_FORMAT_DEFAULT,
-                        "پیش‌فرض من",
                         callback_data=DownloadFormatPick(
                             request_id=request_id
                         ).pack(),
@@ -124,7 +123,6 @@ class FormatCard:
                     ButtonRenderer.inline(
                         appearance,
                         ButtonKey.DOWNLOAD_FORMAT_INSPECT,
-                        "بررسی کیفیت و صدا",
                         callback_data=DownloadFormatInspect(
                             request_id=request_id
                         ).pack(),
@@ -136,13 +134,13 @@ class FormatCard:
     @staticmethod
     def _label(output: OutputFormat) -> tuple[ButtonKey, str, str | None]:
         if output is OutputFormat.ORIGINAL:
-            result = (ButtonKey.DOWNLOAD_FORMAT_ORIGINAL, "فایل اصلی", None)
+            result = (ButtonKey.DOWNLOAD_FORMAT_ORIGINAL, "", None)
         elif output is OutputFormat.AUDIO:
-            result = (ButtonKey.DOWNLOAD_FORMAT_AUDIO, "صدای اصلی", None)
+            result = (ButtonKey.DOWNLOAD_FORMAT_AUDIO, "", None)
         elif (height := output.height) is not None:
             result = (
                 ButtonKey.DOWNLOAD_FORMAT_VIDEO,
-                f"تا {height}p",
+                f"{height}p",
                 f"{height}p",
             )
         else:

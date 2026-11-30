@@ -1,4 +1,5 @@
 from dishka import Provider, Scope, provide
+from papilio.infra.redis.client import RedisClient
 
 from src.apps.telegram.appearance.content.app.commands.uploads import (
     TelegramImageUpload,
@@ -29,13 +30,14 @@ from src.apps.telegram.appearance.content.infra.images.validation import (
 from src.apps.telegram.appearance.content.infra.pg.repositories.images import (
     TelegramImageRepository,
 )
+from src.shared.cache.redis import RedisRecordCache
 
 from .app.interfaces.cache import ITelegramContentCache
 from .app.queries.records import TelegramContentQuery
+from .domain.dtos.snapshots import TelegramContentSnapshot
 from .infra.pg.repositories.records import (
     TelegramContentRepository,
 )
-from .infra.redis.repositories.records import TelegramContentCache
 
 
 class TelegramContentProvider(Provider):
@@ -46,9 +48,13 @@ class TelegramContentProvider(Provider):
     )
     content = provide(TelegramContent, provides=ITelegramContent)
     query = provide(TelegramContentQuery, provides=ITelegramContentQuery)
-    cache = provide(
-        TelegramContentCache, provides=ITelegramContentCache, scope=Scope.APP
-    )
+
+    @provide(scope=Scope.APP)
+    def cache(self, redis: RedisClient | None) -> ITelegramContentCache:
+        return RedisRecordCache(
+            redis, "downloader:telegram:content:v2:", TelegramContentSnapshot
+        )
+
     image_records = provide(
         TelegramImageRepository, provides=ITelegramImageRecords
     )

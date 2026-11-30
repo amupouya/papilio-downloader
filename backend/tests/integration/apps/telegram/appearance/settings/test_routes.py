@@ -5,11 +5,25 @@ import pytest
 from fastapi import FastAPI
 from httpx import AsyncClient
 from papilio.core.config import RedisConfig
+from papilio.infra.db.transaction import transaction
 
 from scripts.seed.registry import registered_seeds
 from scripts.seed.run import run_seeds
+from src.apps.telegram.appearance.buttons.app.interfaces.cache import (
+    ITelegramButtonCache,
+)
 from src.apps.telegram.appearance.content.app.interfaces.cache import (
     ITelegramContentCache,
+)
+from src.apps.telegram.appearance.settings.app.interfaces.cache import (
+    ITelegramSettingCache,
+)
+from src.apps.telegram.appearance.settings.app.interfaces.records import (
+    ITelegramSettings,
+    ITelegramSettingsQuery,
+)
+from src.apps.telegram.appearance.settings.domain.dtos.records import (
+    TelegramSettingWrite,
 )
 from src.apps.telegram_ui.interaction.app.interfaces.views import ITelegramHome
 from src.apps.telegram_ui.interaction.tg.presentation import Menu
@@ -60,12 +74,28 @@ async def test_admin_replaces_saved_bot_appearance(
     assert (await client.get(content_path, headers=headers)).status_code == 404
     assert pg.db is not None
     assert await run_seeds(pg.db, registered_seeds()) == {
-        "telegram.welcome": 1
+        "telegram.welcome": 1,
+        "telegram.interaction": 1,
     }
     seeded = await client.get(content_path, headers=headers)
     assert seeded.status_code == 200
     assert "| قابلیت |" in seeded.json()["data"]["texts"]["welcome_markdown"]
+    defaults = seeded.json()["data"]["texts"]
+    assert defaults["help_markdown"]
+    assert defaults["search_prompt"]
+    assert defaults["status_downloading"].endswith("{position}")
+    assert defaults["button_search_pinterest"] == "Pinterest"
+    catalogue = await client.get(
+        f"/admin/telegram/bots/{bot_id}/buttons", headers=headers
+    )
+    search = {entry["key"]: entry for entry in catalogue.json()["data"]}[
+        "search"
+    ]
+    assert search["default_style"] == "primary"
+    assert search["default_emoji"] == "🔎"
     cache = await app.state.dishka_container.get(ITelegramContentCache)
+    profiles = await app.state.dishka_container.get(ITelegramSettingCache)
+    button_cache = await app.state.dishka_container.get(ITelegramButtonCache)
     if pg.redis is not None:
         assert await cache.find(bot_id) is not None
 
@@ -83,6 +113,25 @@ async def test_admin_replaces_saved_bot_appearance(
 
     persisted = await client.get(path, headers=headers)
     assert persisted.json()["data"] == settings
+    if pg.redis is not None:
+        cached_setting = await profiles.find(bot_id)
+        assert (
+            cached_setting is not None
+            and cached_setting.name == payload["name"]
+        )
+        async with app.state.dishka_container() as scope:
+            writer = await scope.get(ITelegramSettings)
+            reader = await scope.get(ITelegramSettingsQuery)
+            with pytest.raises(RuntimeError, match="abort the update"):
+                async with transaction():
+                    await writer.save(
+                        bot_id, TelegramSettingWrite(name="Not committed")
+                    )
+                    observed = await reader.current(bot_id)
+                    assert observed.name == "Not committed"
+                    assert await profiles.find(bot_id) == cached_setting
+                    raise RuntimeError("abort the update")
+        assert await profiles.find(bot_id) == cached_setting
     insecure = {**payload, "mini_app_url": "http://mini.example.test/app"}
     rejected = await client.put(path, json=insecure, headers=headers)
     assert rejected.status_code == 422
@@ -106,17 +155,52 @@ async def test_admin_replaces_saved_bot_appearance(
     assert updated["description"] is None
     assert updated["delete_after_save"] is False
     assert updated["ph_delete_after_seconds"] is None
+    assert await profiles.find(bot_id) is None
+
+    async with app.state.dishka_container() as scope:
+        home = await scope.get(ITelegramHome)
+        view = await home.read(bot_id)
+    assert view.appearance.buttons["search_youtube"].emoji == "▶"
+    if pg.redis is not None:
+        cached_buttons = await button_cache.find(bot_id)
+        assert cached_buttons is not None and not cached_buttons.items
+    style = await client.put(
+        f"/admin/telegram/bots/{bot_id}/buttons/search_youtube",
+        headers=headers,
+        json={"style": "success", "emoji": "🎬"},
+    )
+    assert style.status_code == 200
+    assert await button_cache.find(bot_id) is None
+    async with app.state.dishka_container() as scope:
+        home = await scope.get(ITelegramHome)
+        view = await home.read(bot_id)
+    assert view.appearance.buttons["search_youtube"].emoji == "🎬"
+    if pg.redis is not None:
+        cached_buttons = await button_cache.find(bot_id)
+        assert cached_buttons is not None
+        assert cached_buttons.items[0].key == "search_youtube"
 
     content = {
-        "texts": {"welcome": "**سلام**", "help_markdown": "**راهنما**"},
+        "texts": {
+            "welcome": "**سلام**",
+            "help_markdown": "**راهنما**",
+            "button_download_format_mp3": "صدای {quality}",
+        },
         "images": {"welcome": "https://assets.example.test/welcome.png"},
     }
     saved = await client.put(content_path, json=content, headers=headers)
     assert saved.status_code == 200
-    assert saved.json()["data"] == content
+    effective = saved.json()["data"]
+    assert effective["images"] == content["images"]
+    assert effective["texts"]["welcome"] == "**سلام**"
+    assert "welcome_markdown" not in effective["texts"]
+    assert effective["texts"]["help_markdown"] == "**راهنما**"
+    assert effective["texts"]["search_prompt"] == defaults["search_prompt"]
+    assert effective["texts"]["button_download_format_mp3"] == "صدای {quality}"
     assert await cache.find(bot_id) is None
     assert await run_seeds(pg.db, registered_seeds()) == {
-        "telegram.welcome": 0
+        "telegram.welcome": 0,
+        "telegram.interaction": 0,
     }
     repeated = await client.post(
         "/admin/telegram/bots",
@@ -130,7 +214,7 @@ async def test_admin_replaces_saved_bot_appearance(
     )
     assert (await client.get(content_path, headers=headers)).json()[
         "data"
-    ] == content
+    ] == effective
     async with app.state.dishka_container() as scope:
         home = await scope.get(ITelegramHome)
         view = await home.read(bot_id)

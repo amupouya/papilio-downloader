@@ -9,10 +9,7 @@ from aiogram.types import (
     WebAppInfo,
 )
 
-from src.apps.telegram.appearance.buttons.domain.enums.keys import (
-    ButtonCatalog,
-    ButtonKey,
-)
+from src.apps.telegram.appearance.buttons.domain.enums.keys import ButtonKey
 from src.apps.telegram_ui.deliveries.domain.results.records import (
     DeliveryAccepted,
     DeliveryCheck,
@@ -74,7 +71,6 @@ class Menu:
                 ButtonRenderer.inline(
                     home.appearance,
                     ButtonKey.MINI_APP,
-                    "مینی‌اپ",
                     web_app=WebAppInfo(url=home.mini_app_url),
                 )
             )
@@ -82,7 +78,6 @@ class Menu:
             ButtonRenderer.inline(
                 home.appearance,
                 ButtonKey.HELP,
-                "راهنما",
                 callback_data=MenuAction(action="help").pack(),
             )
         )
@@ -91,20 +86,14 @@ class Menu:
 
     @staticmethod
     def help(home: Home) -> str:
-        help_text = home.help_text or Menu.default_help
+        help_text = home.help_text or ""
         body = (
             TelegramMarkdown.render(help_text, 4000)
             if home.help_markdown
             else escape(help_text[:4000])
         )
         title = escape(home.appearance.text(CopyKey.HELP_HEADING)[:80])
-        return f"📘 <b>{title}</b>\n\n{body}"
-
-    default_help = (
-        "۱٫ لینک رسانه را بفرست. می‌توانی چند لینک را در یک پیام بفرستی.\n"
-        "۲٫ برای پیدا کردن رسانه، جست‌وجو و سپس منبع را انتخاب کن.\n"
-        "۳٫ بعد از آماده‌شدن، فایل در همین چت ارسال می‌شود."
-    )
+        return f"<b>{title}</b>\n\n{body}"
 
     @staticmethod
     def back(buttons: BotAppearance) -> InlineKeyboardMarkup:
@@ -114,7 +103,6 @@ class Menu:
                     ButtonRenderer.inline(
                         buttons,
                         ButtonKey.BACK,
-                        "منوی اصلی",
                         callback_data=MenuAction(action="home").pack(),
                     )
                 ]
@@ -166,10 +154,9 @@ class SearchCard:
     def prompt(
         cls, source: SearchSource, appearance: BotAppearance | None = None
     ) -> str:
-        emoji = ButtonCatalog.by_key[cls.keys[source]].default_emoji
         copy = appearance or BotAppearance()
         return (
-            f"🔎 {emoji} {cls.labels[source]}\n"
+            f"🔎 {cls.labels[source]}\n"
             + copy.text(CopyKey.SEARCH_PROMPT)[:3700]
         )
 
@@ -193,7 +180,7 @@ class SearchCard:
         heading = copy.text(
             CopyKey.SEARCH_RESULTS, variables={"source": source}
         )
-        lines = [f"🔎 <b>{escape(heading[:160])}</b>", ""]
+        lines = [f"<b>{escape(heading[:160])}</b>", ""]
         for index, hit in enumerate(hits, 1):
             title = escape(hit.title[:125])
             href = escape(hit.url, quote=True)
@@ -223,7 +210,6 @@ class SearchCard:
                 ButtonRenderer.inline(
                     buttons,
                     ButtonKey.SEARCH_AGAIN,
-                    "جست‌وجوی تازه",
                     callback_data=MenuAction(action="search").pack(),
                 )
             ]
@@ -285,7 +271,6 @@ class DeliveryCard:
                     ButtonRenderer.inline(
                         buttons,
                         ButtonKey.DOWNLOAD_STATUS,
-                        "وضعیت درخواست",
                         callback_data=DeliveryPick(id=id).pack(),
                     )
                 ]
