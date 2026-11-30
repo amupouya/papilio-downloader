@@ -4,7 +4,7 @@ from uuid import uuid4
 
 from papilio.security.passwords import PasswordHasher
 
-from src.apps.core.access.auth.app.helpers.identity import admin_token_identity
+from src.apps.core.access.auth.app.helper.mappers import TokenIdentityMapper
 from src.apps.core.access.auth.app.interfaces.services import ISessionService
 from src.apps.core.access.auth.app.validators.password import (
     require_active_role,
@@ -73,7 +73,7 @@ class PasswordLoginService:
         role = await self.roles.find_access(user.role_id)
         role = require_active_role(role, super_admin=user.is_super_admin)
         session_id = uuid4()
-        identity = admin_token_identity(user.id, role, session_id)
+        identity = TokenIdentityMapper.admin(user.id, role, session_id)
         result = await self.tokens.issue(identity)
         await self.sessions.create(
             user.id,

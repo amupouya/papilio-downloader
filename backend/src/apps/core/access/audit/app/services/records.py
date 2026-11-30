@@ -10,20 +10,6 @@ from src.apps.core.access.audit.domain.models.db import AuditModel
 from src.apps.core.access.audit.domain.models.events import AuditEvent
 
 
-def _record(actor_id: int, event: AuditEvent, at: datetime) -> AuditModel:
-    """Map trusted operation facts to the stored audit record."""
-    return AuditModel(
-        actor_id=actor_id,
-        action=event.action.value,
-        target_id=str(event.target_id),
-        created_at=at,
-        role_id=event.role_id,
-        scope_id=event.scope_id,
-        permissions=event.permissions,
-        count=event.count,
-    )
-
-
 class AuditService:
     def __init__(self, repo: IAuditRepository) -> None:
         """Bind the request's audit repository.
@@ -49,7 +35,9 @@ class AuditService:
         Raises:
             RuntimeError: There is no active originating transaction.
         """
-        await self.repo.create(_record(actor_id, event, datetime.now(UTC)))
+        await self.repo.create(
+            self._record(actor_id, event, datetime.now(UTC))
+        )
 
     async def record_many(
         self, actor_id: int, events: Sequence[AuditEvent]
@@ -69,5 +57,19 @@ class AuditService:
         if events:
             at = datetime.now(UTC)
             await self.repo.bulk_create(
-                [_record(actor_id, event, at) for event in events]
+                [self._record(actor_id, event, at) for event in events]
             )
+
+    @staticmethod
+    def _record(actor_id: int, event: AuditEvent, at: datetime) -> AuditModel:
+        """Map trusted operation facts to the stored audit record."""
+        return AuditModel(
+            actor_id=actor_id,
+            action=event.action.value,
+            target_id=str(event.target_id),
+            created_at=at,
+            role_id=event.role_id,
+            scope_id=event.scope_id,
+            permissions=event.permissions,
+            count=event.count,
+        )

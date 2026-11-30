@@ -2,7 +2,7 @@
 
 from papilio.infra.db.tools.decorators import transactional
 
-from src.apps.core.access.auth.app.helpers.identity import admin_token_identity
+from src.apps.core.access.auth.app.helper.mappers import TokenIdentityMapper
 from src.apps.core.access.auth.app.interfaces.services import ISessionService
 from src.apps.core.access.auth.app.validators.identity import (
     parse_admin_subject,
@@ -78,7 +78,7 @@ class TokenRefreshService:
         )
         await self.uses.consume(verified)
         result = await self.tokens.issue(
-            admin_token_identity(user.id, role, session_id)
+            TokenIdentityMapper.admin(user.id, role, session_id)
         )
         await self.sessions.rotate(
             user.id, session_id, expires_at=result.refresh_expires_at
