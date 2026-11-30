@@ -2,16 +2,18 @@ from datetime import timedelta
 
 from papilio.errors.exceptions import ValidationException
 
+from src.apps.core.downloader.stats.app.interfaces.repositories import (
+    IDownloadStatRepository,
+)
 from src.apps.core.downloader.stats.domain.models.sources import (
     DownloadSourceStats,
 )
 
 from ...domain.dtos.sources import DownloadSourceRange
-from ...infra.pg.repositories.records import DownloadStatRepository
 
 
 class DownloadSourceStatsReaderService:
-    def __init__(self, records: DownloadStatRepository) -> None:
+    def __init__(self, records: IDownloadStatRepository) -> None:
         self.records = records
 
     async def sources(
