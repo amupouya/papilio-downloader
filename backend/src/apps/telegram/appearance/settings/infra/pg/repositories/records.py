@@ -46,6 +46,7 @@ class TelegramSettingRepository(PGPersistenceRepository[TelegramSettingModel]):
                 columns.description,
                 columns.mini_app_url,
                 columns.delete_after_save,
+                columns.ph_delete_after_seconds,
             ],
             changes={columns.updated_at: func.current_timestamp()},
         )

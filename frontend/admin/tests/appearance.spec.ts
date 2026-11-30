@@ -472,7 +472,10 @@ test('updates the mini app settings and tracks an emoji pack without claiming im
   await page.route(`**${base}/settings`, route => {
     if (route.request().method() === 'PUT') {
       config = route.request().postDataJSON()
-      expect(config).toEqual({ name: 'Papilio Media', description: null, mini_app_url: 'https://mini.example.test/', delete_after_save: true })
+      expect(config).toEqual({
+        name: 'Papilio Media', description: null, mini_app_url: 'https://mini.example.test/',
+        delete_after_save: true, ph_delete_after_seconds: 30,
+      })
     }
     return route.fulfill({ json: { success: true, data: config } })
   })
@@ -490,6 +493,10 @@ test('updates the mini app settings and tracks an emoji pack without claiming im
   await dialog.getByRole('tab', { name: 'Profile and mini app' }).click()
   await dialog.getByLabel('Mini app HTTPS URL').fill('https://mini.example.test/')
   await dialog.getByRole('checkbox', { name: 'Delete file messages after the recipient confirms saving' }).check()
+  const expiry = dialog.getByLabel('Auto-delete PH file messages (seconds)')
+  await expiry.fill('0')
+  await expect(dialog.getByRole('button', { name: 'Save settings' })).toBeDisabled()
+  await expiry.fill('30')
   await dialog.getByRole('button', { name: 'Save settings' }).click()
   await expect(dialog.getByText('Settings saved.', { exact: true })).toBeVisible()
   await dialog.getByRole('tab', { name: 'Emoji packs' }).click()

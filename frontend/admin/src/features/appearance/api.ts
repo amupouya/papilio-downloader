@@ -89,7 +89,13 @@ function readSettings(data: unknown) {
     || (data.description !== null && typeof data.description !== 'string')
     || (data.mini_app_url !== null && typeof data.mini_app_url !== 'string')
     || (data.delete_after_save !== undefined && typeof data.delete_after_save !== 'boolean')) throw new AdminHttpError(502)
-  return { name: data.name, description: data.description, mini_app_url: data.mini_app_url, delete_after_save: data.delete_after_save ?? false }
+  const seconds = data.ph_delete_after_seconds ?? null
+  if (seconds !== null && (typeof seconds !== 'number' || !Number.isInteger(seconds)
+    || seconds < 1 || seconds > 86_400)) throw new AdminHttpError(502)
+  return {
+    name: data.name, description: data.description, mini_app_url: data.mini_app_url,
+    delete_after_save: data.delete_after_save ?? false, ph_delete_after_seconds: seconds,
+  }
 }
 
 function readPackChange(data: unknown): EmojiPackChange {

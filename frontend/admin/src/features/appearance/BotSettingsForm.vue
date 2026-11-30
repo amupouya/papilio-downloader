@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { AdminHttpError } from '../../shared/http/admin'
+import { asciiDigits } from '../../shared/locale/digits'
 import type { Locale } from '../../shared/preferences'
 import UiButton from '../../shared/ui/UiButton.vue'
 import UiTextField from '../../shared/ui/UiTextField.vue'
@@ -11,11 +12,17 @@ const emit = defineEmits<{ busy: [active: boolean]; dirty: [active: boolean] }>(
 const copy = computed(() => props.locale === 'fa' ? {
   name: 'نام نمایشی', description: 'توضیحات', mini: 'نشانی HTTPS مینی‌اپ', save: 'ذخیرهٔ تنظیمات',
   deleteAfterSave: 'حذف پیام فایل بعد از تأیید ذخیره',
+  phExpiry: 'حذف خودکار پیام فایل‌های PH (ثانیه)',
+  phExpiryHint: 'خالی بگذار تا خاموش باشد. فقط روی فایل‌های PH که بعد از این ارسال شوند اثر می‌گذارد.',
+  phExpiryInvalid: 'یک عدد صحیح از ۱ تا ۸۶۴۰۰ وارد کن.',
   loading: 'در حال دریافت…', invalid: 'نام را بررسی کن و برای مینی‌اپ نشانی HTTPS وارد کن.',
   unavailable: 'تنظیمات تأیید نشد. بازخوانی کن.', forbidden: 'دسترسی تنظیمات بات را نداری.', saved: 'تنظیمات ذخیره شد.',
 } : {
   name: 'Display name', description: 'Description', mini: 'Mini app HTTPS URL', save: 'Save settings',
   deleteAfterSave: 'Delete file messages after the recipient confirms saving',
+  phExpiry: 'Auto-delete PH file messages (seconds)',
+  phExpiryHint: 'Leave blank to turn it off. Only future PH files are affected.',
+  phExpiryInvalid: 'Enter a whole number from 1 to 86400.',
   loading: 'Loading…', invalid: 'Check the display name and use an HTTPS URL for the mini app.',
   unavailable: 'Settings could not be confirmed. Reload and check them.', forbidden: 'You do not have access to bot settings.', saved: 'Settings saved.',
 })
@@ -24,18 +31,25 @@ const name = ref('')
 const description = ref('')
 const url = ref('')
 const deleteAfterSave = ref(false)
+const phExpiry = ref('')
+const delay = computed(() => asciiDigits(phExpiry.value).trim())
+const phSeconds = computed(() => /^\d+$/.test(delay.value) ? Number(delay.value) : null)
+const invalidDelay = computed(() => delay.value !== ''
+  && (phSeconds.value === null || phSeconds.value < 1 || phSeconds.value > 86_400))
 const issue = ref<'forbidden' | 'invalid' | 'unavailable'>()
 const busy = ref(false)
 const confirmed = ref(false)
 const draft = computed<BotSettings>(() => ({
   name: name.value.trim(), description: description.value.trim() || null,
   mini_app_url: url.value.trim() || null, delete_after_save: deleteAfterSave.value,
+  ph_delete_after_seconds: phSeconds.value,
 }))
 const dirty = computed(() => {
   const current = saved.value
   const next = draft.value
   return !!current && (next.name !== current.name || next.description !== current.description
-    || next.mini_app_url !== current.mini_app_url || next.delete_after_save !== current.delete_after_save)
+    || next.mini_app_url !== current.mini_app_url || next.delete_after_save !== current.delete_after_save
+    || next.ph_delete_after_seconds !== current.ph_delete_after_seconds || invalidDelay.value)
 })
 watch(dirty, value => emit('dirty', value))
 watch(busy, value => emit('busy', value))
@@ -45,6 +59,7 @@ function apply(record: BotSettings) {
   description.value = record.description ?? ''
   url.value = record.mini_app_url ?? ''
   deleteAfterSave.value = record.delete_after_save
+  phExpiry.value = record.ph_delete_after_seconds === null ? '' : String(record.ph_delete_after_seconds)
 }
 function handle(error: unknown) {
   const status = error instanceof AdminHttpError ? error.status : undefined
@@ -54,11 +69,13 @@ async function load() {
   busy.value = true
   try { apply(await props.gateway.settings(props.botId) ?? {
     name: props.botName, description: null, mini_app_url: null, delete_after_save: false,
+    ph_delete_after_seconds: null,
   }) }
   catch (error) { handle(error) }
   finally { busy.value = false }
 }
 async function submit() {
+  if (invalidDelay.value) return
   busy.value = true
   issue.value = undefined
   confirmed.value = false
@@ -84,7 +101,10 @@ onMounted(load)
         <input v-model="deleteAfterSave" type="checkbox" :disabled="busy" />
         {{ copy.deleteAfterSave }}
       </label>
-      <UiButton type="submit" :busy="busy" :disabled="!dirty">{{ copy.save }}</UiButton>
+      <UiTextField id="bot-ph-expiry" v-model="phExpiry" :label="copy.phExpiry" type="text" inputmode="numeric"
+        autocomplete="off" :digit-locale="locale" :hint="copy.phExpiryHint" :required="false" :disabled="busy"
+        :error="invalidDelay ? copy.phExpiryInvalid : undefined" />
+      <UiButton type="submit" :busy="busy" :disabled="!dirty || invalidDelay">{{ copy.save }}</UiButton>
     </form>
   </div>
 </template>

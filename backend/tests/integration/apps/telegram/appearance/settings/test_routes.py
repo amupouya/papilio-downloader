@@ -40,6 +40,7 @@ async def test_admin_replaces_saved_bot_appearance(
         "description": "Download public media",
         "mini_app_url": "https://mini.example.test/app",
         "delete_after_save": True,
+        "ph_delete_after_seconds": 30,
     }
     created = await client.put(path, json=payload, headers=headers)
     assert created.status_code == 200, created.text
@@ -51,6 +52,13 @@ async def test_admin_replaces_saved_bot_appearance(
     insecure = {**payload, "mini_app_url": "http://mini.example.test/app"}
     rejected = await client.put(path, json=insecure, headers=headers)
     assert rejected.status_code == 422
+    for invalid in (0, 86_401, 1.5, True):
+        rejected = await client.put(
+            path,
+            json={**payload, "ph_delete_after_seconds": invalid},
+            headers=headers,
+        )
+        assert rejected.status_code == 422
 
     replaced = await client.put(
         path, json={"name": "New name"}, headers=headers
@@ -63,6 +71,7 @@ async def test_admin_replaces_saved_bot_appearance(
     assert updated["mini_app_url"] is None
     assert updated["description"] is None
     assert updated["delete_after_save"] is False
+    assert updated["ph_delete_after_seconds"] is None
 
     content = {
         "texts": {"welcome": "**سلام**", "help_markdown": "**راهنما**"},
