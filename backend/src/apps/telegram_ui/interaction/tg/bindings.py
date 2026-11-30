@@ -10,6 +10,20 @@ class MenuAction(CallbackData, prefix="pad"):
     action: Literal["home", "search", "sources", "help", "membership"]
 
 
+type SettingsField = Literal[
+    "language", "mode", "video_format", "audio_format"
+]
+
+
+class SettingsPage(CallbackData, prefix="padsp"):
+    field: SettingsField | Literal["overview"]
+
+
+class SettingsPick(CallbackData, prefix="padsc"):
+    field: SettingsField
+    value: str
+
+
 class ProviderPick(CallbackData, prefix="padp"):
     source: SearchSource
 

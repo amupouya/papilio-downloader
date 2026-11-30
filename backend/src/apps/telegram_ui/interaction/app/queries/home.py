@@ -1,3 +1,7 @@
+from src.apps.core.users.profiles.app.interfaces.queries import IUserProfiles
+from src.apps.core.users.settings.app.interfaces.records import (
+    IUserSettingsQuery,
+)
 from src.apps.telegram.appearance.buttons.app.interfaces.records import (
     ITelegramButtonQuery,
 )
@@ -8,10 +12,7 @@ from src.apps.telegram.appearance.buttons.domain.results.appearance import (
 from src.apps.telegram.appearance.content.app.interfaces.records import (
     ITelegramContentQuery,
 )
-from src.apps.telegram.appearance.content.domain.locales import (
-    TelegramLocale,
-    localized_copy,
-)
+from src.apps.telegram.appearance.content.domain.locales import localized_copy
 from src.apps.telegram.appearance.settings.app.interfaces.records import (
     ITelegramSettingsQuery,
 )
@@ -20,6 +21,7 @@ from src.apps.telegram.connections.bots.app.interfaces.accounts import (
 )
 from src.apps.telegram_ui.interaction.domain.appearance import BotAppearance
 from src.apps.telegram_ui.interaction.domain.home import Home
+from src.shared.enums.locales import TelegramLocale
 
 
 class TelegramHome:
@@ -29,20 +31,33 @@ class TelegramHome:
         content: ITelegramContentQuery,
         buttons: ITelegramButtonQuery,
         bots: ITelegramBots,
+        profiles: IUserProfiles,
+        user_settings: IUserSettingsQuery,
     ) -> None:
         self.settings = settings
         self.content = content
         self.buttons = buttons
         self.bots = bots
+        self.profiles = profiles
+        self.user_settings = user_settings
 
     async def appearance(
-        self, bot_id: int, language_code: str | None = None
+        self,
+        bot_id: int,
+        language_code: str | None = None,
+        *,
+        telegram_user_id: int | None = None,
     ) -> BotAppearance:
         """Read the bot's presentation preferences without its profile."""
         content = await self.content.find_current(bot_id)
         overrides = await self.buttons.appearances(bot_id)
         defaults = content.buttons if content else {}
         locale = TelegramLocale.choose(language_code)
+        if telegram_user_id is not None:
+            profile = await self.profiles.find_by_telegram_id(telegram_user_id)
+            if profile is not None:
+                selected = await self.user_settings.read(profile.id)
+                locale = selected.language or locale
         texts = localized_copy(content.texts if content else {}, locale)
         return BotAppearance(
             {
@@ -57,19 +72,26 @@ class TelegramHome:
         )
 
     async def read(
-        self, bot_id: int, language_code: str | None = None
+        self,
+        bot_id: int,
+        language_code: str | None = None,
+        *,
+        telegram_user_id: int | None = None,
     ) -> Home:
         """Materialize the selected bot's visual settings before network I/O.
 
         Args:
             bot_id: Authenticated and registered bot.
             language_code: Telegram client language tag, if provided.
+            telegram_user_id: Viewer whose saved language has priority.
         Returns:
             Bot-specific content with defaults for absent settings.
         """
         settings = await self.settings.find_current(bot_id)
         account = await self.bots.get(bot_id)
-        appearance = await self.appearance(bot_id, language_code)
+        appearance = await self.appearance(
+            bot_id, language_code, telegram_user_id=telegram_user_id
+        )
         texts = appearance.texts
         welcome = texts.get("welcome_markdown")
         help_text = texts.get("help_markdown")

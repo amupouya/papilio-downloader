@@ -11,8 +11,8 @@ from papilio.infra.db.schema.fields import (
 )
 from papilio.infra.db.schema.postgresql import PermutedBigIntField
 
-from src.apps.telegram.appearance.content.domain.locales import TelegramLocale
 from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
+from src.shared.enums.locales import TelegramLocale
 
 
 class TelegramDeliveryModel(PersistenceEntity):

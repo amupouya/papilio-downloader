@@ -28,12 +28,11 @@ from src.apps.core.downloader.links.app.interfaces.redirects import (
     ILinkRedirect,
 )
 from src.apps.core.downloader.links.domain.errors import LinkError
-from src.apps.core.media.formats.app.interfaces.preferences import (
-    IFormatPreferences,
-)
 from src.apps.core.media.formats.domain.options import OutputFormat
 from src.apps.core.users.profiles.app.interfaces.commands import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
+from src.apps.core.users.settings.app.interfaces.records import IUserSettings
+from src.apps.core.users.settings.domain.dtos.records import UserSettingsPatch
 from src.bootstrap.api import create_api_app
 from src.settings.config import DownloaderSettings, NatsConfig
 
@@ -86,8 +85,10 @@ async def test_admits_independent_links_and_exposes_only_owned_statuses(
             stranger = await profiles.register(
                 BotUserStart(telegram_user_id=67532111, first_name="Stranger")
             )
-            preferences = await scope.get(IFormatPreferences)
-            await preferences.save(owner.id, OutputFormat.AUDIO)
+            preferences = await scope.get(IUserSettings)
+            await preferences.save(
+                owner.id, UserSettingsPatch.from_output(OutputFormat.AUDIO)
+            )
         jetstream = peer.jetstream()
         stream = BrokerConfig.stream.name
         before = (await jetstream.stream_info(stream)).state.last_seq
@@ -205,8 +206,10 @@ async def test_admits_independent_links_and_exposes_only_owned_statuses(
         )
 
         async with container() as scope:
-            preferences = await scope.get(IFormatPreferences)
-            await preferences.save(owner.id, OutputFormat.VIDEO_360)
+            preferences = await scope.get(IUserSettings)
+            await preferences.save(
+                owner.id, UserSettingsPatch.from_output(OutputFormat.VIDEO_360)
+            )
         claimed = await jobs.claim(ids[1])
         assert claimed is not None and claimed.source_url == short
         assert claimed.output_format is OutputFormat.AUDIO

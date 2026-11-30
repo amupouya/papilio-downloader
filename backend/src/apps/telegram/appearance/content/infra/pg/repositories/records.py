@@ -18,7 +18,7 @@ from src.apps.telegram.appearance.content.infra.pg.tables import (
 
 class TelegramContentRepository(PGPersistenceRepository[TelegramContentModel]):
     table = TelegramContentTable
-    preset_order = ("welcome", "interaction", "presentation")
+    preset_order = ("welcome", "interaction", "presentation", "preferences")
 
     async def find_defaults(self) -> TelegramContentDefaults | None:
         """Read layered seeded presets in one selection."""

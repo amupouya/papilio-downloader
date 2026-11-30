@@ -238,6 +238,8 @@ async def test_webhook_search_and_links_deliver_originals_once(
             assert "<thead>" not in rich and "<tbody>" not in rich
             if "来源" in rich:
                 assert "<th>平台</th>" in rich
+            elif "Источники" in rich:
+                assert "<th>Источник</th>" in rich
             else:
                 assert '<tg-emoji emoji-id="5368324170671202286">' in rich
             sent.append(("rich", rich))
@@ -535,8 +537,45 @@ async def test_webhook_search_and_links_deliver_originals_once(
         assert [
             row[0]["switch_inline_query_current_chat"] for row in home_keys[:3]
         ] == ["youtube: ", "soundcloud: ", "pinterest: "]
-        assert home_keys[3][0]["callback_data"] == "pad:sources"
+        assert home_keys[3][0]["callback_data"] == "padsp:overview"
         assert home_keys[3][0]["style"] == "success"
+        await post({"update_id": 102, "message": message("/settings")})
+        assert "تنظیمات من" in sent[-1][0]
+        assert "720p" in sent[-1][0]
+        settings_keys = loads(sent[-1][1])["inline_keyboard"]
+        assert [row[0]["callback_data"] for row in settings_keys[:4]] == [
+            "padsp:language",
+            "padsp:mode",
+            "padsp:video_format",
+            "padsp:audio_format",
+        ]
+        await post(
+            {
+                "update_id": 103,
+                "callback_query": {
+                    "id": "settings-ru",
+                    "chat_instance": "private",
+                    "from": actor,
+                    "data": "padsc:language:ru",
+                    "message": message("Settings", **{"from": bot_user}),
+                },
+            }
+        )
+        await post({"update_id": 104, "message": message("/start")})
+        assert any(key == "rich" and "Источники" in body for key, body in sent)
+        assert "Источники" in sent[-1][0]
+        await post(
+            {
+                "update_id": 105,
+                "callback_query": {
+                    "id": "settings-auto",
+                    "chat_instance": "private",
+                    "from": actor,
+                    "data": "padsc:language:auto",
+                    "message": message("Settings", **{"from": bot_user}),
+                },
+            }
+        )
         await post(
             {
                 "update_id": 109,
@@ -554,7 +593,7 @@ async def test_webhook_search_and_links_deliver_originals_once(
         )
         await post({"update_id": 110, "message": message("/search")})
         assert "منبع رسانه را انتخاب کن." in sent[-1][0]
-        assert len(photos) == 2
+        assert len(photos) == 3
         keyboard = loads(sent[-1][1])["inline_keyboard"]
         assert [row[0]["style"] for row in keyboard[:3]] == [
             "danger",
@@ -761,7 +800,7 @@ async def test_webhook_search_and_links_deliver_originals_once(
         assert any(
             id == 10 and "در حال ارسال به چت" in text for id, text in edits
         )
-        assert len(photos) == 4
+        assert len(photos) == 5
         first_document = sent_documents[0]
         assert not deleted_documents
         confirmation = {

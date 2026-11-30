@@ -4,7 +4,6 @@ from typing import Protocol
 
 from src.apps.core.media.formats.domain.options import OutputFormat
 from src.apps.core.users.profiles.domain.models.records import UserProfileModel
-from src.apps.telegram.appearance.content.domain.locales import TelegramLocale
 from src.apps.telegram_ui.deliveries.domain.models.records import (
     TelegramDeliveryModel,
 )
@@ -17,6 +16,7 @@ from src.apps.telegram_ui.deliveries.domain.results.records import (
     ReadyDelivery,
 )
 from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
+from src.shared.enums.locales import TelegramLocale
 
 
 class ITelegramRequests(Protocol):
@@ -28,7 +28,7 @@ class ITelegramRequests(Protocol):
         text: str,
         *,
         output_format: OutputFormat | None = None,
-        locale: TelegramLocale = TelegramLocale.PERSIAN,
+        locale: TelegramLocale | None = None,
     ) -> DeliverySubmission: ...
 
     async def check(

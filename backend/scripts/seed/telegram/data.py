@@ -13,7 +13,8 @@ from src.apps.telegram.appearance.content.domain.dtos.records import (
 from src.apps.telegram.appearance.content.domain.dtos.snapshots import (
     TelegramContentDefaults,
 )
-from src.apps.telegram.appearance.content.domain.locales import TelegramLocale
+from src.apps.telegram.appearance.content.domain.locales import content_key
+from src.shared.enums.locales import TelegramLocale
 
 
 class WelcomeSeed(BaseDTO):
@@ -42,11 +43,11 @@ def load_interaction() -> TelegramContentDefaults:
     return TelegramContentDefaults(texts=data.texts, buttons=data.buttons)
 
 
-def load_presentation() -> TelegramContentDefaults:
-    path = Path(__file__).with_name("data") / "presentation.json"
+def load_localized(filename: str) -> TelegramContentDefaults:
+    path = Path(__file__).with_name("data") / filename
     data = PresentationSeed.model_validate_json(path.read_bytes())
     texts = {
-        locale.content_key(key): value
+        content_key(locale, key): value
         for locale, messages in data.locales.items()
         for key, value in messages.items()
     }

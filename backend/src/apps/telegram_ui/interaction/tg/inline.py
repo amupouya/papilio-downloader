@@ -43,7 +43,9 @@ async def inline_search(
     results: list[InlineQueryResultUnion] = []
     if text:
         appearance = await home.appearance(
-            local_bot_id, query.from_user.language_code
+            local_bot_id,
+            query.from_user.language_code,
+            telegram_user_id=query.from_user.id,
         )
         link_title = escape(appearance.text(CopyKey.INLINE_LINK)[:160])
         try:

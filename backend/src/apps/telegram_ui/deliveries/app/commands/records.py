@@ -10,7 +10,9 @@ from src.apps.core.downloader.handler.domain.dtos.requests import (
 from src.apps.core.downloader.handler.domain.status import DownloadStatus
 from src.apps.core.media.formats.domain.options import OutputFormat
 from src.apps.core.users.profiles.domain.models.records import UserProfileModel
-from src.apps.telegram.appearance.content.domain.locales import TelegramLocale
+from src.apps.core.users.settings.app.interfaces.records import (
+    IUserSettingsQuery,
+)
 from src.apps.telegram.audience.memberships.app.interfaces.records import (
     ITelegramMemberships,
 )
@@ -26,6 +28,7 @@ from src.apps.telegram_ui.deliveries.domain.results.records import (
     DeliverySubmission,
 )
 from src.apps.telegram_ui.deliveries.domain.status import DeliveryStatus
+from src.shared.enums.locales import TelegramLocale
 
 
 class TelegramRequests:
@@ -36,12 +39,14 @@ class TelegramRequests:
         downloads: IDownloadJobAdmission,
         jobs: IDownloadJobStatus,
         memberships: ITelegramMemberships,
+        settings: IUserSettingsQuery,
     ) -> None:
         self.records = records
         self.admission = admission
         self.downloads = downloads
         self.jobs = jobs
         self.memberships = memberships
+        self.settings = settings
 
     async def submit(
         self,
@@ -51,11 +56,14 @@ class TelegramRequests:
         text: str,
         *,
         output_format: OutputFormat | None = None,
-        locale: TelegramLocale = TelegramLocale.PERSIAN,
+        locale: TelegramLocale | None = None,
     ) -> DeliverySubmission:
         """Check eligibility before creating a delivery and Core jobs."""
         access = await self.memberships.check(bot_id, profile.telegram_user_id)
         if access.allowed:
+            if locale is None:
+                saved = await self.settings.read(profile.id)
+                locale = saved.language or TelegramLocale.PERSIAN
             accepted = await self.admission.admit(
                 bot_id,
                 profile.id,

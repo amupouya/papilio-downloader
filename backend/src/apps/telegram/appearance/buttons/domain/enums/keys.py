@@ -6,6 +6,11 @@ from typing import Literal
 class ButtonKey(StrEnum):
     SEARCH = "search"
     SOURCES = "sources"
+    SETTINGS = "settings"
+    SETTINGS_LANGUAGE = "settings_language"
+    SETTINGS_MODE = "settings_mode"
+    SETTINGS_VIDEO = "settings_video"
+    SETTINGS_AUDIO = "settings_audio"
     HELP = "help"
     MINI_APP = "mini_app"
     BACK = "back"
@@ -38,7 +43,11 @@ class ButtonSpec:
 class ButtonCatalog:
     entries = (
         ButtonSpec(ButtonKey.SEARCH, "menu"),
-        ButtonSpec(ButtonKey.SOURCES, "menu"),
+        ButtonSpec(ButtonKey.SETTINGS, "menu"),
+        ButtonSpec(ButtonKey.SETTINGS_LANGUAGE, "menu"),
+        ButtonSpec(ButtonKey.SETTINGS_MODE, "menu"),
+        ButtonSpec(ButtonKey.SETTINGS_VIDEO, "menu"),
+        ButtonSpec(ButtonKey.SETTINGS_AUDIO, "menu"),
         ButtonSpec(ButtonKey.HELP, "menu"),
         ButtonSpec(ButtonKey.MINI_APP, "menu"),
         ButtonSpec(ButtonKey.BACK, "menu"),

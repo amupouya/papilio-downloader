@@ -1,31 +1,16 @@
 from collections.abc import Mapping
-from enum import StrEnum
+
+from src.shared.enums.locales import TelegramLocale
 
 
-class TelegramLocale(StrEnum):
-    PERSIAN = "fa"
-    ENGLISH = "en"
-    RUSSIAN = "ru"
-    CHINESE = "zh"
-
-    @classmethod
-    def choose(cls, language_code: str | None) -> "TelegramLocale":
-        """Resolve Telegram's IETF language tag to a supported locale."""
-        primary = (language_code or cls.PERSIAN).lower().partition("-")[0]
-        try:
-            locale = cls(primary)
-        except ValueError:
-            locale = cls.ENGLISH
-        return locale
-
-    def content_key(self, key: str) -> str:
-        """Preserve the keys used by existing Persian content."""
-        return key if self is self.PERSIAN else f"{self.value}_{key}"
+def content_key(locale: TelegramLocale, key: str) -> str:
+    """Preserve the keys used by existing Persian content."""
+    return key if locale is TelegramLocale.PERSIAN else f"{locale.value}_{key}"
 
 
 message_topics = ("welcome", "help", "sources")
 message_keys = frozenset(
-    locale.content_key(topic)
+    content_key(locale, topic)
     for locale in TelegramLocale
     for topic in message_topics
 )

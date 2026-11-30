@@ -22,11 +22,11 @@ from src.apps.core.downloader.handler.domain.results.jobs import (
 )
 from src.apps.core.downloader.links.app.interfaces.queries import ILinkQueries
 from src.apps.core.downloader.links.domain.formats import FormatChoices
-from src.apps.core.media.formats.app.interfaces.preferences import (
-    IFormatPreferences,
-)
 from src.apps.core.media.formats.domain.options import OutputFormat
 from src.apps.core.users.profiles.app.interfaces.queries import IUserProfiles
+from src.apps.core.users.settings.app.interfaces.records import (
+    IUserSettingsQuery,
+)
 
 
 class DownloadJobRegistration:
@@ -35,7 +35,7 @@ class DownloadJobRegistration:
         links: ILinkQueries,
         profiles: IUserProfiles,
         records: IDownloadJobRecords,
-        preferences: IFormatPreferences,
+        preferences: IUserSettingsQuery,
     ) -> None:
         self.links = links
         self.profiles = profiles
@@ -59,9 +59,11 @@ class DownloadJobRegistration:
         ):
             raise DownloadRouteError("download_format_unavailable")
         await self.profiles.get_by_id(request.profile_id)
-        preferred = request.output_format or await self.preferences.read(
-            request.profile_id
-        )
+        preferred = request.output_format
+        if preferred is None:
+            preferred = (
+                await self.preferences.read(request.profile_id)
+            ).output_format
         saved = await self.records.create(
             DownloadJobModel.ready(
                 request.profile_id,
@@ -90,7 +92,9 @@ class DownloadJobRegistration:
         if request.output_format is None and any(
             match.target is not None for match in matches
         ):
-            preferred = await self.preferences.read(request.profile_id)
+            preferred = (
+                await self.preferences.read(request.profile_id)
+            ).output_format
         jobs = [
             DownloadJobModel.ready(
                 request.profile_id,

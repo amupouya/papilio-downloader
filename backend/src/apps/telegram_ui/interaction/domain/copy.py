@@ -2,6 +2,7 @@ from enum import StrEnum
 
 
 class CopyKey(StrEnum):
+    SETTINGS_SUMMARY = "settings_summary"
     HELP_HEADING = "help_heading"
     SEARCH_HEADING = "search_heading"
     SEARCH_MENU = "search_menu"

@@ -77,11 +77,12 @@ async def test_admin_replaces_saved_bot_appearance(
         "telegram.welcome": 1,
         "telegram.interaction": 1,
         "telegram.presentation": 1,
+        "telegram.preferences": 1,
     }
     seeded = await client.get(content_path, headers=headers)
     assert seeded.status_code == 200
     defaults = seeded.json()["data"]["texts"]
-    assert "|" not in defaults["welcome_markdown"]
+    assert "| منبع |" in defaults["welcome_markdown"]
     assert "| منبع |" in defaults["sources_markdown"]
     assert "| **YouTube** |" in defaults["en_sources_markdown"]
     assert "| Источник |" in defaults["ru_sources_markdown"]
@@ -207,6 +208,7 @@ async def test_admin_replaces_saved_bot_appearance(
         "telegram.welcome": 0,
         "telegram.interaction": 0,
         "telegram.presentation": 0,
+        "telegram.preferences": 0,
     }
     repeated = await client.post(
         "/admin/telegram/bots",

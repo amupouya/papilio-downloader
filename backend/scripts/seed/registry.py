@@ -5,7 +5,7 @@ from papilio.infra.db.uow import PGUnitOfWork
 
 from scripts.seed.telegram.data import (
     load_interaction,
-    load_presentation,
+    load_localized,
     load_welcome,
 )
 from scripts.seed.telegram.presets import seed_preset
@@ -20,6 +20,13 @@ def registered_seeds() -> dict[str, Callable[[PGUnitOfWork], Awaitable[int]]]:
             seed_preset, key="interaction", data=load_interaction()
         ),
         "telegram.presentation": partial(
-            seed_preset, key="presentation", data=load_presentation()
+            seed_preset,
+            key="presentation",
+            data=load_localized("presentation.json"),
+        ),
+        "telegram.preferences": partial(
+            seed_preset,
+            key="preferences",
+            data=load_localized("preferences.json"),
         ),
     }

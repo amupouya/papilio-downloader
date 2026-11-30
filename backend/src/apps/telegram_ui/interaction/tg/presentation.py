@@ -27,6 +27,7 @@ from src.apps.telegram_ui.interaction.tg.bindings import (
     MenuAction,
     ProviderPick,
     ResultPick,
+    SettingsPage,
 )
 from src.apps.telegram_ui.interaction.tg.buttons import ButtonRenderer
 from src.apps.telegram_ui.interaction.tg.markdown import TelegramMarkdown
@@ -69,8 +70,8 @@ class Menu:
             [
                 ButtonRenderer.inline(
                     home.appearance,
-                    ButtonKey.SOURCES,
-                    callback_data=MenuAction(action="sources").pack(),
+                    ButtonKey.SETTINGS,
+                    callback_data=SettingsPage(field="overview").pack(),
                 )
             ]
         )

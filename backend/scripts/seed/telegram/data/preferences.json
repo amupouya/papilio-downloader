@@ -1,0 +1,82 @@
+{
+  "locales": {
+    "fa": {
+      "welcome_markdown": "لینک رسانه را بفرست تا فایل را همین‌جا دریافت کنی.\n\n## منابع\n\n| منبع | قابلیت‌های دانلود |\n| --- | --- |\n| **YouTube** | ویدیو، شورت، پلی‌لیست، صدا و جست‌وجو. |\n| **Instagram** | عکس، ویدیو، پست اسلایدی، ریلز، استوری و هایلایت. |\n| **X** | عکس و ویدیوی پست‌ها و اسپیس ضبط‌شده. |\n| **Pinterest** | پین عکس و ویدیو و جست‌وجو. |\n| **SoundCloud** | قطعهٔ کامل و جست‌وجو. |\n| **Spotify** | آهنگ، آلبوم و پلی‌لیست عمومی با یافتن صدای متناظر. |\n| **Radio Javan** | آهنگ، ویدیو، پادکست و پلی‌لیست. |\n| **TikTok** | ویدیو، پست اسلایدی و صدای موجود. |\n| **رسانهٔ عمومی** | فایل مستقیم، صفحهٔ عمومی و پخش HLS/DASH پشتیبانی‌شده. |",
+      "button_settings": "تنظیمات من",
+      "button_settings_language": "زبان بات",
+      "button_settings_mode": "نوع دانلود پیش‌فرض",
+      "button_settings_video": "کیفیت ویدیو",
+      "button_settings_audio": "فرمت صدا",
+      "settings_summary": "زبان · {language}\nنوع دانلود · {mode}\nکیفیت ویدیو · {video}\nفرمت صدا · {audio}",
+      "settings_language_auto": "زبان تلگرام",
+      "settings_mode_original": "فایل اصلی",
+      "settings_mode_video": "ویدیو",
+      "settings_mode_audio": "صدا",
+      "settings_language_fa": "فارسی",
+      "settings_language_en": "English",
+      "settings_language_ru": "Русский",
+      "settings_language_zh": "简体中文"
+    },
+    "en": {
+      "welcome_markdown": "Send a media link to download the file here.\n\n## Sources\n\n| Source | Supported downloads |\n| --- | --- |\n| **YouTube** | Videos, Shorts, playlists, audio and search. |\n| **Instagram** | Photos, videos, carousels, Reels, stories and highlights. |\n| **X** | Post photos and videos, and recorded Spaces. |\n| **Pinterest** | Photo and video pins, and search. |\n| **SoundCloud** | Full tracks and search. |\n| **Spotify** | Tracks, albums and public playlists, with matched audio. |\n| **Radio Javan** | Tracks, videos, podcasts and playlists. |\n| **TikTok** | Videos, carousels and audio when available. |\n| **Public media** | Direct files, public pages and supported HLS/DASH streams. |",
+      "button_settings": "My settings",
+      "button_settings_language": "Bot language",
+      "button_settings_mode": "Default download type",
+      "button_settings_video": "Video quality",
+      "button_settings_audio": "Audio format",
+      "settings_summary": "Language · {language}\nDownload type · {mode}\nVideo quality · {video}\nAudio format · {audio}",
+      "settings_language_auto": "Telegram language",
+      "settings_mode_original": "Original file",
+      "settings_mode_video": "Video",
+      "settings_mode_audio": "Audio"
+    },
+    "ru": {
+      "welcome_markdown": "Отправьте ссылку, чтобы скачать файл прямо здесь.\n\n## Источники\n\n| Источник | Поддерживаемые загрузки |\n| --- | --- |\n| **YouTube** | Видео, Shorts, плейлисты, аудио и поиск. |\n| **Instagram** | Фото, видео, карусели, Reels, истории и подборки. |\n| **X** | Фото и видео из публикаций, записи Spaces. |\n| **Pinterest** | Пины с фото и видео, поиск. |\n| **SoundCloud** | Полные треки и поиск. |\n| **Spotify** | Треки, альбомы и публичные плейлисты с подбором аудио. |\n| **Radio Javan** | Треки, видео, подкасты и плейлисты. |\n| **TikTok** | Видео, карусели и доступное аудио. |\n| **Публичные медиа** | Прямые ссылки, публичные страницы и поддерживаемые HLS/DASH-потоки. |",
+      "button_settings": "Мои настройки",
+      "button_settings_language": "Язык бота",
+      "button_settings_mode": "Тип загрузки по умолчанию",
+      "button_settings_video": "Качество видео",
+      "button_settings_audio": "Формат аудио",
+      "settings_summary": "Язык · {language}\nТип загрузки · {mode}\nКачество видео · {video}\nФормат аудио · {audio}",
+      "settings_language_auto": "Язык Telegram",
+      "settings_mode_original": "Оригинал",
+      "settings_mode_video": "Видео",
+      "settings_mode_audio": "Аудио"
+    },
+    "zh": {
+      "welcome_markdown": "发送媒体链接，即可在这里下载文件。\n\n## 来源\n\n| 平台 | 支持的下载 |\n| --- | --- |\n| **YouTube** | 视频、Shorts、播放列表、音频和搜索。 |\n| **Instagram** | 照片、视频、多图帖子、Reels、快拍和精选。 |\n| **X** | 帖子中的照片和视频，以及 Spaces 回放。 |\n| **Pinterest** | 照片和视频图钉，以及搜索。 |\n| **SoundCloud** | 完整音轨和搜索。 |\n| **Spotify** | 曲目、专辑和公开播放列表，并匹配对应的音频。 |\n| **Radio Javan** | 曲目、视频、播客和播放列表。 |\n| **TikTok** | 视频、多图帖子和可用的音频。 |\n| **公开媒体** | 直链文件、公开页面和受支持的 HLS/DASH 流。 |",
+      "button_settings": "我的设置",
+      "button_settings_language": "机器人语言",
+      "button_settings_mode": "默认下载类型",
+      "button_settings_video": "视频清晰度",
+      "button_settings_audio": "音频格式",
+      "settings_summary": "语言 · {language}\n下载类型 · {mode}\n视频清晰度 · {video}\n音频格式 · {audio}",
+      "settings_language_auto": "使用 Telegram 语言",
+      "settings_mode_original": "原文件",
+      "settings_mode_video": "视频",
+      "settings_mode_audio": "音频"
+    }
+  },
+  "buttons": {
+    "settings": {
+      "style": "success",
+      "emoji": "⚙️"
+    },
+    "settings_language": {
+      "style": "primary",
+      "emoji": "🌐"
+    },
+    "settings_mode": {
+      "style": "primary",
+      "emoji": "↓"
+    },
+    "settings_video": {
+      "style": "primary",
+      "emoji": "▶"
+    },
+    "settings_audio": {
+      "style": "primary",
+      "emoji": "♫"
+    }
+  }
+}

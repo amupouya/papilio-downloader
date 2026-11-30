@@ -5,7 +5,7 @@ from src.apps.telegram.appearance.buttons.domain.enums.keys import ButtonKey
 from src.apps.telegram.appearance.buttons.domain.results.appearance import (
     ButtonAppearances,
 )
-from src.apps.telegram.appearance.content.domain.locales import TelegramLocale
+from src.shared.enums.locales import TelegramLocale
 
 from .copy import CopyKey
 

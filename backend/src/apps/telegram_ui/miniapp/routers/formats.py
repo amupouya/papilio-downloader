@@ -5,10 +5,12 @@ from papilio.api.responses.envelope import APIResponse
 from src.apps.core.downloader.download.app.interfaces.formats import (
     IDownloadFormatInspection,
 )
-from src.apps.core.media.formats.app.interfaces.preferences import (
-    IFormatPreferences,
-)
 from src.apps.core.media.formats.domain.options import OutputFormat
+from src.apps.core.users.settings.app.interfaces.records import (
+    IUserSettings,
+    IUserSettingsQuery,
+)
+from src.apps.core.users.settings.domain.dtos.records import UserSettingsPatch
 
 from ..domain.dtos.requests import (
     MiniAppFormatInspectionRequest,
@@ -49,14 +51,14 @@ async def post_inspection(
 async def get_preference(
     profile: MiniAppUser,
     response: Response,
-    preferences: FromDishka[IFormatPreferences],
+    preferences: FromDishka[IUserSettingsQuery],
 ) -> APIResponse[MiniAppFormatPreferenceOutput, None]:
     """Read the authorized profile's default format shared with Telegram."""
     selected = await preferences.read(profile.id)
     response.headers["Cache-Control"] = "no-store"
     return APIResponse[MiniAppFormatPreferenceOutput, None].from_data(
         MiniAppFormatPreferenceOutput(
-            output_format=selected, choices=tuple(OutputFormat)
+            output_format=selected.output_format, choices=tuple(OutputFormat)
         )
     )
 
@@ -68,12 +70,14 @@ async def get_preference(
 async def put_preference(
     data: MiniAppFormatPreferenceWrite,
     profile: MiniAppUser,
-    preferences: FromDishka[IFormatPreferences],
+    preferences: FromDishka[IUserSettings],
 ) -> APIResponse[MiniAppFormatPreferenceOutput, None]:
     """Save the authorized profile's default format shared with Telegram."""
-    await preferences.save(profile.id, data.output_format)
+    saved = await preferences.save(
+        profile.id, UserSettingsPatch.from_output(data.output_format)
+    )
     return APIResponse[MiniAppFormatPreferenceOutput, None].from_data(
         MiniAppFormatPreferenceOutput(
-            output_format=data.output_format, choices=tuple(OutputFormat)
+            output_format=saved.output_format, choices=tuple(OutputFormat)
         )
     )
