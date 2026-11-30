@@ -5,10 +5,14 @@ import type { AppearanceCopy } from './locales'
 import type { MessageDraft } from './message-draft'
 
 const parser = new MarkdownIt('commonmark', { html: false, breaks: true, maxNesting: 16 })
-  .enable('strikethrough').disable('image')
+  .enable(['strikethrough', 'table'])
 const validateLink = parser.validateLink.bind(parser)
-parser.validateLink = url => /^https?:\/\//i.test(url) && validateLink(url)
+const customEmoji = /^tg:\/\/emoji\?id=[1-9][0-9]{0,19}$/
+parser.validateLink = url => customEmoji.test(url) || (/^https?:\/\//i.test(url) && validateLink(url))
+parser.renderer.rules.image = (tokens, index) => parser.utils.escapeHtml(tokens[index]?.content ?? '')
 parser.renderer.rules.link_open = (tokens, index, options, _env, renderer) => {
+  const href = tokens[index]?.attrGet('href')
+  if (typeof href === 'string' && customEmoji.test(href)) return '<a>'
   tokens[index]?.attrSet('target', '_blank')
   tokens[index]?.attrSet('rel', 'noopener noreferrer')
   return renderer.renderToken(tokens, index, options)

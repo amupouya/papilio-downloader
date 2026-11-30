@@ -356,11 +356,14 @@ test('formats, previews and saves markdown independently for each message', asyn
   await expect(welcome).toHaveText('سلام')
   await dialog.getByRole('button', { name: 'Redo', exact: true }).click()
   await expect(welcome).toHaveText('**سلام**')
-  await welcome.fill('**سلام**\n\n[Docs](https://example.com/)\n\n<img src=x> [bad](javascript:alert%281%29)')
+  const markdown = '**سلام**\n\n[Docs](https://example.com/)\n\n<img src=x> [bad](javascript:alert%281%29)\n\n![🦋](tg://emoji?id=5368324170671202286)\n\n| قابلیت | شرح |\n| --- | --- |\n| دانلود | فایل اصلی |'
+  await welcome.fill(markdown)
   await expect(preview.getByRole('link', { name: 'Docs' })).toHaveAttribute('href', 'https://example.com/')
   await expect(preview.getByRole('link', { name: 'bad' })).toHaveCount(0)
   await expect(preview.locator('img')).toHaveCount(0)
   await expect(preview).toContainText('<img src=x>')
+  await expect(preview).toContainText('🦋')
+  await expect(preview.getByRole('cell', { name: 'فایل اصلی' })).toBeVisible()
 
   await dialog.getByRole('tab', { name: 'Help message', exact: true }).click()
   await expect(preview).toContainText('**literal help**')
@@ -371,7 +374,7 @@ test('formats, previews and saves markdown independently for each message', asyn
   await expect(dialog.getByRole('status')).toContainText('Messages saved')
   expect(stored.texts).toEqual({
     legacy: 'keep', help_markdown: '**literal help**',
-    welcome_markdown: '**سلام**\n\n[Docs](https://example.com/)\n\n<img src=x> [bad](javascript:alert%281%29)',
+    welcome_markdown: markdown,
   })
   await dialog.getByRole('button', { name: 'Close' }).click()
   await trigger.click()

@@ -33,7 +33,6 @@ from src.apps.telegram_ui.interaction.app.interfaces.views import (
 )
 from src.apps.telegram_ui.interaction.domain.appearance import BotAppearance
 from src.apps.telegram_ui.interaction.domain.copy import CopyKey
-from src.apps.telegram_ui.interaction.domain.home import Home
 from src.apps.telegram_ui.interaction.domain.search import (
     SearchFailure,
     SearchSource,
@@ -45,6 +44,7 @@ from src.apps.telegram_ui.interaction.tg.bindings import (
     ResultPick,
 )
 from src.apps.telegram_ui.interaction.tg.downloads import submit
+from src.apps.telegram_ui.interaction.tg.home import show_home
 from src.apps.telegram_ui.interaction.tg.ownership import private_message
 from src.apps.telegram_ui.interaction.tg.photos import send_bot_photo
 from src.apps.telegram_ui.interaction.tg.presentation import (
@@ -53,18 +53,6 @@ from src.apps.telegram_ui.interaction.tg.presentation import (
     SearchCard,
 )
 from src.apps.telegram_ui.interaction.tg.promotions import PromotionCard
-
-
-async def show_home(
-    message: Message, bot_id: int, home: Home, photos: ITelegramPhoto
-) -> None:
-    if home.cover:
-        await send_bot_photo(message, bot_id, home.cover, photos)
-    await message.answer(
-        Menu.text(home),
-        parse_mode=ParseMode.HTML,
-        reply_markup=Menu.keys(home),
-    )
 
 
 async def show_search_menu(

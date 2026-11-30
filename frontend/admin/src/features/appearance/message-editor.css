@@ -101,6 +101,8 @@
 .message-prose :is(p + p, ul, ol, blockquote, pre) { margin-block: .38rem; }
 .message-prose :is(ul, ol) { padding-inline-start: 1.35rem; }
 .message-prose a { color: var(--accent); }
+.message-prose table { inline-size: 100%; margin-block: .5rem; border-collapse: collapse; }
+.message-prose :is(th, td) { padding: .3rem .4rem; border-block-end: 1px solid var(--border); text-align: start; }
 .message-prose blockquote { margin-inline: 0; border-inline-start: 2px solid var(--focus); padding-inline: .5rem; color: var(--muted); }
 .message-prose :is(pre, code) { padding: .12rem .22rem; border-radius: 4px; background: var(--field); }
 .message-prose pre { max-inline-size: 100%; white-space: pre-wrap; }

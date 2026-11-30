@@ -3,6 +3,7 @@ from html import escape
 
 from aiogram.enums import MessageEntityType
 from aiogram.types import (
+    InlineKeyboardButton,
     InlineKeyboardMarkup,
     MessageEntity,
     WebAppInfo,
@@ -36,52 +37,56 @@ from src.apps.telegram_ui.interaction.tg.markdown import TelegramMarkdown
 
 class Menu:
     @staticmethod
-    def text(home: Home) -> str:
-        welcome = home.welcome or "لینک را همین‌جا بفرست یا از جست‌وجو شروع کن."
+    def text(home: Home, *, custom_emoji: bool = False) -> str:
+        welcome = home.welcome or ""
         body = (
-            TelegramMarkdown.render(welcome, 3400)
+            TelegramMarkdown.render(welcome, 3400, custom_emoji=custom_emoji)
             if home.welcome_markdown
             else escape(welcome[:3400])
         )
-        return (
-            f"🦋 <b>{escape(home.title)}</b>\n"
-            f"{escape(home.description or 'دانلود و جست‌وجوی رسانه')}\n\n"
-            f"{body}"
+        parts = (
+            f"<b>{escape(home.title)}</b>",
+            escape(home.description or ""),
+            body,
         )
+        return "\n\n".join(part for part in parts if part)
+
+    @staticmethod
+    def rich(home: Home) -> str | None:
+        result = None
+        if home.welcome and home.welcome_markdown:
+            body = TelegramMarkdown.rich_table(home.welcome)
+            if body is not None:
+                description = (
+                    f"<p>{escape(home.description)}</p>"
+                    if home.description
+                    else ""
+                )
+                result = f"<h2>{escape(home.title)}</h2>{description}{body}"
+        return result
 
     @staticmethod
     def keys(home: Home) -> InlineKeyboardMarkup:
-        rows = [
-            [
-                ButtonRenderer.inline(
-                    home.appearance,
-                    ButtonKey.SEARCH,
-                    "جست‌وجو",
-                    callback_data=MenuAction(action="search").pack(),
-                )
-            ]
-        ]
+        rows = SearchCard.sources(home.appearance, inline=home.inline_queries)
+        actions = []
         if home.mini_app_url:
-            rows.append(
-                [
-                    ButtonRenderer.inline(
-                        home.appearance,
-                        ButtonKey.MINI_APP,
-                        "مینی‌اپ",
-                        web_app=WebAppInfo(url=home.mini_app_url),
-                    )
-                ]
-            )
-        rows.append(
-            [
+            actions.append(
                 ButtonRenderer.inline(
                     home.appearance,
-                    ButtonKey.HELP,
-                    "راهنما",
-                    callback_data=MenuAction(action="help").pack(),
+                    ButtonKey.MINI_APP,
+                    "مینی‌اپ",
+                    web_app=WebAppInfo(url=home.mini_app_url),
                 )
-            ]
+            )
+        actions.append(
+            ButtonRenderer.inline(
+                home.appearance,
+                ButtonKey.HELP,
+                "راهنما",
+                callback_data=MenuAction(action="help").pack(),
+            )
         )
+        rows.append(actions)
         return InlineKeyboardMarkup(inline_keyboard=rows)
 
     @staticmethod
@@ -131,20 +136,31 @@ class SearchCard:
 
     @classmethod
     def pick(cls, buttons: BotAppearance) -> InlineKeyboardMarkup:
-        rows = [
+        return InlineKeyboardMarkup(
+            inline_keyboard=cls.sources(buttons)
+            + Menu.back(buttons).inline_keyboard
+        )
+
+    @classmethod
+    def sources(
+        cls, buttons: BotAppearance, *, inline: bool = False
+    ) -> list[list[InlineKeyboardButton]]:
+        return [
             [
                 ButtonRenderer.inline(
                     buttons,
                     cls.keys[source],
                     title,
-                    callback_data=ProviderPick(source=source).pack(),
+                    callback_data=None
+                    if inline
+                    else ProviderPick(source=source).pack(),
+                    switch_inline_query_current_chat=f"{source.value}: "
+                    if inline
+                    else None,
                 )
             ]
             for source, title in cls.labels.items()
         ]
-        return InlineKeyboardMarkup(
-            inline_keyboard=rows + Menu.back(buttons).inline_keyboard
-        )
 
     @classmethod
     def prompt(

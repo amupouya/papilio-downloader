@@ -17,6 +17,7 @@ class ButtonRenderer:
         callback_data: str | None = None,
         url: str | None = None,
         web_app: WebAppInfo | None = None,
+        switch_inline_query_current_chat: str | None = None,
         variant: str | None = None,
     ) -> InlineKeyboardButton:
         """Render a saved appearance without changing the action."""
@@ -49,6 +50,7 @@ class ButtonRenderer:
             callback_data=callback_data,
             url=url,
             web_app=web_app,
+            switch_inline_query_current_chat=switch_inline_query_current_chat,
             style=style,
             icon_custom_emoji_id=icon,
         )

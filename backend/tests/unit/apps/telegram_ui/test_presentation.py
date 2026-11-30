@@ -11,6 +11,7 @@ from src.apps.telegram_ui.interaction.domain.search import (
     SearchResult,
     SearchSource,
 )
+from src.apps.telegram_ui.interaction.tg.markdown import TelegramMarkdown
 from src.apps.telegram_ui.interaction.tg.presentation import Menu, SearchCard
 from src.shared.messenger.webhooks import WebhookSecret
 
@@ -77,6 +78,42 @@ def test_existing_plain_text_remains_literal() -> None:
     )
     assert "**welcome**" in Menu.text(home)
     assert "**help**" in Menu.help(home)
+
+
+def test_welcome_table_renders_with_a_classic_fallback() -> None:
+    source = "| قابلیت | شرح |\n|---|---|\n| دانلود | **فایل اصلی** |"
+    rich = TelegramMarkdown.rich_table(source)
+    assert rich is not None
+    assert "<tr><td>دانلود</td><td><b>فایل اصلی</b></td></tr>" in rich.replace(
+        "\n", ""
+    )
+    assert "<b>دانلود</b> · <b>فایل اصلی</b>" in TelegramMarkdown.render(
+        source, 4000
+    )
+
+
+def test_telegram_custom_emoji_uses_a_safe_fallback() -> None:
+    source = "![🦋](tg://emoji?id=5368324170671202286) ![x](https://example.test/a.png)"
+    assert TelegramMarkdown.render(source, 4000, custom_emoji=True) == (
+        '<tg-emoji emoji-id="5368324170671202286">🦋</tg-emoji> x'
+    )
+    assert TelegramMarkdown.render(source, 4000) == "🦋 x"
+
+
+def test_start_shows_separate_sources_even_if_inline_is_disabled() -> None:
+    for enabled in (False, True):
+        home = Home(
+            "Bot", None, None, None, None, None, inline_queries=enabled
+        )
+        buttons = [row[0] for row in Menu.keys(home).inline_keyboard[:3]]
+        assert len(buttons) == 3
+        for item, source in zip(buttons, SearchSource, strict=True):
+            assert item.switch_inline_query_current_chat == (
+                f"{source.value}: " if enabled else None
+            )
+            assert item.callback_data == (
+                None if enabled else f"padp:{source.value}"
+            )
 
 
 def test_provider_buttons_keep_routing_and_independent_appearance() -> None:

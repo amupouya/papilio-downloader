@@ -222,8 +222,24 @@ async def test_webhook_search_and_links_deliver_originals_once(
             "from": bot_user,
         }
         if action == "getMe":
-            return web.json_response({"ok": True, "result": bot_user})
+            return web.json_response(
+                {
+                    "ok": True,
+                    "result": {**bot_user, "supports_inline_queries": True},
+                }
+            )
         form = await request.post()
+        if action == "sendRichMessage":
+            rich = loads(str(form["rich_message"]))["html"]
+            assert (
+                "<table>" in rich
+                and '<tg-emoji emoji-id="5368324170671202286">' in rich
+            )
+            sent.append(("rich", rich))
+            return web.json_response(
+                {"ok": False, "error_code": 404, "description": "Not found"},
+                status=404,
+            )
         if action == "answerCallbackQuery":
             sent.append((action, str(form.get("text", ""))))
             return web.json_response({"ok": True, "result": True})
@@ -505,9 +521,15 @@ async def test_webhook_search_and_links_deliver_originals_once(
         ).status_code == 422
         await post({"update_id": 10, "message": message("/start")})
         assert "سلام از تست" in sent[-1][0]
-        assert (
-            loads(sent[-1][1])["inline_keyboard"][0][0]["style"] == "primary"
-        )
+        home_keys = loads(sent[-1][1])["inline_keyboard"]
+        assert [row[0]["style"] for row in home_keys[:3]] == [
+            "danger",
+            "success",
+            "primary",
+        ]
+        assert [
+            row[0]["switch_inline_query_current_chat"] for row in home_keys[:3]
+        ] == ["youtube: ", "soundcloud: ", "pinterest: "]
         await post({"update_id": 110, "message": message("/search")})
         assert "منبع رسانه را انتخاب کن." in sent[-1][0]
         assert len(photos) == 2
@@ -827,6 +849,24 @@ async def test_webhook_search_and_links_deliver_originals_once(
             first_document["message_id"],
             ph_document["message_id"],
         ]
+
+        content = await client.put(
+            f"/admin/telegram/bots/{bot_id}/content",
+            headers=admin_headers,
+            json={
+                "texts": {
+                    "welcome_markdown": (
+                        "![🦋](tg://emoji?id=5368324170671202286)\n\n"
+                        "| قابلیت | شرح |\n|---|---|\n| دانلود | فایل اصلی |"
+                    )
+                }
+            },
+        )
+        assert content.status_code == 200
+        await post({"update_id": 146, "message": message("/start")})
+        assert sent[-2][0] == "rich"
+        assert "<b>دانلود</b> · فایل اصلی" in sent[-1][0]
+        assert '<tg-emoji emoji-id="5368324170671202286">' in sent[-1][0]
 
         unavailable = True
         failed_reply = await client.post(
