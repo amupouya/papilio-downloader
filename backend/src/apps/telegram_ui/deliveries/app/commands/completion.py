@@ -18,12 +18,6 @@ from src.apps.telegram_ui.deliveries.domain.results.records import (
 )
 
 
-def select_receipts(
-    receipts: tuple[ConfirmedDownload, ...],
-) -> tuple[ConfirmedDownload, ...]:
-    return receipts
-
-
 class TelegramDeliveryCompletion:
     def __init__(
         self, records: ITelegramDeliveryRecords, outbox: OutboxWriter
@@ -32,7 +26,7 @@ class TelegramDeliveryCompletion:
         self.outbox = outbox
 
     @transactional
-    @outbox.publish_batch(download_confirmed, select=select_receipts)
+    @outbox.publish_batch(download_confirmed, select=tuple)
     async def commit(
         self, delivery: ReadyDelivery, outcome: DeliveryOutcome
     ) -> tuple[ConfirmedDownload, ...]:
