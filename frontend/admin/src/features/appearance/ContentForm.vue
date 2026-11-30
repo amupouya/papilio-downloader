@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
 import { PhFloppyDisk } from '@phosphor-icons/vue'
 import type { Locale } from '../../shared/preferences'
@@ -11,8 +11,8 @@ import { useBotImage } from '../bot-images/draft'
 import { botImageCopy } from '../bot-images/locales'
 import type { AppearanceGateway } from './contracts'
 import type { AppearanceCopy } from './locales'
-import { messageKeys, messageLimits, readMessage, sourceLength, writeMessage } from './message-draft'
-import type { MessageDraft, MessageKey } from './message-draft'
+import { contentKey, contentLanguages, messageKeys, messageLimits, readMessage, sourceLength, writeMessage } from './message-draft'
+import type { ContentLanguage, MessageDraft, MessageEdit, MessageKey } from './message-draft'
 import { useAppearanceResource } from './resource'
 import { imageOptions, textOptions, variableNames } from './appearance-slots'
 import './message-editor.css'
@@ -30,25 +30,31 @@ const { record, ready, loading, saving, saved, needsRead, issue, load, save } = 
 const active = ref<MessageKey | 'extra'>('welcome')
 const imageKey = ref('welcome')
 const textKey = ref('search_menu')
+const contentLanguage = ref<ContentLanguage>('fa')
 const imagePicker = ref('search')
 const buttonKeys = ref<readonly string[]>([])
 const textEdits = ref<Record<string, string>>({})
+const messageEdits = ref<Record<string, MessageEdit>>({})
 const imageEdits = ref<Record<string, string>>({})
 const extras = computed(() => props.locale === 'fa' ? { title: 'متن‌ها و تصویرهای دیگر', text: 'متن قابل ویرایش', value: 'متن سفارشی', image: 'تصویر بخش', fallback: 'در صورت خالی بودن، متن پیش‌فرض بات نمایش داده می‌شود.', variable: 'متغیرهای قابل استفاده' } : { title: 'Other text and images', text: 'Text to edit', value: 'Custom text', image: 'Screen image', fallback: 'Leave empty to use the bot default.', variable: 'Available variables' })
 const textsForEditor = computed(() => textOptions(props.locale, buttonKeys.value))
 const imagesForEditor = computed(() => imageOptions(props.locale))
 const variables = computed(() => variableNames(textKey.value))
+const extraKey = computed(() => contentKey(textKey.value, contentLanguage.value))
 const extraSource = computed({
-  get: () => textEdits.value[textKey.value] ?? record.value?.texts[textKey.value] ?? '',
-  set: (value: string) => { textEdits.value[textKey.value] = value.trim() ? value : '' },
+  get: () => textEdits.value[extraKey.value] ?? record.value?.texts[extraKey.value] ?? '',
+  set: (value: string) => { textEdits.value[extraKey.value] = value.trim() ? value : '' },
 })
-const selectedDraft = computed<MessageDraft>(() => active.value === 'extra' ? { source: extraSource.value, format: 'plain' } : drafts[active.value])
+const selectedDraft = computed<MessageDraft>(() => active.value === 'extra' ? { source: extraSource.value, format: 'plain' } : readDraft(active.value))
+const previewFallback = computed(() => {
+  if (active.value === 'welcome') return props.copy.defaultWelcome
+  if (active.value === 'help') return props.copy.defaultHelp
+  if (active.value === 'sources') return props.copy.defaultSources
+  return extras.value.fallback
+})
 const direction = computed(() => props.locale === 'fa' ? 'rtl' : 'ltr')
 const catalogue = new AbortController()
 onBeforeUnmount(() => catalogue.abort())
-const drafts = reactive<Record<MessageKey, MessageDraft>>({
-  welcome: readMessage({}, 'welcome'), help: readMessage({}, 'help'),
-})
 const submitted = ref(false)
 const {
   reference, file, preview, previewFailed, issue: uploadIssue,
@@ -56,7 +62,7 @@ const {
 } = useBotImage(props.botId, props.imageGateway)
 const imageCopy = computed(() => botImageCopy[props.locale])
 const working = computed(() => uploading.value || saving.value)
-const tooLong = (key: MessageKey) => sourceLength(drafts[key].source) > messageLimits[key]
+const tooLong = (key: MessageKey) => sourceLength(readDraft(key).source) > messageLimits[key]
 const dirty = computed(() => {
   if (!ready.value) return false
   const texts = record.value?.texts ?? {}
@@ -65,10 +71,9 @@ const dirty = computed(() => {
   return Boolean(file.value)
     || Object.entries(textEdits.value).some(([key, value]) => value !== (texts[key] ?? ''))
     || Object.entries(images).some(([key, value]) => value !== (savedImages[key] ?? ''))
-    || messageKeys.some(key => {
+    || Object.entries(messageEdits.value).some(([key, { draft }]) => {
       const previous = readMessage(texts, key)
-      const next = drafts[key]
-      return next.source !== previous.source || Boolean(next.source && next.format !== previous.format)
+      return draft.source !== previous.source || Boolean(draft.source && draft.format !== previous.format)
     })
 })
 watch(working, value => emit('busy', value))
@@ -77,11 +82,27 @@ watch(dirty, value => emit('dirty', value))
 function syncDraft() {
   const stored = record.value
   emit('savedText', stored?.texts ?? {})
-  for (const key of messageKeys) drafts[key] = readMessage(stored?.texts ?? {}, key)
+  messageEdits.value = {}
   textEdits.value = {}
   imageEdits.value = {}
   resetImage(stored?.images[imageKey.value])
   submitted.value = false
+}
+
+function readDraft(topic: MessageKey) {
+  const key = contentKey(topic, contentLanguage.value)
+  return messageEdits.value[key]?.draft ?? readMessage(record.value?.texts ?? {}, key)
+}
+
+function editDraft(topic: MessageKey, change: Partial<MessageDraft>) {
+  const language = contentLanguage.value
+  const key = contentKey(topic, language)
+  messageEdits.value[key] = { language, topic, draft: { ...readDraft(topic), ...change } }
+}
+
+function changeLanguage(value: string) {
+  const selected = contentLanguages.find(option => option.value === value)
+  if (selected) contentLanguage.value = selected.value
 }
 
 async function refresh() {
@@ -92,8 +113,12 @@ async function refresh() {
 async function submit() {
   if (working.value || loading.value || needsRead.value) return
   submitted.value = true
-  const invalidMessage = messageKeys.find(tooLong)
-  if (invalidMessage) active.value = invalidMessage
+  const invalid = Object.values(messageEdits.value)
+    .find(({ topic, draft }) => sourceLength(draft.source) > messageLimits[topic])
+  if (invalid) {
+    contentLanguage.value = invalid.language
+    changeTopic(invalid.topic)
+  }
   else if (await upload()) {
     const texts = { ...record.value?.texts }
     const images = { ...record.value?.images, ...imageEdits.value }
@@ -101,7 +126,7 @@ async function submit() {
       if (value) texts[key] = value
       else delete texts[key]
     }
-    for (const key of messageKeys) writeMessage(texts, key, drafts[key])
+    for (const [key, { draft }] of Object.entries(messageEdits.value)) writeMessage(texts, key, draft)
     if (reference.value) images[imageKey.value] = reference.value
     else delete images[imageKey.value]
     for (const key of Object.keys(images)) if (!images[key]) delete images[key]
@@ -119,7 +144,7 @@ function changeImage(next: string) {
 
 function changeTopic(next: string) {
   if (file.value || working.value) return
-  if (next === 'welcome' || next === 'help' || next === 'extra') {
+  if (next === 'welcome' || next === 'sources' || next === 'help' || next === 'extra') {
     active.value = next
     changeImage(next === 'extra' ? imagePicker.value : next)
   }
@@ -150,6 +175,10 @@ onMounted(() => {
     <TabsRoot :model-value="active" :dir="locale === 'fa' ? 'rtl' : 'ltr'" :unmount-on-hide="false"
       class="message-document" @update:model-value="changeTopic"
     >
+      <div class="message-language">
+        <UiSelect :model-value="contentLanguage" :label="copy.contentLanguage" :options="contentLanguages"
+          :dir="direction" :disabled="working" @update:model-value="changeLanguage" />
+      </div>
       <TabsList class="message-topics" :aria-label="copy.messages">
         <TabsTrigger v-for="key in messageKeys" :key="key" :value="key" class="message-topic" :disabled="working || (!!file && active !== key)">
           {{ copy[key] }}
@@ -158,9 +187,11 @@ onMounted(() => {
       </TabsList>
       <TabsContent v-for="key in messageKeys" :key="key" :value="key" class="message-topic-panel">
         <MarkdownEditor
-          :id="'appearance-' + key" v-model="drafts[key].source" v-model:format="drafts[key].format"
+          :id="'appearance-' + key" :model-value="readDraft(key).source" :format="readDraft(key).format"
           :label="copy[key]" :locale="locale" :copy="copy" :limit="messageLimits[key]" :disabled="working || loading"
           :error="submitted && tooLong(key) ? copy.textTooLong : undefined"
+          @update:model-value="editDraft(key, { source: $event })"
+          @update:format="editDraft(key, { format: $event })"
         />
         <BotImageField
           v-if="active === key" :locale="locale" :title="key === 'welcome' ? copy.welcomeImage : extras.image" :input-label="copy.imageFile"
@@ -191,7 +222,7 @@ onMounted(() => {
     <MessagePreview
       :draft="selectedDraft" :bot-name="botName" :copy="copy" :image-url="preview"
       :image-unavailable="previewFailed"
-      :fallback="active === 'welcome' ? copy.defaultWelcome : active === 'help' ? copy.defaultHelp : extras.fallback"
+      :fallback="previewFallback"
     />
     <footer class="message-actions">
       <p class="appearance-muted" aria-live="polite">{{ dirty ? copy.unsaved : copy.defaults }}</p>
@@ -203,6 +234,7 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.message-language { display: flex; margin-block-end: .5rem; }
 .extra-surface-selects { display: flex; flex-wrap: wrap; gap: .4rem; margin-block-end: .6rem; }
 .extra-copy { inline-size: 100%; min-block-size: 4rem; padding: .5rem; resize: vertical; font: inherit; }
 </style>

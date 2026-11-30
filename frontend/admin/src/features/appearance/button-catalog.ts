@@ -2,6 +2,7 @@ import type { Locale } from '../../shared/preferences'
 
 const names: Record<string, readonly [string, string]> = {
   search: ['Search', 'جست‌وجو'],
+  sources: ['Sources', 'منابع'],
   help: ['Help', 'راهنما'],
   mini_app: ['Mini app', 'مینی‌اپ'],
   back: ['Main menu', 'منوی اصلی'],
