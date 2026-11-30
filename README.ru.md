@@ -31,14 +31,14 @@
 Запустите установщик указанной версии по SSH на сервере Linux amd64. Он проверит архив, применит миграции и запустит все сервисы. В поддерживаемых дистрибутивах установщик может поставить Docker Engine и Compose.
 
 ```bash
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.0.1/papilio-downloader-1.0.1-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f"; else sudo bash "$f"; fi)
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.1.0/papilio-downloader-1.1.0-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f"; else sudo bash "$f"; fi)
 ```
 
 <details>
 <summary>Установка без запроса подтверждения</summary>
 
 ```bash
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.0.1/papilio-downloader-1.0.1-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f" --yes; else sudo bash "$f" --yes; fi)
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.1.0/papilio-downloader-1.1.0-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f" --yes; else sudo bash "$f" --yes; fi)
 ```
 
 </details>
@@ -84,7 +84,7 @@ docker compose --env-file .env --env-file release.env exec api papilio-downloade
 
 См. инструкции для [бэкенда](backend/README.md#development) и
 [административной панели](frontend/admin/README.md). Для сборки полного пакета
-выполните из корня репозитория `bash scripts/ci/package.sh 1.0.1`.
+выполните из корня репозитория `bash scripts/ci/package.sh 1.1.0`.
 
 <a name="releases"></a>
 

@@ -35,7 +35,7 @@ again, and records the last run in `install.log`.
 Place the versioned installer, full archive and archive checksum together.
 
 ```bash
-version=1.0.1
+version=1.1.0
 bundle="papilio-downloader-$version-linux-amd64"
 sha256sum -c "$bundle-install.sh.sha256"
 sudo bash "$bundle-install.sh" --archive "$bundle.tar.gz" --yes
@@ -48,7 +48,7 @@ Hub. Choose the full archive and load its images when it cannot. Run the
 following in a new location for the installation.
 
 ```bash
-version=1.0.1
+version=1.1.0
 bundle="papilio-downloader-$version-linux-amd64-compose.tar.gz"
 # For offline Compose, use:
 # bundle="papilio-downloader-$version-linux-amd64.tar.gz"

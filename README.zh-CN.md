@@ -31,14 +31,14 @@
 在 Linux amd64 服务器上通过 SSH 运行指定版本的安装程序。它会校验发布包、执行数据库迁移并启动所有服务。在受支持的 Linux 发行版上，如果缺少 Docker，安装程序可以安装 Docker Engine 和 Compose。
 
 ```bash
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.0.1/papilio-downloader-1.0.1-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f"; else sudo bash "$f"; fi)
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.1.0/papilio-downloader-1.1.0-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f"; else sudo bash "$f"; fi)
 ```
 
 <details>
 <summary>无需交互确认的安装</summary>
 
 ```bash
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.0.1/papilio-downloader-1.0.1-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f" --yes; else sudo bash "$f" --yes; fi)
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/amupouya/papilio-downloader/releases/download/v1.1.0/papilio-downloader-1.1.0-linux-amd64-install.sh -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f" --yes; else sudo bash "$f" --yes; fi)
 ```
 
 </details>
@@ -79,7 +79,7 @@ Webhook 设置中填写 HTTPS 站点地址。小程序入口链接可在对应�
 ## 开发
 
 参阅[后端指南](backend/README.md#development)和[管理面板指南](frontend/admin/README.md)。
-在仓库根目录运行 `bash scripts/ci/package.sh 1.0.1` 可构建完整安装包。
+在仓库根目录运行 `bash scripts/ci/package.sh 1.1.0` 可构建完整安装包。
 
 <a name="releases"></a>
 
