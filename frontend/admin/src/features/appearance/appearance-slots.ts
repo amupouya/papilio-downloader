@@ -50,6 +50,7 @@ const textSlots = {
   transfer_partial: ['Partial delivery', 'تحویل ناقص فایل‌ها'],
   transfer_failed: ['Failed delivery', 'تحویل ناموفق فایل‌ها'],
   ph_expiry_notice: ['PH file expiry notice', 'مهلت ذخیرهٔ فایل PH'],
+  file_delete_unconfirmed: ['File deletion not confirmed', 'حذف تأیید نشدهٔ فایل'],
   inline_link: ['Inline result link label', 'عنوان لینک نتیجهٔ اینلاین'],
 } as const
 
@@ -82,6 +83,7 @@ const tokens = {
   transfer_failed: ['{count}'],
   ph_expiry_notice: ['{seconds}'],
   button_search_pick: ['{number}'],
+  button_promotion_join: ['{channel}'],
   button_download_format_video: ['{quality}'],
   button_download_format_mp3: ['{quality}'],
 } as const

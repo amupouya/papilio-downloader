@@ -43,7 +43,7 @@ function readSavedButton(data: unknown, id: number, key: string): ButtonSettings
 }
 
 function readButtonSpec(data: unknown): ButtonSpec {
-  if (!isRecord(data) || typeof data.key !== 'string' || !/^[a-z_]+$/.test(data.key)
+  if (!isRecord(data) || typeof data.key !== 'string' || !/^[a-z][a-z0-9_]*$/.test(data.key)
     || typeof data.default_emoji !== 'string' || !nullableStyle(data.default_style)
     || (data.group !== 'menu' && data.group !== 'search' && data.group !== 'downloads' && data.group !== 'membership')) {
     throw new AdminHttpError(502)
