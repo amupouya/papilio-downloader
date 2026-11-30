@@ -15,7 +15,7 @@ run:
 fastapi:
   title: Papilio Downloader
   description: Downloader application API
-  version: "1.2.0"
+  version: "1.2.2"
 
 db:
   dsn: postgresql+asyncpg://downloader@127.0.0.1:5432/downloader
