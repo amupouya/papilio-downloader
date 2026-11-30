@@ -1,6 +1,6 @@
 from aiogram.types import Message
 
-from src.apps.telegram.appearance.content.app.interfaces.photos import (
+from src.apps.telegram.appearance.content.infra.aiogram.photos import (
     ITelegramPhoto,
 )
 

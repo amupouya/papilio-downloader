@@ -9,7 +9,7 @@ from src.apps.core.downloader.links.app.interfaces.parsers import (
 from src.apps.core.users.profiles.app.interfaces.reads import IUserProfiles
 from src.apps.core.users.profiles.app.interfaces.writes import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
-from src.apps.telegram.appearance.content.app.interfaces.photos import (
+from src.apps.telegram.appearance.content.infra.aiogram.photos import (
     ITelegramPhoto,
 )
 from src.apps.telegram.connections.chats.app.interfaces import (

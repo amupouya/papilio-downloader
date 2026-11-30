@@ -2,7 +2,7 @@ from aiogram.enums import ParseMode
 from aiogram.exceptions import TelegramBadRequest, TelegramNotFound
 from aiogram.types import InlineKeyboardMarkup, InputRichMessage, Message
 
-from src.apps.telegram.appearance.content.app.interfaces.photos import (
+from src.apps.telegram.appearance.content.infra.aiogram.photos import (
     ITelegramPhoto,
 )
 from src.apps.telegram_ui.interaction.domain.models.appearance import (

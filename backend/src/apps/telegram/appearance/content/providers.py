@@ -6,9 +6,6 @@ from src.apps.telegram.appearance.content.app.interfaces.images import (
     ITelegramImages,
     ITelegramImageValidation,
 )
-from src.apps.telegram.appearance.content.app.interfaces.photos import (
-    ITelegramPhoto,
-)
 from src.apps.telegram.appearance.content.app.interfaces.records import (
     ITelegramContent,
     ITelegramContentReaderService,
@@ -23,7 +20,10 @@ from src.apps.telegram.appearance.content.app.services.records import (
 from src.apps.telegram.appearance.content.app.services.uploads import (
     TelegramImageUpload,
 )
-from src.apps.telegram.appearance.content.infra.aiogram.photos import BotPhoto
+from src.apps.telegram.appearance.content.infra.aiogram.photos import (
+    BotPhoto,
+    ITelegramPhoto,
+)
 from src.apps.telegram.appearance.content.infra.images.validation import (
     TelegramPhotoValidation,
 )

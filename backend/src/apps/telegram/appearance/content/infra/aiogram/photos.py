@@ -1,4 +1,5 @@
 from collections.abc import Awaitable, Callable
+from typing import Protocol
 
 from aiogram.exceptions import ClientDecodeError, TelegramAPIError
 from aiogram.types import InputFile
@@ -9,6 +10,17 @@ from src.apps.telegram.appearance.content.domain.dtos.images import (
     TelegramImageReference,
 )
 from src.shared.messenger.input_files import TelegramFileInput
+
+
+class ITelegramPhoto(Protocol):
+    async def send(
+        self,
+        bot_id: int,
+        image: str,
+        send: Callable[[str | InputFile], Awaitable[object]],
+    ) -> None:
+        """Deliver a Telegram photo through the caller's send operation."""
+        ...
 
 
 class BotPhoto:

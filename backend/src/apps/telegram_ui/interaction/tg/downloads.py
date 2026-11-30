@@ -10,7 +10,7 @@ from src.apps.core.downloader.links.domain.errors import LinkError
 from src.apps.core.media.formats.domain.enums.format import OutputFormat
 from src.apps.core.users.profiles.app.interfaces.reads import IUserProfiles
 from src.apps.core.users.profiles.domain.models.db import UserProfileModel
-from src.apps.telegram.appearance.content.app.interfaces.photos import (
+from src.apps.telegram.appearance.content.infra.aiogram.photos import (
     ITelegramPhoto,
 )
 from src.apps.telegram_ui.deliveries.app.interfaces.records import (

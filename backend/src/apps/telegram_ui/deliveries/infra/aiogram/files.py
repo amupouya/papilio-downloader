@@ -14,7 +14,7 @@ from papilio.errors.exceptions import NotFoundException
 from papilio.utils.dates import utc_now
 
 from src.apps.core.storage.files.app.interfaces.downloads import IFileDownload
-from src.apps.telegram.appearance.content.app.interfaces.photos import (
+from src.apps.telegram.appearance.content.infra.aiogram.photos import (
     ITelegramPhoto,
 )
 from src.apps.telegram_ui.deliveries.app.interfaces.expirations import (

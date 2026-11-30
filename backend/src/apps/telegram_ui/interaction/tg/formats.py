@@ -11,7 +11,7 @@ from src.apps.core.users.settings.app.interfaces.records import IUserSettings
 from src.apps.core.users.settings.domain.dtos.preferences import (
     UserSettingsPatch,
 )
-from src.apps.telegram.appearance.content.app.interfaces.photos import (
+from src.apps.telegram.appearance.content.infra.aiogram.photos import (
     ITelegramPhoto,
 )
 from src.apps.telegram_ui.deliveries.app.interfaces.records import (
