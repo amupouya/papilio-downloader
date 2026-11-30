@@ -12,6 +12,10 @@ from src.apps.telegram_ui.deliveries.app.commands.records import (
 from src.apps.telegram_ui.deliveries.app.executions.records import (
     TelegramDeliveryExecution,
 )
+from src.apps.telegram_ui.deliveries.app.interfaces.expirations import (
+    ITelegramExpiryTimer,
+    ITelegramMessageRemoval,
+)
 from src.apps.telegram_ui.deliveries.app.interfaces.progress import (
     ITelegramProgressCards,
 )
@@ -25,11 +29,17 @@ from src.apps.telegram_ui.deliveries.app.interfaces.records import (
 from src.apps.telegram_ui.deliveries.app.pipelines.records import (
     TelegramDeliveryWorker,
 )
+from src.apps.telegram_ui.deliveries.infra.aiogram.expirations import (
+    TelegramMessageRemoval,
+)
 from src.apps.telegram_ui.deliveries.infra.aiogram.files import (
     TelegramFileDelivery,
 )
 from src.apps.telegram_ui.deliveries.infra.aiogram.progress import (
     TelegramProgressCards,
+)
+from src.apps.telegram_ui.deliveries.infra.broker.expirations import (
+    TelegramExpiryTimer,
 )
 from src.apps.telegram_ui.deliveries.infra.pg.repositories.records import (
     TelegramDeliveryRepository,
@@ -55,3 +65,7 @@ class TelegramDeliveryProvider(Provider):
     gateway = provide(TelegramFileDelivery, provides=ITelegramFileDelivery)
     progress = provide(TelegramProgressCards, provides=ITelegramProgressCards)
     worker = provide(TelegramDeliveryWorker, provides=ITelegramDeliveryWorker)
+    expiry_timer = provide(TelegramExpiryTimer, provides=ITelegramExpiryTimer)
+    message_removal = provide(
+        TelegramMessageRemoval, provides=ITelegramMessageRemoval
+    )

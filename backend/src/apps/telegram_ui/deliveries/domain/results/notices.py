@@ -13,6 +13,23 @@ class SavedFileAction:
 
 
 @dataclass(frozen=True, slots=True)
+class FileExpiry:
+    seconds: int
+    notice: str
+
+    @classmethod
+    def from_texts(
+        cls, seconds: int, texts: Mapping[str, str]
+    ) -> "FileExpiry":
+        """Prepare the per-file save notice in the bot's configured copy."""
+        text = texts.get("ph_expiry_notice") or (
+            "این پیام پس از {seconds} ثانیه از چت حذف می‌شود. "
+            "اگر فایل را می‌خواهی، قبل از حذف ذخیره‌اش کن."
+        )
+        return cls(seconds, text.replace("{seconds}", str(seconds)))
+
+
+@dataclass(frozen=True, slots=True)
 class DeliveryNotices:
     complete: str | None = None
     partial: str = "📦 {count} فایل ارسال شد. دریافت بعضی فایل‌ها کامل نشد."

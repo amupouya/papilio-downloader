@@ -38,6 +38,7 @@ from src.apps.telegram_ui.deliveries.app.interfaces.records import (
 )
 from src.apps.telegram_ui.deliveries.domain.results.notices import (
     DeliveryNotices,
+    FileExpiry,
     SavedFileAction,
 )
 from src.apps.telegram_ui.deliveries.domain.results.progress import (
@@ -131,18 +132,6 @@ class TelegramDeliveryExecution:
                         running_job,
                     )
             else:
-                files = tuple(
-                    DeliveryFile(
-                        job.id,
-                        item["file_id"],
-                        DownloadChannel(
-                            item.get("channel", DownloadChannel.PH)
-                        ),
-                    )
-                    for job in outcomes
-                    for item in job.items
-                    if "file_id" in item
-                )
                 owner = await profiles.get_by_id(row.profile_id)
                 access = await bots.access(row.bot_id)
                 await records.finish(id, DeliveryStatus.SENDING)
@@ -168,10 +157,20 @@ class TelegramDeliveryExecution:
                     else DeliveryNotices()
                 )
                 saved_file = None
-                if files:
+                expiry = None
+                texts = presentation.texts if presentation else {}
+                if any(
+                    "file_id" in item for job in outcomes for item in job.items
+                ):
                     options = await settings.find_current(row.bot_id)
+                    if (
+                        options is not None
+                        and options.ph_delete_after_seconds is not None
+                    ):
+                        expiry = FileExpiry.from_texts(
+                            options.ph_delete_after_seconds, texts
+                        )
                     if options is not None and options.delete_after_save:
-                        texts = presentation.texts if presentation else {}
                         style = await buttons.find_appearance(
                             row.bot_id, ButtonKey.FILE_SAVED
                         )
@@ -182,6 +181,21 @@ class TelegramDeliveryExecution:
                             )[:96],
                             style or TelegramButtonAppearance(),
                         )
+                files = tuple(
+                    DeliveryFile(
+                        job.id,
+                        item["file_id"],
+                        DownloadChannel(
+                            item.get("channel", DownloadChannel.PH)
+                        ),
+                        expiry=expiry
+                        if item.get("channel") == DownloadChannel.PH
+                        else None,
+                    )
+                    for job in outcomes
+                    for item in job.items
+                    if "file_id" in item
+                )
                 prepared = ReadyDelivery(
                     id,
                     row.profile_id,
@@ -194,7 +208,7 @@ class TelegramDeliveryExecution:
                     bot_id=row.bot_id,
                     saved_file=saved_file,
                     message_id=row.message_id,
-                    texts=presentation.texts if presentation else {},
+                    texts=texts,
                     status_button=status_button,
                 )
         return prepared

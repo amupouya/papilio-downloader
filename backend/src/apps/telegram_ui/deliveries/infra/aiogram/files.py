@@ -1,5 +1,8 @@
+from datetime import timedelta
+
 from aiogram import Bot
 from aiogram.client.session.base import BaseSession
+from aiogram.enums import ChatType
 from aiogram.exceptions import (
     ClientDecodeError,
     TelegramAPIError,
@@ -8,10 +11,17 @@ from aiogram.exceptions import (
     TelegramRetryAfter,
 )
 from papilio.errors.exceptions import NotFoundException
+from papilio.utils.dates import utc_now
 
 from src.apps.core.storage.files.app.interfaces.downloads import IFileDownload
 from src.apps.telegram.appearance.content.app.interfaces.photos import (
     ITelegramPhoto,
+)
+from src.apps.telegram_ui.deliveries.app.interfaces.expirations import (
+    ITelegramExpiryTimer,
+)
+from src.apps.telegram_ui.deliveries.domain.requests import (
+    TelegramMessageExpiry,
 )
 from src.apps.telegram_ui.deliveries.domain.results.records import (
     ConfirmedFile,
@@ -29,6 +39,7 @@ from src.shared.messenger.input_files import TelegramFileInput
 class TelegramFileDelivery:
     public_max_file_bytes = 50 * 1024 * 1024
     local_max_file_bytes = 2000 * 1024 * 1024
+    max_caption_chars = 1024
     request_timeout = 90
 
     def __init__(
@@ -37,11 +48,13 @@ class TelegramFileDelivery:
         session: BaseSession,
         photos: ITelegramPhoto,
         config: TelegramAPIConfig,
+        expiry_timer: ITelegramExpiryTimer,
     ) -> None:
         self.downloads = downloads
         self.session = session
         self.photos = photos
         self.large_upload_timeout = config.large_upload_timeout
+        self.expiry_timer = expiry_timer
 
     async def send(self, delivery: ReadyDelivery) -> DeliveryOutcome:
         """Send originals in order and preserve uncertain outcomes."""
@@ -78,6 +91,11 @@ class TelegramFileDelivery:
                         ),
                         request_timeout=timeout,
                         reply_markup=keyboard,
+                        caption=(
+                            item.expiry.notice[: self.max_caption_chars]
+                            if item.expiry
+                            else None
+                        ),
                     )
                     confirmed.append(ConfirmedFile(item, size, message.date))
             except (
@@ -90,6 +108,22 @@ class TelegramFileDelivery:
             except (TelegramAPIError, ClientDecodeError):
                 uncertain = True
                 break
+            if (
+                item.expiry is not None
+                and delivery.bot_id is not None
+                and message.message_id > 0
+                and message.chat.type == ChatType.PRIVATE
+                and message.chat.id == delivery.chat_id
+            ):
+                await self.expiry_timer.schedule(
+                    TelegramMessageExpiry(
+                        bot_id=delivery.bot_id,
+                        chat_id=delivery.chat_id,
+                        message_id=message.message_id,
+                        sent_at=message.date,
+                    ),
+                    utc_now() + timedelta(seconds=item.expiry.seconds),
+                )
 
         sent = len(confirmed)
         notice = None

@@ -1,7 +1,7 @@
 from asyncio import Event, create_task, gather, sleep, timeout, wait_for
 from collections.abc import AsyncGenerator
 from contextlib import AsyncExitStack
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from json import loads
 from os import environ
 from pathlib import Path
@@ -14,6 +14,9 @@ from aiohttp import web
 from anyio.streams.file import FileReadStream
 from dishka import Provider, Scope, provide
 from httpx import ASGITransport, AsyncClient
+from papilio.infra.db.connection import DBConnection
+from papilio.infra.db.uow import PGUnitOfWork
+from sqlalchemy import select
 from taskiq.receiver import Receiver
 
 from src.apps.core.access.roles.app.interfaces.services import IRoleService
@@ -61,6 +64,7 @@ from src.apps.telegram.appearance.content.domain.dtos.records import (
 from src.apps.telegram.connections.webhooks.app.interfaces.changes import (
     IWebhookChangePipeline,
 )
+from src.apps.telegram_ui.deliveries.infra.broker.config import BrokerConfig
 from src.apps.telegram_ui.deliveries.infra.broker.tasks import deliver_files
 from src.apps.telegram_ui.interaction.app.interfaces.views import (
     ITelegramSearch,
@@ -77,6 +81,7 @@ from src.apps.telegram_ui.interaction.tg.bindings import (
 from src.apps.telegram_ui.interaction.tg.presentation import SearchCard
 from src.bootstrap.api import create_api_app
 from src.bootstrap.events import create_events_app
+from src.bootstrap.outbox import pending
 from src.bootstrap.relay import create_relay_app
 from src.bootstrap.scheduler import create_scheduler
 from src.settings.config import DownloaderSettings, NatsConfig
@@ -261,6 +266,9 @@ async def test_webhook_search_and_links_deliver_originals_once(
             assert document.filename == "original.bin"
             uploads.append(document.file.read())
             response["message_id"] = 500 + len(uploads)
+            response["date"] = int(datetime.now(UTC).timestamp())
+            if "caption" in form:
+                response["caption"] = str(form["caption"])
             response["document"] = {
                 "file_id": "confirmed-file",
                 "file_unique_id": "unique",
@@ -767,6 +775,58 @@ async def test_webhook_search_and_links_deliver_originals_once(
                 if stats.json().get("data") == expected:
                     break
                 await sleep(0.1)
+
+        settings = await client.put(
+            f"/admin/telegram/bots/{bot_id}/settings",
+            headers=admin_headers,
+            json={
+                "name": "Test bot",
+                "delete_after_save": True,
+                "ph_delete_after_seconds": 2,
+            },
+        )
+        assert settings.status_code == 200, settings.text
+        await relay.stop()
+        ph_url = "https://files.example.test/original.bin"
+        await post(
+            {"update_id": 145, "message": message(f"{ph_url}\n{source_url}")}
+        )
+        async with timeout(15):
+            while len(sent_documents) < 5:
+                await beat.on_ready(schedules, task)
+                await sleep(0.2)
+        ph_document, youtube_document = sent_documents[-2:]
+        assert "2 ثانیه" in str(ph_document["caption"])
+        assert "caption" not in youtube_document
+        assert deleted_documents == [first_document["message_id"]]
+
+        database = await app.state.dishka_container.get(
+            DBConnection[PGUnitOfWork]
+        )
+        async with database.engine.connect() as connection:
+            timers = await connection.execute(
+                select(pending.c.next_attempt_at, pending.c.timer_id).where(
+                    pending.c.queue == BrokerConfig.expiry_subject
+                )
+            )
+            deadline, timer_id = timers.one()
+        assert (
+            timer_id == f"{bot_id}:{actor['id']}:{ph_document['message_id']}"
+        )
+        assert deadline >= datetime.fromtimestamp(
+            int(str(ph_document["date"])), UTC
+        ) + timedelta(seconds=2)
+
+        relay = create_relay_app(pg)
+        await relay.start()
+        stack.push_async_callback(relay.stop)
+        async with timeout(10):
+            while len(deleted_documents) < 2:
+                await sleep(0.1)
+        assert deleted_documents == [
+            first_document["message_id"],
+            ph_document["message_id"],
+        ]
 
         unavailable = True
         failed_reply = await client.post(

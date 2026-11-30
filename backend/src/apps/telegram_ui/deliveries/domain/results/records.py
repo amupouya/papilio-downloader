@@ -14,6 +14,7 @@ from src.apps.telegram.connections.bots.domain.results.accounts import (
 )
 from src.apps.telegram_ui.deliveries.domain.results.notices import (
     DeliveryNotices,
+    FileExpiry,
     SavedFileAction,
 )
 from src.apps.telegram_ui.deliveries.domain.results.progress import (
@@ -50,6 +51,7 @@ class DeliveryFile:
     download_id: int
     file_id: int
     channel: DownloadChannel
+    expiry: FileExpiry | None = None
 
 
 @dataclass(frozen=True, slots=True)
