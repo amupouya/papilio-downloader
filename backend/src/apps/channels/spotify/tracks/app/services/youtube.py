@@ -11,10 +11,8 @@ from src.apps.channels.youtube.search.app.interfaces.reads import (
     IYouTubeSearch,
 )
 from src.apps.channels.youtube.search.domain.dtos.queries import SearchRequest
-from src.apps.channels.youtube.search.domain.models.pages import (
-    SearchFailure,
-    SearchPage,
-)
+from src.apps.channels.youtube.search.domain.enums.failure import SearchFailure
+from src.apps.channels.youtube.search.domain.models.pages import SearchPage
 from src.shared.media.errors import MediaSourceError
 from src.shared.media.results import MediaAsset
 

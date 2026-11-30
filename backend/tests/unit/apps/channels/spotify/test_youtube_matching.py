@@ -10,9 +10,9 @@ from src.apps.channels.youtube.audio.app.interfaces.reads import IYouTubeAudio
 from src.apps.channels.youtube.search.app.interfaces.reads import (
     IYouTubeSearch,
 )
+from src.apps.channels.youtube.search.domain.enums.failure import SearchFailure
 from src.apps.channels.youtube.search.domain.models.pages import (
     SearchCursor,
-    SearchFailure,
     SearchItem,
     SearchPage,
 )

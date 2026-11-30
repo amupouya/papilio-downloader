@@ -1,6 +1,6 @@
+from src.apps.channels.youtube.search.domain.enums.failure import SearchFailure
 from src.apps.channels.youtube.search.domain.models.pages import (
     SearchCursor,
-    SearchFailure,
     SearchPage,
     SourcePage,
 )

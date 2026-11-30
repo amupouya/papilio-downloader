@@ -5,9 +5,9 @@ from src.apps.channels.youtube.search.app.policies.pagination import (
     SearchPagination,
 )
 from src.apps.channels.youtube.search.domain.dtos.queries import SearchRequest
+from src.apps.channels.youtube.search.domain.enums.failure import SearchFailure
 from src.apps.channels.youtube.search.domain.models.pages import (
     SearchCursor,
-    SearchFailure,
     SearchPage,
 )
 

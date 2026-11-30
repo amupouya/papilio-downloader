@@ -12,10 +12,8 @@ from src.apps.channels.youtube.search.app.services.search import (
     YouTubeSearchService,
 )
 from src.apps.channels.youtube.search.domain.dtos.queries import SearchRequest
-from src.apps.channels.youtube.search.domain.models.pages import (
-    SearchFailure,
-    SearchPage,
-)
+from src.apps.channels.youtube.search.domain.enums.failure import SearchFailure
+from src.apps.channels.youtube.search.domain.models.pages import SearchPage
 from src.apps.channels.youtube.search.infra.http import (
     requests as search_requests,
 )

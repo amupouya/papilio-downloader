@@ -1,9 +1,9 @@
 from anyio import fail_after
 from pydantic import ValidationError
 
+from src.apps.channels.youtube.search.domain.enums.failure import SearchFailure
 from src.apps.channels.youtube.search.domain.models.pages import (
     SearchCursor,
-    SearchFailure,
     SourcePage,
 )
 from src.apps.channels.youtube.search.infra.http.documents import (

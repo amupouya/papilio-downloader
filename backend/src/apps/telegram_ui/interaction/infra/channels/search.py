@@ -8,7 +8,7 @@ from src.apps.channels.youtube.search.app.interfaces.reads import (
     IYouTubeSearch,
 )
 from src.apps.channels.youtube.search.domain.dtos.queries import SearchRequest
-from src.apps.channels.youtube.search.domain.models.pages import (
+from src.apps.channels.youtube.search.domain.enums.failure import (
     SearchFailure as YouTubeSearchFailure,
 )
 from src.apps.telegram_ui.interaction.domain.enums.search import (
