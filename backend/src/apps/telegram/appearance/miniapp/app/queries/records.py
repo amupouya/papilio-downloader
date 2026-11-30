@@ -1,14 +1,11 @@
-from papilio.infra.db.transaction import active_transaction
-
 from ...domain.enums.templates import MiniAppTemplate
 from ...domain.models.records import MiniAppAppearanceModel
+from ..decorators.records import cache
 from ..interfaces.cache import IMiniAppAppearanceCache
 from ..interfaces.records import IMiniAppAppearanceRecords
 
 
 class MiniAppAppearanceQuery:
-    ttl = 60
-
     def __init__(
         self,
         records: IMiniAppAppearanceRecords,
@@ -26,12 +23,13 @@ class MiniAppAppearanceQuery:
         Returns:
             The saved appearance, or the default layout before the first save.
         """
-        use_cache = active_transaction() is None
-        record = await self.cache.find(bot_id) if use_cache else None
-        if record is None:
-            record = await self.records.get_by_id(bot_id)
-            if record is not None and use_cache:
-                await self.cache.store(record, self.ttl)
+        record = await self.find_current(bot_id)
         return record or MiniAppAppearanceModel(
             id=bot_id, template=MiniAppTemplate.FOCUS
         )
+
+    @cache.by_bot
+    async def find_current(self, bot_id: int) -> MiniAppAppearanceModel | None:
+        """Read the saved bot-specific branding, without fabricating a row."""
+        record = await self.records.get_by_id(bot_id)
+        return record

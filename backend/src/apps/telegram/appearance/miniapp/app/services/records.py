@@ -14,6 +14,7 @@ from src.apps.telegram.connections.bots.app.interfaces.accounts import (
 
 from ...domain.dtos.records import MiniAppAppearanceWrite
 from ...domain.models.records import MiniAppAppearanceModel
+from ..decorators.records import forget
 from ..interfaces.cache import IMiniAppAppearanceCache
 from ..interfaces.records import IMiniAppAppearanceRecords
 
@@ -31,6 +32,7 @@ class MiniAppAppearanceService:
         self.records = records
         self.cache = cache
 
+    @forget.one
     async def save(
         self, bot_id: int, data: MiniAppAppearanceWrite
     ) -> MiniAppAppearanceModel:
@@ -76,7 +78,6 @@ class MiniAppAppearanceService:
                 logo_file_id=file_id,
             )
         )
-        await self.cache.forget(bot_id)
         return saved
 
     @transactional
