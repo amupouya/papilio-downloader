@@ -2,12 +2,15 @@ from datetime import timedelta
 
 from papilio.errors.exceptions import ValidationException
 
+from src.apps.core.downloader.stats.domain.dtos.series import (
+    DownloadStatsRange,
+)
+from src.apps.core.downloader.stats.domain.enums.bucket import StatsBucket
 from src.apps.core.downloader.stats.domain.models.series import (
     DownloadStatsReport,
     DownloadStatsTotals,
 )
 
-from ...domain.dtos.series import DownloadStatsRange
 from ...infra.pg.repositories.records import DownloadStatRepository
 
 
@@ -26,7 +29,8 @@ class DownloadStatsReaderService:
             ValidationException: Range is reversed, empty, or too wide.
         """
         duration = query.to_at - query.from_at
-        if not timedelta(0) < duration <= query.bucket.range_limit:
+        limit = timedelta(days=7 if query.bucket is StatsBucket.HOUR else 90)
+        if not timedelta(0) < duration <= limit:
             raise ValidationException(
                 "Choose a positive range within the selected bucket's limit",
                 "download_stats_range_invalid",

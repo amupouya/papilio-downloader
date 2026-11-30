@@ -2,9 +2,8 @@ from datetime import datetime
 
 from papilio.schemas.outputs import BaseOutput
 
+from src.apps.core.downloader.stats.domain.enums.bucket import StatsBucket
 from src.shared.enums.channels import DownloadChannel
-
-from ...domain.dtos.series import StatsBucket
 
 
 class DownloadStatsPointOutput(BaseOutput):

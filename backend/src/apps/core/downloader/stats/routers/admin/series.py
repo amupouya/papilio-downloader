@@ -7,9 +7,11 @@ from papilio.api.responses.envelope import APIResponse
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
+from src.apps.core.downloader.stats.domain.dtos.series import (
+    DownloadStatsRange,
+)
 
 from ...app.interfaces.reads import IDownloadStats
-from ...domain.dtos.series import DownloadStatsRange
 from ..schemas.series import (
     DownloadStatsMeta,
     DownloadStatsPointOutput,
