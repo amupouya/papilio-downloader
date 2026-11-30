@@ -1,10 +1,10 @@
 from aiogram.types import InlineKeyboardButton, WebAppInfo
 
 from src.apps.telegram.appearance.buttons.domain.enums.keys import ButtonKey
-from src.apps.telegram_ui.interaction.app.helper.copy import BotCopy
 from src.apps.telegram_ui.interaction.domain.models.appearance import (
     BotAppearance,
 )
+from src.apps.telegram_ui.interaction.tg.copy import BotCopy
 
 
 class ButtonRenderer:

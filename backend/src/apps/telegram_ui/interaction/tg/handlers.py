@@ -30,7 +30,6 @@ from src.apps.telegram.audience.memberships.app.interfaces.records import (
 from src.apps.telegram_ui.deliveries.app.interfaces.records import (
     ITelegramRequests,
 )
-from src.apps.telegram_ui.interaction.app.helper.copy import BotCopy
 from src.apps.telegram_ui.interaction.app.interfaces.views import (
     ITelegramHome,
     ITelegramSearch,
@@ -49,6 +48,7 @@ from src.apps.telegram_ui.interaction.tg.bindings import (
     ProviderPick,
     ResultPick,
 )
+from src.apps.telegram_ui.interaction.tg.copy import BotCopy
 from src.apps.telegram_ui.interaction.tg.downloads import download_text, submit
 from src.apps.telegram_ui.interaction.tg.home import show_home, show_sources
 from src.apps.telegram_ui.interaction.tg.ownership import private_message

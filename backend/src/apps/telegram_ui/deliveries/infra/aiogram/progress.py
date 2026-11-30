@@ -24,11 +24,11 @@ from src.apps.telegram_ui.deliveries.domain.models.progress import (
     DeliveryMessage,
     PendingDelivery,
 )
-from src.apps.telegram_ui.interaction.app.helper.copy import BotCopy
 from src.apps.telegram_ui.interaction.domain.enums.copy import CopyKey
 from src.apps.telegram_ui.interaction.domain.models.appearance import (
     BotAppearance,
 )
+from src.apps.telegram_ui.interaction.tg.copy import BotCopy
 from src.apps.telegram_ui.interaction.tg.presentation import DeliveryCard
 
 

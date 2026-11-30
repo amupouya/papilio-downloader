@@ -12,9 +12,9 @@ from src.apps.core.users.settings.app.interfaces.records import (
 from src.apps.core.users.settings.domain.dtos.preferences import (
     UserSettingsPatch,
 )
-from src.apps.telegram_ui.interaction.app.helper.copy import BotCopy
 from src.apps.telegram_ui.interaction.app.interfaces.views import ITelegramHome
 from src.apps.telegram_ui.interaction.domain.enums.copy import CopyKey
+from src.apps.telegram_ui.interaction.tg.copy import BotCopy
 
 from .bindings import SettingsPage, SettingsPick
 from .ownership import private_message

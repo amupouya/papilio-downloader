@@ -4,9 +4,9 @@ from aiogram.types import CallbackQuery
 from dishka.integrations.aiogram import FromDishka, inject
 
 from src.apps.telegram_ui.deliveries.infra.aiogram.saved import FileSaved
-from src.apps.telegram_ui.interaction.app.helper.copy import BotCopy
 from src.apps.telegram_ui.interaction.app.interfaces.views import ITelegramHome
 from src.apps.telegram_ui.interaction.domain.enums.copy import CopyKey
+from src.apps.telegram_ui.interaction.tg.copy import BotCopy
 from src.apps.telegram_ui.interaction.tg.ownership import private_message
 
 

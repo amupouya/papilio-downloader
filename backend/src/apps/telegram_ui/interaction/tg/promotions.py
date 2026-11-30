@@ -7,13 +7,13 @@ from src.apps.telegram.appearance.content.infra.aiogram.photos import (
 from src.apps.telegram.audience.memberships.domain.models.access import (
     PromotionMembership,
 )
-from src.apps.telegram_ui.interaction.app.helper.copy import BotCopy
 from src.apps.telegram_ui.interaction.domain.enums.copy import CopyKey
 from src.apps.telegram_ui.interaction.domain.models.appearance import (
     BotAppearance,
 )
 from src.apps.telegram_ui.interaction.tg.bindings import MenuAction
 from src.apps.telegram_ui.interaction.tg.buttons import ButtonRenderer
+from src.apps.telegram_ui.interaction.tg.copy import BotCopy
 from src.apps.telegram_ui.interaction.tg.photos import send_bot_photo
 
 

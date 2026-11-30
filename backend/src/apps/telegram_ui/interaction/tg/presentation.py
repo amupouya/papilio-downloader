@@ -15,7 +15,6 @@ from src.apps.telegram_ui.deliveries.domain.models.delivery import (
     DeliveryAccepted,
     DeliveryCheck,
 )
-from src.apps.telegram_ui.interaction.app.helper.copy import BotCopy
 from src.apps.telegram_ui.interaction.domain.enums.copy import CopyKey
 from src.apps.telegram_ui.interaction.domain.enums.search import SearchSource
 from src.apps.telegram_ui.interaction.domain.models.appearance import (
@@ -31,6 +30,7 @@ from src.apps.telegram_ui.interaction.tg.bindings import (
     SettingsPage,
 )
 from src.apps.telegram_ui.interaction.tg.buttons import ButtonRenderer
+from src.apps.telegram_ui.interaction.tg.copy import BotCopy
 from src.apps.telegram_ui.interaction.tg.markdown import TelegramMarkdown
 
 

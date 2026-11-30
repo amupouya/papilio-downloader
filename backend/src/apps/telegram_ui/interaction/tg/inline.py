@@ -2,7 +2,6 @@ from aiogram.types import InlineQuery, InlineQueryResultUnion
 from dishka.integrations.aiogram import FromDishka, inject
 from pydantic import ValidationError
 
-from src.apps.telegram_ui.interaction.app.helper.copy import BotCopy
 from src.apps.telegram_ui.interaction.app.interfaces.views import (
     ITelegramHome,
     ITelegramSearch,
@@ -12,6 +11,7 @@ from src.apps.telegram_ui.interaction.domain.enums.search import (
     SearchFailure,
     SearchSource,
 )
+from src.apps.telegram_ui.interaction.tg.copy import BotCopy
 from src.apps.telegram_ui.interaction.tg.inline_results import (
     InlineSearchResults,
 )

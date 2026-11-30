@@ -17,7 +17,6 @@ from src.apps.telegram.appearance.content.infra.aiogram.photos import (
 from src.apps.telegram_ui.deliveries.app.interfaces.records import (
     ITelegramRequests,
 )
-from src.apps.telegram_ui.interaction.app.helper.copy import BotCopy
 from src.apps.telegram_ui.interaction.app.interfaces.views import ITelegramHome
 from src.apps.telegram_ui.interaction.domain.enums.copy import CopyKey
 from src.apps.telegram_ui.interaction.tg.bindings import (
@@ -25,6 +24,7 @@ from src.apps.telegram_ui.interaction.tg.bindings import (
     DownloadFormatInspect,
     DownloadFormatPick,
 )
+from src.apps.telegram_ui.interaction.tg.copy import BotCopy
 from src.apps.telegram_ui.interaction.tg.downloads import submit
 from src.apps.telegram_ui.interaction.tg.format_cards import FormatCard
 from src.apps.telegram_ui.interaction.tg.ownership import private_message

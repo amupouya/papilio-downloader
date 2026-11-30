@@ -7,11 +7,11 @@ from src.apps.core.media.formats.domain.enums.format import OutputFormat
 from src.apps.core.users.settings.domain.enums.mode import DownloadMode
 from src.apps.core.users.settings.domain.models.db import UserSettingsModel
 from src.apps.telegram.appearance.buttons.domain.enums.keys import ButtonKey
-from src.apps.telegram_ui.interaction.app.helper.copy import BotCopy
 from src.apps.telegram_ui.interaction.domain.enums.copy import CopyKey
 from src.apps.telegram_ui.interaction.domain.models.appearance import (
     BotAppearance,
 )
+from src.apps.telegram_ui.interaction.tg.copy import BotCopy
 from src.shared.enums.locales import TelegramLocale
 
 from .bindings import SettingsField, SettingsPage, SettingsPick
