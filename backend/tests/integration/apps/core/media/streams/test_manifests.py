@@ -13,6 +13,7 @@ from src.shared.enums.manifests import ManifestFormat
 from src.shared.enums.media import MediaKind
 from src.shared.infra.http.client import PublicHTTPClient
 from src.shared.infra.http.network import PublicURL
+from src.shared.media.errors import MediaSourceError
 
 pytestmark = pytest.mark.integration
 
@@ -84,6 +85,29 @@ a
         async with transfer.open(result.tracks[0], max_bytes=6) as data:
             assert b"".join([chunk async for chunk in data]) == b"initba"
     assert requests == ["manifest", "init", "b", "a"]
+
+
+async def test_manifest_adapts_an_invalid_segment_url() -> None:
+    async def playlist(_: web.Request) -> web.Response:
+        return web.Response(
+            text=(
+                "#EXTM3U\n"
+                "#EXT-X-TARGETDURATION:3\n"
+                "#EXTINF:3,\n"
+                "https://media.example:0/segment.mp4\n"
+                "#EXT-X-ENDLIST\n"
+            )
+        )
+
+    app = web.Application()
+    app.router.add_get("/manifest", playlist)
+    async with TestServer(app) as server, ClientSession() as session:
+        url = server.make_url("/manifest").with_host("localhost")
+        assert url.port is not None
+        client = PublicHTTPClient(session, PublicURL(frozenset({url.port})))
+        transfer = ManifestTransfer(client)
+        with pytest.raises(MediaSourceError, match="^invalid_redirect$"):
+            await transfer.inspect(str(url), kind=ManifestFormat.HLS)
 
 
 @pytest.mark.parametrize("valid_range", [True, False])
