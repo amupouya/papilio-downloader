@@ -2,7 +2,11 @@ import type { Locale } from '../../shared/preferences'
 
 const names: Record<string, readonly [string, string]> = {
   search: ['Search', 'جست‌وجو'],
-  sources: ['Sources', 'منابع'],
+  settings: ['My settings', 'تنظیمات من'],
+  settings_language: ['Bot language', 'زبان بات'],
+  settings_mode: ['Default download type', 'نوع دانلود پیش‌فرض'],
+  settings_video: ['Video quality', 'کیفیت ویدیو'],
+  settings_audio: ['Audio format', 'فرمت صدا'],
   help: ['Help', 'راهنما'],
   mini_app: ['Mini app', 'مینی‌اپ'],
   back: ['Main menu', 'منوی اصلی'],

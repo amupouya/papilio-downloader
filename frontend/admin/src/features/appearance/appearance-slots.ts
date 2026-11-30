@@ -2,6 +2,7 @@ import type { Locale } from '../../shared/preferences'
 import { buttonTitle } from './button-catalog'
 
 const textSlots = {
+  settings_summary: ['Settings summary', 'خلاصهٔ تنظیمات'],
   help_heading: ['Help heading', 'عنوان راهنما'],
   search_heading: ['Search heading', 'عنوان جست‌وجو'],
   search_menu: ['Search menu text', 'متن منوی جست‌وجو'],
@@ -66,6 +67,7 @@ export const imageSlots = {
 } as const
 
 const tokens = {
+  settings_summary: ['{language}', '{mode}', '{video}', '{audio}'],
   search_results: ['{source}'],
   request_accepted: ['{count}'],
   request_skipped: ['{count}'],

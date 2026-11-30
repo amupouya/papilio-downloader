@@ -14,9 +14,9 @@ export const contentLanguages = [
 ] as const
 export type ContentLanguage = (typeof contentLanguages)[number]['value']
 
-export const messageKeys = ['welcome', 'sources', 'help'] as const
+export const messageKeys = ['welcome', 'help'] as const
 export type MessageKey = (typeof messageKeys)[number]
-export const messageLimits = { welcome: 3400, sources: 4000, help: 4000 } as const
+export const messageLimits = { welcome: 3400, help: 4000 } as const
 export type MessageEdit = { topic: MessageKey; language: ContentLanguage; draft: MessageDraft }
 export const sourceLength = (value: string) => Array.from(value).length
 

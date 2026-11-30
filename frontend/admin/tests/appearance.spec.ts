@@ -381,11 +381,11 @@ test('formats, previews and saves markdown independently for each message', asyn
   await expect(preview.locator('.message-prose strong')).toHaveText('سلام')
 })
 
-test('edits a source table in one language without replacing the others', async ({ page }) => {
+test('edits a welcome table in one language without replacing the others', async ({ page }) => {
   const baseline = {
-    sources_markdown: '## منابع',
-    ru_sources_markdown: '## Источники',
-    zh_sources_markdown: '## 来源',
+    welcome_markdown: '## منابع',
+    ru_welcome_markdown: '## Источники',
+    zh_welcome_markdown: '## 来源',
   }
   let stored = { texts: baseline as Record<string, string>, images: {} }
   await page.route(`**${base}/content`, route => {
@@ -393,23 +393,22 @@ test('edits a source table in one language without replacing the others', async 
     return route.fulfill({ json: { success: true, data: stored } })
   })
   const { dialog } = await openAppearance(page)
-  await dialog.getByRole('tab', { name: 'Sources', exact: true }).click()
-  const editor = dialog.getByRole('textbox', { name: 'Sources', exact: true })
+  const editor = dialog.getByRole('textbox', { name: 'Welcome message', exact: true })
   const language = dialog.getByRole('combobox', { name: 'Bot message language' })
   const preview = dialog.getByRole('region', { name: 'Message preview' })
-  await expect(editor).toHaveText(baseline.sources_markdown)
+  await expect(editor).toHaveText(baseline.welcome_markdown)
   await language.click()
   await page.getByRole('option', { name: 'Русский' }).click()
-  await expect(editor).toHaveText(baseline.ru_sources_markdown)
+  await expect(editor).toHaveText(baseline.ru_welcome_markdown)
   const table = '## Источники\n\n| Источник | Возможности |\n| --- | --- |\n| YouTube | Поиск |'
   await editor.fill(table)
   await expect(preview.getByRole('cell', { name: 'Поиск' })).toBeVisible()
   await language.click()
   await page.getByRole('option', { name: '简体中文' }).click()
-  await expect(editor).toHaveText(baseline.zh_sources_markdown)
+  await expect(editor).toHaveText(baseline.zh_welcome_markdown)
   await dialog.getByRole('button', { name: 'Save messages' }).click()
   await expect(dialog.getByRole('status')).toContainText('Messages saved')
-  expect(stored.texts).toEqual({ ...baseline, ru_sources_markdown: table })
+  expect(stored.texts).toEqual({ ...baseline, ru_welcome_markdown: table })
 })
 
 test('keeps an unsaved draft when dismissing appearance by mistake', async ({ page }) => {

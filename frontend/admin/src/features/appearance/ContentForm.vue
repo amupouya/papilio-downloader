@@ -49,7 +49,6 @@ const selectedDraft = computed<MessageDraft>(() => active.value === 'extra' ? { 
 const previewFallback = computed(() => {
   if (active.value === 'welcome') return props.copy.defaultWelcome
   if (active.value === 'help') return props.copy.defaultHelp
-  if (active.value === 'sources') return props.copy.defaultSources
   return extras.value.fallback
 })
 const direction = computed(() => props.locale === 'fa' ? 'rtl' : 'ltr')
@@ -144,7 +143,7 @@ function changeImage(next: string) {
 
 function changeTopic(next: string) {
   if (file.value || working.value) return
-  if (next === 'welcome' || next === 'sources' || next === 'help' || next === 'extra') {
+  if (next === 'welcome' || next === 'help' || next === 'extra') {
     active.value = next
     changeImage(next === 'extra' ? imagePicker.value : next)
   }
