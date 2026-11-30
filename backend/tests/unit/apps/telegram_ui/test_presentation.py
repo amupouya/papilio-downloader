@@ -105,7 +105,13 @@ def test_telegram_custom_emoji_uses_a_safe_fallback() -> None:
 def test_start_shows_separate_sources_even_if_inline_is_disabled() -> None:
     for enabled in (False, True):
         home = Home(
-            "Bot", None, None, None, None, None, inline_queries=enabled
+            "Bot",
+            None,
+            None,
+            None,
+            None,
+            None,
+            BotAppearance(inline_queries=enabled),
         )
         buttons = [row[0] for row in Menu.keys(home).inline_keyboard[:3]]
         assert len(buttons) == 3
@@ -116,6 +122,27 @@ def test_start_shows_separate_sources_even_if_inline_is_disabled() -> None:
             assert item.callback_data == (
                 None if enabled else f"padp:{source.value}"
             )
+
+        search = SearchCard.pick(home.appearance).inline_keyboard[:3]
+        assert [row[0].switch_inline_query_current_chat for row in search] == [
+            item.switch_inline_query_current_chat for item in buttons
+        ]
+
+
+def test_start_keeps_help_and_settings_with_or_without_mini_app() -> None:
+    url = "https://example.test/mini-app/"
+    for mini_app in (None, url):
+        home = Home("Bot", None, None, None, None, mini_app)
+        buttons = [
+            button for row in Menu.keys(home).inline_keyboard for button in row
+        ]
+        assert {item.callback_data for item in buttons} >= {
+            "pad:help",
+            "padsp:overview",
+        }
+        assert [item.web_app.url for item in buttons if item.web_app] == (
+            [url] if mini_app else []
+        )
 
 
 def test_provider_buttons_keep_routing_and_independent_appearance() -> None:

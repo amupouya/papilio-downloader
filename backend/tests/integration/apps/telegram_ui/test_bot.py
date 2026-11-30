@@ -486,8 +486,8 @@ async def test_webhook_search_and_links_deliver_originals_once(
         button_root = f"/admin/telegram/bots/{bot_id}/buttons"
         button_list = await client.get(button_root, headers=admin_headers)
         assert button_list.status_code == 200
-        assert {row["key"] for row in button_list.json()["data"]} == set(
-            ButtonKey
+        assert {row["key"] for row in button_list.json()["data"]} == (
+            set(ButtonKey) - {ButtonKey.SOURCES}
         )
         for key, style, emoji in (
             ("search_youtube", "danger", "🎞"),
@@ -595,6 +595,9 @@ async def test_webhook_search_and_links_deliver_originals_once(
         assert "منبع رسانه را انتخاب کن." in sent[-1][0]
         assert len(photos) == 3
         keyboard = loads(sent[-1][1])["inline_keyboard"]
+        assert [
+            row[0]["switch_inline_query_current_chat"] for row in keyboard[:3]
+        ] == ["youtube: ", "soundcloud: ", "pinterest: "]
         assert [row[0]["style"] for row in keyboard[:3]] == [
             "danger",
             "success",

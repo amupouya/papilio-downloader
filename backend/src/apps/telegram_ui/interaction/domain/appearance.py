@@ -16,6 +16,7 @@ class BotAppearance:
     texts: Mapping[str, str] = field(default_factory=dict)
     images: Mapping[str, str] = field(default_factory=dict)
     locale: TelegramLocale = TelegramLocale.PERSIAN
+    inline_queries: bool = False
 
     def text(
         self, key: CopyKey, *, variables: Mapping[str, str] | None = None

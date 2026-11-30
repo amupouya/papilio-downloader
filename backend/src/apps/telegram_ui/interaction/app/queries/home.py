@@ -49,6 +49,19 @@ class TelegramHome:
         telegram_user_id: int | None = None,
     ) -> BotAppearance:
         """Read the bot's presentation preferences without its profile."""
+        account = await self.bots.get(bot_id)
+        result = await self._appearance(
+            bot_id, language_code, telegram_user_id, account.inline_queries
+        )
+        return result
+
+    async def _appearance(
+        self,
+        bot_id: int,
+        language_code: str | None,
+        telegram_user_id: int | None,
+        inline_queries: bool,
+    ) -> BotAppearance:
         content = await self.content.find_current(bot_id)
         overrides = await self.buttons.appearances(bot_id)
         defaults = content.buttons if content else {}
@@ -69,6 +82,7 @@ class TelegramHome:
             texts,
             content.images if content else {},
             locale,
+            inline_queries,
         )
 
     async def read(
@@ -89,8 +103,8 @@ class TelegramHome:
         """
         settings = await self.settings.find_current(bot_id)
         account = await self.bots.get(bot_id)
-        appearance = await self.appearance(
-            bot_id, language_code, telegram_user_id=telegram_user_id
+        appearance = await self._appearance(
+            bot_id, language_code, telegram_user_id, account.inline_queries
         )
         texts = appearance.texts
         welcome = texts.get("welcome_markdown")
@@ -106,5 +120,4 @@ class TelegramHome:
             appearance,
             welcome_markdown=welcome is not None,
             help_markdown=help_text is not None,
-            inline_queries=account.inline_queries,
         )

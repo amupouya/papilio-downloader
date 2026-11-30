@@ -65,7 +65,7 @@ class Menu:
 
     @staticmethod
     def keys(home: Home) -> InlineKeyboardMarkup:
-        rows = SearchCard.sources(home.appearance, inline=home.inline_queries)
+        rows = SearchCard.sources(home.appearance)
         rows.append(
             [
                 ButtonRenderer.inline(
@@ -158,8 +158,9 @@ class SearchCard:
 
     @classmethod
     def sources(
-        cls, buttons: BotAppearance, *, inline: bool = False
+        cls, buttons: BotAppearance
     ) -> list[list[InlineKeyboardButton]]:
+        inline = buttons.inline_queries
         return [
             [
                 ButtonRenderer.inline(
