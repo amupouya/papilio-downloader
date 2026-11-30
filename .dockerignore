@@ -11,6 +11,11 @@
 !backend/migrations/**
 !backend/src/
 !backend/src/**
+!backend/scripts/
+backend/scripts/*
+!backend/scripts/__init__.py
+!backend/scripts/seed/
+!backend/scripts/seed/**
 !frontend/
 !frontend/admin/
 !frontend/miniapp/
@@ -35,7 +40,6 @@ backend/var
 backend/dist
 backend/build
 backend/tests
-backend/scripts
 backend/config.yml
 frontend/*/node_modules
 frontend/*/dist
