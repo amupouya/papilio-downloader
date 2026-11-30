@@ -3,6 +3,7 @@
 from dishka import Provider, Scope, provide
 from papilio.core.config import JWTConfig, Settings
 
+from src.apps.core.access.tokens.app.interfaces.codec import ITokenCodec
 from src.apps.core.access.tokens.app.interfaces.refresh import (
     IRefreshUseService,
 )
@@ -27,7 +28,7 @@ class TokensProvider(Provider):
             raise ValueError("JWT configuration is required")
         return config
 
-    codec = provide(JWTCodec, scope=Scope.APP)
+    codec = provide(JWTCodec, provides=ITokenCodec, scope=Scope.APP)
     tokens = provide(TokenService, provides=ITokenService, scope=Scope.APP)
     refresh_repo = provide(
         RefreshUseRepository,

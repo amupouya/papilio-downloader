@@ -5,6 +5,7 @@ from datetime import timedelta
 from papilio.core.config import JWTConfig
 from papilio.security.tokens import TokenType
 
+from src.apps.core.access.tokens.app.interfaces.codec import ITokenCodec
 from src.apps.core.access.tokens.domain.models.issued import (
     IssuedToken,
     TokenPair,
@@ -13,7 +14,6 @@ from src.apps.core.access.tokens.domain.models.tokens import (
     TokenIdentity,
     VerifiedToken,
 )
-from src.apps.core.access.tokens.infra.jwt.codec import JWTCodec
 
 
 class TokenService:
@@ -21,7 +21,7 @@ class TokenService:
 
     def __init__(
         self,
-        codec: JWTCodec,
+        codec: ITokenCodec,
         config: JWTConfig,
     ) -> None:
         """Bind signing infrastructure and the owning policy service.
