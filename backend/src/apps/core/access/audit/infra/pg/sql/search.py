@@ -1,4 +1,4 @@
-"""Shared audit search predicates for hits and filter counts."""
+"""SQL predicates and ordering for audit history search."""
 
 from papilio.types.constants import INT64_MAX
 from papilio.types.enums import SortOrder
@@ -18,7 +18,7 @@ def match(q: str | None) -> ColumnElement[bool]:
         q: Optional search text. Numeric IDs must fit a PostgreSQL bigint.
 
     Returns:
-        A bound SQL predicate for the audit search.
+        A bound SQL predicate for matching history rows.
     """
     condition: ColumnElement[bool] = true()
     if q is not None:
@@ -57,8 +57,6 @@ def select_records(data: AuditSearch) -> Select[tuple[AuditTable]]:
         Ordered SQL selection before pagination.
     """
     stmt = select(AuditTable).where(match(data.q))
-    if data.actor_id is not None:
-        stmt = stmt.where(col(AuditTable.actor_id).in_(data.actor_id))
     if data.action is not None:
         stmt = stmt.where(col(AuditTable.action).in_(data.action))
     if data.since is not None:

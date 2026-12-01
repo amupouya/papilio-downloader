@@ -14,9 +14,10 @@ export function createAuditGateway(request: AdminRequest) {
     async list(filter: AuditFilter, page: number, signal: AbortSignal) {
       const query = pageQuery(page)
       if (filter.q) query.set('q', filter.q)
-      if (filter.actor) query.set('actor_id', filter.actor)
       if (filter.action) query.set('action', filter.action)
-      return readPage(await request(`/audit?${query}`, { signal }), readEvent)
+      if (filter.actor && !/^[1-9]\d*$/.test(filter.actor)) throw new AdminHttpError(400)
+      const path: `/${string}` = filter.actor ? `/users/${filter.actor}/audit` : '/audit'
+      return readPage(await request(`${path}?${query}`, { signal }), readEvent)
     },
   }
 }

@@ -9,6 +9,9 @@ from fastapi import FastAPI
 from httpx import AsyncClient
 from papilio.infra.db.transaction import transaction
 
+from src.apps.core.access.audit.app.interfaces.append import IAuditWriter
+from src.apps.core.access.audit.domain.enums.actions import AuditAction
+from src.apps.core.access.audit.domain.models.events import AuditEvent
 from src.apps.core.access.roles.app.interfaces.services import IRoleService
 from src.apps.core.access.roles.domain.dtos.crud import RoleCreate
 from src.apps.core.access.users.app.interfaces.writes import (
@@ -71,10 +74,14 @@ async def test_audit_records(app: FastAPI, client: AsyncClient) -> None:
     url = "/admin/audit"
     headers = bearer(await login(client, admin.mobile))
     viewer_headers = bearer(await login(client, viewer.mobile))
-    filters = {"actor_id": admin.id}
+    actor_url = f"/admin/users/{admin.id}/audit"
     assert (await client.get(url)).status_code == 401
     assert (await client.get(url, headers=viewer_headers)).status_code == 403
-    empty = await client.get(url, headers=headers, params=filters)
+    assert (await client.get(actor_url)).status_code == 401
+    assert (
+        await client.get(actor_url, headers=viewer_headers)
+    ).status_code == 403
+    empty = await client.get(actor_url, headers=headers)
     assert empty.status_code == 200, empty.text
     assert empty.json()["data"] == []
     since = (datetime.now(UTC) - timedelta(seconds=1)).isoformat()
@@ -120,6 +127,7 @@ async def test_audit_records(app: FastAPI, client: AsyncClient) -> None:
     assert len(added.json()["data"]) == 1
     assert len(added.json()["errors"]) == 1
     assert (await client.get(url, headers=viewer_headers)).is_success
+    assert (await client.get(actor_url, headers=viewer_headers)).is_success
     updated = await client.patch(
         f"{grants}/batch",
         headers=headers,
@@ -165,9 +173,7 @@ async def test_audit_records(app: FastAPI, client: AsyncClient) -> None:
         "count"
     ] == 0
 
-    page = await client.get(
-        url, headers=other, params={**filters, "per_page": 2}
-    )
+    page = await client.get(url, headers=other, params={"per_page": 2})
     assert page.status_code == 200, page.text
     meta = page.json()["meta"]
     assert meta["pager"]["total_items"] == 7
@@ -177,17 +183,14 @@ async def test_audit_records(app: FastAPI, client: AsyncClient) -> None:
         "id",
     }
     available = {item["key"]: item for item in meta["filters"]}
-    assert available["actor_id"]["type"] == "checkbox"
-    assert {"id": admin.id, "label": f"#{admin.id}", "count": 7} in (
-        available["actor_id"]["options"]
-    )
+    assert set(available) == {"action", "created_at"}
     assert available["created_at"]["type"] == "slider"
     assert (
         available["created_at"]["minimum"]
         <= available["created_at"]["maximum"]
     )
     actions = await client.get(
-        url, headers=other, params={**filters, "since": since}
+        actor_url, headers=other, params={"since": since}
     )
     rows = actions.json()["data"]
     assert [row["action"] for row in rows] == [
@@ -207,7 +210,7 @@ async def test_audit_records(app: FastAPI, client: AsyncClient) -> None:
     assert rows[6]["target_id"] == str(viewer.id)
     assert rows[6]["role_id"] == assigned.id
     filtered = await client.get(
-        url, headers=other, params={**filters, "action": "user.role.update"}
+        actor_url, headers=other, params={"action": "user.role.update"}
     )
     assert filtered.json()["data"] == [rows[6]]
     filtered_options = {
@@ -215,7 +218,7 @@ async def test_audit_records(app: FastAPI, client: AsyncClient) -> None:
     }
     assert filtered_options["action"] == available["action"]
     searched = await client.get(
-        url, headers=other, params={**filters, "q": "SESSION", "per_page": 1}
+        actor_url, headers=other, params={"q": "SESSION", "per_page": 1}
     )
     found = searched.json()
     assert found["meta"]["pager"]["total_items"] == 3
@@ -225,8 +228,6 @@ async def test_audit_records(app: FastAPI, client: AsyncClient) -> None:
         url,
         headers=other,
         params=[
-            ("actor_id", str(admin.id)),
-            ("actor_id", str(viewer.id)),
             ("action", "session.revoke"),
             ("action", "user.role.update"),
             ("sort_by", "id"),
@@ -248,7 +249,7 @@ async def test_audit_records(app: FastAPI, client: AsyncClient) -> None:
     assert percent.json()["meta"]["filters"] == meta["filters"]
     assert percent.json()["data"] == []
     bounds = await client.get(
-        url, headers=other, params={**filters, "until": since}
+        actor_url, headers=other, params={"until": since}
     )
     assert bounds.json()["data"] == []
     invalid = await client.get(
@@ -256,3 +257,30 @@ async def test_audit_records(app: FastAPI, client: AsyncClient) -> None:
     )
     assert invalid.status_code == 400
     assert invalid.json()["error"]["message_code"] == "invalid_audit_range"
+
+    historical_actor = 9_000_001
+    async with container() as scope:
+        writer = await scope.get(IAuditWriter)
+        async with transaction():
+            await writer.record(
+                historical_actor,
+                AuditEvent(AuditAction.ROLE_SCOPE_REMOVE, scope_id),
+            )
+
+    full = await client.get(url, headers=other)
+    assert full.json()["meta"]["pager"]["total_items"] == 8
+    historical_url = f"/admin/users/{historical_actor}/audit"
+    archived = await client.get(historical_url, headers=other)
+    assert archived.status_code == 200, archived.text
+    assert [row["actor_id"] for row in archived.json()["data"]] == [
+        historical_actor
+    ]
+    assert archived.json()["meta"]["pager"]["total_items"] == 1
+    [actions, times] = archived.json()["meta"]["filters"]
+    assert [item["id"] for item in actions["options"]] == ["role.scope.remove"]
+    assert times["minimum"] > available["created_at"]["minimum"]
+    empty_search = await client.get(
+        historical_url, headers=other, params={"q": "SESSION"}
+    )
+    assert empty_search.json()["data"] == []
+    assert empty_search.json()["meta"]["filters"] == [actions, times]

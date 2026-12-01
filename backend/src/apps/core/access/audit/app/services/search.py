@@ -30,11 +30,14 @@ class AuditSearchService:
         self.reader = reader
         self.filters = filters
 
-    async def search(self, data: AuditSearch) -> PagedType[AuditModel]:
+    async def search(
+        self, data: AuditSearch, *, actor_id: int | None = None
+    ) -> PagedType[AuditModel]:
         """List matching history using the panel's paging controls.
 
         Args:
             data: Original validated search input.
+            actor_id: Historical actor identity or None for the global list.
 
         Returns:
             Matching audit page and total.
@@ -44,14 +47,20 @@ class AuditSearchService:
             data,
             limit=data.per_page,
             offset=(data.page - 1) * data.per_page,
+            actor_id=actor_id,
         )
         return page
 
-    async def get_options(self) -> AuditOptions:
-        """Read filter options for the full audit collection.
+    async def get_options(
+        self, *, actor_id: int | None = None
+    ) -> AuditOptions:
+        """Read action counts and time bounds for one audit collection.
+
+        Args:
+            actor_id: Historical actor identity or None for the global list.
 
         Returns:
-            Actor and action counts and UTC creation bounds.
+            Observed action counts and UTC creation bounds.
         """
-        options = await self.filters.get_options()
+        options = await self.filters.get_options(actor_id=actor_id)
         return options

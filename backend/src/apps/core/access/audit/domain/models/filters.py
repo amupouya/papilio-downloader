@@ -8,7 +8,6 @@ from src.apps.core.access.audit.domain.enums.actions import AuditAction
 
 @dataclass(frozen=True, slots=True)
 class AuditOptions:
-    actors: dict[int, int]
     actions: dict[AuditAction, int]
     first: datetime | None
     last: datetime | None

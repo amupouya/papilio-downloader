@@ -19,17 +19,20 @@ test('filters real audit fields through the owner route and copies a raw identif
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.route('**/api/admin/account/me', route => route.fulfill({ json: success({ first_name: 'Test', last_name: 'Operator', mobile: '09121234567' }) }))
   let filtered = false
+  const events = success([
+    { id: 401, actor_id: 851214621, action: 'user.role.update', target_id: '805267321', created_at: timestamp },
+  ], { pager, filters: [{ key: 'action', type: 'checkbox', options: [{ id: 'user.role.update', label: 'Account role changed', count: 1 }] }], sorts: {} })
   await page.route('**/api/admin/audit?*', route => {
+    expect(route.request().headers().authorization).toBe('Bearer test-access')
+    return route.fulfill({ json: events })
+  })
+  await page.route('**/api/admin/users/851214621/audit?*', route => {
     const query = new URL(route.request().url()).searchParams
     expect(route.request().headers().authorization).toBe('Bearer test-access')
-    if (query.has('actor_id')) {
-      expect(query.getAll('actor_id')).toEqual(['851214621'])
-      expect(query.getAll('action')).toEqual(['user.role.update'])
-      filtered = true
-    }
-    return route.fulfill({ json: success([
-      { id: 401, actor_id: 851214621, action: 'user.role.update', target_id: '805267321', created_at: timestamp },
-    ], { pager, filters: [{ key: 'action', type: 'checkbox', options: [{ id: 'user.role.update', label: 'Account role changed', count: 1 }] }], sorts: {} }) })
+    expect(query.has('actor_id')).toBe(false)
+    expect(query.getAll('action')).toEqual(['user.role.update'])
+    filtered = true
+    return route.fulfill({ json: events })
   })
   await signIn(page, '/#/audit')
   await expect(page.getByRole('cell', { name: /805267321/ })).toBeVisible()

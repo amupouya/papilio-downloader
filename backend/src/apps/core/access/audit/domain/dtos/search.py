@@ -1,7 +1,7 @@
 """Validated filters for the panel's audit history."""
 
 from papilio.schemas.inputs import BaseDTO
-from papilio.types.aliases import IdType, PageType, PerPageType, ValueType
+from papilio.types.aliases import PageType, PerPageType, ValueType
 from papilio.types.enums import SortOrder
 from pydantic import AwareDatetime, Field
 
@@ -13,9 +13,6 @@ class AuditSearch(BaseDTO):
     page: PageType = 1
     per_page: PerPageType = 20
     q: ValueType | None = None
-    actor_id: list[IdType] | None = Field(
-        default=None, min_length=1, max_length=100
-    )
     action: list[AuditAction] | None = Field(
         default=None, min_length=1, max_length=100
     )

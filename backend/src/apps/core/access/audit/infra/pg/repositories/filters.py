@@ -1,4 +1,4 @@
-"""Read the audit collection's filter options from PostgreSQL."""
+"""Read filter options for the audit collection."""
 
 from papilio.infra.db.repositories.backends.postgresql import PGReader
 from sqlalchemy import func, select
@@ -10,26 +10,37 @@ from src.apps.core.access.audit.infra.pg.tables import AuditTable
 
 
 class AuditFilterReader(PGReader):
-    async def get_options(self) -> AuditOptions:
-        """Read counts and UTC time bounds for the whole audit collection.
+    async def get_options(
+        self, *, actor_id: int | None = None
+    ) -> AuditOptions:
+        """Read action counts and time bounds for one audit collection.
+
+        Args:
+            actor_id: Historical actor identity or None for the global list.
 
         Returns:
-            Counts by actor and action, with null bounds for empty history.
+            Observed action counts and nullable UTC history bounds.
         """
-        actor = col(AuditTable.actor_id)
-        stmt = select(actor, func.count()).group_by(actor).order_by(actor)
-        actors = await self.uow.execute(stmt)
+        conditions = (
+            [col(AuditTable.actor_id) == actor_id]
+            if actor_id is not None
+            else []
+        )
 
         action = col(AuditTable.action)
-        stmt = select(action, func.count()).group_by(action).order_by(action)
+        stmt = (
+            select(action, func.count())
+            .where(*conditions)
+            .group_by(action)
+            .order_by(action)
+        )
         actions = await self.uow.execute(stmt)
 
         time = col(AuditTable.created_at)
-        stmt = select(func.min(time), func.max(time))
+        stmt = select(func.min(time), func.max(time)).where(*conditions)
         bounds = await self.uow.execute(stmt)
         first, last = bounds.tuples().one()
         return AuditOptions(
-            actors=dict(actors.tuples().all()),
             actions={
                 AuditAction(key): count for key, count in actions.tuples()
             },
