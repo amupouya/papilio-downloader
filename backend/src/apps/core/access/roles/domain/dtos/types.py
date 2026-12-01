@@ -1,4 +1,4 @@
-"""Value constraints for role permissions."""
+"""Input types for this capability."""
 
 from typing import Annotated
 

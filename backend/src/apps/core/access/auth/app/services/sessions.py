@@ -9,9 +9,7 @@ from papilio.schemas.results import PagedType
 from src.apps.core.access.auth.app.interfaces.repositories import (
     ISessionRepository,
 )
-from src.apps.core.access.auth.app.validators.identity import (
-    session_unavailable,
-)
+from src.apps.core.access.auth.app.validators.identity import IdentityValidator
 from src.apps.core.access.auth.domain.dtos.sessions import SessionList
 from src.apps.core.access.auth.domain.models.db import SessionModel
 from src.apps.core.access.auth.domain.models.identity import AdminIdentity
@@ -76,7 +74,7 @@ class SessionService:
             UnAuthorizedException: Session is absent, expired or foreign.
         """
         if not await self.repo.exists(user_id, id, now=datetime.now(UTC)):
-            raise session_unavailable()
+            raise IdentityValidator.session_unavailable()
 
     async def rotate(
         self, user_id: int, id: UUID, *, expires_at: datetime
@@ -98,7 +96,7 @@ class SessionService:
             user_id, id, now=datetime.now(UTC), expires_at=expires_at
         )
         if not rotated:
-            raise session_unavailable()
+            raise IdentityValidator.session_unavailable()
 
     async def list(
         self, identity: AdminIdentity, query: SessionList

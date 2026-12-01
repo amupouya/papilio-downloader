@@ -3,14 +3,8 @@
 from papilio.infra.db.tools.decorators import transactional
 
 from src.apps.core.access.auth.app.interfaces.services import ISessionService
-from src.apps.core.access.auth.app.validators.identity import (
-    parse_admin_subject,
-    require_session_id,
-)
-from src.apps.core.access.auth.app.validators.password import (
-    require_active_role,
-    require_active_user,
-)
+from src.apps.core.access.auth.app.validators.identity import IdentityValidator
+from src.apps.core.access.auth.app.validators.password import PasswordValidator
 from src.apps.core.access.auth.domain.models.identity import AdminIdentity
 from src.apps.core.access.roles.app.interfaces.reader import IRoleReaderService
 from src.apps.core.access.tokens.app.interfaces.services import ITokenService
@@ -56,11 +50,13 @@ class AdminIdentityService:
             UnAuthorizedException: Token, session or account is unavailable.
         """
         verified = await self.tokens.verify_access(token, audience="admin")
-        user_id = parse_admin_subject(verified)
-        session_id = require_session_id(verified)
+        user_id = IdentityValidator.parse_admin_subject(verified)
+        session_id = IdentityValidator.require_session_id(verified)
         await self.sessions.require(user_id, session_id)
-        user = require_active_user(await self.users.find_access(user_id))
-        role = require_active_role(
+        user = PasswordValidator.require_active_user(
+            await self.users.find_access(user_id)
+        )
+        role = PasswordValidator.require_active_role(
             await self.roles.find_access(user.role_id),
             super_admin=user.is_super_admin,
         )

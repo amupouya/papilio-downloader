@@ -3,11 +3,7 @@
 from papilio.infra.db.tools.decorators import transactional
 from papilio.security.passwords import PasswordHasher
 
-from src.apps.core.access.auth.app.validators.password import (
-    require_active_user,
-    require_password_hash,
-    validate_password_match,
-)
+from src.apps.core.access.auth.app.validators.password import PasswordValidator
 from src.apps.core.access.auth.domain.models.identity import AdminIdentity
 from src.apps.core.access.users.app.interfaces.services import (
     IUserProfileService,
@@ -44,11 +40,11 @@ class UserPasswordService:
         """
         await self.profiles.get_me(identity)
         user = await self.users.get_by_id(identity.user_id)
-        current = require_password_hash(user.hashed_password)
+        current = PasswordValidator.require_password_hash(user.hashed_password)
         matches = await self.hasher.verify(data.current_password, current)
-        validate_password_match(matches)
+        PasswordValidator.validate_password_match(matches)
         replacement = await self.hasher.hash(data.password)
         updated = await self.users.replace_password_hash(
             user.id, current, replacement
         )
-        return require_active_user(updated)
+        return PasswordValidator.require_active_user(updated)

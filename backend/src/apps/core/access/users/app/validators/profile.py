@@ -10,80 +10,82 @@ from src.apps.core.access.users.domain.dtos.crud import UserUpdate
 from src.apps.core.access.users.domain.models.db import UserModel
 
 
-def require_active_user(user: UserModel | None) -> UserModel:
-    """Require an available account for self-profile access.
+class ProfileValidator:
+    @staticmethod
+    def require_active_user(user: UserModel | None) -> UserModel:
+        """Require an available account for self-profile access.
 
-    Args:
-        user: Authoritative user lookup result, or None when missing.
+        Args:
+            user: Authoritative user lookup result, or None when missing.
 
-    Returns:
-        The unchanged active account.
+        Returns:
+            The unchanged active account.
 
-    Raises:
-        UnAuthorizedException: The account is absent or inactive.
-    """
-    if user is None or not user.is_active:
-        raise UnAuthorizedException(
-            message="Account is unavailable",
-            message_code="account_unavailable",
-        )
-    return user
+        Raises:
+            UnAuthorizedException: The account is absent or inactive.
+        """
+        if user is None or not user.is_active:
+            raise UnAuthorizedException(
+                message="Account is unavailable",
+                message_code="account_unavailable",
+            )
+        return user
 
+    @staticmethod
+    def validate_self_account(user_id: int, target_id: int) -> None:
+        """Require the path target to match the authenticated self account.
 
-def validate_self_account(user_id: int, target_id: int) -> None:
-    """Require the path target to match the authenticated self account.
+        Args:
+            user_id: Internal account ID from verified access and sudo.
+            target_id: Positive target ID from the HTTP path.
 
-    Args:
-        user_id: Internal account ID from verified access and sudo.
-        target_id: Positive target ID from the HTTP path.
+        Returns:
+            None when the two identities match.
 
-    Returns:
-        None when the two identities match.
+        Raises:
+            ForbiddenException: The caller targets a different account.
+        """
+        if user_id != target_id:
+            raise ForbiddenException(
+                message="Only your own account is allowed",
+                message_code="self_account_required",
+            )
 
-    Raises:
-        ForbiddenException: The caller targets a different account.
-    """
-    if user_id != target_id:
-        raise ForbiddenException(
-            message="Only your own account is allowed",
-            message_code="self_account_required",
-        )
+    @staticmethod
+    def protect_owner(user: UserModel) -> None:
+        """Protect the bootstrap administrator from destructive account edits.
 
+        Args:
+            user: Account proposed for the change.
 
-def protect_owner(user: UserModel) -> None:
-    """Protect the bootstrap administrator from destructive account edits.
+        Returns:
+            None when the account may be changed.
 
-    Args:
-        user: Account proposed for the change.
+        Raises:
+            ForbiddenException: The account is a Super Admin.
+        """
+        if user.is_super_admin:
+            raise ForbiddenException(
+                message="The Super Admin account is protected",
+                message_code="super_admin_protected",
+            )
 
-    Returns:
-        None when the account may be changed.
+    @staticmethod
+    def validate_contact_fields(data: UserUpdate) -> None:
+        """Keep contact changes disabled until their verification flow exists.
 
-    Raises:
-        ForbiddenException: The account is a Super Admin.
-    """
-    if user.is_super_admin:
-        raise ForbiddenException(
-            message="The Super Admin account is protected",
-            message_code="super_admin_protected",
-        )
+        Args:
+            data: Validated general account patch with native field presence.
 
+        Returns:
+            None when mobile and email were omitted; explicit null is supplied.
 
-def validate_contact_fields(data: UserUpdate) -> None:
-    """Keep contact changes disabled until their verification flow exists.
-
-    Args:
-        data: Validated general account patch with native field presence.
-
-    Returns:
-        None when mobile and email were omitted; explicit null is supplied.
-
-    Raises:
-        ValidationException: The patch supplies either contact field.
-    """
-    if {"mobile", "email"} & data.model_fields_set:
-        raise ValidationException(
-            message="Contact updates require a separate verification flow",
-            message_code="contact_update_unavailable",
-            loc=[],
-        )
+        Raises:
+            ValidationException: The patch supplies either contact field.
+        """
+        if {"mobile", "email"} & data.model_fields_set:
+            raise ValidationException(
+                message="Contact updates require a separate verification flow",
+                message_code="contact_update_unavailable",
+                loc=[],
+            )

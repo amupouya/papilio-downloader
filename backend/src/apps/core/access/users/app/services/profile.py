@@ -2,9 +2,7 @@
 
 from src.apps.core.access.auth.domain.models.identity import AdminIdentity
 from src.apps.core.access.users.app.interfaces.services import IUserService
-from src.apps.core.access.users.app.validators.profile import (
-    require_active_user,
-)
+from src.apps.core.access.users.app.validators.profile import ProfileValidator
 from src.apps.core.access.users.domain.models.profile import UserProfileResult
 
 
@@ -33,7 +31,7 @@ class UserProfileService:
             UnAuthorizedException: Account is absent or inactive.
             Exception: Backend failures and cancellation propagate unchanged.
         """
-        user = require_active_user(
+        user = ProfileValidator.require_active_user(
             await self.users.find_by_id(identity.user_id)
         )
         result = UserProfileResult(

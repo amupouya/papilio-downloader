@@ -5,10 +5,7 @@ from papilio.infra.db.tools.decorators import transactional
 from src.apps.core.access.auth.app.interfaces.writes import (
     ISessionRevocationService,
 )
-from src.apps.core.access.auth.app.validators.identity import (
-    parse_admin_subject,
-    require_session_id,
-)
+from src.apps.core.access.auth.app.validators.identity import IdentityValidator
 from src.apps.core.access.auth.domain.dtos.refresh import TokenRefresh
 from src.apps.core.access.tokens.app.interfaces.refresh import (
     IRefreshUseService,
@@ -55,7 +52,7 @@ class TokenLogoutService:
         verified = await self.tokens.verify_refresh(
             data.refresh_token, audience="admin"
         )
-        user_id = parse_admin_subject(verified)
-        session_id = require_session_id(verified)
+        user_id = IdentityValidator.parse_admin_subject(verified)
+        session_id = IdentityValidator.require_session_id(verified)
         if await self.uses.revoke(verified):
             await self.sessions.revoke(user_id, session_id)

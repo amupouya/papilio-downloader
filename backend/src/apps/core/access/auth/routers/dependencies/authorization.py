@@ -6,7 +6,7 @@ from typing import Annotated, Any
 from fastapi import Depends, Request
 
 from src.apps.core.access.auth.app.validators.authorization import (
-    validate_admin_permission,
+    AuthorizationValidator,
 )
 from src.apps.core.access.auth.domain.enums.permissions import AdminPermission
 from src.apps.core.access.auth.domain.models.identity import AdminIdentity
@@ -48,7 +48,9 @@ def require_admin(
             "PATCH": AdminPermission.UPDATE,
             "DELETE": AdminPermission.DELETE,
         }.get(request.method, AdminPermission(0))
-        validate_admin_permission(identity, scope, permission)
+        AuthorizationValidator.validate_admin_permission(
+            identity, scope, permission
+        )
         return identity
 
     return authorize

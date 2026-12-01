@@ -4,7 +4,7 @@ from papilio.schemas.inputs import BaseDTO
 from papilio.types.aliases import IdType, PageType, PerPageType
 from pydantic import Field
 
-from src.apps.core.access.roles.domain.dtos.permissions import PermissionsType
+from src.apps.core.access.roles.domain.dtos.types import PermissionsType
 
 
 class RoleScopeCreate(BaseDTO):

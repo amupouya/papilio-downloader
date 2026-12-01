@@ -3,6 +3,9 @@
 from papilio.schemas.results import PagedType
 
 from src.apps.core.access.audit.app.interfaces.repositories import IAuditReader
+from src.apps.core.access.audit.app.validators.search import (
+    AuditSearchValidator,
+)
 from src.apps.core.access.audit.domain.dtos.search import AuditSearch
 from src.apps.core.access.audit.domain.models.db import AuditModel
 from src.apps.core.access.audit.domain.models.filters import AuditOptions
@@ -29,6 +32,7 @@ class AuditSearchService:
         Returns:
             Matching audit page and total.
         """
+        AuditSearchValidator.check(data)
         page = await self.reader.search(
             data,
             limit=data.per_page,

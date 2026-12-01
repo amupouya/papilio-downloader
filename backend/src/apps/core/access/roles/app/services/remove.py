@@ -3,9 +3,7 @@
 from papilio.infra.db.tools.decorators import transactional
 
 from src.apps.core.access.roles.app.interfaces.services import IRoleService
-from src.apps.core.access.roles.app.validators.remove import (
-    validate_role_removal,
-)
+from src.apps.core.access.roles.app.validators.remove import RemovalValidator
 from src.apps.core.access.roles.domain.models.db import RoleModel
 from src.apps.core.access.users.app.interfaces.services import IUserService
 
@@ -40,6 +38,6 @@ class RoleRemoveService:
         """
         await self.roles.get_by_id(id)
         has_users = await self.users.exists_by_role_id(id)
-        validate_role_removal(id, has_users)
+        RemovalValidator.validate_role_removal(id, has_users)
         role = await self.roles.remove(id)
         return role

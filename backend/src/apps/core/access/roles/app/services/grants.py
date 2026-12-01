@@ -14,7 +14,7 @@ from src.apps.core.access.roles.app.interfaces.services import (
     IRoleService,
 )
 from src.apps.core.access.roles.app.validators.role_scopes import (
-    RoleScopeChecks,
+    RoleScopeValidator,
 )
 from src.apps.core.access.roles.domain.dtos.role_scopes import (
     RoleScopeBatchCreate,
@@ -26,7 +26,7 @@ from src.apps.core.access.roles.domain.models.db import RoleScopeModel
 from src.apps.core.access.scopes.app.interfaces.services import IScopeService
 
 
-class EditRoleScopesService(RoleScopeChecks):
+class EditRoleScopesService:
     def __init__(
         self,
         roles: IRoleService,
@@ -149,7 +149,7 @@ class EditRoleScopesService(RoleScopeChecks):
         ids = [item.scope_id for item in data.items]
         scopes = await self.scopes.get_by_ids(ids)
         existing = await self.assignments.get_by_scope_ids(role_id, ids)
-        selected = self.select_creates(
+        selected = RoleScopeValidator.select_creates(
             data.items,
             [scope.id for scope in scopes],
             [row.scope_id for row in existing],
@@ -157,7 +157,7 @@ class EditRoleScopesService(RoleScopeChecks):
         rows: Sequence[RoleScopeModel] = []
         if selected.items:
             rows = await self.assignments.create_batch(role_id, selected.items)
-        result = self.batch_result(
+        result = RoleScopeValidator.batch_result(
             [item.scope_id for item in selected.items], rows, selected.errors
         )
         await self.audit.record_many(
@@ -190,13 +190,13 @@ class EditRoleScopesService(RoleScopeChecks):
         await self.roles.get_by_id(role_id)
         ids = [item.scope_id for item in data.items]
         existing = await self.assignments.get_by_scope_ids(role_id, ids)
-        selected = self.select_updates(
+        selected = RoleScopeValidator.select_updates(
             data.items, [row.scope_id for row in existing]
         )
         rows: Sequence[RoleScopeModel] = []
         if selected.items:
             rows = await self.assignments.update_batch(role_id, selected.items)
-        result = self.batch_result(
+        result = RoleScopeValidator.batch_result(
             [item.scope_id for item in selected.items], rows, selected.errors
         )
         await self.audit.record_many(

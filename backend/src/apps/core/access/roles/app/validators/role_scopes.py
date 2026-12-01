@@ -13,11 +13,11 @@ from src.apps.core.access.roles.domain.dtos.role_scopes import (
 from src.apps.core.access.roles.domain.models.db import RoleScopeModel
 
 
-class RoleScopeChecks(Checks[RoleScopeModel]):
+class RoleScopeValidator(Checks[RoleScopeModel]):
     entity = "RoleScope"
 
+    @staticmethod
     def select_creates(
-        self,
         items: Sequence[RoleScopeCreate],
         scope_ids: Sequence[int],
         assigned_ids: Sequence[int],
@@ -33,7 +33,7 @@ class RoleScopeChecks(Checks[RoleScopeModel]):
             Accepted first occurrences and indexed native per-item errors.
             No accepted items is a normal result, including all-invalid input.
         """
-        missing = self._check_batch_data(
+        missing = RoleScopeValidator()._check_batch_data(
             scope_ids, [item.scope_id for item in items], ["items"]
         )
         errors = {error.loc[-1]: error for error in missing}
@@ -55,8 +55,9 @@ class RoleScopeChecks(Checks[RoleScopeModel]):
             items=accepted, errors=[errors[i] for i in sorted(errors)]
         )
 
+    @staticmethod
     def select_updates(
-        self, items: Sequence[RoleScopeUpdate], assigned_ids: Sequence[int]
+        items: Sequence[RoleScopeUpdate], assigned_ids: Sequence[int]
     ) -> BatchResultType[RoleScopeUpdate, ValidationException]:
         """Select assigned scopes for update, preserving each first occurrence.
 
@@ -68,7 +69,7 @@ class RoleScopeChecks(Checks[RoleScopeModel]):
             Accepted items and indexed missing-assignment or duplicate errors.
             All-invalid input returns no items without raising an exception.
         """
-        missing = self._check_batch_data(
+        missing = RoleScopeValidator()._check_batch_data(
             assigned_ids, [item.scope_id for item in items], ["items"]
         )
         errors = {error.loc[-1]: error for error in missing}
@@ -89,8 +90,8 @@ class RoleScopeChecks(Checks[RoleScopeModel]):
             items=accepted, errors=[errors[i] for i in sorted(errors)]
         )
 
+    @staticmethod
     def batch_result(
-        self,
         scope_ids: Sequence[int],
         rows: Sequence[RoleScopeModel],
         errors: Sequence[ValidationException],
@@ -108,7 +109,7 @@ class RoleScopeChecks(Checks[RoleScopeModel]):
         Raises:
             ValidationException: A mutation omitted accepted rows.
         """
-        missing = self._check_batch_data(
+        missing = RoleScopeValidator()._check_batch_data(
             [row.scope_id for row in rows], scope_ids, ["items"]
         )
         if missing:

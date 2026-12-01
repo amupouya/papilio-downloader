@@ -9,10 +9,7 @@ from src.apps.core.access.auth.domain.models.identity import AdminIdentity
 from src.apps.core.access.auth.routers.dependencies.identity import (
     current_admin,
 )
-from src.apps.core.access.users.app.validators.profile import (
-    validate_contact_fields,
-    validate_self_account,
-)
+from src.apps.core.access.users.app.validators.profile import ProfileValidator
 from src.apps.core.access.users.domain.dtos.crud import UserUpdate
 
 
@@ -31,7 +28,7 @@ async def current_account(
     Raises:
         ForbiddenException: The target belongs to another account.
     """
-    validate_self_account(identity.user_id, id)
+    ProfileValidator.validate_self_account(identity.user_id, id)
     return identity
 
 
@@ -47,5 +44,5 @@ async def user_profile_patch(data: UserUpdate) -> UserUpdate:
     Raises:
         ValidationException: Mobile or email was explicitly supplied.
     """
-    validate_contact_fields(data)
+    ProfileValidator.validate_contact_fields(data)
     return data
