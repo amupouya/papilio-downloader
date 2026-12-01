@@ -9,7 +9,7 @@ from papilio.types.aliases import IdType
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
-from src.apps.telegram.audience.memberships.app.interfaces.memberships import (
+from src.apps.telegram.audience.memberships.app.interfaces.history import (
     ITelegramMembershipHistory,
 )
 from src.apps.telegram.audience.memberships.domain.dtos.events import (

@@ -2,7 +2,7 @@ from asyncio import gather
 from collections.abc import Sequence
 from datetime import datetime
 
-from src.apps.telegram.audience.memberships.app.interfaces.memberships import (
+from src.apps.telegram.audience.memberships.app.interfaces.gateways import (
     IMembershipGateway,
 )
 from src.apps.telegram.audience.memberships.app.services.verification import (

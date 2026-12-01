@@ -4,9 +4,6 @@ from datetime import timedelta
 from papilio.infra.db.tools.decorators import transactional
 from papilio.utils.dates import utc_now
 
-from src.apps.telegram.audience.memberships.app.interfaces.memberships import (
-    IMembershipRecords,
-)
 from src.apps.telegram.audience.memberships.app.services.refresh import (
     MembershipRefresh,
 )
@@ -21,6 +18,10 @@ from src.apps.telegram.audience.promotions.app.interfaces.promotions import (
 )
 from src.apps.telegram.audience.promotions.domain.models.db import (
     TelegramPromotionModel,
+)
+
+from ..interfaces.repositories import (
+    IMembershipRecords,
 )
 
 

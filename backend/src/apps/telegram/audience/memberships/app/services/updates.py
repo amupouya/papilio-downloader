@@ -1,9 +1,5 @@
 from papilio.infra.db.tools.decorators import transactional
 
-from src.apps.telegram.audience.memberships.app.interfaces.memberships import (
-    IMembershipEvents,
-    IMembershipRecords,
-)
 from src.apps.telegram.audience.memberships.domain.dtos.events import (
     TelegramMembershipUpdate,
 )
@@ -13,6 +9,11 @@ from src.apps.telegram.audience.memberships.domain.models.db import (
 )
 from src.apps.telegram.audience.promotions.app.interfaces.promotions import (
     IPromotionReaderService,
+)
+
+from ..interfaces.repositories import (
+    IMembershipEvents,
+    IMembershipRecords,
 )
 
 
