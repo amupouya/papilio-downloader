@@ -15,10 +15,10 @@ from src.apps.core.storage.providers.domain.models.connection import (
 from src.apps.core.storage.providers.domain.models.db import (
     StorageProviderConfigModel,
 )
-from src.apps.core.storage.providers.infra.pg.mappers.records import (
+from src.apps.core.storage.providers.infra.pg.mappers.configs import (
     StorageProviderMapper,
 )
-from src.apps.core.storage.providers.infra.pg.sql.records import (
+from src.apps.core.storage.providers.infra.pg.sql.configs import (
     StorageProviderReadSQL,
 )
 from src.apps.core.storage.providers.infra.pg.tables import (

@@ -39,7 +39,7 @@ taskiq scheduler src.entrypoints.scheduler:beat
 
 The API sends new download jobs directly to NATS after committing their records. It does not wait for broker or worker acknowledgment. A request can be lost if the API stops between commit and publication. Keep the outbox relay running for Telegram administration and confirmed-delivery statistics.
 
-Select a storage backend through the [storage admin API](src/apps/core/storage/configs/routers/admin/records.py). Register a bot through the [bot admin API](src/apps/telegram/connections/bots/routers/admin/accounts.py) and point its [managed webhook](src/apps/telegram_ui/updates/routers/inbox.py) at your HTTPS reverse proxy. File delivery through Telegram's public Bot API supports files up to 50 MB.
+Select a storage backend through the [storage admin API](src/apps/core/storage/configs/routers/admin/settings.py). Register a bot through the [bot admin API](src/apps/telegram/connections/bots/routers/admin/accounts.py) and point its [managed webhook](src/apps/telegram_ui/updates/routers/inbox.py) at your HTTPS reverse proxy. File delivery through Telegram's public Bot API supports files up to 50 MB.
 
 For larger originals, install the [official Telegram Bot API server](https://github.com/tdlib/telegram-bot-api#usage) and save the shared application credentials under **Telegram bots → Bot API** in the admin panel. The backend encrypts the hash using `crypto.encryption_key`. Run `papilio-downloader telegram run-bot-api` to launch the server on loopback with the latest saved credentials. Restart that process after rotating the application credentials.
 

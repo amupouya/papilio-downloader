@@ -13,11 +13,11 @@ from src.apps.core.storage.files.app.interfaces.services import (
 from src.apps.core.storage.files.app.services.contents import (
     FileContentService,
 )
-from src.apps.core.storage.files.app.services.records import FileService
+from src.apps.core.storage.files.app.services.crud import FileService
 from src.apps.core.storage.files.infra.pg.repositories.contents import (
     FileContentRepository,
 )
-from src.apps.core.storage.files.infra.pg.repositories.records import (
+from src.apps.core.storage.files.infra.pg.repositories.crud import (
     FileRepository,
 )
 

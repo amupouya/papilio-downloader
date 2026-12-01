@@ -25,7 +25,7 @@ from src.apps.core.storage.providers.domain.dtos.crud import (
     StorageProviderList,
     StorageProviderUpdate,
 )
-from src.apps.core.storage.providers.routers.schemas.records import (
+from src.apps.core.storage.providers.routers.schemas.providers import (
     StorageProviderCreateInput,
     StorageProviderOutput,
 )

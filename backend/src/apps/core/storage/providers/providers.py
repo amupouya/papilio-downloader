@@ -24,7 +24,7 @@ from src.apps.core.storage.providers.app.services.configs import (
 from src.apps.core.storage.providers.app.services.create import (
     StorageProviderCreateService,
 )
-from src.apps.core.storage.providers.app.services.records import (
+from src.apps.core.storage.providers.app.services.crud import (
     StorageProviderService,
 )
 from src.apps.core.storage.providers.app.services.update_config import (
@@ -33,7 +33,7 @@ from src.apps.core.storage.providers.app.services.update_config import (
 from src.apps.core.storage.providers.infra.pg.repositories.configs import (
     StorageProviderConfigRepository,
 )
-from src.apps.core.storage.providers.infra.pg.repositories.records import (
+from src.apps.core.storage.providers.infra.pg.repositories.crud import (
     StorageProviderRepository,
 )
 

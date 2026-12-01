@@ -22,10 +22,10 @@ from src.apps.core.storage.files.domain.dtos.reads import (
     FileList,
 )
 from src.apps.core.storage.files.domain.models.downloads import FileDownload
-from src.apps.core.storage.files.routers.dependencies.records import (
+from src.apps.core.storage.files.routers.dependencies.download import (
     file_download,
 )
-from src.apps.core.storage.files.routers.schemas.records import (
+from src.apps.core.storage.files.routers.schemas.files import (
     FileOutput,
     FileUploadInput,
 )
