@@ -5,7 +5,7 @@ from pydantic import SecretStr
 from src.apps.core.downloader.credentials.app.interfaces.cache import (
     IYouTubeCredentialCache,
 )
-from src.apps.core.downloader.credentials.app.interfaces.records import (
+from src.apps.core.downloader.credentials.app.interfaces.storage import (
     ICredentialRecords,
 )
 from src.apps.core.downloader.credentials.domain.cookies import YouTubeCookies

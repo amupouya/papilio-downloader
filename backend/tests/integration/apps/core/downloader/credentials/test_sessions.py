@@ -10,7 +10,7 @@ from src.apps.core.downloader.credentials.app.interfaces.cache import (
 from src.apps.core.downloader.credentials.app.interfaces.cookies import (
     IYouTubeCredentials,
 )
-from src.apps.core.downloader.credentials.app.interfaces.records import (
+from src.apps.core.downloader.credentials.app.interfaces.storage import (
     ICredentialRecords,
 )
 from src.bootstrap.api import create_api_app

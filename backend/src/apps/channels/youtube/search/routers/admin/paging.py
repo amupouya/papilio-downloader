@@ -15,7 +15,7 @@ from src.apps.channels.youtube.search.domain.models.pages import (
     SearchCursor,
     SearchPage,
 )
-from src.apps.channels.youtube.search.routers.schemas.records import (
+from src.apps.channels.youtube.search.routers.schemas.items import (
     SearchItemOutput,
 )
 from src.apps.core.access.auth.routers.dependencies.authorization import (

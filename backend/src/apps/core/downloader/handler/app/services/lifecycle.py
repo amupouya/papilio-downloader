@@ -14,7 +14,7 @@ from src.apps.core.downloader.handler.domain.models.work import (
     ClaimedDownload,
     DownloadJobCompletion,
 )
-from src.apps.core.downloader.stats.app.interfaces.records import (
+from src.apps.core.downloader.stats.app.interfaces.recording import (
     IDownloadStatsRecorder,
 )
 from src.apps.core.downloader.stats.domain.models.measurements import (

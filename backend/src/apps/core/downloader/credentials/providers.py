@@ -8,7 +8,7 @@ from src.apps.core.downloader.credentials.app.interfaces.cookies import (
     IYouTubeCredentials,
     IYouTubeSession,
 )
-from src.apps.core.downloader.credentials.app.interfaces.records import (
+from src.apps.core.downloader.credentials.app.interfaces.storage import (
     ICredentialRecords,
 )
 from src.apps.core.downloader.credentials.app.services.cookies import (
