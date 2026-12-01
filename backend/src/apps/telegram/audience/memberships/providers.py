@@ -25,7 +25,7 @@ from src.apps.telegram.audience.memberships.app.services.updates import (
     TelegramMembershipUpdates,
 )
 from src.apps.telegram.audience.memberships.app.services.verification import (
-    MembershipRecords,
+    MembershipVerificationService,
 )
 from src.apps.telegram.audience.memberships.infra.aiogram.membership import (
     TelegramMembershipGateway,
@@ -48,7 +48,7 @@ class TelegramMembershipProvider(Provider):
 
     snapshots = provide(MembershipRepository, provides=IMembershipRecords)
     events = provide(MembershipEventRepository, provides=IMembershipEvents)
-    records = provide(MembershipRecords)
+    records = provide(MembershipVerificationService)
     refresh = provide(MembershipRefresh)
     membership = provide(TelegramMemberships, provides=ITelegramMemberships)
     updates = provide(

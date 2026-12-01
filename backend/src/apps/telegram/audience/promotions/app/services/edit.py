@@ -8,8 +8,8 @@ from src.apps.telegram.appearance.content.app.interfaces.images import (
 from src.apps.telegram.audience.promotions.app.interfaces.promotions import (
     IPromotionChannels,
 )
-from src.apps.telegram.audience.promotions.app.services.promotions import (
-    PromotionRecords,
+from src.apps.telegram.audience.promotions.app.services.crud import (
+    PromotionService,
 )
 from src.apps.telegram.audience.promotions.domain.dtos.crud import (
     PromotionPatch,
@@ -26,7 +26,7 @@ from src.apps.telegram.connections.bots.app.interfaces.accounts import (
 class TelegramPromotions(Checks[TelegramPromotionModel]):
     def __init__(
         self,
-        records: PromotionRecords,
+        records: PromotionService,
         bots: ITelegramBots,
         channels: IPromotionChannels,
         images: ITelegramImages,

@@ -11,7 +11,7 @@ from ..interfaces.repositories import (
 )
 
 
-class MembershipRecords:
+class MembershipVerificationService:
     def __init__(self, records: IMembershipRecords) -> None:
         self.records = records
 

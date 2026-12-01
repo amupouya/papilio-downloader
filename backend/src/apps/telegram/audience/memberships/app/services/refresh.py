@@ -6,7 +6,7 @@ from src.apps.telegram.audience.memberships.app.interfaces.gateways import (
     IMembershipGateway,
 )
 from src.apps.telegram.audience.memberships.app.services.verification import (
-    MembershipRecords,
+    MembershipVerificationService,
 )
 from src.apps.telegram.audience.memberships.domain.models.db import (
     TelegramMembershipModel,
@@ -24,7 +24,7 @@ class MembershipRefresh:
         self,
         bots: ITelegramBots,
         gateway: IMembershipGateway,
-        snapshots: MembershipRecords,
+        snapshots: MembershipVerificationService,
     ) -> None:
         self.bots = bots
         self.gateway = gateway

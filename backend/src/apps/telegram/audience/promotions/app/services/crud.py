@@ -16,7 +16,7 @@ from src.apps.telegram.audience.promotions.domain.models.db import (
 )
 
 
-class PromotionRecords(Checks[TelegramPromotionModel]):
+class PromotionService(Checks[TelegramPromotionModel]):
     entity = "telegram_promotion"
 
     def __init__(self, records: IPromotionRecords) -> None:
