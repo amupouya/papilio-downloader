@@ -1,10 +1,10 @@
 from papilio.infra.db.tools.decorators import transactional
 
+from src.apps.telegram.appearance.content.app.interfaces.content import (
+    ITelegramContentRecords,
+)
 from src.apps.telegram.appearance.content.app.interfaces.images import (
     ITelegramImages,
-)
-from src.apps.telegram.appearance.content.app.interfaces.records import (
-    ITelegramContentRecords,
 )
 from src.apps.telegram.appearance.content.domain.dtos.write import (
     TelegramContentWrite,

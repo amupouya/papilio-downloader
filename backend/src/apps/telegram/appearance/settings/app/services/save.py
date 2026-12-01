@@ -1,6 +1,6 @@
 from papilio.infra.db.tools.decorators import transactional
 
-from src.apps.telegram.appearance.settings.app.interfaces.records import (
+from src.apps.telegram.appearance.settings.app.interfaces.settings import (
     ITelegramSettingRecords,
 )
 from src.apps.telegram.appearance.settings.domain.dtos.write import (

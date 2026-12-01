@@ -13,7 +13,7 @@ from src.apps.core.storage.files.domain.models.downloads import FileDownload
 from src.apps.telegram.appearance.content.app.interfaces.images import (
     ITelegramImages,
 )
-from src.apps.telegram.appearance.miniapp.app.interfaces.records import (
+from src.apps.telegram.appearance.miniapp.app.interfaces.appearance import (
     IMiniAppAppearanceReaderService,
 )
 

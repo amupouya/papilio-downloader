@@ -1,12 +1,12 @@
 from dishka import Provider, Scope, provide
 from papilio.infra.redis.client import RedisClient
 
-from src.apps.telegram.appearance.buttons.app.interfaces.records import (
+from src.apps.telegram.appearance.buttons.app.interfaces.buttons import (
     ITelegramButtonReaderService,
     ITelegramButtonRecords,
     ITelegramButtons,
 )
-from src.apps.telegram.appearance.buttons.app.services.records import (
+from src.apps.telegram.appearance.buttons.app.services.save import (
     TelegramButtons,
 )
 from src.shared.infra.redis.store import RedisRecordCache

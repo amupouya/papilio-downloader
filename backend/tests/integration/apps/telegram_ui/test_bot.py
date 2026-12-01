@@ -55,7 +55,7 @@ from src.apps.core.storage.configs.domain.enums.backends import StorageBackend
 from src.apps.core.storage.files.app.interfaces.uploads import IFileUpload
 from src.apps.core.storage.files.domain.dtos.uploads import FileUpload
 from src.apps.telegram.appearance.buttons.domain.enums.keys import ButtonKey
-from src.apps.telegram.appearance.content.app.interfaces.records import (
+from src.apps.telegram.appearance.content.app.interfaces.content import (
     ITelegramContent,
 )
 from src.apps.telegram.appearance.content.domain.dtos.write import (

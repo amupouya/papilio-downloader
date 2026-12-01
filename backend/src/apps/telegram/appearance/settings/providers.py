@@ -1,12 +1,12 @@
 from dishka import Provider, Scope, provide
 from papilio.infra.redis.client import RedisClient
 
-from src.apps.telegram.appearance.settings.app.interfaces.records import (
+from src.apps.telegram.appearance.settings.app.interfaces.settings import (
     ITelegramSettingRecords,
     ITelegramSettings,
     ITelegramSettingsReaderService,
 )
-from src.apps.telegram.appearance.settings.app.services.records import (
+from src.apps.telegram.appearance.settings.app.services.save import (
     TelegramSettings,
 )
 from src.apps.telegram.appearance.settings.domain.models.db import (

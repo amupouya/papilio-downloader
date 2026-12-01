@@ -6,7 +6,7 @@ from papilio.types.aliases import IdType
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
-from src.apps.telegram.appearance.buttons.app.interfaces.records import (
+from src.apps.telegram.appearance.buttons.app.interfaces.buttons import (
     ITelegramButtonReaderService,
     ITelegramButtons,
 )
@@ -17,12 +17,12 @@ from src.apps.telegram.appearance.buttons.domain.enums.keys import (
     ButtonCatalog,
     ButtonKey,
 )
-from src.apps.telegram.appearance.buttons.routers.schemas.records import (
+from src.apps.telegram.appearance.buttons.routers.schemas.outputs import (
     TelegramButtonAppearanceOutput,
     TelegramButtonOutput,
     TelegramButtonSpecOutput,
 )
-from src.apps.telegram.appearance.content.app.interfaces.records import (
+from src.apps.telegram.appearance.content.app.interfaces.content import (
     ITelegramContentReaderService,
 )
 from src.apps.telegram.connections.bots.app.interfaces.accounts import (

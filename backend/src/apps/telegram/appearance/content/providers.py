@@ -1,20 +1,20 @@
 from dishka import Provider, Scope, provide
 from papilio.infra.redis.client import RedisClient
 
+from src.apps.telegram.appearance.content.app.interfaces.content import (
+    ITelegramContent,
+    ITelegramContentReaderService,
+    ITelegramContentRecords,
+)
 from src.apps.telegram.appearance.content.app.interfaces.images import (
     ITelegramImageRecords,
     ITelegramImages,
     ITelegramImageValidation,
 )
-from src.apps.telegram.appearance.content.app.interfaces.records import (
-    ITelegramContent,
-    ITelegramContentReaderService,
-    ITelegramContentRecords,
-)
 from src.apps.telegram.appearance.content.app.services.images import (
     TelegramImages,
 )
-from src.apps.telegram.appearance.content.app.services.records import (
+from src.apps.telegram.appearance.content.app.services.save import (
     TelegramContent,
 )
 from src.apps.telegram.appearance.content.app.services.uploads import (

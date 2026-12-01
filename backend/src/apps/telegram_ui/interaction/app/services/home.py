@@ -5,15 +5,15 @@ from src.apps.core.users.settings.app.interfaces.settings import (
 from src.apps.telegram.appearance.buttons.app.helper.appearance import (
     ButtonPresentation,
 )
-from src.apps.telegram.appearance.buttons.app.interfaces.records import (
+from src.apps.telegram.appearance.buttons.app.interfaces.buttons import (
     ITelegramButtonReaderService,
 )
 from src.apps.telegram.appearance.buttons.domain.enums.keys import ButtonKey
-from src.apps.telegram.appearance.content.app.interfaces.records import (
+from src.apps.telegram.appearance.content.app.interfaces.content import (
     ITelegramContentReaderService,
 )
 from src.apps.telegram.appearance.content.domain.locales import localized_copy
-from src.apps.telegram.appearance.settings.app.interfaces.records import (
+from src.apps.telegram.appearance.settings.app.interfaces.settings import (
     ITelegramSettingsReaderService,
 )
 from src.apps.telegram.connections.bots.app.interfaces.accounts import (

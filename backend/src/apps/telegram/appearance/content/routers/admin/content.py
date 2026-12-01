@@ -6,14 +6,14 @@ from papilio.types.aliases import IdType
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
-from src.apps.telegram.appearance.content.app.interfaces.records import (
+from src.apps.telegram.appearance.content.app.interfaces.content import (
     ITelegramContent,
     ITelegramContentReaderService,
 )
 from src.apps.telegram.appearance.content.domain.dtos.write import (
     TelegramContentWrite,
 )
-from src.apps.telegram.appearance.content.routers.schemas.records import (
+from src.apps.telegram.appearance.content.routers.schemas.outputs import (
     TelegramContentOutput,
 )
 

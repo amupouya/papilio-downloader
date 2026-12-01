@@ -18,7 +18,7 @@ from src.apps.telegram.appearance.content.app.interfaces.cache import (
 from src.apps.telegram.appearance.settings.app.interfaces.cache import (
     ITelegramSettingCache,
 )
-from src.apps.telegram.appearance.settings.app.interfaces.records import (
+from src.apps.telegram.appearance.settings.app.interfaces.settings import (
     ITelegramSettingRecords,
 )
 from src.apps.telegram.appearance.settings.domain.models.db import (
