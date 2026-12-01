@@ -7,10 +7,8 @@ from src.apps.core.downloader.download.app.interfaces.formats import (
 )
 from src.apps.core.media.formats.domain.enums.format import OutputFormat
 from src.apps.core.users.profiles.app.interfaces.reads import IUserProfiles
+from src.apps.core.users.settings.app.helper.formats import SettingsFormat
 from src.apps.core.users.settings.app.interfaces.settings import IUserSettings
-from src.apps.core.users.settings.domain.dtos.preferences import (
-    UserSettingsPatch,
-)
 from src.apps.telegram.appearance.content.infra.aiogram.photos import (
     ITelegramPhoto,
 )
@@ -158,7 +156,7 @@ async def default_format_pick(
     else:
         await preferences.save(
             profile.id,
-            UserSettingsPatch.from_output(callback_data.output_format),
+            SettingsFormat.from_output(callback_data.output_format),
         )
         await callback.answer(
             BotCopy.text(appearance, CopyKey.DOWNLOAD_DEFAULT_SAVED)[:200]

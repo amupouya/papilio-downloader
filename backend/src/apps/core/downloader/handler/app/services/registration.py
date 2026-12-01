@@ -8,7 +8,7 @@ from src.apps.core.downloader.handler.app.interfaces.jobs import (
     IDownloadJobRecords,
 )
 from src.apps.core.downloader.handler.app.validators.links import (
-    check_download_match,
+    DownloadLinkValidator,
 )
 from src.apps.core.downloader.handler.domain.dtos.requests import (
     DownloadRequest,
@@ -86,7 +86,9 @@ class DownloadJobRegistration:
             One registration result per input link, in input order.
         """
         matches = [
-            check_download_match(match, request.output_format)
+            DownloadLinkValidator.check_download_match(
+                match, request.output_format
+            )
             for match in self.links.scan(request.text)
         ]
         preferred = request.output_format or OutputFormat.ORIGINAL

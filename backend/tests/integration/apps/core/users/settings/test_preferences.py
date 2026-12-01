@@ -9,7 +9,9 @@ from papilio.infra.db.transaction import transaction
 from src.apps.core.media.formats.domain.enums.format import OutputFormat
 from src.apps.core.users.profiles.app.interfaces.writes import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
-from src.apps.core.users.settings.app.helper.formats import SettingsFormat
+from src.apps.core.users.settings.app.helper.formats import (
+    SettingsFormat,
+)
 from src.apps.core.users.settings.app.interfaces.cache import (
     IUserSettingsCache,
 )
@@ -77,7 +79,7 @@ async def test_defaults_cache_and_choices_are_independent(
             user.id, UserSettingsPatch(video_format=OutputFormat.VIDEO_1080)
         )
         await writer.save(
-            user.id, UserSettingsPatch.from_output(OutputFormat.MP3_192)
+            user.id, SettingsFormat.from_output(OutputFormat.MP3_192)
         )
 
     async with container() as scope:

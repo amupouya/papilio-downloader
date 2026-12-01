@@ -6,13 +6,12 @@ from src.apps.core.downloader.download.app.interfaces.formats import (
     IDownloadFormatInspection,
 )
 from src.apps.core.media.formats.domain.enums.format import OutputFormat
-from src.apps.core.users.settings.app.helper.formats import SettingsFormat
+from src.apps.core.users.settings.app.helper.formats import (
+    SettingsFormat,
+)
 from src.apps.core.users.settings.app.interfaces.settings import (
     IUserSettings,
     IUserSettingsReaderService,
-)
-from src.apps.core.users.settings.domain.dtos.preferences import (
-    UserSettingsPatch,
 )
 
 from ..domain.dtos.requests import (
@@ -78,7 +77,7 @@ async def put_preference(
 ) -> APIResponse[MiniAppFormatPreferenceOutput, None]:
     """Save the authorized profile's default format shared with Telegram."""
     saved = await preferences.save(
-        profile.id, UserSettingsPatch.from_output(data.output_format)
+        profile.id, SettingsFormat.from_output(data.output_format)
     )
     return APIResponse[MiniAppFormatPreferenceOutput, None].from_data(
         MiniAppFormatPreferenceOutput(

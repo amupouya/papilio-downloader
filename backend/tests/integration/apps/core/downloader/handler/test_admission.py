@@ -32,10 +32,8 @@ from src.apps.core.downloader.links.domain.errors import LinkError
 from src.apps.core.media.formats.domain.enums.format import OutputFormat
 from src.apps.core.users.profiles.app.interfaces.writes import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
+from src.apps.core.users.settings.app.helper.formats import SettingsFormat
 from src.apps.core.users.settings.app.interfaces.settings import IUserSettings
-from src.apps.core.users.settings.domain.dtos.preferences import (
-    UserSettingsPatch,
-)
 from src.bootstrap.api import create_api_app
 from src.settings.config import DownloaderSettings, NatsConfig
 
@@ -90,7 +88,7 @@ async def test_admits_independent_links_and_exposes_only_owned_statuses(
             )
             preferences = await scope.get(IUserSettings)
             await preferences.save(
-                owner.id, UserSettingsPatch.from_output(OutputFormat.AUDIO)
+                owner.id, SettingsFormat.from_output(OutputFormat.AUDIO)
             )
         jetstream = peer.jetstream()
         stream = BrokerConfig.stream.name
@@ -211,7 +209,7 @@ async def test_admits_independent_links_and_exposes_only_owned_statuses(
         async with container() as scope:
             preferences = await scope.get(IUserSettings)
             await preferences.save(
-                owner.id, UserSettingsPatch.from_output(OutputFormat.VIDEO_360)
+                owner.id, SettingsFormat.from_output(OutputFormat.VIDEO_360)
             )
         claimed = await jobs.claim(ids[1])
         assert claimed is not None and claimed.source_url == short
