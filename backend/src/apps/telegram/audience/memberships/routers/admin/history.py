@@ -15,7 +15,7 @@ from src.apps.telegram.audience.memberships.app.interfaces.memberships import (
 from src.apps.telegram.audience.memberships.domain.dtos.events import (
     MembershipHistoryPage,
 )
-from src.apps.telegram.audience.memberships.routers.schemas.memberships import (
+from src.apps.telegram.audience.memberships.routers.schemas.status import (
     MembershipEventOutput,
     MembershipOutput,
 )

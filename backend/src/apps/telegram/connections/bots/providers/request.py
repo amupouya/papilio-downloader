@@ -27,7 +27,7 @@ from src.apps.telegram.connections.bots.app.services.registrations import (
 from src.apps.telegram.connections.bots.app.services.verification import (
     BotRegistrationCompletion,
 )
-from src.apps.telegram.connections.bots.infra.pg.repositories.observations import (
+from src.apps.telegram.connections.bots.infra.pg.repositories.bots import (
     TelegramBotRepository,
 )
 
