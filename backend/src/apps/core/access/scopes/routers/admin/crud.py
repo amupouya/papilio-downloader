@@ -17,7 +17,7 @@ from src.apps.core.access.scopes.domain.dtos.crud import (
     ScopeList,
     ScopeUpdate,
 )
-from src.apps.core.access.scopes.routers.schemas.records import ScopeOutput
+from src.apps.core.access.scopes.routers.schemas.outputs import ScopeOutput
 
 router = APIRouter(
     prefix="/admin/scopes",

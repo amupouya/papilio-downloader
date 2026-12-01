@@ -32,7 +32,7 @@ from src.apps.core.access.users.routers.dependencies.account import (
     current_account,
     user_profile_patch,
 )
-from src.apps.core.access.users.routers.schemas.records import UserOutput
+from src.apps.core.access.users.routers.schemas.outputs import UserOutput
 
 router = APIRouter(
     prefix="/admin/users",

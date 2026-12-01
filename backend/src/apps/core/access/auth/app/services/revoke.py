@@ -5,7 +5,7 @@ from uuid import UUID
 from papilio.errors.exceptions import NotFoundException
 from papilio.infra.db.tools.decorators import transactional
 
-from src.apps.core.access.audit.app.interfaces.records import IAuditWriter
+from src.apps.core.access.audit.app.interfaces.append import IAuditWriter
 from src.apps.core.access.audit.domain.enums.actions import AuditAction
 from src.apps.core.access.audit.domain.models.events import AuditEvent
 from src.apps.core.access.auth.app.interfaces.services import ISessionService

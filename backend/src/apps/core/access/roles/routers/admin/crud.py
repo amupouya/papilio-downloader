@@ -19,7 +19,7 @@ from src.apps.core.access.roles.domain.dtos.crud import (
     RoleList,
     RoleUpdate,
 )
-from src.apps.core.access.roles.routers.schemas.records import (
+from src.apps.core.access.roles.routers.schemas.outputs import (
     RoleDetailsOutput,
     RoleOutput,
 )

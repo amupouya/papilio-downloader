@@ -2,14 +2,14 @@
 
 from dishka import Provider, Scope, alias, provide
 
-from src.apps.core.access.audit.app.interfaces.records import IAuditWriter
+from src.apps.core.access.audit.app.interfaces.append import IAuditWriter
 from src.apps.core.access.audit.app.interfaces.repositories import (
     IAuditReader,
     IAuditRepository,
 )
-from src.apps.core.access.audit.app.services.records import AuditService
+from src.apps.core.access.audit.app.services.append import AuditService
 from src.apps.core.access.audit.app.services.search import AuditSearchService
-from src.apps.core.access.audit.infra.pg.repositories.records import (
+from src.apps.core.access.audit.infra.pg.repositories.append import (
     AuditRepository,
 )
 from src.apps.core.access.audit.infra.pg.repositories.search import AuditReader

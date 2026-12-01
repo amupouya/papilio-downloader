@@ -14,7 +14,7 @@ from src.apps.core.access.users.app.interfaces.writes import (
     IUserPasswordService,
 )
 from src.apps.core.access.users.domain.dtos.password import UserPasswordUpdate
-from src.apps.core.access.users.routers.schemas.records import UserOutput
+from src.apps.core.access.users.routers.schemas.outputs import UserOutput
 
 router = APIRouter(
     prefix="/admin/account/me/password",

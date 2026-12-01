@@ -6,7 +6,7 @@ from papilio.errors.exceptions import ValidationException
 from papilio.infra.db.tools.decorators import transactional
 from papilio.schemas.results import BatchResultType
 
-from src.apps.core.access.audit.app.interfaces.records import IAuditWriter
+from src.apps.core.access.audit.app.interfaces.append import IAuditWriter
 from src.apps.core.access.audit.domain.enums.actions import AuditAction
 from src.apps.core.access.audit.domain.models.events import AuditEvent
 from src.apps.core.access.roles.app.interfaces.services import (

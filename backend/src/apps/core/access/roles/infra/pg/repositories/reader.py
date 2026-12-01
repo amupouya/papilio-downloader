@@ -12,7 +12,7 @@ from src.apps.core.access.roles.domain.models.details import (
     RoleDetailsResult,
 )
 from src.apps.core.access.roles.infra.pg.mappers.details import RoleMapper
-from src.apps.core.access.roles.infra.pg.sql.records import RoleReadSQL
+from src.apps.core.access.roles.infra.pg.sql.reads import RoleReadSQL
 from src.apps.core.access.roles.infra.pg.tables import RoleTable
 
 
