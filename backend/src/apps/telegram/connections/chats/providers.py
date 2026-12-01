@@ -2,7 +2,7 @@ from dishka import Provider, Scope, provide
 
 from .app.interfaces import IChatInstallationRecords, IChatInstallations
 from .app.services import ChatInstallations
-from .infra.pg.repositories.records import ChatInstallationRepository
+from .infra.pg.repositories.installations import ChatInstallationRepository
 
 
 class TelegramChatInstallationProvider(Provider):

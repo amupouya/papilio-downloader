@@ -6,15 +6,15 @@ from src.apps.telegram.appearance.miniapp.domain.models.db import (
 )
 from src.shared.infra.redis.store import RedisRecordCache
 
-from .app.interfaces.cache import IMiniAppAppearanceCache
-from .app.interfaces.records import (
+from .app.interfaces.appearance import (
     IMiniAppAppearanceReaderService,
     IMiniAppAppearanceRecords,
     IMiniAppAppearanceService,
 )
+from .app.interfaces.cache import IMiniAppAppearanceCache
 from .app.services.reader import MiniAppAppearanceReaderService
-from .app.services.records import MiniAppAppearanceService
-from .infra.pg.repositories.records import MiniAppAppearanceRepository
+from .app.services.save import MiniAppAppearanceService
+from .infra.pg.repositories.crud import MiniAppAppearanceRepository
 
 
 class MiniAppAppearanceProvider(Provider):

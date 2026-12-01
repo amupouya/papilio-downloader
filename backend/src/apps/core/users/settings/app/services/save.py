@@ -5,9 +5,9 @@ from src.apps.core.users.settings.domain.dtos.preferences import (
 )
 from src.apps.core.users.settings.domain.models.db import UserSettingsModel
 
-from ..decorators.records import forget
+from ..decorators.cache import forget
 from ..interfaces.cache import IUserSettingsCache
-from ..interfaces.records import IUserSettingsRecords
+from ..interfaces.settings import IUserSettingsRecords
 
 
 class UserSettings:

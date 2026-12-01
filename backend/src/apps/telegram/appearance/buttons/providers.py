@@ -14,7 +14,7 @@ from src.shared.infra.redis.store import RedisRecordCache
 from .app.interfaces.cache import ITelegramButtonCache
 from .app.services.reader import TelegramButtonReaderService
 from .domain.dtos.snapshots import TelegramButtonSettings
-from .infra.pg.repositories.records import (
+from .infra.pg.repositories.crud import (
     TelegramButtonRepository,
 )
 

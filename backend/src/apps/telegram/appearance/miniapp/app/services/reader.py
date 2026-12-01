@@ -3,9 +3,9 @@ from src.apps.telegram.appearance.miniapp.domain.models.db import (
 )
 
 from ...domain.enums.templates import MiniAppTemplate
-from ..decorators.records import cache
+from ..decorators.cache import cache
+from ..interfaces.appearance import IMiniAppAppearanceRecords
 from ..interfaces.cache import IMiniAppAppearanceCache
-from ..interfaces.records import IMiniAppAppearanceRecords
 
 
 class MiniAppAppearanceReaderService:

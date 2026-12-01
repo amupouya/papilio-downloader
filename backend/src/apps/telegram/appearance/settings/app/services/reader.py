@@ -4,9 +4,9 @@ from src.apps.telegram.appearance.settings.domain.models.db import (
     TelegramSettingModel,
 )
 
-from ..decorators.records import cache
+from ..decorators.cache import cache
 from ..interfaces.cache import ITelegramSettingCache
-from ..interfaces.records import ITelegramSettingRecords
+from ..interfaces.settings import ITelegramSettingRecords
 
 
 class TelegramSettingsReaderService(Checks[TelegramSettingModel]):

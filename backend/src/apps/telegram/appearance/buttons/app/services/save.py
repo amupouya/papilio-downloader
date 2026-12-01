@@ -13,7 +13,7 @@ from src.apps.telegram.connections.bots.app.interfaces.accounts import (
     ITelegramBots,
 )
 
-from ..decorators.records import forget
+from ..decorators.cache import forget
 from ..interfaces.cache import ITelegramButtonCache
 
 

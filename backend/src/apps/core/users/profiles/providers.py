@@ -8,7 +8,7 @@ from .app.interfaces.reads import IUserProfiles
 from .app.interfaces.writes import IUserStart
 from .app.services.reader import UserProfileReaderService
 from .app.services.start import UserStartService
-from .infra.pg.repositories.records import UserProfileRepository
+from .infra.pg.repositories.profiles import UserProfileRepository
 
 
 class UserProfileProvider(Provider):

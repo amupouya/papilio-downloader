@@ -1,8 +1,8 @@
 from src.apps.core.users.settings.domain.models.db import UserSettingsModel
 
-from ..decorators.records import cache
+from ..decorators.cache import cache
 from ..interfaces.cache import IUserSettingsCache
-from ..interfaces.records import IUserSettingsRecords
+from ..interfaces.settings import IUserSettingsRecords
 
 
 class UserSettingsReaderService:

@@ -13,11 +13,14 @@ from src.apps.telegram.connections.bots.app.interfaces.accounts import (
     ITelegramBots,
 )
 
-from ...app.interfaces.records import (
+from ...app.interfaces.appearance import (
     IMiniAppAppearanceReaderService,
     IMiniAppAppearanceService,
 )
-from ..schemas.records import AdminMiniAppAppearanceOutput, appearance_output
+from ..schemas.appearance import (
+    AdminMiniAppAppearanceOutput,
+    appearance_output,
+)
 
 router = APIRouter(
     prefix="/admin/telegram/bots/{bot_id:int}/mini-app/appearance",

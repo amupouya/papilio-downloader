@@ -5,8 +5,8 @@ from src.apps.core.users.totals.app.interfaces.repositories import (
 )
 
 from .app.interfaces.services import IUserTotals
-from .app.services.records import UserTotalService
-from .infra.pg.repositories.records import UserTotalRepository
+from .app.services.totals import UserTotalService
+from .infra.pg.repositories.totals import UserTotalRepository
 
 
 class UserTotalProvider(Provider):

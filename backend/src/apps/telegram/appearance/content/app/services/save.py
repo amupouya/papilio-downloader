@@ -18,7 +18,7 @@ from src.apps.telegram.connections.bots.app.interfaces.accounts import (
 
 from ...domain.defaults import effective_content
 from ...domain.dtos.snapshots import TelegramContentSnapshot
-from ..decorators.records import forget
+from ..decorators.cache import forget
 from ..interfaces.cache import ITelegramContentCache
 
 

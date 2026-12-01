@@ -5,12 +5,12 @@ from src.apps.core.downloader.stats.app.interfaces.repositories import (
 )
 
 from .app.interfaces.reads import IDownloadStats
-from .app.interfaces.records import IDownloadStatsRecorder
+from .app.interfaces.recording import IDownloadStatsRecorder
 from .app.interfaces.sources import IDownloadSourceStats
-from .app.services.records import DownloadStatsRecorder
+from .app.services.recording import DownloadStatsRecorder
 from .app.services.series import DownloadStatsReaderService
 from .app.services.sources import DownloadSourceStatsReaderService
-from .infra.pg.repositories.records import DownloadStatRepository
+from .infra.pg.repositories.stats import DownloadStatRepository
 
 
 class DownloadStatsProvider(Provider):

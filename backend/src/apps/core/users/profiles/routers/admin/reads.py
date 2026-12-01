@@ -17,7 +17,7 @@ from src.apps.core.users.profiles.domain.dtos.reads import (
 )
 
 from ...app.interfaces.reads import IUserProfiles
-from ..schemas.records import UserProfileOutput
+from ..schemas.outputs import UserProfileOutput
 
 router = APIRouter(
     prefix="/admin/bot-users",

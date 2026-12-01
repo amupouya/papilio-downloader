@@ -17,9 +17,9 @@ from src.apps.telegram.connections.bots.app.interfaces.accounts import (
     ITelegramBots,
 )
 
-from ..decorators.records import forget
+from ..decorators.cache import forget
+from ..interfaces.appearance import IMiniAppAppearanceRecords
 from ..interfaces.cache import IMiniAppAppearanceCache
-from ..interfaces.records import IMiniAppAppearanceRecords
 
 
 class MiniAppAppearanceService:

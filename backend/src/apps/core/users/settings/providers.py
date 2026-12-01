@@ -5,14 +5,14 @@ from src.apps.core.users.settings.domain.models.db import UserSettingsModel
 from src.shared.infra.redis.store import RedisRecordCache
 
 from .app.interfaces.cache import IUserSettingsCache
-from .app.interfaces.records import (
+from .app.interfaces.settings import (
     IUserSettings,
     IUserSettingsReaderService,
     IUserSettingsRecords,
 )
 from .app.services.reader import UserSettingsReaderService
-from .app.services.records import UserSettings
-from .infra.pg.repositories.records import UserSettingsRepository
+from .app.services.save import UserSettings
+from .infra.pg.repositories.settings import UserSettingsRepository
 
 
 class UserSettingsProvider(Provider):

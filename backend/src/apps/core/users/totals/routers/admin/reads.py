@@ -13,7 +13,7 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
 from src.apps.core.users.totals.domain.dtos.batch import UserTotalsBatch
 
 from ...app.interfaces.services import IUserTotals
-from ..schemas.records import UserTotalOutput
+from ..schemas.outputs import UserTotalOutput
 
 router = APIRouter(
     prefix="/admin/bot-users",

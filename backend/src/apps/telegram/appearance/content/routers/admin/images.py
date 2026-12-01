@@ -20,7 +20,7 @@ from ...domain.dtos.images import (
     TelegramImageInput,
 )
 from ..dependencies.images import open_image
-from ..schemas.records import TelegramImageOutput
+from ..schemas.outputs import TelegramImageOutput
 
 router = APIRouter(
     prefix=IMAGE_ROUTE,

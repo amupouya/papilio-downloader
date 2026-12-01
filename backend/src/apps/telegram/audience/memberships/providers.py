@@ -30,7 +30,7 @@ from src.apps.telegram.audience.memberships.infra.aiogram.membership import (
 from .infra.pg.repositories.events import (
     MembershipEventRepository,
 )
-from .infra.pg.repositories.records import (
+from .infra.pg.repositories.observations import (
     MembershipRepository,
 )
 

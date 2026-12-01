@@ -16,7 +16,7 @@ from src.apps.telegram.audience.promotions.infra.aiogram.channels import (
     TelegramPromotionChannels,
 )
 
-from .infra.pg.repositories.records import (
+from .infra.pg.repositories.crud import (
     PromotionRepository,
 )
 

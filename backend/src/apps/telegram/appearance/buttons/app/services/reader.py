@@ -14,9 +14,9 @@ from src.apps.telegram.connections.bots.app.interfaces.accounts import (
 )
 
 from ...domain.dtos.snapshots import TelegramButtonSettings
-from ..decorators.records import cache
+from ..decorators.cache import cache
+from ..interfaces.buttons import ITelegramButtonRecords
 from ..interfaces.cache import ITelegramButtonCache
-from ..interfaces.records import ITelegramButtonRecords
 
 
 class TelegramButtonReaderService(Checks[TelegramButtonModel]):

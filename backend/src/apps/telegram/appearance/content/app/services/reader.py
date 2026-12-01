@@ -6,9 +6,9 @@ from src.apps.telegram.connections.bots.app.interfaces.accounts import (
 
 from ...domain.defaults import effective_content
 from ...domain.dtos.snapshots import TelegramContentSnapshot
-from ..decorators.records import cache
+from ..decorators.cache import cache
 from ..interfaces.cache import ITelegramContentCache
-from ..interfaces.records import ITelegramContentRecords
+from ..interfaces.content import ITelegramContentRecords
 
 
 class TelegramContentReaderService(Checks[TelegramContentSnapshot]):

@@ -18,7 +18,7 @@ from src.apps.core.downloader.credentials.app.services.sessions import (
     YouTubeSession,
 )
 
-from .infra.pg.repositories.records import CredentialRepository
+from .infra.pg.repositories.credentials import CredentialRepository
 from .infra.redis.store import YouTubeCredentialCache
 
 

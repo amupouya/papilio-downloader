@@ -35,7 +35,7 @@ from src.shared.infra.redis.store import RedisRecordCache
 from .app.interfaces.cache import ITelegramContentCache
 from .app.services.reader import TelegramContentReaderService
 from .domain.dtos.snapshots import TelegramContentSnapshot
-from .infra.pg.repositories.records import (
+from .infra.pg.repositories.crud import (
     TelegramContentRepository,
 )
 

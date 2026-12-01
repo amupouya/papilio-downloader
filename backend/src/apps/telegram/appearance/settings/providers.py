@@ -16,7 +16,7 @@ from src.shared.infra.redis.store import RedisRecordCache
 
 from .app.interfaces.cache import ITelegramSettingCache
 from .app.services.reader import TelegramSettingsReaderService
-from .infra.pg.repositories.records import (
+from .infra.pg.repositories.crud import (
     TelegramSettingRepository,
 )
 
