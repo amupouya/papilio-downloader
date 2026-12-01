@@ -1,11 +1,9 @@
 from papilio.errors.exceptions import ValidationException
 from papilio.infra.db.tools.decorators import transactional
 
+from src.apps.telegram.appearance.content.app.helper.images import ImagePath
 from src.apps.telegram.appearance.content.app.interfaces.images import (
     ITelegramImages,
-)
-from src.apps.telegram.appearance.content.domain.dtos.images import (
-    TelegramImageReference,
 )
 from src.apps.telegram.appearance.miniapp.domain.dtos.write import (
     MiniAppAppearanceWrite,
@@ -54,7 +52,7 @@ class MiniAppAppearanceService:
         """
         file_id = None
         if data.logo is not None:
-            reference = TelegramImageReference.parse(data.logo)
+            reference = ImagePath.parse(data.logo)
             if reference is None or reference.bot_id != bot_id:
                 raise ValidationException(
                     "Logo must belong to this bot",

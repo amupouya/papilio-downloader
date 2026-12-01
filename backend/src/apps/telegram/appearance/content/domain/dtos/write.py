@@ -1,15 +1,12 @@
-from typing import Annotated
-
 from papilio.schemas.inputs import BaseDTO
 from papilio.types.aliases import KeyType
 from pydantic import Field
 
-from .images import TelegramImage
+from src.apps.telegram.appearance.content.domain.dtos.types import (
+    TelegramImage,
+)
 
-type BotText = Annotated[str, Field(min_length=1, max_length=4096)]
-type BotTextKey = Annotated[
-    str, Field(pattern=r"^[a-z][a-z0-9_]*$", max_length=35)
-]
+from .types import BotText, BotTextKey
 
 
 class TelegramContentWrite(BaseDTO):

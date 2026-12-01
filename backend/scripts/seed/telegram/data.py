@@ -9,7 +9,7 @@ from src.apps.telegram.appearance.buttons.domain.enums.keys import ButtonKey
 from src.apps.telegram.appearance.content.domain.dtos.snapshots import (
     TelegramContentDefaults,
 )
-from src.apps.telegram.appearance.content.domain.dtos.write import (
+from src.apps.telegram.appearance.content.domain.dtos.types import (
     BotText,
     BotTextKey,
 )

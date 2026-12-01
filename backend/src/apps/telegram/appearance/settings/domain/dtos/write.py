@@ -1,9 +1,9 @@
 from typing import Annotated
 
 from papilio.schemas.inputs import BaseDTO
-from pydantic import Field, HttpUrl, UrlConstraints
+from pydantic import Field
 
-type HTTPSUrl = Annotated[HttpUrl, UrlConstraints(allowed_schemes=["https"])]
+from .types import HTTPSUrl
 
 
 class TelegramSettingWrite(BaseDTO):

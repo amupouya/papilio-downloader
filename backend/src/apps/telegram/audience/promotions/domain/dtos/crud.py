@@ -1,20 +1,12 @@
-from typing import Annotated
-
 from papilio.schemas.inputs import BaseDTO
 from papilio.types.aliases import PageType, PerPageType
-from pydantic import StringConstraints
 from pydantic_core import MISSING
 
-from src.apps.telegram.appearance.content.domain.dtos.images import (
+from src.apps.telegram.appearance.content.domain.dtos.types import (
     TelegramImage,
 )
 
-type ChannelUsername = Annotated[
-    str,
-    StringConstraints(
-        strip_whitespace=True, pattern=r"^@?[A-Za-z][A-Za-z0-9_]{0,31}$"
-    ),
-]
+from .types import ChannelUsername
 
 
 class PromotionPatch(BaseDTO):

@@ -1,13 +1,9 @@
-from typing import Annotated, Literal
+from typing import Annotated
 
 from papilio.schemas.inputs import BaseDTO
 from pydantic import Field
 
-from src.apps.telegram.appearance.buttons.domain.enums.style import ButtonStyle
-
-type KeyboardStyle = Literal[
-    ButtonStyle.PRIMARY, ButtonStyle.SUCCESS, ButtonStyle.DANGER
-]
+from .types import KeyboardStyle
 
 
 class TelegramButtonWrite(BaseDTO):

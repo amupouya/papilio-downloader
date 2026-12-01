@@ -6,9 +6,7 @@ from aiogram.types import InputFile
 from papilio.errors.exceptions import NotFoundException
 
 from src.apps.core.storage.files.app.interfaces.downloads import IFileDownload
-from src.apps.telegram.appearance.content.domain.dtos.images import (
-    TelegramImageReference,
-)
+from src.apps.telegram.appearance.content.app.helper.images import ImagePath
 from src.shared.messenger.input_files import TelegramFileInput
 
 
@@ -44,7 +42,7 @@ class BotPhoto:
             None. Unavailable photos are skipped and cancellation propagates.
         """
         try:
-            reference = TelegramImageReference.parse(image)
+            reference = ImagePath.parse(image)
             if reference is not None and reference.bot_id == bot_id:
                 async with self.downloads.open(reference.file_id) as file:
                     await send(

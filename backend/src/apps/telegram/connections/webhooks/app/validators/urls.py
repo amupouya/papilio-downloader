@@ -1,7 +1,7 @@
 from pydantic import HttpUrl
 
 
-class WebhookURLs:
+class WebhookURLValidator:
     @staticmethod
     def check(url: HttpUrl) -> HttpUrl:
         """Require a plain Telegram-compatible HTTPS address."""

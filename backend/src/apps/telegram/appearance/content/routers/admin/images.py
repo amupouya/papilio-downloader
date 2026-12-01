@@ -12,13 +12,11 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
 )
 from src.apps.core.storage.files.domain.models.downloads import FileDownload
 from src.apps.core.storage.files.routers.streams import RequestBodyStream
+from src.apps.telegram.appearance.content.app.helper.images import ImagePath
+from src.apps.telegram.appearance.content.domain.dtos.types import IMAGE_ROUTE
 
 from ...app.services.uploads import TelegramImageUpload
-from ...domain.dtos.images import (
-    IMAGE_ROUTE,
-    MAX_PHOTO_BYTES,
-    TelegramImageInput,
-)
+from ...domain.dtos.images import MAX_PHOTO_BYTES, TelegramImageInput
 from ..dependencies.images import open_image
 from ..schemas.outputs import TelegramImageOutput
 
@@ -44,7 +42,7 @@ async def post_image(
     async with RequestBodyStream(request.stream(), max_bytes=limit) as source:
         uploaded = await uploads.upload(bot_id, source, data, limit=limit)
     return APIResponse[TelegramImageOutput, None].from_data(
-        TelegramImageOutput(path=uploaded.path)
+        TelegramImageOutput(path=ImagePath.format(uploaded))
     )
 
 

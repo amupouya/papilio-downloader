@@ -5,7 +5,7 @@ from anyio.abc import ByteReceiveStream
 from papilio.errors.exceptions import ValidationException
 from PIL import Image
 
-from ...domain.dtos.images import ImageFormat
+from src.apps.telegram.appearance.content.domain.dtos.types import ImageFormat
 
 
 class TelegramPhotoValidation:

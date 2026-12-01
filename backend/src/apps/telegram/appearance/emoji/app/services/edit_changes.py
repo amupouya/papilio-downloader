@@ -6,9 +6,7 @@ from papilio_tasks.apps.outbox import decorators as outbox
 from src.apps.telegram.appearance.emoji.app.interfaces.changes import (
     IEmojiChangeRepository,
 )
-from src.apps.telegram.appearance.emoji.app.validators.sets import (
-    require_owner,
-)
+from src.apps.telegram.appearance.emoji.app.validators.sets import SetValidator
 from src.apps.telegram.appearance.emoji.domain.dtos.sets import (
     EmojiAsset,
     EmojiSetCreate,
@@ -95,7 +93,7 @@ class EmojiChangeService:
         kind: StickerType | None,
     ) -> TelegramEmojiChangeModel:
         bot = await self.bots.get(bot_id)
-        require_owner(bot.owner_telegram_id)
+        SetValidator.require_owner(bot.owner_telegram_id)
         result = await self.records.create(
             TelegramEmojiChangeModel.model_construct(
                 bot_id=bot_id,

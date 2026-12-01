@@ -2,11 +2,14 @@ from papilio.errors.exceptions import NotFoundException, ValidationException
 from papilio.infra.db.tools.decorators import transactional
 from papilio.tools.checks import Checks
 
+from src.apps.telegram.appearance.content.app.helper.images import ImagePath
 from src.apps.telegram.appearance.content.domain.models.db import (
     TelegramImageModel,
 )
+from src.apps.telegram.appearance.content.domain.models.images import (
+    TelegramImageReference,
+)
 
-from ...domain.dtos.images import TelegramImageReference
 from ..interfaces.images import ITelegramImageRecords
 
 
@@ -34,7 +37,7 @@ class TelegramImages(Checks[TelegramImageModel]):
         ids: set[int] = set()
         for path in paths:
             if path.startswith("/"):
-                reference = TelegramImageReference.parse(path)
+                reference = ImagePath.parse(path)
                 if reference is None or reference.bot_id != bot_id:
                     raise ValidationException(
                         "Image must belong to this bot",

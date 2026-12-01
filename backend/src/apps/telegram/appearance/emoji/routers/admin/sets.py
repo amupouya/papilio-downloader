@@ -27,8 +27,10 @@ from src.apps.telegram.appearance.emoji.app.services.changes import (
 )
 from src.apps.telegram.appearance.emoji.domain.dtos.sets import (
     EmojiAsset,
-    EmojiLabel,
     EmojiSetCreate,
+)
+from src.apps.telegram.appearance.emoji.domain.dtos.types import (
+    EmojiLabel,
     SetKind,
     SetName,
     SetTitle,

@@ -1,6 +1,7 @@
 from papilio.schemas.outputs import BaseOutput
 
-from src.apps.telegram.appearance.content.domain.dtos.images import (
+from src.apps.telegram.appearance.content.app.helper.images import ImagePath
+from src.apps.telegram.appearance.content.domain.models.images import (
     TelegramImageReference,
 )
 from src.apps.telegram.appearance.miniapp.domain.models.db import (
@@ -26,7 +27,9 @@ def appearance_output(
     """Map a saved appearance and its admin-owned upload reference."""
     path = None
     if record.logo_file_id is not None:
-        path = TelegramImageReference(record.id, record.logo_file_id).path
+        path = ImagePath.format(
+            TelegramImageReference(record.id, record.logo_file_id)
+        )
     return AdminMiniAppAppearanceOutput(
         template=record.template,
         brand_name=record.brand_name,

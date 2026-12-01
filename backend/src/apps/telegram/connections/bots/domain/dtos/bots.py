@@ -1,17 +1,8 @@
-from typing import Annotated
-
 from papilio.schemas.inputs import BaseDTO
 from papilio.types.aliases import IdType, PageType, PerPageType
-from pydantic import Field, Secret, StringConstraints
+from pydantic import Field
 
-type BotToken = Secret[
-    Annotated[
-        str,
-        StringConstraints(
-            pattern=r"^[0-9]+:[A-Za-z0-9_-]+$",
-        ),
-    ]
-]
+from .types import BotToken
 
 
 class TelegramBotWrite(BaseDTO):

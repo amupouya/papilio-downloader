@@ -4,11 +4,14 @@ from anyio.abc import ByteReceiveStream
 
 from src.apps.core.storage.files.app.interfaces.uploads import IFileUpload
 from src.apps.core.storage.files.domain.dtos.uploads import FileUpload
+from src.apps.telegram.appearance.content.domain.models.images import (
+    TelegramImageReference,
+)
 from src.apps.telegram.connections.bots.app.interfaces.accounts import (
     ITelegramBots,
 )
 
-from ...domain.dtos.images import TelegramImageInput, TelegramImageReference
+from ...domain.dtos.images import TelegramImageInput
 from ..interfaces.images import ITelegramImages, ITelegramImageValidation
 
 
