@@ -5,10 +5,10 @@ from pydantic_core import MISSING
 from src.apps.telegram.appearance.content.app.interfaces.images import (
     ITelegramImages,
 )
-from src.apps.telegram.audience.promotions.app.interfaces.records import (
+from src.apps.telegram.audience.promotions.app.interfaces.promotions import (
     IPromotionChannels,
 )
-from src.apps.telegram.audience.promotions.app.services.records import (
+from src.apps.telegram.audience.promotions.app.services.promotions import (
     PromotionRecords,
 )
 from src.apps.telegram.audience.promotions.domain.dtos.crud import (

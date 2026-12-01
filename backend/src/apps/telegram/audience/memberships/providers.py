@@ -1,6 +1,6 @@
 from dishka import Provider, Scope, provide
 
-from src.apps.telegram.audience.memberships.app.interfaces.records import (
+from src.apps.telegram.audience.memberships.app.interfaces.memberships import (
     IMembershipEvents,
     IMembershipGateway,
     IMembershipRecords,
@@ -14,16 +14,16 @@ from src.apps.telegram.audience.memberships.app.services.access import (
 from src.apps.telegram.audience.memberships.app.services.history import (
     TelegramMembershipHistory,
 )
-from src.apps.telegram.audience.memberships.app.services.records import (
-    MembershipRecords,
-)
 from src.apps.telegram.audience.memberships.app.services.refresh import (
     MembershipRefresh,
 )
 from src.apps.telegram.audience.memberships.app.services.updates import (
     TelegramMembershipUpdates,
 )
-from src.apps.telegram.audience.memberships.infra.aiogram.records import (
+from src.apps.telegram.audience.memberships.app.services.verification import (
+    MembershipRecords,
+)
+from src.apps.telegram.audience.memberships.infra.aiogram.membership import (
     TelegramMembershipGateway,
 )
 

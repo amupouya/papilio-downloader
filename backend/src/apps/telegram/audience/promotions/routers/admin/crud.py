@@ -9,7 +9,7 @@ from papilio.types.aliases import IdType
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
-from src.apps.telegram.audience.promotions.app.interfaces.records import (
+from src.apps.telegram.audience.promotions.app.interfaces.promotions import (
     IPromotionReaderService,
     ITelegramPromotions,
 )
@@ -18,7 +18,7 @@ from src.apps.telegram.audience.promotions.domain.dtos.crud import (
     PromotionPatch,
     PromotionWrite,
 )
-from src.apps.telegram.audience.promotions.routers.schemas.records import (
+from src.apps.telegram.audience.promotions.routers.schemas.outputs import (
     PromotionOutput,
 )
 

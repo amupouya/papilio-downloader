@@ -1,7 +1,7 @@
 from papilio.schemas.results import PagedType
 from papilio.tools.checks import Checks
 
-from src.apps.telegram.audience.memberships.app.interfaces.records import (
+from src.apps.telegram.audience.memberships.app.interfaces.memberships import (
     IMembershipEvents,
     IMembershipRecords,
 )
@@ -12,7 +12,7 @@ from src.apps.telegram.audience.memberships.domain.models.db import (
     TelegramMembershipEventModel,
     TelegramMembershipModel,
 )
-from src.apps.telegram.audience.promotions.app.interfaces.records import (
+from src.apps.telegram.audience.promotions.app.interfaces.promotions import (
     IPromotionReaderService,
 )
 

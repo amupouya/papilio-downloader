@@ -24,7 +24,7 @@ from src.apps.telegram.appearance.content.infra.aiogram.photos import (
 from src.apps.telegram.audience.memberships.app.helper.access import (
     PromotionAccess,
 )
-from src.apps.telegram.audience.memberships.app.interfaces.records import (
+from src.apps.telegram.audience.memberships.app.interfaces.memberships import (
     ITelegramMemberships,
 )
 from src.apps.telegram_ui.deliveries.app.interfaces.records import (

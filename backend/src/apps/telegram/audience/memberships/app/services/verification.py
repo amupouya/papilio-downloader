@@ -2,7 +2,7 @@ from collections.abc import Sequence
 
 from papilio.infra.db.tools.decorators import transactional
 
-from src.apps.telegram.audience.memberships.app.interfaces.records import (
+from src.apps.telegram.audience.memberships.app.interfaces.memberships import (
     IMembershipRecords,
 )
 from src.apps.telegram.audience.memberships.domain.models.db import (

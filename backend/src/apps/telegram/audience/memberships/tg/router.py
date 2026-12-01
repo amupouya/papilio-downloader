@@ -3,7 +3,7 @@ from aiogram.enums import ChatType
 from aiogram.types import ChatMemberUpdated
 from dishka.integrations.aiogram import FromDishka, inject
 
-from src.apps.telegram.audience.memberships.app.interfaces.records import (
+from src.apps.telegram.audience.memberships.app.interfaces.memberships import (
     ITelegramMembershipUpdates,
 )
 from src.apps.telegram.audience.memberships.infra.aiogram.mappers import (

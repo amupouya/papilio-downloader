@@ -4,7 +4,7 @@ from papilio.infra.db.tools.decorators import transactional
 from papilio.schemas.results import PagedType
 from papilio.tools.checks import Checks
 
-from src.apps.telegram.audience.promotions.app.interfaces.records import (
+from src.apps.telegram.audience.promotions.app.interfaces.promotions import (
     IPromotionRecords,
 )
 from src.apps.telegram.audience.promotions.domain.dtos.crud import (

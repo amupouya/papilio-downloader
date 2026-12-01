@@ -1,6 +1,6 @@
 from dishka import Provider, Scope, alias, provide
 
-from src.apps.telegram.audience.promotions.app.interfaces.records import (
+from src.apps.telegram.audience.promotions.app.interfaces.promotions import (
     IPromotionChannels,
     IPromotionReaderService,
     IPromotionRecords,
@@ -9,7 +9,7 @@ from src.apps.telegram.audience.promotions.app.interfaces.records import (
 from src.apps.telegram.audience.promotions.app.services.edit import (
     TelegramPromotions,
 )
-from src.apps.telegram.audience.promotions.app.services.records import (
+from src.apps.telegram.audience.promotions.app.services.promotions import (
     PromotionRecords,
 )
 from src.apps.telegram.audience.promotions.infra.aiogram.channels import (

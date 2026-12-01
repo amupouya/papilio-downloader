@@ -23,7 +23,7 @@ from src.apps.core.downloader.download.domain.models.formats import (
 from src.apps.core.media.formats.domain.enums.format import OutputFormat
 from src.apps.core.users.profiles.app.interfaces.writes import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
-from src.apps.telegram.audience.memberships.app.interfaces.records import (
+from src.apps.telegram.audience.memberships.app.interfaces.memberships import (
     ITelegramMemberships,
 )
 from src.apps.telegram.audience.memberships.domain.models.access import (
