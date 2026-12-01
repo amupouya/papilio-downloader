@@ -1,5 +1,5 @@
 from src.apps.core.users.profiles.app.interfaces.reads import IUserProfiles
-from src.apps.core.users.settings.app.interfaces.records import (
+from src.apps.core.users.settings.app.interfaces.settings import (
     IUserSettingsReaderService,
 )
 from src.apps.telegram.appearance.buttons.app.helper.appearance import (

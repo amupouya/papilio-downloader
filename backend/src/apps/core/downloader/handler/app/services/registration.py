@@ -26,7 +26,7 @@ from src.apps.core.downloader.links.domain.formats import FormatChoices
 from src.apps.core.media.formats.domain.enums.format import OutputFormat
 from src.apps.core.users.profiles.app.interfaces.reads import IUserProfiles
 from src.apps.core.users.settings.app.helper.formats import SettingsFormat
-from src.apps.core.users.settings.app.interfaces.records import (
+from src.apps.core.users.settings.app.interfaces.settings import (
     IUserSettingsReaderService,
 )
 

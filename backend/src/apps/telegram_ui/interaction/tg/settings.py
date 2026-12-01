@@ -5,7 +5,7 @@ from dishka.integrations.aiogram import FromDishka, inject
 from pydantic import ValidationError
 
 from src.apps.core.users.profiles.app.interfaces.reads import IUserProfiles
-from src.apps.core.users.settings.app.interfaces.records import (
+from src.apps.core.users.settings.app.interfaces.settings import (
     IUserSettings,
     IUserSettingsReaderService,
 )

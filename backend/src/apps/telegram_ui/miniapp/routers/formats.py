@@ -7,7 +7,7 @@ from src.apps.core.downloader.download.app.interfaces.formats import (
 )
 from src.apps.core.media.formats.domain.enums.format import OutputFormat
 from src.apps.core.users.settings.app.helper.formats import SettingsFormat
-from src.apps.core.users.settings.app.interfaces.records import (
+from src.apps.core.users.settings.app.interfaces.settings import (
     IUserSettings,
     IUserSettingsReaderService,
 )

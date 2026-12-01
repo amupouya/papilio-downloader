@@ -13,7 +13,7 @@ from src.apps.core.users.settings.app.helper.formats import SettingsFormat
 from src.apps.core.users.settings.app.interfaces.cache import (
     IUserSettingsCache,
 )
-from src.apps.core.users.settings.app.interfaces.records import (
+from src.apps.core.users.settings.app.interfaces.settings import (
     IUserSettings,
     IUserSettingsReaderService,
     IUserSettingsRecords,

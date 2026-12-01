@@ -10,7 +10,7 @@ from src.apps.core.downloader.handler.domain.dtos.requests import (
 from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
 from src.apps.core.media.formats.domain.enums.format import OutputFormat
 from src.apps.core.users.profiles.domain.models.db import UserProfileModel
-from src.apps.core.users.settings.app.interfaces.records import (
+from src.apps.core.users.settings.app.interfaces.settings import (
     IUserSettingsReaderService,
 )
 from src.apps.telegram.audience.memberships.app.helper.access import (

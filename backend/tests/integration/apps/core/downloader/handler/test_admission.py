@@ -32,7 +32,7 @@ from src.apps.core.downloader.links.domain.errors import LinkError
 from src.apps.core.media.formats.domain.enums.format import OutputFormat
 from src.apps.core.users.profiles.app.interfaces.writes import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
-from src.apps.core.users.settings.app.interfaces.records import IUserSettings
+from src.apps.core.users.settings.app.interfaces.settings import IUserSettings
 from src.apps.core.users.settings.domain.dtos.preferences import (
     UserSettingsPatch,
 )
