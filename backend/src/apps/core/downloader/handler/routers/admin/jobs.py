@@ -3,7 +3,6 @@ from typing import Annotated
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import APIRouter, Depends, Query, Response
 from papilio.api.responses.envelope import APIResponse
-from papilio.api.responses.meta import PagerMeta
 from papilio.errors.exceptions import ConflictException
 from papilio.types.aliases import IdType
 
@@ -14,53 +13,19 @@ from src.apps.core.downloader.handler.app.interfaces.jobs import (
     IDownloadJobAdmission,
     IDownloadJobStatus,
 )
-from src.apps.core.downloader.handler.domain.dtos.requests import (
-    DownloadJobPage,
-)
-from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
 from src.apps.core.downloader.handler.domain.errors import job_not_found
 from src.apps.core.downloader.handler.domain.models.work import DownloadJobView
 from src.apps.core.downloader.handler.routers.schemas.jobs import (
     DownloadAcceptedOutput,
     DownloadJobOutput,
-    DownloadJobSummaryOutput,
     OwnedJobBatch,
 )
-from src.shared.http.filters import ChoiceFilter, ListMeta, LookupFilter
 
 router = APIRouter(
     prefix="/admin/downloader/jobs",
     route_class=DishkaRoute,
     dependencies=[Depends(require_admin("downloader"))],
 )
-
-
-@router.get("", response_model=APIResponse[DownloadJobSummaryOutput, ListMeta])
-async def get_jobs(
-    query: Annotated[DownloadJobPage, Query()],
-    jobs: FromDishka[IDownloadJobStatus],
-) -> APIResponse[DownloadJobSummaryOutput, ListMeta]:
-    """Read one profile's recent jobs and a native pagination count."""
-    page = await jobs.list_owned(query)
-    return APIResponse[DownloadJobSummaryOutput, ListMeta](
-        success=True,
-        data=DownloadJobSummaryOutput.from_objs(page.items),
-        meta=ListMeta(
-            pager=PagerMeta.from_total(
-                query.page, query.per_page, page.total_items
-            ),
-            filters=[
-                LookupFilter(
-                    key="profile_id",
-                    title="Profile id",
-                    endpoint="/admin/bot-users",
-                    value_key="id",
-                    label_key="id",
-                ),
-                ChoiceFilter.enum("status", "Status", DownloadStatus),
-            ],
-        ),
-    )
 
 
 @router.get("/batch", response_model=APIResponse[DownloadJobOutput, None])

@@ -29,7 +29,6 @@ class DownloadJobBatch(BaseDTO):
 
 
 class DownloadJobPage(BaseDTO):
-    profile_id: IdType
     status: DownloadStatus | None = None
     page: PageType = 1
     per_page: PerPageType = 20

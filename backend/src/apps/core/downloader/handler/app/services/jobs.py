@@ -20,11 +20,12 @@ class DownloadJobReaderService:
 
     async def list_owned(
         self,
+        profile_id: int,
         query: DownloadJobPage,
     ) -> PagedType[DownloadJobSummary]:
         """Read recent, optionally filtered jobs for one profile."""
         result = await self.records.page_owned(
-            query.profile_id,
+            profile_id,
             query.status,
             limit=query.per_page,
             offset=(query.page - 1) * query.per_page,

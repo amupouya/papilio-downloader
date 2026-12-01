@@ -76,9 +76,10 @@ export function createDownloadsGateway(request: AdminRequest) {
         return { rows, total: rows.length, pages: 1, previous: false, next: false }
       }
       const query = pageQuery(page)
-      query.set('profile_id', String(filter.profileId))
       if (filter.status) query.set('status', filter.status)
-      return readPage(await request(`${path}?${query}`, { signal }), readJob)
+      return readPage(
+        await request(`/bot-users/${filter.profileId}/downloads?${query}`, { signal }), readJob,
+      )
     },
     async details(profileId: number, id: number, signal: AbortSignal) {
       const details = readDetails((await request(`${path}/${id}/process?profile_id=${profileId}`, { signal })).data)

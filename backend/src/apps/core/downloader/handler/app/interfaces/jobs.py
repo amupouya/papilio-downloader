@@ -50,7 +50,7 @@ class IDownloadJobRegistration(Protocol):
 
 class IDownloadJobStatus(Protocol):
     async def list_owned(
-        self, query: DownloadJobPage
+        self, profile_id: int, query: DownloadJobPage
     ) -> PagedType[DownloadJobSummary]: ...
 
     async def find_owned(

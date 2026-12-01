@@ -121,20 +121,27 @@ async def test_admin_admission_defers_short_links_and_reports_queue_status(
             "items": [],
             "failure": None,
         }
-        listing = await client.get(ROOT, headers=headers, params=params)
+        history = f"/admin/bot-users/{owner.id}/downloads"
+        listing = await client.get(history, headers=headers)
         assert listing.status_code == 200, listing.text
         assert download_id in [item["id"] for item in listing.json()["data"]]
         meta = listing.json()["meta"]
         assert meta["pager"]["total_items"] == 1
-        status = next(
-            item for item in meta["filters"] if item["key"] == "status"
-        )
+        [status] = meta["filters"]
+        assert status["key"] == "status"
         assert "ready" in {item["id"] for item in status["options"]}
         empty = await client.get(
-            ROOT, headers=headers, params={**params, "status": "cancelled"}
+            history, headers=headers, params={"status": "cancelled"}
         )
         assert empty.json()["data"] == []
         assert empty.json()["meta"]["filters"] == meta["filters"]
+        foreign_jobs = await client.get(
+            f"/admin/bot-users/{other.id}/downloads",
+            headers=headers,
+            params={"profile_id": owner.id},
+        )
+        assert foreign_jobs.json()["data"] == []
+        assert foreign_jobs.json()["meta"]["pager"]["total_items"] == 0
         assert (
             await client.get(
                 f"{ROOT}/{download_id}",

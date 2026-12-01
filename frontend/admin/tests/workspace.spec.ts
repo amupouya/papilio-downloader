@@ -51,8 +51,8 @@ test('shows real overview totals and navigates from user search to owned downloa
     ] } })
   })
   await page.route('**/api/admin/bot-users/' + firstUser.id, route => route.fulfill({ json: { success: true, data: firstUser } }))
-  await page.route('**/api/admin/downloader/jobs?*', route => {
-    expect(new URL(route.request().url()).searchParams.get('profile_id')).toBe(String(firstUser.id))
+  await page.route(`**/api/admin/bot-users/${firstUser.id}/downloads?*`, route => {
+    expect(new URL(route.request().url()).searchParams.has('profile_id')).toBe(false)
     return route.fulfill({ json: { success: true, data: [{ id: 361, status: 'running' }], meta: { ...pageMeta(1), filters: [{ key: 'status', type: 'radio', options: [{ id: 'running', label: 'Running' }] }] } } })
   })
   await page.route('**/api/admin/downloader/jobs/361/process?*', route => {
@@ -110,9 +110,9 @@ test('filters only the selected user’s queue and confirms cancellation before 
   let cancellations = 0
   let queryStatus: string | null = null
   await page.route('**/api/admin/bot-users/' + firstUser.id, route => route.fulfill({ json: { success: true, data: firstUser } }))
-  await page.route('**/api/admin/downloader/jobs?*', route => {
+  await page.route(`**/api/admin/bot-users/${firstUser.id}/downloads?*`, route => {
     const query = new URL(route.request().url()).searchParams
-    expect(query.get('profile_id')).toBe(String(firstUser.id))
+    expect(query.has('profile_id')).toBe(false)
     queryStatus = query.get('status')
     const found = !queryStatus || queryStatus === state
     return route.fulfill({ json: { success: true, data: found ? [{ id: 361, status: state }] : [], meta: { ...pageMeta(Number(found)), filters: [{ key: 'status', type: 'radio', options: [{ id: 'ready', label: 'Ready' }] }] } } })
