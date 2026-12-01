@@ -35,12 +35,12 @@ from src.apps.telegram.appearance.settings.app.interfaces.settings import (
 from src.apps.telegram.connections.bots.app.interfaces.accounts import (
     ITelegramBots,
 )
-from src.apps.telegram_ui.deliveries.app.interfaces.progress import (
-    ITelegramProgressCards,
-)
-from src.apps.telegram_ui.deliveries.app.interfaces.records import (
+from src.apps.telegram_ui.deliveries.app.interfaces.deliveries import (
     ITelegramDeliveryRecords,
     ITelegramFileDelivery,
+)
+from src.apps.telegram_ui.deliveries.app.interfaces.progress import (
+    ITelegramProgressCards,
 )
 from src.apps.telegram_ui.deliveries.app.services.completion import (
     TelegramDeliveryCompletion,

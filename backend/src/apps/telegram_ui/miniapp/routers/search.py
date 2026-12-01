@@ -14,7 +14,7 @@ from src.apps.telegram_ui.miniapp.domain.dtos.requests import (
 from src.apps.telegram_ui.miniapp.routers.dependencies.session import (
     require_mini_app_user,
 )
-from src.apps.telegram_ui.miniapp.routers.schemas.records import (
+from src.apps.telegram_ui.miniapp.routers.schemas.session import (
     MiniAppSearchOutput,
 )
 

@@ -18,7 +18,7 @@ from src.apps.core.storage.files.domain.models.downloads import (
 from src.apps.telegram.connections.bots.domain.models.accounts import (
     TelegramBotAccess,
 )
-from src.apps.telegram_ui.deliveries.app.interfaces.records import (
+from src.apps.telegram_ui.deliveries.app.interfaces.deliveries import (
     ITelegramFileDelivery,
 )
 from src.apps.telegram_ui.deliveries.domain.enums.status import DeliveryStatus

@@ -27,7 +27,7 @@ from src.apps.telegram.audience.memberships.app.helper.access import (
 from src.apps.telegram.audience.memberships.app.interfaces.memberships import (
     ITelegramMemberships,
 )
-from src.apps.telegram_ui.deliveries.app.interfaces.records import (
+from src.apps.telegram_ui.deliveries.app.interfaces.deliveries import (
     ITelegramRequests,
 )
 from src.apps.telegram_ui.interaction.app.interfaces.views import (

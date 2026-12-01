@@ -9,7 +9,7 @@ from src.apps.telegram.audience.memberships.app.interfaces.memberships import (
 from src.apps.telegram_ui.miniapp.routers.dependencies.session import (
     MiniAppUser,
 )
-from src.apps.telegram_ui.miniapp.routers.schemas.records import (
+from src.apps.telegram_ui.miniapp.routers.schemas.session import (
     MiniAppMembershipOutput,
     membership_output,
 )

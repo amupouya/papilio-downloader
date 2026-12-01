@@ -13,7 +13,7 @@ from src.apps.core.users.profiles.domain.models.db import UserProfileModel
 from src.apps.telegram.appearance.content.infra.aiogram.photos import (
     ITelegramPhoto,
 )
-from src.apps.telegram_ui.deliveries.app.interfaces.records import (
+from src.apps.telegram_ui.deliveries.app.interfaces.deliveries import (
     ITelegramRequests,
 )
 from src.apps.telegram_ui.deliveries.domain.enums.status import DeliveryStatus

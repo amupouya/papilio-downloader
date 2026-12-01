@@ -9,7 +9,7 @@ from src.apps.telegram_ui.miniapp.app.interfaces.sessions import (
 from src.apps.telegram_ui.miniapp.domain.dtos.requests import (
     MiniAppSessionRequest,
 )
-from src.apps.telegram_ui.miniapp.routers.schemas.records import (
+from src.apps.telegram_ui.miniapp.routers.schemas.session import (
     MiniAppSessionOutput,
 )
 

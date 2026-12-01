@@ -1,5 +1,11 @@
 from dishka import Provider, Scope, provide
 
+from src.apps.telegram_ui.deliveries.app.interfaces.deliveries import (
+    ITelegramDeliveryRecords,
+    ITelegramDeliveryWorker,
+    ITelegramFileDelivery,
+    ITelegramRequests,
+)
 from src.apps.telegram_ui.deliveries.app.interfaces.expirations import (
     ITelegramExpiryTimer,
     ITelegramMessageRemoval,
@@ -7,13 +13,7 @@ from src.apps.telegram_ui.deliveries.app.interfaces.expirations import (
 from src.apps.telegram_ui.deliveries.app.interfaces.progress import (
     ITelegramProgressCards,
 )
-from src.apps.telegram_ui.deliveries.app.interfaces.records import (
-    ITelegramDeliveryRecords,
-    ITelegramDeliveryWorker,
-    ITelegramFileDelivery,
-    ITelegramRequests,
-)
-from src.apps.telegram_ui.deliveries.app.pipelines.records import (
+from src.apps.telegram_ui.deliveries.app.pipelines.delivery import (
     TelegramDeliveryWorker,
 )
 from src.apps.telegram_ui.deliveries.app.services.admission import (
@@ -35,7 +35,7 @@ from src.apps.telegram_ui.deliveries.infra.aiogram.progress import (
 from src.apps.telegram_ui.deliveries.infra.broker.expirations import (
     TelegramExpiryTimer,
 )
-from src.apps.telegram_ui.deliveries.infra.pg.repositories.records import (
+from src.apps.telegram_ui.deliveries.infra.pg.repositories.deliveries import (
     TelegramDeliveryRepository,
 )
 

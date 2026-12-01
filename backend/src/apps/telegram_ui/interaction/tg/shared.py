@@ -15,7 +15,7 @@ from src.apps.telegram.appearance.content.infra.aiogram.photos import (
 from src.apps.telegram.connections.chats.app.interfaces import (
     IChatInstallations,
 )
-from src.apps.telegram_ui.deliveries.app.interfaces.records import (
+from src.apps.telegram_ui.deliveries.app.interfaces.deliveries import (
     ITelegramRequests,
 )
 from src.apps.telegram_ui.deliveries.domain.models.admission import (

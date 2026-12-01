@@ -19,7 +19,7 @@ from src.apps.core.downloader.process.app.interfaces.progress_reader import (
 from src.apps.core.downloader.process.routers.schemas.progress import (
     PublicProcessOutput,
 )
-from src.apps.telegram_ui.deliveries.app.interfaces.records import (
+from src.apps.telegram_ui.deliveries.app.interfaces.deliveries import (
     ITelegramRequests,
 )
 from src.apps.telegram_ui.deliveries.domain.models.admission import (
@@ -31,7 +31,7 @@ from src.apps.telegram_ui.miniapp.domain.dtos.requests import (
 from src.apps.telegram_ui.miniapp.routers.dependencies.session import (
     MiniAppUser,
 )
-from src.apps.telegram_ui.miniapp.routers.schemas.records import (
+from src.apps.telegram_ui.miniapp.routers.schemas.session import (
     MiniAppAdmissionOutput,
     MiniAppDeliveryOutput,
     membership_output,

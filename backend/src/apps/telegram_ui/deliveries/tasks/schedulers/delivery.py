@@ -4,7 +4,7 @@ from dishka import FromDishka
 from papilio_tasks.apps.schedulers import TaskRouter
 from pydantic import Field
 
-from src.apps.telegram_ui.deliveries.app.interfaces.records import (
+from src.apps.telegram_ui.deliveries.app.interfaces.deliveries import (
     ITelegramDeliveryWorker,
 )
 from src.apps.telegram_ui.deliveries.infra.broker.config import BrokerConfig

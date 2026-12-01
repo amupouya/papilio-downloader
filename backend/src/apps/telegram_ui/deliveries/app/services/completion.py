@@ -8,7 +8,7 @@ from src.apps.core.users.stats.domain.models.events import ConfirmedDownload
 from src.apps.core.users.stats.infra.broker.publishers import (
     download_confirmed,
 )
-from src.apps.telegram_ui.deliveries.app.interfaces.records import (
+from src.apps.telegram_ui.deliveries.app.interfaces.deliveries import (
     ITelegramDeliveryRecords,
 )
 from src.apps.telegram_ui.deliveries.domain.models.delivery import (

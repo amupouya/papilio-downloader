@@ -14,7 +14,7 @@ from src.apps.core.users.settings.domain.dtos.preferences import (
 from src.apps.telegram.appearance.content.infra.aiogram.photos import (
     ITelegramPhoto,
 )
-from src.apps.telegram_ui.deliveries.app.interfaces.records import (
+from src.apps.telegram_ui.deliveries.app.interfaces.deliveries import (
     ITelegramRequests,
 )
 from src.apps.telegram_ui.interaction.app.interfaces.views import ITelegramHome

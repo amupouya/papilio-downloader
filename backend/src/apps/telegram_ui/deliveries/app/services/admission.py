@@ -8,7 +8,7 @@ from src.apps.core.downloader.handler.domain.dtos.requests import (
     DownloadTextRequest,
 )
 from src.apps.core.media.formats.domain.enums.format import OutputFormat
-from src.apps.telegram_ui.deliveries.app.interfaces.records import (
+from src.apps.telegram_ui.deliveries.app.interfaces.deliveries import (
     ITelegramDeliveryRecords,
 )
 from src.apps.telegram_ui.deliveries.domain.enums.status import DeliveryStatus

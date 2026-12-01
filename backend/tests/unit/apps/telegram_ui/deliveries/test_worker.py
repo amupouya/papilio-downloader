@@ -12,7 +12,7 @@ from src.apps.core.downloader.process.domain.models.samples import (
 from src.apps.telegram.connections.bots.domain.models.accounts import (
     TelegramBotAccess,
 )
-from src.apps.telegram_ui.deliveries.app.pipelines.records import (
+from src.apps.telegram_ui.deliveries.app.pipelines.delivery import (
     TelegramDeliveryWorker,
 )
 from src.apps.telegram_ui.deliveries.domain.enums.status import DeliveryStatus
