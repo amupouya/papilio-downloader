@@ -8,7 +8,7 @@ from src.apps.core.storage.configs.app.interfaces.repositories import (
 from src.apps.core.storage.configs.app.interfaces.services import (
     IStorageConfigService,
 )
-from src.apps.core.storage.configs.app.services.storage import (
+from src.apps.core.storage.configs.app.services.crud import (
     StorageConfigService,
 )
 from src.apps.core.storage.configs.infra.pg.repositories.storage import (

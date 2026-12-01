@@ -10,10 +10,10 @@ from src.apps.core.storage.files.app.interfaces.services import (
     IFileContentService,
     IFileService,
 )
-from src.apps.core.storage.files.app.services.contents import (
+from src.apps.core.storage.files.app.services.crud import (
     FileContentService,
+    FileService,
 )
-from src.apps.core.storage.files.app.services.crud import FileService
 from src.apps.core.storage.files.infra.pg.repositories.contents import (
     FileContentRepository,
 )
