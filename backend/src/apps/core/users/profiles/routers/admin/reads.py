@@ -15,6 +15,7 @@ from src.apps.core.users.profiles.domain.dtos.reads import (
     UserProfileBatch,
     UserProfileSearch,
 )
+from src.shared.http.filters import InputFilter, ListMeta
 
 from ...app.interfaces.reads import IUserProfiles
 from ..schemas.outputs import UserProfileOutput
@@ -26,18 +27,28 @@ router = APIRouter(
 )
 
 
-@router.get("", response_model=APIResponse[UserProfileOutput, PagerMeta])
+@router.get("", response_model=APIResponse[UserProfileOutput, ListMeta])
 async def get_bot_users(
     query: Annotated[UserProfileSearch, Query()],
     profiles: FromDishka[IUserProfiles],
-) -> APIResponse[UserProfileOutput, PagerMeta]:
+) -> APIResponse[UserProfileOutput, ListMeta]:
     """Search registered bot users and return their matching page."""
     page = await profiles.search(query)
-    return APIResponse[UserProfileOutput, PagerMeta](
+    return APIResponse[UserProfileOutput, ListMeta](
         success=True,
         data=UserProfileOutput.from_objs(page.items),
-        meta=PagerMeta.from_total(
-            query.page, query.per_page, page.total_items
+        meta=ListMeta(
+            pager=PagerMeta.from_total(
+                query.page, query.per_page, page.total_items
+            ),
+            filters=[
+                InputFilter(key="q", title="Search", type="text"),
+                InputFilter(
+                    key="telegram_user_id",
+                    title="Telegram user id",
+                    type="number",
+                ),
+            ],
         ),
     )
 

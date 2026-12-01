@@ -124,6 +124,17 @@ async def test_admin_admission_defers_short_links_and_reports_queue_status(
         listing = await client.get(ROOT, headers=headers, params=params)
         assert listing.status_code == 200, listing.text
         assert download_id in [item["id"] for item in listing.json()["data"]]
+        meta = listing.json()["meta"]
+        assert meta["pager"]["total_items"] == 1
+        status = next(
+            item for item in meta["filters"] if item["key"] == "status"
+        )
+        assert "ready" in {item["id"] for item in status["options"]}
+        empty = await client.get(
+            ROOT, headers=headers, params={**params, "status": "cancelled"}
+        )
+        assert empty.json()["data"] == []
+        assert empty.json()["meta"]["filters"] == meta["filters"]
         assert (
             await client.get(
                 f"{ROOT}/{download_id}",

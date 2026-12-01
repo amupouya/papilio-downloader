@@ -31,6 +31,7 @@ from src.apps.core.access.roles.domain.dtos.role_scopes import (
 from src.apps.core.access.roles.routers.schemas.role_scopes import (
     RoleScopeOutput,
 )
+from src.shared.http.filters import ListMeta, LookupFilter
 
 router = APIRouter(
     prefix="/admin/roles/{role_id}/scopes",
@@ -66,12 +67,12 @@ async def post_role_scope(
     return APIResponse[RoleScopeOutput, None].from_data(output)
 
 
-@router.get("", response_model=APIResponse[RoleScopeOutput, PagerMeta])
+@router.get("", response_model=APIResponse[RoleScopeOutput, ListMeta])
 async def get_role_scopes(
     role_id: IdType,
     query: Annotated[RoleScopeList, Query()],
     service: FromDishka[IRoleScopeService],
-) -> APIResponse[RoleScopeOutput, PagerMeta]:
+) -> APIResponse[RoleScopeOutput, ListMeta]:
     """Read a page of assignments restricted to the parent role.
 
     Args:
@@ -84,11 +85,22 @@ async def get_role_scopes(
     """
     page = await service.list(role_id, query)
     output = RoleScopeOutput.from_objs(page.items)
-    return APIResponse[RoleScopeOutput, PagerMeta](
+    return APIResponse[RoleScopeOutput, ListMeta](
         success=True,
         data=output,
-        meta=PagerMeta.from_total(
-            query.page, query.per_page, page.total_items
+        meta=ListMeta(
+            pager=PagerMeta.from_total(
+                query.page, query.per_page, page.total_items
+            ),
+            filters=[
+                LookupFilter(
+                    key="scope_id",
+                    title="Scope id",
+                    endpoint="/admin/scopes",
+                    value_key="id",
+                    label_key="title",
+                ),
+            ],
         ),
     )
 

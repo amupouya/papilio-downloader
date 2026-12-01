@@ -1,5 +1,6 @@
 import { AdminHttpError, isRecord } from '../../shared/http/admin'
-import type { AdminRequest } from '../../shared/http/admin'
+import type { AdminRequest, AdminResponse } from '../../shared/http/admin'
+import { readPage } from '../../shared/http/pages'
 import type { Bot, BotGateway, BotPage, Registration } from './contracts'
 
 const path = '/telegram/bots'
@@ -28,18 +29,14 @@ function readBot(data: unknown): Bot {
   }
 }
 
-function readPage(data: unknown, meta: unknown): BotPage {
-  if (!Array.isArray(data) || !isRecord(meta)
-    || !isCount(meta.total_items) || !isCount(meta.total_pages)
-    || typeof meta.has_prev !== 'boolean' || typeof meta.has_next !== 'boolean') {
-    throw new AdminHttpError(502)
-  }
+function readBotPage(response: AdminResponse): BotPage {
+  const page = readPage(response, readBot)
   return {
-    bots: data.map(readBot),
-    total: meta.total_items,
-    pages: meta.total_pages,
-    hasPrevious: meta.has_prev,
-    hasNext: meta.has_next,
+    bots: [...page.rows],
+    total: page.total,
+    pages: page.pages,
+    hasPrevious: page.previous,
+    hasNext: page.next,
   }
 }
 
@@ -75,7 +72,7 @@ export function createBotGateway(request: AdminRequest): BotGateway {
     async list(page) {
       const query = new URLSearchParams({ page: String(page), per_page: '20' })
       const response = await request(`${path}?${query}`)
-      return readPage(response.data, response.meta)
+      return readBotPage(response)
     },
     async get(id) {
       const response = await request(`${path}/${id}`)

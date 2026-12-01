@@ -28,7 +28,7 @@ test('saves the shared Bot API credentials and clears the hash field', async ({ 
   await page.route('**/api/admin/telegram/bots?*', (route) =>
     route.fulfill({ json: {
       success: true, data: [],
-      meta: { total_items: 0, total_pages: 0, has_prev: false, has_next: false },
+      meta: { pager: { total_items: 0, total_pages: 0, has_prev: false, has_next: false }, filters: [] },
     } }))
   await page.route('**/api/admin/telegram/bot-api', (route) => {
     if (route.request().method() === 'PUT') {
@@ -58,7 +58,7 @@ test('keeps the close control square and returns focus to the register button', 
   await page.route('**/api/admin/telegram/bots?*', (route) =>
     route.fulfill({ json: {
       success: true, data: [],
-      meta: { total_items: 0, total_pages: 0, has_prev: false, has_next: false },
+      meta: { pager: { total_items: 0, total_pages: 0, has_prev: false, has_next: false }, filters: [] },
     } }))
   await signIn(page)
   const register = page.getByRole('button', { name: 'Register first bot' })
@@ -86,7 +86,7 @@ test('registers the first bot only after the API confirms it', async ({ page }) 
       await route.fulfill({ json: {
         success: true,
         data: registered ? [storedBot] : [],
-        meta: { total_items: Number(registered), total_pages: Number(registered), has_prev: false, has_next: false },
+        meta: { pager: { total_items: Number(registered), total_pages: Number(registered), has_prev: false, has_next: false }, filters: [] },
       } })
       return
     }
@@ -152,7 +152,7 @@ test('checks an accepted registration again without another submission', async (
     } else {
       await route.fulfill({ json: {
         success: true, data: registered ? [storedBot] : [],
-        meta: { total_items: Number(registered), total_pages: Number(registered), has_prev: false, has_next: false },
+        meta: { pager: { total_items: Number(registered), total_pages: Number(registered), has_prev: false, has_next: false }, filters: [] },
       } })
     }
   })
@@ -194,7 +194,7 @@ test('uses server pagination and nullable status without treating missing permis
       await route.fulfill({ json: {
         success: true,
         data: [{ ...storedBot, connected }],
-        meta: { total_items: 21, total_pages: 2, has_prev: false, has_next: true },
+        meta: { pager: { total_items: 21, total_pages: 2, has_prev: false, has_next: true }, filters: [] },
       } })
     }
   })
@@ -223,7 +223,7 @@ test('refreshes the inventory without resubmitting an unconfirmed registration',
     await route.fulfill({ json: {
       success: true,
       data: registered ? [storedBot] : [],
-      meta: { total_items: Number(registered), total_pages: Number(registered), has_prev: false, has_next: false },
+      meta: { pager: { total_items: Number(registered), total_pages: Number(registered), has_prev: false, has_next: false }, filters: [] },
     } })
   })
   await signIn(page)
@@ -268,7 +268,7 @@ async function showWebhook(page: Page) {
   await page.route('**/api/admin/telegram/bots?*', (route) =>
     route.fulfill({ json: {
       success: true, data: [storedBot],
-      meta: { total_items: 1, total_pages: 1, has_prev: false, has_next: false },
+      meta: { pager: { total_items: 1, total_pages: 1, has_prev: false, has_next: false }, filters: [] },
     } }))
   await signIn(page)
   const trigger = page.getByRole('row', { name: /Papilio Media/ }).getByRole('button', { name: /Webhook/ })
@@ -477,7 +477,7 @@ test('queues an external webhook on its own route without displaying its secret'
 test('sends the optional owner ID with a bot registration for Premium observation', async ({ page }) => {
   let registered = false
   await page.route('**/api/admin/telegram/bots?*', route => route.fulfill({
-    json: { success: true, data: [], meta: { total_items: 0, total_pages: 0, has_prev: false, has_next: false } },
+    json: { success: true, data: [], meta: { pager: { total_items: 0, total_pages: 0, has_prev: false, has_next: false }, filters: [] } },
   }))
   await page.route('**/api/admin/telegram/bots', route => {
     expect(route.request().postDataJSON()).toEqual({ token: '123456701:test-token', owner_telegram_id: 413215621 })

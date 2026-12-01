@@ -19,7 +19,7 @@ async function openAppearance(page: Page, locale = 'en') {
   }))
   await page.route('**/api/admin/telegram/bots?*', route => route.fulfill({
     json: { success: true, data: [bot],
-      meta: { total_items: 1, total_pages: 1, has_prev: false, has_next: false } },
+      meta: { pager: { total_items: 1, total_pages: 1, has_prev: false, has_next: false }, filters: [] } },
   }))
   await page.route(`**${base}/buttons`, route => route.fulfill({ json: { success: true, data: [
     { key: 'search', group: 'menu', default_emoji: '🔎', default_style: 'primary' },

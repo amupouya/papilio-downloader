@@ -111,7 +111,7 @@ async def test_admin_search_and_reports(
         response = await client.get(ROOT, params={"q": term}, headers=headers)
         assert response.status_code == 200, response.text
         assert [row["id"] for row in response.json()["data"]] == [ali.id]
-        assert response.json()["meta"]["total_items"] == 1
+        assert response.json()["meta"]["pager"]["total_items"] == 1
 
     pages = [
         await client.get(
@@ -123,7 +123,8 @@ async def test_admin_search_and_reports(
     ]
     assert all(response.status_code == 200 for response in pages)
     assert all(
-        response.json()["meta"]["total_items"] == 2 for response in pages
+        response.json()["meta"]["pager"]["total_items"] == 2
+        for response in pages
     )
     assert {
         pages[0].json()["data"][0]["id"],

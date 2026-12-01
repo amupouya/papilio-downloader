@@ -36,10 +36,8 @@ export function createPromotionGateway(request: AdminRequest): PromotionGateway 
     async list(botId, page) {
       const query = new URLSearchParams({ page: String(page), per_page: '20' })
       const { data, meta } = await request(`${path(botId)}?${query}`)
-      if (!Array.isArray(data) || !isRecord(meta) || typeof meta.total_pages !== 'number'
-        || !Number.isSafeInteger(meta.total_pages) || meta.total_pages < 0
-        || typeof meta.has_prev !== 'boolean' || typeof meta.has_next !== 'boolean') throw new AdminHttpError(502)
-      return { channels: data.map(readChannel), pages: meta.total_pages, hasPrevious: meta.has_prev, hasNext: meta.has_next }
+      const result = readPage({ data, meta }, readChannel)
+      return { channels: [...result.rows], pages: result.pages, hasPrevious: result.previous, hasNext: result.next }
     },
     async register(botId, username) {
       const { data } = await request(path(botId), {

@@ -12,6 +12,7 @@ import UiTextField from '../../shared/ui/UiTextField.vue'
 import PanelPagination from '../../shared/panel/PanelPagination.vue'
 import { usePanelPage } from '../../shared/panel/page-resource'
 import type { UsersGateway } from '../users/api'
+import { pageChoices } from '../../shared/http/pages'
 import { jobStatuses } from './api'
 import type { DownloadsGateway } from './api'
 import { admissionCopy } from './admission-copy'
@@ -37,7 +38,13 @@ const chosenJob = ref<number>()
 let detailTrigger: HTMLElement | undefined
 const { result, page, reading, issue, load } = usePanelPage(props.gateway.list)
 const controller = new AbortController()
-const filters = computed(() => [{ value: 'all', label: copy.value.all }, ...jobStatuses.map(value => ({ value, label: copy.value.statusLabels[value] }))])
+const filters = computed(() => [
+  { value: 'all', label: copy.value.all },
+  ...pageChoices(result.value, 'status').map(option => {
+    const status = jobStatuses.find(value => value === option.id)
+    return { value: String(option.id), label: status ? copy.value.statusLabels[status] : option.label }
+  }),
+])
 
 function selectProfile() {
   const value = asciiDigits(profileInput.value.trim())

@@ -27,6 +27,7 @@ from src.apps.core.storage.providers.routers.schemas.providers import (
     StorageProviderCreateInput,
     StorageProviderOutput,
 )
+from src.shared.http.filters import ChoiceFilter, InputFilter, ListMeta
 
 router = APIRouter(
     prefix="/admin/storage/providers",
@@ -58,11 +59,11 @@ async def post_provider(
     return APIResponse[StorageProviderOutput, None].from_data(output)
 
 
-@router.get("", response_model=APIResponse[StorageProviderOutput, PagerMeta])
+@router.get("", response_model=APIResponse[StorageProviderOutput, ListMeta])
 async def get_providers(
     query: Annotated[StorageProviderList, Query()],
     service: FromDishka[IStorageProviderService],
-) -> APIResponse[StorageProviderOutput, PagerMeta]:
+) -> APIResponse[StorageProviderOutput, ListMeta]:
     """Read a filtered metadata page with its total before pagination.
 
     Args:
@@ -74,11 +75,17 @@ async def get_providers(
     """
     page = await service.list(query)
     output = StorageProviderOutput.from_objs(page.items)
-    return APIResponse[StorageProviderOutput, PagerMeta](
+    return APIResponse[StorageProviderOutput, ListMeta](
         success=True,
         data=output,
-        meta=PagerMeta.from_total(
-            query.page, query.per_page, page.total_items
+        meta=ListMeta(
+            pager=PagerMeta.from_total(
+                query.page, query.per_page, page.total_items
+            ),
+            filters=[
+                InputFilter(key="title", title="Title", type="text"),
+                ChoiceFilter.boolean("is_active", "Is active"),
+            ],
         ),
     )
 

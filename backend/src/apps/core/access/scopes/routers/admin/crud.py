@@ -18,6 +18,7 @@ from src.apps.core.access.scopes.domain.dtos.crud import (
     ScopeUpdate,
 )
 from src.apps.core.access.scopes.routers.schemas.outputs import ScopeOutput
+from src.shared.http.filters import ChoiceFilter, InputFilter, ListMeta
 
 router = APIRouter(
     prefix="/admin/scopes",
@@ -47,11 +48,11 @@ async def post_scope(
     return APIResponse[ScopeOutput, None].from_data(output)
 
 
-@router.get("", response_model=APIResponse[ScopeOutput, PagerMeta])
+@router.get("", response_model=APIResponse[ScopeOutput, ListMeta])
 async def get_scopes(
     query: Annotated[ScopeList, Query()],
     service: FromDishka[IScopeService],
-) -> APIResponse[ScopeOutput, PagerMeta]:
+) -> APIResponse[ScopeOutput, ListMeta]:
     """Read a page of scopes with optional title and active-state filters.
 
     Args:
@@ -63,11 +64,17 @@ async def get_scopes(
     """
     page = await service.list(query)
     output = ScopeOutput.from_objs(page.items)
-    return APIResponse[ScopeOutput, PagerMeta](
+    return APIResponse[ScopeOutput, ListMeta](
         success=True,
         data=output,
-        meta=PagerMeta.from_total(
-            query.page, query.per_page, page.total_items
+        meta=ListMeta(
+            pager=PagerMeta.from_total(
+                query.page, query.per_page, page.total_items
+            ),
+            filters=[
+                InputFilter(key="title", title="Title", type="text"),
+                ChoiceFilter.boolean("is_active", "Is active"),
+            ],
         ),
     )
 

@@ -20,6 +20,7 @@ from src.apps.core.storage.files.domain.dtos.reads import (
 from src.apps.core.storage.files.routers.schemas.files import (
     FileOutput,
 )
+from src.shared.http.filters import InputFilter, ListMeta
 
 router = APIRouter(
     prefix=FILE_ROUTE,
@@ -28,11 +29,11 @@ router = APIRouter(
 )
 
 
-@router.get("", response_model=APIResponse[FileOutput, PagerMeta])
+@router.get("", response_model=APIResponse[FileOutput, ListMeta])
 async def get_files(
     query: Annotated[FileList, Query()],
     service: FromDishka[IFileService],
-) -> APIResponse[FileOutput, PagerMeta]:
+) -> APIResponse[FileOutput, ListMeta]:
     """Read a filtered page of logical metadata without loading file bytes.
 
     Args:
@@ -45,11 +46,22 @@ async def get_files(
     """
     page = await service.list(query)
     output = FileOutput.from_objs(page.items)
-    return APIResponse[FileOutput, PagerMeta](
+    return APIResponse[FileOutput, ListMeta](
         success=True,
         data=output,
-        meta=PagerMeta.from_total(
-            query.page, query.per_page, page.total_items
+        meta=ListMeta(
+            pager=PagerMeta.from_total(
+                query.page, query.per_page, page.total_items
+            ),
+            filters=[
+                InputFilter(
+                    key="content_id", title="Content id", type="number"
+                ),
+                InputFilter(
+                    key="original_name", title="Original name", type="text"
+                ),
+                InputFilter(key="mime_type", title="Mime type", type="text"),
+            ],
         ),
     )
 

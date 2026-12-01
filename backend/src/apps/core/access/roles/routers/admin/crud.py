@@ -23,6 +23,7 @@ from src.apps.core.access.roles.routers.schemas.outputs import (
     RoleDetailsOutput,
     RoleOutput,
 )
+from src.shared.http.filters import ChoiceFilter, InputFilter, ListMeta
 
 router = APIRouter(
     prefix="/admin/roles",
@@ -50,11 +51,11 @@ async def post_role(
     return APIResponse[RoleOutput, None].from_data(output)
 
 
-@router.get("", response_model=APIResponse[RoleDetailsOutput, PagerMeta])
+@router.get("", response_model=APIResponse[RoleDetailsOutput, ListMeta])
 async def get_roles(
     query: Annotated[RoleList, Query()],
     service: FromDishka[IRoleReaderService],
-) -> APIResponse[RoleDetailsOutput, PagerMeta]:
+) -> APIResponse[RoleDetailsOutput, ListMeta]:
     """Read a page of roles with optional title and active-state filters.
 
     Args:
@@ -66,11 +67,17 @@ async def get_roles(
     """
     page = await service.list(query)
     output = RoleDetailsOutput.from_objs(page.items)
-    return APIResponse[RoleDetailsOutput, PagerMeta](
+    return APIResponse[RoleDetailsOutput, ListMeta](
         success=True,
         data=output,
-        meta=PagerMeta.from_total(
-            query.page, query.per_page, page.total_items
+        meta=ListMeta(
+            pager=PagerMeta.from_total(
+                query.page, query.per_page, page.total_items
+            ),
+            filters=[
+                InputFilter(key="title", title="Title", type="text"),
+                ChoiceFilter.boolean("is_active", "Is active"),
+            ],
         ),
     )
 

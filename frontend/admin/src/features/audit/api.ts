@@ -16,9 +16,7 @@ export function createAuditGateway(request: AdminRequest) {
       if (filter.q) query.set('q', filter.q)
       if (filter.actor) query.set('actor_id', filter.actor)
       if (filter.action) query.set('action', filter.action)
-      const { data, meta } = await request(`/audit?${query}`, { signal })
-      if (!isRecord(meta)) throw new AdminHttpError(502)
-      return readPage({ data, meta: meta.pager }, readEvent)
+      return readPage(await request(`/audit?${query}`, { signal }), readEvent)
     },
   }
 }

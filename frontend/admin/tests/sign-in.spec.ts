@@ -81,7 +81,7 @@ test('uses bearer authentication and revokes the session without persisting toke
     await route.fulfill({ json: { success: true, data: { first_name: 'Test', last_name: 'Operator', mobile: '09121234567' } } })
   })
   await page.route('**/api/admin/telegram/bots?*', (route) =>
-    route.fulfill({ json: { success: true, data: [], meta: { total_items: 0, total_pages: 0, has_prev: false, has_next: false } } }))
+    route.fulfill({ json: { success: true, data: [], meta: { pager: { total_items: 0, total_pages: 0, has_prev: false, has_next: false }, filters: [] } } }))
   await page.route('**/api/admin/auth/refresh-tokens', async (route) => {
     expect(route.request().method()).toBe('DELETE')
     expect(route.request().postDataJSON()).toEqual({ refresh_token: 'browser-test-refresh' })
@@ -137,7 +137,7 @@ test('rotates once for concurrent expired requests and keeps the new pair in mem
       return route.fulfill({ status: 401, json: { success: false, message_code: 'token_expired' } })
     }
     expect(bearer).toBe('Bearer second-admin-access')
-    return route.fulfill({ json: { success: true, data: [], meta: pager } })
+    return route.fulfill({ json: { success: true, data: [], meta: { pager, filters: [] } } })
   })
   await page.route('**/api/admin/auth/refresh-tokens', async route => {
     if (route.request().method() === 'POST') {

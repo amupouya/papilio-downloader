@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
 const success = (data: unknown, meta?: unknown) => ({ success: true, data, meta })
+const paged = (data: unknown, pager: unknown) => success(data, { pager, filters: [] })
 const pager = { total_items: 1, total_pages: 1, has_prev: false, has_next: false }
 const timestamp = '2026-11-28T08:00:00Z'
 
@@ -28,9 +29,10 @@ test('filters real audit fields through the owner route and copies a raw identif
     }
     return route.fulfill({ json: success([
       { id: 401, actor_id: 851214621, action: 'user.role.update', target_id: '805267321', created_at: timestamp },
-    ], { pager, filters: [], sorts: {} }) })
+    ], { pager, filters: [{ key: 'action', type: 'checkbox', options: [{ id: 'user.role.update', label: 'Account role changed', count: 1 }] }], sorts: {} }) })
   })
   await signIn(page, '/#/audit')
+  await expect(page.getByRole('cell', { name: /805267321/ })).toBeVisible()
   await page.getByLabel('Actor ID').fill('۸۵۱۲۱۴۶۲۱')
   await page.getByRole('combobox', { name: 'Action' }).click()
   await page.getByRole('option', { name: 'Account role changed' }).click()
@@ -51,7 +53,7 @@ test('stores raw file bytes and downloads the same attachment by ID', async ({ p
       expect(route.request().postData()).toBe('Stored report')
       return route.fulfill({ status: 201, json: success(stored) })
     }
-    return route.fulfill({ json: success([], { ...pager, total_items: 0, total_pages: 0 }) })
+    return route.fulfill({ json: paged([], { ...pager, total_items: 0, total_pages: 0 }) })
   })
   await page.route('**/api/admin/storage/files/531', route => route.fulfill({ json: success(stored) }))
   await page.route('**/api/admin/storage/files/531/content', route => {
@@ -107,7 +109,7 @@ test('saves the self profile and requires confirmation before closing sessions',
     }
     return route.fulfill({ json: success({ first_name: name, last_name: 'Operator', mobile: '09121234567' }) })
   })
-  await page.route('**/api/admin/account/me/sessions?*', route => route.fulfill({ json: success([
+  await page.route('**/api/admin/account/me/sessions?*', route => route.fulfill({ json: paged([
     { id: 'dc3d5ea4-500d-4ec3-af6a-0cc93add186c', current: true, user_agent: 'Current browser', last_seen_at: timestamp, expires_at: timestamp },
     ...(closed ? [] : [{ id: 'dc3d5ea4-500d-4ec3-af6a-0cc93add186d', current: false, user_agent: 'Other browser', last_seen_at: timestamp, expires_at: timestamp }]),
   ], { ...pager, total_items: closed ? 1 : 2 }) }))
@@ -131,9 +133,9 @@ test('changes a role assignment with the existing permission mask contract', asy
   let mask = 1
   const role = { id: 123, key: 'support', title: 'Support operators', description: null, is_active: true }
   await page.route('**/api/admin/account/me', route => route.fulfill({ json: success({ first_name: 'Test', last_name: 'Operator', mobile: '09121234567' }) }))
-  await page.route('**/api/admin/users?*', route => route.fulfill({ json: success([], { ...pager, total_items: 0 }) }))
-  await page.route('**/api/admin/roles?*', route => route.fulfill({ json: success([role], pager) }))
-  await page.route('**/api/admin/roles/123/scopes?*', route => route.fulfill({ json: success([{ scope_id: 345, permissions: mask }], pager) }))
+  await page.route('**/api/admin/users?*', route => route.fulfill({ json: paged([], { ...pager, total_items: 0 }) }))
+  await page.route('**/api/admin/roles?*', route => route.fulfill({ json: paged([role], pager) }))
+  await page.route('**/api/admin/roles/123/scopes?*', route => route.fulfill({ json: paged([{ scope_id: 345, permissions: mask }], pager) }))
   await page.route('**/api/admin/roles/123/scopes', route => {
     expect(route.request().method()).toBe('PATCH')
     expect(route.request().postDataJSON()).toEqual({ scope_id: 345, permissions: 5 })
@@ -155,9 +157,9 @@ test('reads credential flags and activates an S3 connection only after confirmat
   let active = false
   const provider = () => ({ id: 914, key: 'backups', title: 'Backup bucket', description: null, is_active: active })
   await page.route('**/api/admin/account/me', route => route.fulfill({ json: success({ first_name: 'Test', last_name: 'Operator', mobile: '09121234567' }) }))
-  await page.route('**/api/admin/storage/files?*', route => route.fulfill({ json: success([], { ...pager, total_items: 0 }) }))
+  await page.route('**/api/admin/storage/files?*', route => route.fulfill({ json: paged([], { ...pager, total_items: 0 }) }))
   await page.route('**/api/admin/storage/config', route => route.fulfill({ json: success({ id: 108, backend: 'local' }) }))
-  await page.route('**/api/admin/storage/providers?*', route => route.fulfill({ json: success([provider()], pager) }))
+  await page.route('**/api/admin/storage/providers?*', route => route.fulfill({ json: paged([provider()], pager) }))
   await page.route('**/api/admin/storage/providers/active', route => route.fulfill({ json: success(active ? provider() : undefined) }))
   await page.route('**/api/admin/storage/providers/914/config', route => route.fulfill({ json: success({
     provider_id: 914, is_empty: false, config: { bucket: 'backup-test', region_name: 'us-east-1', endpoint_url: null, addressing_style: 'auto',

@@ -24,6 +24,12 @@ from src.apps.core.access.users.routers.dependencies.account import (
     user_profile_patch,
 )
 from src.apps.core.access.users.routers.schemas.outputs import UserOutput
+from src.shared.http.filters import (
+    ChoiceFilter,
+    InputFilter,
+    ListMeta,
+    LookupFilter,
+)
 
 router = APIRouter(
     prefix="/admin/users",
@@ -81,11 +87,11 @@ async def patch_user(
     return APIResponse[UserOutput, None].from_data(output)
 
 
-@router.get("", response_model=APIResponse[UserOutput, PagerMeta])
+@router.get("", response_model=APIResponse[UserOutput, ListMeta])
 async def get_users(
     query: Annotated[UserList, Query()],
     service: FromDishka[IUserService],
-) -> APIResponse[UserOutput, PagerMeta]:
+) -> APIResponse[UserOutput, ListMeta]:
     """Read a filtered page of accounts without credentials.
 
     Args:
@@ -97,11 +103,24 @@ async def get_users(
     """
     page = await service.list(query)
     output = UserOutput.from_objs(page.items)
-    return APIResponse[UserOutput, PagerMeta](
+    return APIResponse[UserOutput, ListMeta](
         success=True,
         data=output,
-        meta=PagerMeta.from_total(
-            query.page, query.per_page, page.total_items
+        meta=ListMeta(
+            pager=PagerMeta.from_total(
+                query.page, query.per_page, page.total_items
+            ),
+            filters=[
+                InputFilter(key="q", title="Search", type="text"),
+                LookupFilter(
+                    key="role_id",
+                    title="Role id",
+                    endpoint="/admin/roles",
+                    value_key="id",
+                    label_key="title",
+                ),
+                ChoiceFilter.boolean("is_active", "Is active"),
+            ],
         ),
     )
 

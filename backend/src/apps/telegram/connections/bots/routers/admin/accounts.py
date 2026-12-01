@@ -28,6 +28,7 @@ from src.apps.telegram.connections.bots.routers.schemas.accounts import (
 from src.apps.telegram.connections.bots.routers.schemas.registration import (
     BotRegistrationOutput,
 )
+from src.shared.http.filters import ListMeta
 
 router = APIRouter(
     prefix="/admin/telegram/bots",
@@ -36,19 +37,20 @@ router = APIRouter(
 )
 
 
-@router.get(
-    "", response_model=APIResponse[TelegramBotAccountOutput, PagerMeta]
-)
+@router.get("", response_model=APIResponse[TelegramBotAccountOutput, ListMeta])
 async def get_bots(
     query: Annotated[TelegramBotPage, Query()], bots: FromDishka[ITelegramBots]
-) -> APIResponse[TelegramBotAccountOutput, PagerMeta]:
+) -> APIResponse[TelegramBotAccountOutput, ListMeta]:
     """Show the stored bot inventory and last observed status."""
     page = await bots.list(query)
-    return APIResponse[TelegramBotAccountOutput, PagerMeta](
+    return APIResponse[TelegramBotAccountOutput, ListMeta](
         success=True,
         data=TelegramBotAccountOutput.from_objs(page.items),
-        meta=PagerMeta.from_total(
-            query.page, query.per_page, page.total_items
+        meta=ListMeta(
+            pager=PagerMeta.from_total(
+                query.page, query.per_page, page.total_items
+            ),
+            filters=[],
         ),
     )
 

@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue'
 import { PhCloud, PhPlus } from '@phosphor-icons/vue'
 import { AdminHttpError } from '../../shared/http/admin'
+import { pageChoices } from '../../shared/http/pages'
 import { asciiDigits } from '../../shared/locale/digits'
 import PanelPagination from '../../shared/panel/PanelPagination.vue'
 import { usePanelPage } from '../../shared/panel/page-resource'
@@ -16,7 +17,6 @@ import type { ProvidersGateway, StorageProvider } from './providers'
 
 const props = defineProps<{ locale: Locale; gateway: ProvidersGateway }>()
 const copy = computed(() => providerCopy[props.locale])
-const options = computed(() => [{ value: 'all', label: copy.value.all }, { value: 'true', label: copy.value.enabled }, { value: 'false', label: copy.value.disabled }])
 const filter = reactive({ title: '', active: 'all', ids: '', keys: '' })
 const selected = ref({ title: '', active: 'all', ids: [] as string[], keys: [] as string[] })
 const active = shallowRef<StorageProvider | null>()
@@ -35,6 +35,14 @@ const { result, page, reading, issue, load } = usePanelPage(async (query: typeof
   const rows = query.ids.length ? await props.gateway.providersByIds(query.ids, signal) : await props.gateway.providersByKeys(query.keys, signal)
   return { rows, total: rows.length, pages: 1, previous: false, next: false }
 })
+
+const options = computed(() => [
+  { value: 'all', label: copy.value.all },
+  ...pageChoices(result.value, 'is_active').map(option => ({
+    value: String(option.id),
+    label: option.id === true ? copy.value.enabled : copy.value.disabled,
+  })),
+])
 
 function search() {
   const ids = asciiDigits(filter.ids).split(/[,،\s]+/).filter(Boolean)

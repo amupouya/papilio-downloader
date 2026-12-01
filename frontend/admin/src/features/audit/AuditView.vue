@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { PhListChecks, PhMagnifyingGlass } from '@phosphor-icons/vue'
+import { pageChoices } from '../../shared/http/pages'
 import { asciiDigits } from '../../shared/locale/digits'
 import PanelPagination from '../../shared/panel/PanelPagination.vue'
 import { usePanelPage } from '../../shared/panel/page-resource'
@@ -31,8 +32,7 @@ const actions = {
   'session.revoke': ['Session closed', 'بستن نشست'],
   'session.revoke_others': ['Other sessions closed', 'بستن نشست‌های دیگر'],
 } as const
-const label = (action: string) => actions[action as keyof typeof actions]?.[props.locale === 'fa' ? 1 : 0] ?? action
-const options = computed(() => [{ value: 'all', label: copy.value.all }, ...Object.keys(actions).map(value => ({ value, label: label(value) }))])
+const label = (action: string, fallback = action) => actions[action as keyof typeof actions]?.[props.locale === 'fa' ? 1 : 0] ?? fallback
 const heading = useTemplateRef('heading')
 const q = ref('')
 const actor = ref('')
@@ -40,6 +40,11 @@ const action = ref('all')
 const filter = ref({ q: '', actor: '', action: '' })
 const dates = computed(() => new Intl.DateTimeFormat(props.locale, { dateStyle: 'medium', timeStyle: 'short' }))
 const { result, page, reading, issue, load } = usePanelPage(props.gateway.list)
+const options = computed(() => [
+  { value: 'all', label: copy.value.all },
+  ...pageChoices(result.value, 'action').flatMap(({ id, label: fallback }) =>
+    typeof id === 'string' ? [{ value: id, label: label(id, fallback) }] : []),
+])
 
 function search() {
   filter.value = { q: q.value.trim(), actor: asciiDigits(actor.value).trim(), action: action.value === 'all' ? '' : action.value }

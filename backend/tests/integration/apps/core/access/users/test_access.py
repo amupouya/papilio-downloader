@@ -289,7 +289,7 @@ async def test_core_access(app: FastAPI, client: AsyncClient) -> None:
     assert "refresh_token" not in current
     page = await client.get(f"{sessions_url}?per_page=1", headers=headers)
     assert len(page.json()["data"]) == 1
-    assert page.json()["meta"]["total_items"] == 2
+    assert page.json()["meta"]["pager"]["total_items"] == 2
     async with container() as scope:
         service = await scope.get(ISessionService)
         assert await service.remove_expired(limit=100) == 1

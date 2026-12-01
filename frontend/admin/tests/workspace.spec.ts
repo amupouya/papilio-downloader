@@ -8,7 +8,7 @@ const firstUser = {
 const anotherUser = { ...firstUser, id: 851214622, telegram_user_id: 413215622, first_name: 'Nima', username: null }
 const noSources = { success: true, data: [] }
 const noActivity = { jobs: 0, stored_jobs: 0, partial_jobs: 0, failed_jobs: 0, stored_files: 0, stored_bytes: 0 }
-const pageMeta = (total: number, pages = 1, hasNext = false) => ({ total_items: total, total_pages: pages, has_prev: false, has_next: hasNext })
+const pageMeta = (total: number, pages = 1, hasNext = false) => ({ pager: { total_items: total, total_pages: pages, has_prev: false, has_next: hasNext }, filters: [] })
 async function signIn(page: Page, location = '/', locale = 'en') {
   await page.addInitScript(lang => localStorage.setItem('papilio-downloader.admin.locale', lang), locale)
   await page.route('**/api/admin/auth/tokens', route => route.fulfill({
@@ -53,7 +53,7 @@ test('shows real overview totals and navigates from user search to owned downloa
   await page.route('**/api/admin/bot-users/' + firstUser.id, route => route.fulfill({ json: { success: true, data: firstUser } }))
   await page.route('**/api/admin/downloader/jobs?*', route => {
     expect(new URL(route.request().url()).searchParams.get('profile_id')).toBe(String(firstUser.id))
-    return route.fulfill({ json: { success: true, data: [{ id: 361, status: 'running' }], meta: pageMeta(1) } })
+    return route.fulfill({ json: { success: true, data: [{ id: 361, status: 'running' }], meta: { ...pageMeta(1), filters: [{ key: 'status', type: 'radio', options: [{ id: 'running', label: 'Running' }] }] } } })
   })
   await page.route('**/api/admin/downloader/jobs/361/process?*', route => {
     expect(new URL(route.request().url()).searchParams.get('profile_id')).toBe(String(firstUser.id))
@@ -115,7 +115,7 @@ test('filters only the selected user’s queue and confirms cancellation before 
     expect(query.get('profile_id')).toBe(String(firstUser.id))
     queryStatus = query.get('status')
     const found = !queryStatus || queryStatus === state
-    return route.fulfill({ json: { success: true, data: found ? [{ id: 361, status: state }] : [], meta: pageMeta(Number(found)) } })
+    return route.fulfill({ json: { success: true, data: found ? [{ id: 361, status: state }] : [], meta: { ...pageMeta(Number(found)), filters: [{ key: 'status', type: 'radio', options: [{ id: 'ready', label: 'Ready' }] }] } } })
   })
   await page.route('**/api/admin/downloader/jobs/361/process?*', route => route.fulfill({
     json: { success: true, data: { id: 361, status: state, complete_in: null, progress: null, failure: null, items: [] } },
@@ -129,6 +129,7 @@ test('filters only the selected user’s queue and confirms cancellation before 
     return route.fulfill({ status: 204 })
   })
   await signIn(page, '/#/downloads/' + firstUser.id)
+  await expect(page.getByRole('row', { name: /361/ })).toBeVisible()
   await page.getByRole('combobox', { name: 'Status' }).click()
   await page.getByRole('option', { name: 'Ready', exact: true }).click()
   await expect(page.getByRole('row', { name: /361/ })).toContainText('Ready')

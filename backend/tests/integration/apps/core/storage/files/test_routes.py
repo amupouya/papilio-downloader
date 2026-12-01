@@ -252,5 +252,5 @@ async def test_local_and_s3(
     rows = await client.get(
         FILES, headers=headers, params={"content_id": local.file.content_id}
     )
-    assert rows.json()["meta"]["total_items"] == 2
+    assert rows.json()["meta"]["pager"]["total_items"] == 2
     assert not list((tmp_path / "staging").iterdir())

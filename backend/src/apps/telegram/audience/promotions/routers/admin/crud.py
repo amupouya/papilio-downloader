@@ -21,6 +21,7 @@ from src.apps.telegram.audience.promotions.domain.dtos.crud import (
 from src.apps.telegram.audience.promotions.routers.schemas.outputs import (
     PromotionOutput,
 )
+from src.shared.http.filters import ListMeta
 
 router = APIRouter(
     prefix="/admin/telegram/bots/{bot_id:int}/promotions",
@@ -29,19 +30,22 @@ router = APIRouter(
 )
 
 
-@router.get("", response_model=APIResponse[PromotionOutput, PagerMeta])
+@router.get("", response_model=APIResponse[PromotionOutput, ListMeta])
 async def list_promotions(
     bot_id: IdType,
     query: Annotated[PromotionPage, Query()],
     promotions: FromDishka[IPromotionReaderService],
-) -> APIResponse[PromotionOutput, PagerMeta]:
+) -> APIResponse[PromotionOutput, ListMeta]:
     """List promotion settings belonging to this bot."""
     page = await promotions.list(bot_id, query)
-    return APIResponse[PromotionOutput, PagerMeta](
+    return APIResponse[PromotionOutput, ListMeta](
         success=True,
         data=PromotionOutput.from_objs(page.items),
-        meta=PagerMeta.from_total(
-            query.page, query.per_page, page.total_items
+        meta=ListMeta(
+            pager=PagerMeta.from_total(
+                query.page, query.per_page, page.total_items
+            ),
+            filters=[],
         ),
     )
 

@@ -21,6 +21,7 @@ from src.apps.core.access.auth.routers.schemas.sessions import (
     RevokedOutput,
     SessionOutput,
 )
+from src.shared.http.filters import ListMeta
 
 router = APIRouter(
     prefix="/admin/account/me/sessions",
@@ -30,19 +31,22 @@ router = APIRouter(
 CurrentAdmin = Annotated[AdminIdentity, Depends(current_admin)]
 
 
-@router.get("", response_model=APIResponse[SessionOutput, PagerMeta])
+@router.get("", response_model=APIResponse[SessionOutput, ListMeta])
 async def get_sessions(
     identity: CurrentAdmin,
     query: Annotated[SessionList, Query()],
     service: FromDishka[ISessionService],
-) -> APIResponse[SessionOutput, PagerMeta]:
+) -> APIResponse[SessionOutput, ListMeta]:
     """Read a page of active sessions, marking the current session."""
     page = await service.list(identity, query)
-    return APIResponse[SessionOutput, PagerMeta](
+    return APIResponse[SessionOutput, ListMeta](
         success=True,
         data=SessionOutput.from_objs(page.items),
-        meta=PagerMeta.from_total(
-            query.page, query.per_page, page.total_items
+        meta=ListMeta(
+            pager=PagerMeta.from_total(
+                query.page, query.per_page, page.total_items
+            ),
+            filters=[],
         ),
     )
 

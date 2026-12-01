@@ -17,7 +17,7 @@ async function openChannels(page: Page, locale: 'en' | 'fa' = 'en') {
     json: { success: true, data: { first_name: 'Test', last_name: 'Operator', mobile: '09121234567' } },
   }))
   await page.route('**/api/admin/telegram/bots?*', route => route.fulfill({
-    json: { success: true, data: [bot], meta: { total_items: 1, total_pages: 1, has_prev: false, has_next: false } },
+    json: { success: true, data: [bot], meta: { pager: { total_items: 1, total_pages: 1, has_prev: false, has_next: false }, filters: [] } },
   }))
   await page.goto('/#/bots')
   await page.locator('input[type=tel]').fill('09121234567')
@@ -33,7 +33,7 @@ test('pauses and activates a channel without deleting it or changing the banner'
   let active = true
   const writes: boolean[] = []
   await page.route('**' + feature + '?*', route => route.fulfill({
-    json: { success: true, data: [{ ...channel, active }], meta: { total_items: 1, total_pages: 1, has_prev: false, has_next: false } },
+    json: { success: true, data: [{ ...channel, active }], meta: { pager: { total_items: 1, total_pages: 1, has_prev: false, has_next: false }, filters: [] } },
   }))
   await page.route('**' + feature + '/' + channel.id, route => {
     expect(route.request().method()).toBe('PATCH')
@@ -78,7 +78,7 @@ test('uses server pages and requires a refresh after an unconfirmed update', asy
     return route.fulfill({ json: {
       success: true,
       data: number === '2' ? [{ ...item, active }] : [channel],
-      meta: { total_items: 21, total_pages: 2, has_prev: number === '2', has_next: number === '1' },
+      meta: { pager: { total_items: 21, total_pages: 2, has_prev: number === '2', has_next: number === '1' }, filters: [] },
     } })
   })
   await page.route('**' + feature + '/' + item.id, async route => {
@@ -112,7 +112,7 @@ test('registers by username and saves an uploaded banner without a URL field', a
   let uploads = 0
   await page.route('**' + feature + '?*', route => route.fulfill({
     json: { success: true, data: saved ? [saved] : [],
-      meta: { total_items: Number(!!saved), total_pages: Number(!!saved), has_prev: false, has_next: false } },
+      meta: { pager: { total_items: Number(!!saved), total_pages: Number(!!saved), has_prev: false, has_next: false }, filters: [] } },
   }))
   await page.route('**' + feature, route => {
     expect(route.request().method()).toBe('PUT')
@@ -164,12 +164,12 @@ test('loads observed membership history and keeps an unknown status distinct fro
   const membership = `**${feature}/${channel.id}/memberships`
   await page.route(`**${feature}/${channel.id}`, route => route.fulfill({ json: { success: true, data: channel } }))
   await page.route('**' + feature + '?*', route => route.fulfill({
-    json: { success: true, data: [channel], meta: { total_items: 1, total_pages: 1, has_prev: false, has_next: false } },
+    json: { success: true, data: [channel], meta: { pager: { total_items: 1, total_pages: 1, has_prev: false, has_next: false }, filters: [] } },
   }))
   await page.route(membership + '?*', route => {
     const id = new URL(route.request().url()).searchParams.get('telegram_user_id')
     const rows = id === '123456702' ? [] : [{ id: 513, update_id: 178, telegram_user_id: 123456701, is_member: false, observed_at: at }]
-    return route.fulfill({ json: { success: true, data: rows, meta: { total_items: rows.length, total_pages: rows.length, has_prev: false, has_next: false } } })
+    return route.fulfill({ json: { success: true, data: rows, meta: { pager: { total_items: rows.length, total_pages: rows.length, has_prev: false, has_next: false }, filters: [] } } })
   })
   await page.route(membership + '/123456701', route => route.fulfill({
     json: { success: true, data: { telegram_user_id: 123456701, is_member: false, observed_at: at } },

@@ -19,6 +19,7 @@ from src.apps.telegram.audience.memberships.routers.schemas.status import (
     MembershipEventOutput,
     MembershipOutput,
 )
+from src.shared.http.filters import InputFilter, ListMeta
 
 router = APIRouter(
     prefix="/admin/telegram/bots/{bot_id:int}/promotions/{promotion_id:int}/memberships",
@@ -27,20 +28,29 @@ router = APIRouter(
 )
 
 
-@router.get("", response_model=APIResponse[MembershipEventOutput, PagerMeta])
+@router.get("", response_model=APIResponse[MembershipEventOutput, ListMeta])
 async def list_transitions(
     bot_id: IdType,
     promotion_id: IdType,
     query: Annotated[MembershipHistoryPage, Query()],
     memberships: FromDishka[ITelegramMembershipHistory],
-) -> APIResponse[MembershipEventOutput, PagerMeta]:
+) -> APIResponse[MembershipEventOutput, ListMeta]:
     """List observed joins and leaves, optionally for one Telegram user."""
     page = await memberships.list(bot_id, promotion_id, query)
-    return APIResponse[MembershipEventOutput, PagerMeta](
+    return APIResponse[MembershipEventOutput, ListMeta](
         success=True,
         data=MembershipEventOutput.from_objs(page.items),
-        meta=PagerMeta.from_total(
-            query.page, query.per_page, page.total_items
+        meta=ListMeta(
+            pager=PagerMeta.from_total(
+                query.page, query.per_page, page.total_items
+            ),
+            filters=[
+                InputFilter(
+                    key="telegram_user_id",
+                    title="Telegram user id",
+                    type="number",
+                ),
+            ],
         ),
     )
 

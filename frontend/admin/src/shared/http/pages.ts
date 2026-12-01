@@ -18,12 +18,44 @@ export function readRows<T>(data: unknown, parse: (row: unknown) => T): T[] {
   return data.map(parse)
 }
 
-export type Page<T> = { rows: readonly T[]; total: number; pages: number; previous: boolean; next: boolean }
+type Choice = { id: string | number | boolean; label: string }
+type ChoiceGroup = { key: string; options: readonly Choice[] }
+
+export type Page<T> = {
+  rows: readonly T[]
+  total: number
+  pages: number
+  previous: boolean
+  next: boolean
+  filters?: readonly ChoiceGroup[]
+}
 
 export function readPage<T>({ data, meta }: AdminResponse, parse: (row: unknown) => T): Page<T> {
-  if (!isRecord(meta) || !isCount(meta.total_items) || !isCount(meta.total_pages)
-    || typeof meta.has_prev !== 'boolean' || typeof meta.has_next !== 'boolean') throw new AdminHttpError(502)
-  return { rows: readRows(data, parse), total: meta.total_items, pages: meta.total_pages, previous: meta.has_prev, next: meta.has_next }
+  const pager = isRecord(meta) ? meta.pager : undefined
+  if (!isRecord(pager) || !isCount(pager.total_items) || !isCount(pager.total_pages)
+    || typeof pager.has_prev !== 'boolean' || typeof pager.has_next !== 'boolean'
+    || !isRecord(meta) || !Array.isArray(meta.filters)) throw new AdminHttpError(502)
+  const filters = meta.filters.flatMap((filter): ChoiceGroup[] => {
+    if (!isRecord(filter) || typeof filter.key !== 'string'
+      || (filter.type !== 'radio' && filter.type !== 'checkbox')
+      || !Array.isArray(filter.options)) return []
+    const options = filter.options.map((option): Choice => {
+      if (!isRecord(option) || typeof option.label !== 'string'
+        || (typeof option.id !== 'string' && typeof option.id !== 'boolean' && !isCount(option.id))) {
+        throw new AdminHttpError(502)
+      }
+      return { id: option.id, label: option.label }
+    })
+    return [{ key: filter.key, options }]
+  })
+  return {
+    rows: readRows(data, parse), total: pager.total_items, pages: pager.total_pages,
+    previous: pager.has_prev, next: pager.has_next, filters,
+  }
+}
+
+export function pageChoices<T>(page: Page<T> | undefined, key: string): readonly Choice[] {
+  return page?.filters?.find(filter => filter.key === key)?.options ?? []
 }
 
 export function readIssue(error: unknown) {
