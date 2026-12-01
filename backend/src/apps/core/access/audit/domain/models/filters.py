@@ -1,4 +1,4 @@
-"""Counts and time bounds over matching audit search text."""
+"""Counts and time bounds for the audit collection."""
 
 from dataclasses import dataclass
 from datetime import datetime

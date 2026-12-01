@@ -18,7 +18,7 @@ def match(q: str | None) -> ColumnElement[bool]:
         q: Optional search text. Numeric IDs must fit a PostgreSQL bigint.
 
     Returns:
-        A bound SQL predicate shared by history and facet reads.
+        A bound SQL predicate for the audit search.
     """
     condition: ColumnElement[bool] = true()
     if q is not None:

@@ -220,16 +220,7 @@ async def test_audit_records(app: FastAPI, client: AsyncClient) -> None:
     found = searched.json()
     assert found["meta"]["pager"]["total_items"] == 3
     assert len(found["data"]) == 1
-    options = {item["key"]: item for item in found["meta"]["filters"]}
-    counts = {
-        option["id"]: option["count"]
-        for option in options["action"]["options"]
-    }
-    assert counts["session.revoke"] >= 2
-    assert counts["session.revoke_others"] >= 1
-    assert {"id": admin.id, "label": f"#{admin.id}", "count": 3} in (
-        options["actor_id"]["options"]
-    )
+    assert found["meta"]["filters"] == meta["filters"]
     sorted_page = await client.get(
         url,
         headers=other,
@@ -243,9 +234,6 @@ async def test_audit_records(app: FastAPI, client: AsyncClient) -> None:
         ],
     )
     assert sorted_page.json()["data"] == [rows[6], rows[2], rows[1]]
-    assert (
-        options["created_at"]["minimum"] >= available["created_at"]["minimum"]
-    )
     exact = await client.get(
         url,
         headers=other,
@@ -257,6 +245,7 @@ async def test_audit_records(app: FastAPI, client: AsyncClient) -> None:
     )
     assert exact.json()["data"] == [rows[2]]
     percent = await client.get(url, headers=other, params={"q": "%"})
+    assert percent.json()["meta"]["filters"] == meta["filters"]
     assert percent.json()["data"] == []
     bounds = await client.get(
         url, headers=other, params={**filters, "until": since}

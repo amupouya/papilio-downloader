@@ -19,8 +19,10 @@ class IAuditRepository(Protocol):
 
 
 class IAuditReader(Protocol):
-    async def get_options(self, q: str | None) -> AuditOptions: ...
-
     async def search(
         self, data: AuditSearch, *, limit: int, offset: int
     ) -> PagedType[AuditModel]: ...
+
+
+class IAuditFilterReader(Protocol):
+    async def get_options(self) -> AuditOptions: ...

@@ -63,9 +63,9 @@ async def get_audit(
     data: Annotated[AuditSearch, Query()],
     query: FromDishka[AuditSearchService],
 ) -> APIResponse[AuditOutput, AuditMeta]:
-    """Search operations and return facets over all text matches."""
+    """Search operations and return options for the audit collection."""
     page = await query.search(data)
-    options = await query.get_options(data)
+    options = await query.get_options()
     output = AuditOutput.from_objs(page.items)
     return APIResponse[AuditOutput, AuditMeta](
         success=True,

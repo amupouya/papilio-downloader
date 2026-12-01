@@ -2,7 +2,10 @@
 
 from papilio.schemas.results import PagedType
 
-from src.apps.core.access.audit.app.interfaces.repositories import IAuditReader
+from src.apps.core.access.audit.app.interfaces.repositories import (
+    IAuditFilterReader,
+    IAuditReader,
+)
 from src.apps.core.access.audit.app.validators.search import (
     AuditSearchValidator,
 )
@@ -12,16 +15,20 @@ from src.apps.core.access.audit.domain.models.filters import AuditOptions
 
 
 class AuditSearchService:
-    def __init__(self, reader: IAuditReader) -> None:
+    def __init__(
+        self, reader: IAuditReader, filters: IAuditFilterReader
+    ) -> None:
         """Bind reads to the current PostgreSQL request.
 
         Args:
-            reader: Audit history and option reader.
+            reader: Audit search and paging reader.
+            filters: Collection-wide filter reader.
 
         Returns:
             None.
         """
         self.reader = reader
+        self.filters = filters
 
     async def search(self, data: AuditSearch) -> PagedType[AuditModel]:
         """List matching history using the panel's paging controls.
@@ -40,14 +47,11 @@ class AuditSearchService:
         )
         return page
 
-    async def get_options(self, data: AuditSearch) -> AuditOptions:
-        """Show available options across all text matches.
-
-        Args:
-            data: Validated search input whose q controls the options.
+    async def get_options(self) -> AuditOptions:
+        """Read filter options for the full audit collection.
 
         Returns:
-            Filter counts and time bounds before paging and selections.
+            Actor and action counts and UTC creation bounds.
         """
-        options = await self.reader.get_options(data.q)
+        options = await self.filters.get_options()
         return options
