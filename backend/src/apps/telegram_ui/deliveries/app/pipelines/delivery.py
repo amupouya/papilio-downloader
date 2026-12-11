@@ -7,13 +7,6 @@ from papilio.infra.db.tools.decorators import transactional
 from papilio.infra.scopes import Inject, request_scoped
 from papilio.utils.dates import utc_now
 
-from src.apps.core.downloader.handler.app.interfaces.jobs import (
-    IDownloadJobStatus,
-)
-from src.apps.core.downloader.handler.domain.dtos.requests import (
-    DownloadJobBatch,
-)
-from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
 from src.apps.core.downloader.process.app.interfaces.progress import (
     ILiveProgress,
 )
@@ -61,6 +54,9 @@ from src.apps.telegram_ui.deliveries.domain.models.progress import (
     DeliveryMessage,
     PendingDelivery,
 )
+from src.downloads.data import DownloadStatus
+from src.downloads.inputs import DownloadJobBatch
+from src.downloads.interfaces import IDownloadJobStatus
 from src.shared.enums.channels import DownloadChannel
 
 

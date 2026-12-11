@@ -1,13 +1,13 @@
 from datetime import timedelta
 from typing import Protocol
 
-from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
 from src.apps.core.downloader.process.domain.models.samples import (
     TransferProgress,
 )
 from src.apps.core.storage.files.app.interfaces.progress import (
     IFileTransferObserver,
 )
+from src.downloads.data import DownloadStatus
 
 
 class IProcessSamples(Protocol):

@@ -13,13 +13,11 @@ from papilio_tasks.infra.faststream.brokers.backends.nats import NatsBroker
 from src.apps.core.downloader.download.infra.broker.transfers import (
     upload_ready,
 )
-from src.apps.core.downloader.handler.infra.broker.config import (
-    BrokerConfig as DownloadBrokerConfig,
-)
-from src.apps.core.downloader.handler.infra.broker.queue import (
-    direct_download_ready,
-)
+from src.bootstrap.outbox import publisher_roots
 from src.bootstrap.providers.infrastructure import infrastructure_providers
+from src.downloads.queue import direct_download_ready
+from src.downloads.queue_config import BrokerConfig as DownloadBrokerConfig
+from src.downloads.tasks import event_router as downloads_router
 from src.settings.config import DownloaderSettings
 
 
@@ -42,7 +40,7 @@ def create_events_producer(settings: DownloaderSettings) -> Application:
     """Compose the native producer for forwarding stored events."""
     return create_app(
         registrar=JetRegistrar(NatsBroker(create_nats_broker(settings))),
-        publishers=settings.app.modules,
+        publishers=publisher_roots(settings),
     )
 
 
@@ -64,6 +62,9 @@ def create_events_app(
             *providers,
         ],
         subscribers=settings.app.modules,
+        routers=(downloads_router,)
+        if "src.apps.core" in settings.app.modules
+        else (),
     )
 
 

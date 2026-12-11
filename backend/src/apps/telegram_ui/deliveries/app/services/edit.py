@@ -1,13 +1,5 @@
 from papilio.infra.db.tools.decorators import transactional
 
-from src.apps.core.downloader.handler.app.interfaces.jobs import (
-    IDownloadJobAdmission,
-    IDownloadJobStatus,
-)
-from src.apps.core.downloader.handler.domain.dtos.requests import (
-    DownloadJobBatch,
-)
-from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
 from src.apps.core.media.formats.domain.enums.format import OutputFormat
 from src.apps.core.users.profiles.domain.models.db import UserProfileModel
 from src.apps.core.users.settings.app.interfaces.settings import (
@@ -34,6 +26,9 @@ from src.apps.telegram_ui.deliveries.domain.models.delivery import (
     DeliveryCheck,
     DeliverySubmission,
 )
+from src.downloads.data import DownloadStatus
+from src.downloads.inputs import DownloadJobBatch
+from src.downloads.interfaces import IDownloadJobAdmission, IDownloadJobStatus
 from src.shared.enums.locales import TelegramLocale
 
 

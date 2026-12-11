@@ -13,6 +13,8 @@ from papilio_tasks.apps.lifecycle import Producers
 
 from src.bootstrap.events import create_download_producer, create_nats_broker
 from src.bootstrap.providers.infrastructure import infrastructure_providers
+from src.downloads.api import router as downloads_router
+from src.downloads.api import user_router as download_history_router
 from src.settings.config import DownloaderSettings
 
 
@@ -49,6 +51,8 @@ def create_api_app(
     )
     producer = create_download_producer(broker) if broker is not None else None
     producers = Producers(producer) if producer is not None else Producers()
+    if "src.apps.core" in settings.app.modules:
+        routers = (downloads_router, download_history_router, *routers)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncGenerator[None]:

@@ -12,24 +12,19 @@ from taskiq.receiver import Receiver
 from src.apps.core.downloader.download.domain.models.files import (
     DownloadFailed,
 )
-from src.apps.core.downloader.handler.app.interfaces.jobs import (
-    IDownloadJobAdmission,
-    IDownloadJobLifecycleService,
-    IDownloadJobStatus,
-)
-from src.apps.core.downloader.handler.domain.dtos.requests import (
-    DownloadRecovery,
-)
-from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
-from src.apps.core.downloader.handler.domain.models.work import (
-    DownloadJobCompletion,
-)
-from src.apps.core.downloader.handler.infra.broker.tasks import recover_jobs
-from src.apps.core.downloader.handler.infra.pg.tables import DownloadJobTable
 from src.apps.core.users.profiles.app.interfaces.writes import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.bootstrap.outbox import pending
 from src.bootstrap.scheduler import create_scheduler
+from src.downloads.data import DownloadJobCompletion, DownloadStatus
+from src.downloads.db import DownloadJobTable
+from src.downloads.inputs import DownloadRecovery
+from src.downloads.interfaces import (
+    IDownloadJobAdmission,
+    IDownloadJobLifecycleService,
+    IDownloadJobStatus,
+)
+from src.downloads.tasks import recover_jobs
 from src.settings.config import DownloaderSettings, NatsConfig
 
 pytestmark = pytest.mark.integration

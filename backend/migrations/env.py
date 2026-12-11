@@ -1,6 +1,7 @@
 """Run native Alembic migrations using Papilio's table discovery."""
 
 from asyncio import run
+from importlib import import_module
 
 from alembic import context
 from papilio.core.bootstrap import get_bootstrapper
@@ -12,7 +13,10 @@ from sqlmodel import SQLModel
 
 from src.bootstrap.outbox import metadata as outbox_metadata
 
-get_bootstrapper().boot_sqlmodels()
+discovery = get_bootstrapper()
+discovery.boot_sqlmodels()
+if "src.apps.core" in discovery.base_pkgs:
+    import_module("src.downloads.db")
 metadata = [SQLModel.metadata, outbox_metadata]
 database = get_settings().db
 if database is None:

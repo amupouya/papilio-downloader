@@ -16,6 +16,7 @@ from taskiq.schedule_sources import LabelScheduleSource
 from taskiq_nats import PullBasedJetStreamBroker
 
 from src.bootstrap.providers.infrastructure import infrastructure_providers
+from src.downloads.tasks import schedule_router as downloads_router
 from src.settings.config import DownloaderSettings
 
 
@@ -57,6 +58,9 @@ def create_scheduler(
             *providers,
         ],
         modules=settings.app.modules,
+        routers=(downloads_router,)
+        if "src.apps.core" in settings.app.modules
+        else (),
     )
     beat = create_beat(broker, sources=[Source(LabelScheduleSource(broker))])
     return broker, beat

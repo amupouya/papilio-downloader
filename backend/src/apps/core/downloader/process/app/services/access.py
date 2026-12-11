@@ -6,10 +6,8 @@ from pydantic import TypeAdapter
 from src.apps.core.access.tokens.app.interfaces.services import ITokenService
 from src.apps.core.access.tokens.domain.models.issued import IssuedToken
 from src.apps.core.access.tokens.domain.models.tokens import TokenIdentity
-from src.apps.core.downloader.handler.app.interfaces.jobs import (
-    IDownloadJobStatus,
-)
-from src.apps.core.downloader.handler.domain.errors import job_not_found
+from src.downloads.errors import job_not_found
+from src.downloads.interfaces import IDownloadJobStatus
 
 
 class ProcessAccess:

@@ -9,10 +9,6 @@ from src.apps.core.access.roles.app.interfaces.services import IRoleService
 from src.apps.core.access.roles.domain.dtos.crud import RoleCreate
 from src.apps.core.access.users.app.interfaces.writes import IUserCreateService
 from src.apps.core.access.users.domain.dtos.crud import UserCreate
-from src.apps.core.downloader.handler.app.interfaces.jobs import (
-    IDownloadJobStatus,
-)
-from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
 from src.apps.core.downloader.links.app.interfaces.redirects import (
     ILinkRedirect,
 )
@@ -21,6 +17,8 @@ from src.apps.core.users.profiles.app.interfaces.writes import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.bootstrap.api import create_api_app
 from src.bootstrap.events import create_events_app
+from src.downloads.data import DownloadStatus
+from src.downloads.interfaces import IDownloadJobStatus
 from src.settings.config import DownloaderSettings, NatsConfig
 
 pytestmark = [pytest.mark.integration, pytest.mark.api]

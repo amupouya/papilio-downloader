@@ -1,12 +1,6 @@
 from papilio.infra.db.tools.decorators import transactional
 from papilio.utils.dates import utc_now
 
-from src.apps.core.downloader.handler.app.interfaces.jobs import (
-    IDownloadJobRegistration,
-)
-from src.apps.core.downloader.handler.domain.dtos.requests import (
-    DownloadTextRequest,
-)
 from src.apps.core.media.formats.domain.enums.format import OutputFormat
 from src.apps.telegram_ui.deliveries.app.interfaces.deliveries import (
     ITelegramDeliveryRecords,
@@ -22,6 +16,8 @@ from src.apps.telegram_ui.deliveries.domain.models.db import (
 from src.apps.telegram_ui.deliveries.domain.models.delivery import (
     DeliveryAccepted,
 )
+from src.downloads.inputs import DownloadTextRequest
+from src.downloads.interfaces import IDownloadJobRegistration
 from src.shared.enums.locales import TelegramLocale
 
 

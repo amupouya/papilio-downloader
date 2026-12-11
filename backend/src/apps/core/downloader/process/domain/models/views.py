@@ -1,10 +1,10 @@
 from dataclasses import dataclass
 
-from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
-from src.apps.core.downloader.handler.domain.models.work import JobItem
 from src.apps.core.downloader.process.domain.models.samples import (
     TransferProgress,
 )
+from src.downloads.data import DownloadStatus
+from src.downloads.types import JobItem
 
 
 @dataclass(frozen=True, slots=True)

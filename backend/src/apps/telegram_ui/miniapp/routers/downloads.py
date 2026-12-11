@@ -8,10 +8,6 @@ from papilio.errors.exceptions import (
 )
 from papilio.types.aliases import IdType
 
-from src.apps.core.downloader.handler.app.interfaces.jobs import (
-    IDownloadJobAdmission,
-)
-from src.apps.core.downloader.handler.domain.errors import job_not_found
 from src.apps.core.downloader.links.domain.errors import LinkError
 from src.apps.core.downloader.process.app.interfaces.progress_reader import (
     IProgressReaderService,
@@ -36,6 +32,8 @@ from src.apps.telegram_ui.miniapp.routers.schemas.session import (
     MiniAppDeliveryOutput,
     membership_output,
 )
+from src.downloads.errors import job_not_found
+from src.downloads.interfaces import IDownloadJobAdmission
 
 router = APIRouter(
     prefix="/telegram/bots/{bot_id:int}/mini-app/downloads",

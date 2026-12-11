@@ -21,13 +21,6 @@ from src.apps.core.downloader.download.domain.models.selections import (
 from src.apps.core.downloader.download.infra.broker.handoff import (
     NatsFileHandoff,
 )
-from src.apps.core.downloader.handler.app.interfaces.jobs import (
-    IDownloadJobAdmission,
-)
-from src.apps.core.downloader.handler.domain.dtos.requests import (
-    DownloadRequest,
-)
-from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
 from src.apps.core.downloader.links.domain.models.events import LinkTarget
 from src.apps.core.downloader.process.app.interfaces.progress_reader import (
     IProgressReaderService,
@@ -46,6 +39,9 @@ from src.apps.core.users.profiles.app.interfaces.writes import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.bootstrap.api import create_api_app
 from src.bootstrap.events import create_events_app
+from src.downloads.data import DownloadStatus
+from src.downloads.inputs import DownloadRequest
+from src.downloads.interfaces import IDownloadJobAdmission
 from src.settings.config import DownloaderSettings, NatsConfig
 from src.shared.enums.media import MediaKind
 from src.shared.media.results import MediaAsset, MediaBody

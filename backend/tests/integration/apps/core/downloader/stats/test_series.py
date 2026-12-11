@@ -21,15 +21,6 @@ from src.apps.core.downloader.download.domain.models.files import (
     DownloadItem,
     DownloadStored,
 )
-from src.apps.core.downloader.handler.app.interfaces.jobs import (
-    IDownloadJobRegistration,
-    IDownloadJobRunner,
-    IDownloadJobStatus,
-)
-from src.apps.core.downloader.handler.domain.dtos.requests import (
-    DownloadRequest,
-)
-from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
 from src.apps.core.downloader.links.app.interfaces.redirects import (
     ILinkRedirect,
 )
@@ -39,6 +30,13 @@ from src.apps.core.media.formats.domain.enums.format import OutputFormat
 from src.apps.core.users.profiles.app.interfaces.writes import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.bootstrap.api import create_api_app
+from src.downloads.data import DownloadStatus
+from src.downloads.inputs import DownloadRequest
+from src.downloads.interfaces import (
+    IDownloadJobRegistration,
+    IDownloadJobRunner,
+    IDownloadJobStatus,
+)
 from src.settings.config import DownloaderSettings
 from src.shared.media.errors import MediaSourceError
 

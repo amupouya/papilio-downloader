@@ -1,7 +1,3 @@
-from src.apps.core.downloader.handler.app.interfaces.jobs import (
-    IDownloadJobStatus,
-)
-from src.apps.core.downloader.handler.domain.errors import job_not_found
 from src.apps.core.downloader.process.app.interfaces.progress import (
     ILiveProgress,
 )
@@ -10,6 +6,8 @@ from src.apps.core.downloader.process.domain.models.views import (
     PublicProcess,
 )
 from src.apps.core.downloader.process.domain.timing import TransferTiming
+from src.downloads.errors import job_not_found
+from src.downloads.interfaces import IDownloadJobStatus
 
 
 class ProgressReaderService:

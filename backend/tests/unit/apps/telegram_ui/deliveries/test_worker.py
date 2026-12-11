@@ -5,7 +5,6 @@ from anyio import Event, create_task_group, fail_after
 from dishka import AsyncContainer
 from pydantic import SecretStr
 
-from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
 from src.apps.core.downloader.process.domain.models.samples import (
     TransferProgress,
 )
@@ -26,6 +25,7 @@ from src.apps.telegram_ui.deliveries.domain.models.progress import (
     DeliveryMessage,
     PendingDelivery,
 )
+from src.downloads.data import DownloadStatus
 from src.shared.enums.channels import DownloadChannel
 
 pytestmark = pytest.mark.unit

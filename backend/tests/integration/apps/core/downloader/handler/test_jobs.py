@@ -16,15 +16,6 @@ from src.apps.core.downloader.download.app.interfaces.preparation import (
 from src.apps.core.downloader.download.domain.models.selections import (
     SelectedAsset,
 )
-from src.apps.core.downloader.handler.app.interfaces.jobs import (
-    IDownloadJobAdmission,
-    IDownloadJobStatus,
-)
-from src.apps.core.downloader.handler.domain.dtos.requests import (
-    DownloadRequest,
-)
-from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
-from src.apps.core.downloader.handler.infra.broker.config import BrokerConfig
 from src.apps.core.downloader.links.domain.models.events import LinkTarget
 from src.apps.core.media.streams.app.interfaces.downloads import (
     IMediaStreams,
@@ -41,6 +32,10 @@ from src.apps.core.users.profiles.app.interfaces.writes import IUserStart
 from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.bootstrap.api import create_api_app
 from src.bootstrap.events import create_events_app
+from src.downloads.data import DownloadStatus
+from src.downloads.inputs import DownloadRequest
+from src.downloads.interfaces import IDownloadJobAdmission, IDownloadJobStatus
+from src.downloads.queue_config import BrokerConfig
 from src.settings.config import DownloaderSettings, NatsConfig
 from src.shared.enums.media import MediaKind
 from src.shared.media.results import MediaAsset, MediaBody

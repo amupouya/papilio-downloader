@@ -45,6 +45,7 @@ from src.apps.core.downloader.download.infra.channels.youtube import (
 from src.bootstrap.outbox import create_outbox
 from src.bootstrap.providers.public_http import PublicHTTPProvider
 from src.bootstrap.telegram import TelegramDispatcherProvider
+from src.downloads.providers import DownloadHandlerProvider
 from src.settings.config import DownloaderSettings, DownloadRoutingConfig
 from src.shared.http.interfaces.links import IPublicLinkExpander
 from src.shared.infra.extraction.process import ExtractorProcess
@@ -177,6 +178,8 @@ def infrastructure_providers(
         ExtractionProvider(settings.download_proxy_port),
         TelegramDispatcherProvider(settings.app.modules),
     ]
+    if "src.apps.core" in settings.app.modules:
+        providers.append(DownloadHandlerProvider())
     if {"src.apps.core", "src.apps.channels"}.issubset(settings.app.modules):
         providers.append(ChannelDownloadsProvider())
     if settings.http is not None:

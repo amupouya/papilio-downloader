@@ -11,20 +11,6 @@ from papilio.infra.db.uow import PGUnitOfWork
 from sqlalchemy import event, select
 from sqlmodel import col
 
-from src.apps.core.downloader.handler.app.interfaces.jobs import (
-    IDownloadJobAdmission,
-    IDownloadJobLifecycleService,
-    IDownloadJobRegistration,
-    IDownloadJobStatus,
-)
-from src.apps.core.downloader.handler.domain.dtos.requests import (
-    DownloadJobBatch,
-    DownloadRequest,
-    DownloadTextRequest,
-)
-from src.apps.core.downloader.handler.domain.enums.status import DownloadStatus
-from src.apps.core.downloader.handler.infra.broker.config import BrokerConfig
-from src.apps.core.downloader.handler.infra.pg.tables import DownloadJobTable
 from src.apps.core.downloader.links.app.interfaces.redirects import (
     ILinkRedirect,
 )
@@ -35,6 +21,20 @@ from src.apps.core.users.profiles.domain.dtos.start import BotUserStart
 from src.apps.core.users.settings.app.helper.formats import SettingsFormat
 from src.apps.core.users.settings.app.interfaces.settings import IUserSettings
 from src.bootstrap.api import create_api_app
+from src.downloads.data import DownloadStatus
+from src.downloads.db import DownloadJobTable
+from src.downloads.inputs import (
+    DownloadJobBatch,
+    DownloadRequest,
+    DownloadTextRequest,
+)
+from src.downloads.interfaces import (
+    IDownloadJobAdmission,
+    IDownloadJobLifecycleService,
+    IDownloadJobRegistration,
+    IDownloadJobStatus,
+)
+from src.downloads.queue_config import BrokerConfig
 from src.settings.config import DownloaderSettings, NatsConfig
 
 pytestmark = pytest.mark.integration
